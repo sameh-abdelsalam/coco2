@@ -1,7 +1,7 @@
-// Package billing is the store's yearly subscription to CoCo, paid through EasyKash (owner
-// 2026-12-07: 10,000 EGP a year; EasyKash's fees are CoCo's, so the merchant pays the price only).
+// Package billing is the store's subscription to CoCo, paid through EasyKash: three plans (plans.go,
+// owner 2026-12-10) after a free week; EasyKash's fees are CoCo's, so the merchant pays the price only.
 // The owner opens a hosted EasyKash page; EasyKash's signed callback is the only thing that marks a
-// payment paid and extends the store's paid_until by one year.
+// payment paid and extends the store's paid_until by the plan's months.
 package billing
 
 import (
@@ -55,18 +55,11 @@ func (s *Store) OnPaid(fn func(Paid)) {
 
 func NewStore(pool *pgxpool.Pool, price int) *Store { return &Store{pool: pool, price: price} }
 
-// Price is the yearly price: the one set in the platform admin panel, else the server default.
+// Price is the 9-month plan's price: the one set in the platform admin panel, else the server default.
 func (s *Store) Price(ctx context.Context) (int, error) {
 	var p int
 	err := s.pool.QueryRow(ctx, `SELECT COALESCE((SELECT subscription_price FROM platform_settings), $1)`, s.price).Scan(&p)
 	return p, err
-}
-
-// SetPrice stores the price set in the platform admin panel.
-func (s *Store) SetPrice(ctx context.Context, p int) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO platform_settings (id, subscription_price) VALUES (TRUE, $1)
-		ON CONFLICT (id) DO UPDATE SET subscription_price = $1`, p)
-	return err
 }
 
 // Status is what the dashboard shows: the subscription's end, if any.
@@ -74,6 +67,9 @@ type Status struct {
 	PaidUntil *time.Time `json:"paidUntil"`
 	Active    bool       `json:"active"`
 	Price     int        `json:"price"`
+	Plans     []PlanView `json:"plans"`
+	// Trial: the store is in its free week and never paid.
+	Trial bool `json:"trial"`
 	// Waiting is the store's newest payment while it is unpaid and inside its 3-hour window
 	// (owner 2026-12-07); the page counts down to ExpiresAt and asks again until it ends.
 	Waiting *Waiting `json:"waiting"`
@@ -89,20 +85,29 @@ type Waiting struct {
 }
 
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
-	price, err := s.Price(ctx)
+	prices, err := s.Prices(ctx)
 	if err != nil {
 		return Status{}, err
 	}
-	st := Status{Price: price}
+	st := Status{Price: prices["9m"]}
 	if err = s.pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil); err != nil {
 		return st, err
 	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		if st.Plans, err = planViews(ctx, tx, tid, prices); err != nil {
+			return err
+		}
+		var paid bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM subscription_payments WHERE tenant_id = $1 AND status = 'paid')`, tid).Scan(&paid); err != nil {
+			return err
+		}
+		st.Trial = st.Active && !paid
 		var w Waiting
 		var status string
 		// The newest payment still open in its own window, opened after the last paid one.
-		err := tx.QueryRow(ctx, `SELECT status, method, amount_piasters, mobile, created_at FROM subscription_payments
+		err = tx.QueryRow(ctx, `SELECT status, method, amount_piasters, mobile, created_at FROM subscription_payments
 			WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -123,12 +128,27 @@ const MaxPaysPerHour = 5
 // ErrTooManyPays: the store opened MaxPaysPerHour payments in the last hour.
 var ErrTooManyPays = errors.New("billing: too many payments this hour")
 
-// Start records a pending payment at today's price and returns its id, amount, the owner's name and email.
-func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
-	if amount, err = s.Price(ctx); err != nil {
+// Start records a pending payment for a plan at the store's price for it (a locked price when it
+// has one) and returns its id, amount, the owner's name and email.
+func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
+	plan, ok := planByID(planID)
+	if !ok {
+		return id, 0, "", "", errNoPlan
+	}
+	prices, err := s.Prices(ctx)
+	if err != nil {
 		return
 	}
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		views, err := planViews(ctx, tx, tid, prices)
+		if err != nil {
+			return err
+		}
+		for _, v := range views {
+			if v.ID == plan.ID {
+				amount = v.Price
+			}
+		}
 		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
 		}
@@ -143,7 +163,8 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile st
 		if recent >= MaxPaysPerHour {
 			return ErrTooManyPays
 		}
-		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, mobile) VALUES ($1, $2, $3, $4) RETURNING id`, tid, money.Piasters(amount)*100, method, mobile).Scan(&id)
+		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, mobile, plan, months) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+			tid, money.Piasters(amount)*100, method, mobile, plan.ID, plan.Paid+plan.Gift).Scan(&id)
 	})
 	return
 }
@@ -170,14 +191,15 @@ func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error)
 
 var errUnderpaid = errors.New("billing: amount below the price")
 
-// MarkPaid marks a pending payment paid and adds one year to the store's subscription. A repeated
+// MarkPaid marks a pending payment paid and adds the plan's months to the store's subscription. A repeated
 // callback for the same payment changes nothing.
 func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.Piasters, ref, method string) error {
 	var name, ownerName, ownerPhone string
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var want money.Piasters
-		err := tx.QueryRow(ctx, `SELECT amount_piasters FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want)
+		var months int
+		err := tx.QueryRow(ctx, `SELECT amount_piasters, months FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want, &months)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // already paid, or not ours
 		}
@@ -191,8 +213,8 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 			WHERE tenant_id = $1 AND id = $2`, tid, pid, ref, method); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1
-			RETURNING name, paid_until`, tid).Scan(&name, &until); err != nil {
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2) WHERE id = $1
+			RETURNING name, paid_until`, tid, months).Scan(&name, &until); err != nil {
 			return err
 		}
 		// The subscription page shows the payment at once.
@@ -292,6 +314,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Mobile string `json:"mobile"`
 		Method string `json:"method"`
+		Plan   string `json:"plan"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
@@ -307,6 +330,10 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "اختر طريقة الدفع.", map[string]string{"method": "اختر طريقة الدفع."})
 		return
 	}
+	if _, ok := planByID(req.Plan); !ok {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "اختر الباقة.", map[string]string{"plan": "اختر الباقة."})
+		return
+	}
 	if !h.ek.Ready() {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "الدفع الإلكتروني غير متاح حاليًا.", nil)
 		return
@@ -318,7 +345,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tid := auth.TenantID(r)
-	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Method, mobile)
+	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Plan, req.Method, mobile)
 	if errors.Is(err, ErrTooManyPays) {
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_payments", "تم فتح 5 عمليات دفع خلال الساعة الأخيرة. يمكن دفع أي كود سابق خلال 3 ساعات من إنشائه، أو المحاولة بعد قليل.", nil)
 		return

@@ -21,7 +21,7 @@ func TestPayRefusesBadInput(t *testing.T) {
 	}
 	// A valid request with no EasyKash keys answers "not available".
 	rec := httptest.NewRecorder()
-	h.pay(rec, httptest.NewRequest(http.MethodPost, "/subscription/pay", strings.NewReader(`{"mobile":"01012345678","method":"fawry"}`)))
+	h.pay(rec, httptest.NewRequest(http.MethodPost, "/subscription/pay", strings.NewReader(`{"mobile":"01012345678","method":"fawry","plan":"9m"}`)))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("not ready: %d", rec.Code)
 	}

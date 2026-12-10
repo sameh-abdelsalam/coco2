@@ -4,7 +4,7 @@ import type { Policy } from './privacy-content';
 
 export const refundAr: Policy = {
   title: 'سياسة الاسترجاع والإلغاء واسترداد المبلغ',
-  updated: 'آخر تحديث: 30 نوفمبر 2026',
+  updated: 'آخر تحديث: 10 ديسمبر 2026',
   intro: [
     'تلتزم منصة CoCo Orders (cocoorders.com) بأعلى معايير الشفافية وحماية حقوق المشتركين، وفقًا لقوانين حماية المستهلك المعمول بها في جمهورية مصر العربية وضوابط بوابات الدفع الإلكتروني (إيزي كاش).',
     'توضح هذه السياسة حقوق المشترك في إلغاء الاشتراك، وشروط وضوابط استرداد المبالغ المالية، والمدد الزمنية المحددة للعمليات.',
@@ -19,14 +19,14 @@ export const refundAr: Policy = {
       ],
     },
     {
-      title: '2. ضمان استرداد المبلغ (14 يومًا)',
-      paragraphs: ['التزامًا بقانون حماية المستهلك المصري رقم 181 لسنة 2018، توفر CoCo Orders ضمان استرداد المبلغ خلال 14 يومًا من تاريخ الاشتراك الأول:'],
+      title: '2. التجربة المجانية وطلبات الاسترداد',
       items: [
+        { label: 'تجربة قبل الدفع:', text: 'يحصل كل متجر جديد على تجربة مجانية لمدة 7 أيام بكل المميزات، ليقيّم الخدمة قبل أي دفع.' },
         {
-          label: 'فترة الضمان:',
-          text: 'يحق للمشترك الجديد طلب استرداد كامل قيمة الاشتراك المدفوع خلال 14 يومًا من تاريخ بدء الاشتراك الأول في حال واجه مشاكل تقنية لم نتمكن من حلها أو لم تلائم الخدمة احتياجات متجره.',
+          label: 'تقدير المنصة:',
+          text: 'المبالغ المدفوعة لا تُسترد بشكل تلقائي. تنظر إدارة CoCo Orders في كل طلب استرداد على حدة، ويعود قبوله أو رفضه وقيمة المبلغ المسترد إلى تقديرها وفق ظروف كل حالة، دون إخلال بأي حق يقرره القانون.',
         },
-        { label: 'بدون تعقيدات:', text: 'يكفي تقديم طلب الاسترداد موضحًا البريد الإلكتروني للحساب وسبب الطلب، ويتم فحص الطلب والرد عليه خلال 48 ساعة عمل.' },
+        { label: 'تقديم الطلب:', text: 'يُقدَّم الطلب مع البريد الإلكتروني للحساب وسبب الطلب، ويُرد عليه خلال 48 ساعة عمل.' },
       ],
     },
     {
@@ -38,7 +38,7 @@ export const refundAr: Policy = {
         },
         {
           label: 'المدة الزمنية للرد:',
-          text: 'بعد اعتماد طلب الاسترداد من جانبنا، يتم تحويل العملية فورًا إلى البنك وبوابة الدفع، وتستغرق المبالغ عادةً من 7 إلى 14 يوم عمل بنكي لتظهر في كشف حساب بطاقة أو محفظة العميل، وذلك حسب سياسة البنك المصدر للبطاقة.',
+          text: 'بعد اعتماد طلب الاسترداد، يتم تحويل العملية فورًا إلى البنك وبوابة الدفع، وتستغرق المبالغ عادةً من 7 إلى 14 يوم عمل بنكي لتظهر في كشف حساب بطاقة أو محفظة العميل، وذلك حسب سياسة البنك المصدر للبطاقة.',
         },
         { label: 'إشعار المعاملة:', text: 'يصل العميل إشعار بريدي ورقم مرجعي لعملية الاسترداد لمتابعتها مع البنك المصدر.' },
       ],
@@ -47,7 +47,6 @@ export const refundAr: Policy = {
       title: '4. الحالات غير المؤهلة للاسترداد',
       paragraphs: ['لا يسري حق الاسترداد في الحالات التالية:'],
       items: [
-        { text: 'تقديم طلب الاسترداد بعد انقضاء مهلة 14 يومًا المحددة من تاريخ الاشتراك.' },
         { text: 'تجديدات الاشتراك الدورية التالية للاشتراك الأول، ما لم يتم إخطار الدعم بطلب الإلغاء قبل موعد التجديد.' },
         { text: 'الحسابات التي تم إيقافها أو حظرها بسبب انتهاك شروط الاستخدام، أو مزاولة أنشطة وسلع محظورة، أو ارتكاب ممارسات احتيالية.' },
       ],
@@ -75,7 +74,7 @@ export const refundAr: Policy = {
 
 export const refundEn: Policy = {
   title: 'Refund and Cancellation Policy',
-  updated: 'Last updated: November 30, 2026',
+  updated: 'Last updated: December 10, 2026',
   intro: [
     'CoCo Orders (cocoorders.com) is committed to fairness, transparency, and consumer protection in accordance with Egyptian Consumer Protection Law No. 181 of 2018 and electronic payment gateway (EasyKash) standards.',
     'This policy explains your rights to cancel your subscription, request a refund, and the applicable timeframes and procedures.',
@@ -93,14 +92,14 @@ export const refundEn: Policy = {
       ],
     },
     {
-      title: '2. 14-Day Money-Back Guarantee',
-      paragraphs: ['Pursuant to Egyptian Consumer Protection Law, we provide a 14-day money-back guarantee for new subscribers:'],
+      title: '2. Free Trial and Refund Requests',
       items: [
+        { label: 'Try Before You Pay:', text: 'Every new store gets a 7-day free trial with all features, to evaluate the service before any payment.' },
         {
-          label: 'Guarantee Period:',
-          text: 'If you are a new subscriber and the platform does not meet your operational needs or you experience unresolved technical issues, you may request a full refund within 14 days of your initial subscription payment.',
+          label: 'At Our Discretion:',
+          text: 'Payments are not refunded automatically. CoCo Orders reviews each refund request individually; whether it is accepted, and the amount refunded, is at its sole discretion based on the circumstances, without prejudice to any right granted by law.',
         },
-        { label: 'Simple Process:', text: 'Submit your refund request with your account email and reason. Requests are reviewed and processed within 48 business hours.' },
+        { label: 'How to Request:', text: 'Submit the request with your account email and reason. Requests are answered within 48 business hours.' },
       ],
     },
     {
@@ -121,7 +120,6 @@ export const refundEn: Policy = {
       title: '4. Ineligible Refund Requests',
       paragraphs: ['Refunds cannot be issued under the following circumstances:'],
       items: [
-        { text: 'Requests submitted after the expiration of the 14-day guarantee period.' },
         { text: 'Subsequent automatic renewal cycles where cancellation was not requested prior to the renewal date.' },
         { text: 'Accounts suspended or terminated due to violations of our Terms of Service, prohibited goods, or fraudulent activities.' },
       ],

@@ -1,0 +1,2 @@
+ALTER TABLE subscription_payments DROP COLUMN IF EXISTS months, DROP COLUMN IF EXISTS plan;
+ALTER TABLE platform_settings DROP COLUMN IF EXISTS price_6m, DROP COLUMN IF EXISTS price_3m;

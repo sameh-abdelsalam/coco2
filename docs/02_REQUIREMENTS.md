@@ -391,13 +391,13 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:
   `GET /admin/subscription`, `POST /admin/subscription/pay` (owner), signed callback
-  `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). A missed
+  `POST /webhooks/easykash` adds the plan's months to `tenants.paid_until` (migration 0070). Plans (owner 2026-12-10, `billing/plans.go`): every feature in each; 3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م; the page shows per month, total and saving against the 3-month plan; 6 and 9 lock the price: a store renews a plan at the price it last paid for it while that is lower. A new store starts with 7 free days (`paid_until` at sign-up), all features open; the ending notices cover it. A missed
   callback is caught on `GET /admin/subscription`: the 5 newest unpaid payments of 3 days are asked
   of EasyKash (`cash-api/inquire`) and a PAID one counts once. Nothing is locked when unpaid yet.
   Phone in its own card, filled from the store phone; a way tapped with no phone says so under
   the field. A payment opened and not confirmed shows its own card (Fawry/Aman: code sent to the
   phone, pay before 48 h; other ways: 30 min) and the page asks again every 10 s and on coming back,
-  so no refresh is needed. Price: set in the platform admin panel, else `SUBSCRIPTION_PRICE_EGP`.
+  so no refresh is needed. Prices: each plan set in the platform admin panel, else the defaults (9 months: `SUBSCRIPTION_PRICE_EGP`).
 - Platform admin panel (owner 2026-12-07): own bundle (`apps/admin-dashboard/platform.html`,
   `src/platform-admin/`, `vite.platform.config.ts` -> `dist-platform`, deployed to
   `/var/www/coco/platform`), served at a secret path from `/etc/nginx/snippets/coco-platform.conf`

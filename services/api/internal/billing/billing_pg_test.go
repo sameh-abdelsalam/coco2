@@ -60,23 +60,27 @@ func TestCallbackExtendsOnce(t *testing.T) {
 		return st.PaidUntil
 	}
 
-	pid, _, _, email, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	pid, _, _, email, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	if err != nil || email != "owner-"+suffix+"@example.com" {
 		t.Fatalf("start: %v %q", err, email)
 	}
 	c := Callback{ProductCode: "EDV1", PaymentMethod: "Credit & Debit Card", ProductType: "Direct Pay", Amount: "10000.00",
 		Status: "PAID", EasykashRef: "123", CustomerReference: u.TenantID.String() + "." + pid.String()}
 
+	trial := until() // the free week from sign-up
+	if trial == nil || trial.After(time.Now().AddDate(0, 0, 8)) {
+		t.Fatalf("trial: %v", trial)
+	}
 	forged := c
 	forged.SignatureHash = sign("wrong", c)
-	if code := post(forged); code != http.StatusUnauthorized || until() != nil {
+	if code := post(forged); code != http.StatusUnauthorized || !until().Equal(*trial) {
 		t.Fatalf("forged callback: %d %v", code, until())
 	}
 
 	short := c
 	short.Amount = "100.00"
 	short.SignatureHash = sign("secret", short)
-	if code := post(short); code != http.StatusOK || until() != nil {
+	if code := post(short); code != http.StatusOK || !until().Equal(*trial) {
 		t.Fatalf("underpaid callback: %d %v", code, until())
 	}
 
@@ -93,7 +97,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	}
 
 	// A second year starts from the current end, not from today.
-	pid2, _, _, _, _ := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	pid2, _, _, _, _ := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	c2 := c
 	c2.CustomerReference = u.TenantID.String() + "." + pid2.String()
 	c2.SignatureHash = sign("secret", c2)
@@ -127,7 +131,10 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 
 	s := NewStore(pool, DefaultPrice)
 	h := NewHandler(s, EasyKash{APIKey: "k", HMACSecret: "secret"}, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
-	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000"); err != nil {
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NULL WHERE id = $1`, u.TenantID); err != nil { // the free week ended
 		t.Fatal(err)
 	}
 	open := func() Status {

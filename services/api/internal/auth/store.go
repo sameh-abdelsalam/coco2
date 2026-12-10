@@ -75,7 +75,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 
 	var tenantID uuid.UUID
 	err = tx.QueryRow(ctx,
-		`INSERT INTO tenants (slug, name) VALUES ($1, $2) RETURNING id`,
+		`INSERT INTO tenants (slug, name, paid_until) VALUES ($1, $2, NOW() + INTERVAL '7 days') RETURNING id`,
 		storeSlug, storeName,
 	).Scan(&tenantID)
 	if err != nil {

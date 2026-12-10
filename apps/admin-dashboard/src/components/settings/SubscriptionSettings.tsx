@@ -1,9 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, History, ChevronLeft, Printer, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  Apple,
+  Banknote,
+  BadgeCheck,
+  Gift,
+  CalendarClock,
+  Clock,
+  History,
+  ChevronLeft,
+  Printer,
+  CreditCard,
+  Phone,
+  Receipt,
+  Smartphone,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { cn } from 'cn';
 import { Card, CardTable } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { FieldError, inputCls, scrollToFirstError } from '@/components/common/form';
+import { PlanCards } from './PlanCards';
 import { fetchSubscription, fetchSubscriptionPayments, startSubscriptionPayment, type PayMethod, type Subscription, type SubscriptionPayment } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
@@ -70,6 +87,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
+  const [plan, setPlan] = useState('9m');
   const pay = async (method: PayMethod) => {
     const err = !mobile.trim() ? 'يلزم إدخال رقم الهاتف أولًا.' : !isEgyptMobile(mobile) ? 'رقم الهاتف غير صحيح.' : '';
     if (err) {
@@ -80,7 +98,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     setMobileError('');
     setPaying(method);
     try {
-      const { url } = await startSubscriptionPayment(mobile, method);
+      const { url } = await startSubscriptionPayment(plan, mobile, method);
       window.location.assign(url);
     } catch (e) {
       notify.error('تعذر فتح صفحة الدفع', { description: errorMessage(e) });
@@ -90,7 +108,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
 
   if (!data)
     return (
-      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك السنوي في CoCo Orders.">
+      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك في CoCo Orders.">
         {error ? (
           <p className="text-xs text-[#555555]">{error}</p>
         ) : (
@@ -105,23 +123,23 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
 
   return (
     <div className="motion-stagger space-y-3">
-      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك السنوي في CoCo Orders.">
+      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك في CoCo Orders.">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs text-[#555555]">الاشتراك السنوي</p>
-            <p className="text-2xl font-bold text-[#333333]">{formatMoney(data.price)}</p>
-            <p className="text-xs text-[#737373]">سنة كاملة من تاريخ الدفع، بلا أي رسوم إضافية.</p>
-          </div>
+          <p className="text-xs text-[#555555]">{data.trial ? 'التجربة المجانية: 7 أيام بكل المميزات.' : 'بلا عمولة على الطلبات، وبلا حدود للطلبات والمنتجات.'}</p>
           <div
             className={cn('flex items-center gap-2 px-3 py-2 rounded-container text-sm font-medium', data.active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-50 text-amber-800')}
           >
             <CalendarClock className="w-4 h-4 shrink-0" />
-            {data.active ? `ساري حتى ${until}` : until ? `انتهى في ${until}` : 'لا يوجد اشتراك مدفوع'}
+            {data.active ? `${data.trial ? 'التجربة سارية' : 'ساري'} حتى ${until}` : until ? `انتهى في ${until}` : 'لا يوجد اشتراك مدفوع'}
           </div>
         </div>
       </Card>
 
       {waiting && <WaitingCard waiting={waiting} />}
+
+      <Card icon={Gift} title="الباقة" description="كل الباقات بكل المميزات والدعم الفني الكامل؛ الأطول أوفر وفيها شهور هدية.">
+        <PlanCards plans={data.plans} value={plan} onChange={setPlan} />
+      </Card>
 
       <Card icon={Smartphone} title="رقم الهاتف" description="يُرسل مع الدفعة إلى EasyKash، ويصل عليه كود فوري أو أمان.">
         <div className="max-w-sm space-y-1.5">
@@ -148,7 +166,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
       <Card
         icon={CreditCard}
         title={data.active ? 'تجديد الاشتراك' : 'دفع الاشتراك'}
-        description={data.active ? 'التجديد يضيف سنة بعد نهاية الاشتراك الحالي. اختر طريقة الدفع.' : 'اختر طريقة الدفع لفتح صفحة الدفع عليها مباشرة.'}
+        description={data.active ? 'التجديد يضيف مدة الباقة بعد نهاية الاشتراك الحالي. اختر طريقة الدفع.' : 'اختر طريقة الدفع لفتح صفحة الدفع عليها مباشرة.'}
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
