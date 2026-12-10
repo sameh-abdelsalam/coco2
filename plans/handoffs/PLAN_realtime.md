@@ -124,3 +124,4 @@ before the first big merchant.
   customer tiers (once a night), WhatsApp outbox delivery marks (L5 adds them if a page shows them).
 - 2026-12-10: L3 on feat/realtime-l3 (stacked on #152): live-stream.ts (connection, pause, backoff), live.ts (lock leader, BroadcastChannel, visibility beats, poll when down), live-areas.ts (areas, followAreas gathers 800 ms, useLiveTick); ChannelsPage follows meta. #154 (error toast noise) separate.
 - 2026-12-10: C1 target from owner: tens of thousands (orders/s and stores). #152 review: AI tool writes announced, area events follow permissions.
+- 2026-12-10: L4 part 1 on feat/realtime-l4: live-stores.ts (shared lists + attention counters by area), useLiveTick on subscription, design requests, landing pages, Meta cards. Left for L4: home metrics and reports, order record page, platform panel (L5).

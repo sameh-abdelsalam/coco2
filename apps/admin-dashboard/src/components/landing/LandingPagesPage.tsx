@@ -4,6 +4,7 @@ import { Copy, Eye, EyeOff, Pencil, Plus, Send, Trash2, Check } from 'lucide-rea
 import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD } from '@/components/data-table';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { fetchSubscription } from '@/lib/api/subscription-api';
 import { deleteLandingPage, fetchLandingPages, pageAction, renewPagePreview, type LandingPage, type PageAction } from '@/lib/api/pages-api';
@@ -26,8 +27,8 @@ const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'لم تُنش
 export function LandingPagesPage() {
   const navigate = useNavigate();
   const [again, setAgain] = useState(0);
-  const pages = useLastSeen('landing-pages', fetchLandingPages, again);
-  const subscription = useLastSeen('subscription', fetchSubscription);
+  const pages = useLastSeen('landing-pages', fetchLandingPages, again + useLiveTick('pages'));
+  const subscription = useLastSeen('subscription', fetchSubscription, useLiveTick('subscription'));
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<LandingPage | null>(null);
   const [busy, setBusy] = useState('');

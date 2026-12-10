@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
@@ -28,8 +29,8 @@ const STATUS: Record<DesignRequest['status'], { label: string; cls: string }> = 
  */
 export const StoreDesignOffer: React.FC = () => {
   const [again, setAgain] = useState(0);
-  const sub = useLastSeen('subscription', fetchSubscription);
-  const reqs = useLastSeen('design-requests', fetchDesignRequests, again);
+  const sub = useLastSeen('subscription', fetchSubscription, useLiveTick('subscription'));
+  const reqs = useLastSeen('design-requests', fetchDesignRequests, again + useLiveTick('design-requests'));
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
   const [shots, setShots] = useState<string[]>([]);

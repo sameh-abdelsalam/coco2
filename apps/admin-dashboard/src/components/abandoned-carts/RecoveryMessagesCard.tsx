@@ -10,6 +10,7 @@ import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
 import { fetchOfficialConfirm, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api';
 import { errorMessage } from '@/lib/api/client';
@@ -29,7 +30,7 @@ export const RecoveryMessagesCard: React.FC = () => {
   const [settingsList] = useCollection(recoverySettingsStore);
   // Sent from the official number chosen for confirmations (or the quick link while it is linked).
   const quick = whatsappReady(useWhatsApp());
-  const whatsappConnected = !!useLastSeen('wa-official', () => fetchOfficialConfirm()).data?.channelId || quick;
+  const whatsappConnected = !!useLastSeen('wa-official', () => fetchOfficialConfirm(), useLiveTick('meta')).data?.channelId || quick;
   const saved = settingsList[0];
 
   const [draft, setDraft] = useState<RecoverySettings>(saved);

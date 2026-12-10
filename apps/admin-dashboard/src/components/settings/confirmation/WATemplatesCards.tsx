@@ -8,6 +8,7 @@ import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { SectionOf } from '@/lib/section-save';
@@ -116,7 +117,7 @@ type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: Se
 export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
   const [again, setAgain] = useState(0);
   const [sending, setSending] = useState('');
-  const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
+  const state = useLastSeen('wa-templates', () => fetchWATemplates(), again + useLiveTick('meta')).data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
   const changed = () => setAgain((n) => n + 1);
