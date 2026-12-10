@@ -101,7 +101,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [ ] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
   memory, open streams, queue and outbox lag, 5xx rate, p95 latency.
 - [ ] C12 Client error hygiene (owner 2026-12-10): find every cause of a needless error the user sees (unhandled promise rejections such as `void refreshOrder(...)`, reads after unmount, errors from shared pieces), fix at the root; ResizeObserver part done in #154.
-- [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
+- [ ] C11 (dropped by owner 2026-12-10: no new servers) Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
   own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
 
 - [ ] M1 Meta prices automatic (owner 2026-12-10; start ONLY after every L and C unit is done): under every WhatsApp template the merchant sees the price of one message automatically, in ج.م and in US dollars, from Meta's own current prices (no typed table; today `lib/meta-prices.ts` is fixed). Needs a rate source for USD to EGP. The CLAUDE.md / docs/14 rule "Meta prices stay in US dollars" changes to "both" in the same PR.
@@ -134,3 +134,4 @@ before the first big merchant.
 - 2026-12-10: L5 on feat/realtime-l5 (stacked on l4b): pollers removed (devices card, pay gateway, domain, notices 5-min), team/campaigns/ad sources follow areas; subscription waiting poll kept (it is what asks EasyKash). Fixed quiet-store test: keptSince uses XINFO max-deleted-entry-id + ttl.
 - 2026-12-10: L6 on feat/realtime-l6: platform stream (events.Platform = uuid.Nil, store events mirrored as platform areas, never StoreStatus itself), platformadmin GET /events, usePlatformLive (EventSource) in useList + overview.
 - 2026-12-10: L7 part 1 on feat/realtime-l7: tracking page reads only while in view (+ on return). A public per-order stream NOT built: the poll runs only while a transfer waits, one light read per 10 s; a public SSE adds open connections per visitor. Catalog rev + Cloudflare cache = C5 (with C track).
+- 2026-12-10 owner: no new servers. Target now: the current server (6 cores, 12 GB) for 10-20 merchants, up to 1000 orders/s, never freezing. C11 dropped; C2 measures against this; C3-C10 tune the one box. Note: storekeys caps 30,000/min (500/s) per store, below 1000/s for one store.
