@@ -13,6 +13,8 @@ import (
 // Handler serves the orders admin API (docs/04_API_CONTRACTS.md, section 3.1).
 type Handler struct {
 	store *Store
+	// Heavy, when set, caps how many bulk operations one store runs at once (fairshare, plan C6).
+	Heavy func(http.Handler) http.Handler
 }
 
 // NewHandler returns the orders handler.
@@ -26,8 +28,12 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Put("/orders/{id}", h.Update)
 	r.Delete("/orders/{id}", h.Delete)
 	r.Post("/orders/{id}/actions/{action}", h.Action)
-	r.Post("/orders/bulk/status", h.BulkStatus)
-	r.Post("/orders/bulk/ship", h.BulkShip)
+	bulk := r
+	if h.Heavy != nil {
+		bulk = r.With(h.Heavy)
+	}
+	bulk.Post("/orders/bulk/status", h.BulkStatus)
+	bulk.Post("/orders/bulk/ship", h.BulkShip)
 	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
 	r.Post("/orders/{id}/refusal-disputed", h.DisputeRefusal) // the courier's mistake: out of the platform rating
 	r.Get("/orders/{id}/pay-link", h.PayLink)

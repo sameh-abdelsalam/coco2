@@ -14,6 +14,8 @@ import (
 // Handler serves the categories and products admin API.
 type Handler struct {
 	store Store
+	// Heavy, when set, caps how many bulk deletes one store runs at once (fairshare, plan C6).
+	Heavy func(http.Handler) http.Handler
 }
 
 // NewHandler returns the catalog handler.
@@ -25,7 +27,11 @@ func NewHandler(store Store) *Handler {
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/categories", h.ListCategories)
 	r.Post("/categories", h.CreateCategory)
-	r.Post("/categories/bulk-delete", h.DeleteCategories)
+	catBulk := r
+	if h.Heavy != nil {
+		catBulk = r.With(h.Heavy)
+	}
+	catBulk.Post("/categories/bulk-delete", h.DeleteCategories)
 	r.Put("/categories/{id}", h.UpdateCategory)
 	r.Delete("/categories/{id}", h.DeleteCategory)
 

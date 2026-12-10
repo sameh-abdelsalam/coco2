@@ -91,8 +91,11 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [x] C4 Checkout hot path to the C1 target: profile, cut queries in the tx; Redis stock reservation (ADR-005) only
   if the flash-sale test needs it.
 - [x] C5 Storefront reads: Cloudflare cache by `rev` + per-server ttlcache for store, products, categories, theme.
-- [ ] C6 Fairness: per-store limits on heavy writes and exports so one store never slows others; check the nginx and
-  storekeys limits against C1.
+- [x] C6 Fairness: per-store concurrency cap on heavy routes (reports and the money export, order bulk status/ship,
+  category bulk-delete) via internal/platform/fairshare: at most 4 in flight per store per server, the rest wait (none
+  refused, so a merchant's back-to-back work never blocks and customers are never touched). Storefront already sized for
+  campaigns (store 5,000 req/s, visitor 600/min, bad-key 30/min); nginx limits from C9. Owner 2026-12-10: merchant must
+  never be affected or notice.
 - [ ] C7 Graceful failure: Redis down -> saves go on, live falls back to poll, limits in memory (exists); database
   slow -> timeouts and 503 with Retry-After; worker lag and outbox backlog measured.
 - [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
@@ -139,4 +142,5 @@ before the first big merchant.
 - 2026-12-10 M1 (feat/m1-meta-prices): GET /meta/whatsapp/prices, pounds from open.er-api.com once a day (last good kept), dollars from metachannels/prices.go (Meta has no price API); shown in the price box and under every template.
 - 2026-12-10 C5 (perf/c5-catalog-cache): catalog reads get browser cache 10 s (+60 s stale), weak ETag/304 and Vary X-Store-Key (bug fixed: /page and /pages were max-age=60 without Vary, so one browser could see another store's page). Per-server 10 s memory cache already existed (cache.go). Cloudflare edge cache skipped: the store key is a header and every store shares one API address.
 - 2026-12-10 L8 (test/l8-live): e2e live.spec (categories, products, customers, discounts appear by themselves) + pages.spec checks no page shakes at its end (owner report).
+- 2026-12-11: C6 done: internal/platform/fairshare per-store concurrency cap (4 in flight) on heavy routes, requests wait not refused; storefront limits reviewed (already campaign-sized). Left: C7, C8.
 - 2026-12-10: #168-#171 merged and deployed (C5, white screen fix: old page files kept 7 days + design pages preloaded, M1, L8 + shake fix in SmoothHeight). Left: C6 per-store fairness on heavy writes/exports, C7 graceful failure, C8 two worker copies.
