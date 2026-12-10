@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/billing"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -19,6 +20,20 @@ type Handler struct {
 	auth  *Auth
 	store *billing.Store
 	log   *slog.Logger
+	hub   *events.Hub
+}
+
+// Live turns on the panel's live stream (GET /platform/events): new stores, payments, status
+// changes and design requests show without a reload.
+func (h *Handler) Live(hub *events.Hub) { h.hub = hub }
+
+func (h *Handler) events(w http.ResponseWriter, r *http.Request) {
+	if h.hub == nil {
+		http.NotFound(w, r)
+		return
+	}
+	email, _ := r.Context().Value(emailKey{}).(string)
+	h.hub.ServeSSE(events.Platform.String(), email, func(string, string) bool { return true }, w, r)
 }
 
 func NewHandler(a *Auth, store *billing.Store, log *slog.Logger) *Handler {
@@ -35,6 +50,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.auth.require)
 		r.Get("/me", h.me)
+		r.Get("/events", h.events)
 		r.Get("/overview", h.overview)
 		r.Get("/stores", h.stores)
 		r.Post("/stores/{id}/status", h.setStatus)

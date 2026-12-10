@@ -294,6 +294,6 @@ Under `/api/v1/admin`: `GET /subscription` (paid until, price, awaited payment),
 
 ## 8. Platform admin panel (`/api/v1/platform`, `internal/platformadmin`)
 
-CoCo's own panel with its own sign-in (not a store account): `POST /auth/code`, `POST /auth/password` (set a password with an email code), `POST /auth/login`, `POST /auth/logout`, `GET /me`; `GET /overview`, `GET /stores`, `POST /stores/{id}/status` (stop or run), `POST /stores/{id}/days`, `POST /stores/{id}/end`, `GET /payments`, `GET|PUT /settings` (subscription price), `GET /design-requests`, `POST /design-requests/{store}/{id}` (answer).
+CoCo's own panel with its own sign-in (not a store account): `POST /auth/code`, `POST /auth/password` (set a password with an email code), `POST /auth/login`, `POST /auth/logout`, `GET /me`; `GET /overview`, `GET /stores`, `POST /stores/{id}/status` (stop or run), `POST /stores/{id}/days`, `POST /stores/{id}/end`, `GET /payments`, `GET|PUT /settings` (subscription price), `GET /design-requests`, `POST /design-requests/{store}/{id}` (answer). `GET /events`: the panel's live stream (Server-Sent Events, session cookie, read with `EventSource`): `stores.changed` (a sign-up, a store stopped or restarted), `payments.changed` (a subscription paid, days added or ended), `design-requests.changed`; every panel page reads again on it.
 
 The customer payment page also serves its fonts: `GET /pay/fonts/{file}`.
