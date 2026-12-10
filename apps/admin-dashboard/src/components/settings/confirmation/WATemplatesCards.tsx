@@ -8,6 +8,7 @@ import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
+import { priceText, useMetaPrices } from '@/lib/meta-prices';
 import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -76,6 +77,7 @@ type TileProps = {
 /** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
 const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit, changed }) => {
   const review = REVIEW[t.status];
+  const price = useMetaPrices()?.prices.find((p) => p.category === t.category);
   return (
     <div className="h-full flex flex-col gap-2 rounded-container border border-[#C8C8C8] p-2.5 min-w-0">
       <div className="flex items-center justify-between gap-2">
@@ -86,6 +88,14 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
       <p className="text-[11px] text-[#555555]">
         يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
       </p>
+      {price && (
+        <p className="text-[11px] text-[#555555]">
+          سعر الرسالة لدى Meta:{' '}
+          <span dir="ltr" className="font-medium text-[#333333]">
+            {priceText(price)}
+          </span>
+        </p>
+      )}
       {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
       <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
         <div className="max-w-[92%] space-y-1">

@@ -206,6 +206,7 @@ func (h *Handler) templatesEnsure(w http.ResponseWriter, r *http.Request) {
 // templateRoutes are mounted with the owner's routes.
 func (h *Handler) templateRoutes(r chi.Router) {
 	r.Get("/meta/whatsapp/templates", h.templatesState)
+	r.Get("/meta/whatsapp/prices", h.metaPrices)
 	r.Post("/meta/whatsapp/templates", h.templatesEnsure)
 	r.Put("/meta/whatsapp/templates/{key}", h.saveOwn)
 	r.Delete("/meta/whatsapp/templates/{key}", h.deleteOwn)
