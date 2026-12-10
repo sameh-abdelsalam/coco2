@@ -58,7 +58,7 @@ func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data an
 	if err != nil {
 		return err
 	}
-	send := func() { publish(tid.String(), b) }
+	send := func() { publishFn(tid.String(), b) }
 	if a, ok := tx.(afterCommitter); ok {
 		a.AfterCommit(send)
 		return nil
@@ -70,6 +70,9 @@ func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data an
 	return nil
 }
 
+// publishFn is publish; tests replace it.
+var publishFn = publish
+
 func publish(tid string, b []byte) {
 	if rdb == nil {
 		return
@@ -79,5 +82,14 @@ func publish(tid string, b []byte) {
 	if err := addScript.Run(ctx, rdb, []string{key(tid)}, keep, string(b), ttl.Milliseconds()).Err(); err != nil {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
+	}
+}
+
+// Publish announces an event that is already saved (outside a transaction: after a write
+// answered, or work the worker finished). It never fails the caller.
+func Publish(tid uuid.UUID, event string, data any) {
+	b, err := json.Marshal(Event{Event: event, Timestamp: time.Now().UTC().Format(time.RFC3339), Data: data})
+	if err == nil {
+		publishFn(tid.String(), b)
 	}
 }

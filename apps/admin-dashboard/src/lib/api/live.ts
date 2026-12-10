@@ -33,6 +33,8 @@ function apply(event: string, data: LiveOrder) {
   if (event === 'notification.created') return showNotice(data as unknown as Notice);
   // A chat message arrived or changed: only the chat screens read again.
   if (event.startsWith('inbox.')) return announceInboxChange((data as unknown as { conversationId?: string }).conversationId);
+  // Area events ("<area>.changed") are followed by the pages in the next step (PLAN_realtime L3).
+  if (!event.startsWith('order.')) return;
   // An open orders list reads its page again: the change may move orders between tabs and pages.
   ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([data.orderId]);

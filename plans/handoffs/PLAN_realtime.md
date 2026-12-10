@@ -66,8 +66,8 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [ ] L1 Bus: Redis Streams publish after commit, `Last-Event-ID` catch-up, `reset`, permission filter, per-user and
   per-server caps, reconnect jitter, tests (Go, testdb + Redis). Fix `use-meta-return.ts` (navigate after
   `finishConnect`). (docs/10 names were already right on main.)
-- [ ] L2 Coverage: write middleware + route -> kind table for all 152 routes + the failing test; worker and webhook
-  publishes. Rule into CLAUDE.md + docs/14: every write route has a kind, every page listens.
+- [ ] L2 Coverage: `events.AnnounceWrites` on `/admin` (area = first path part, so no route can be missed; no
+  table needed), worker and webhook publishes. Rule into CLAUDE.md + docs/14: every write route has a kind, every page listens.
 - [ ] L3 Dashboard client: `live.ts` rewritten (one per browser, hidden pause, catch-up, fallback poll), `useLive`
   hook, drop whole reloads; tests.
 - [ ] L4 Screens 1: orders list and page, home and reports, side counters (attention), notices, inbox, «ربط القنوات».
@@ -117,3 +117,7 @@ before the first big merchant.
 - 2026-12-10: L1 written (events/publish.go, sse.go, permissions.go; db.WithTenantTx AfterCommit; auth live routes
   carry permissions; worker events.Use; wasend template sync on WithTenantTx; live.ts Last-Event-ID, reset, hello,
   Retry-After, jitter; use-meta-return navigates after the connect); draft PR, CI pending.
+- 2026-12-10: L1 CI: build fix (syncTemplates pool), staticcheck S1033. L2 on feat/realtime-l2 (stacked on #150):
+  AnnounceWrites; carts (sweep, recovery send), subscription (webhook, AddDays, EndSubscription), design requests,
+  meta needs_reconnect (ads, coexist, send), ad spend, domain checks; `store.status` ends streams. Not announced: daily
+  customer tiers (once a night), WhatsApp outbox delivery marks (L5 adds them if a page shows them).

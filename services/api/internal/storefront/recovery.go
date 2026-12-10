@@ -14,6 +14,7 @@ import (
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -103,7 +104,8 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time)
 		if err != nil {
 			return err
 		}
-		if err := registerAbandoned(ctx, tx, tid, now, set, products, categories); err != nil {
+		found, err := registerAbandoned(ctx, tx, tid, now, set, products, categories)
+		if err != nil {
 			return err
 		}
 		// "After a WhatsApp message" only when a recovery message really reached WhatsApp before the
@@ -111,7 +113,7 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time)
 		// (third live review, H-6, 2026-11-30). Any message the store sends counts, not just the
 		// first: the bound is the earliest recorded send (the first, or the second when the store
 		// turned the first message off).
-		if _, err := tx.Exec(ctx, `UPDATE abandoned_carts a
+		tag, err := tx.Exec(ctx, `UPDATE abandoned_carts a
 				SET status = CASE WHEN COALESCE(a.first_sent_at, a.second_sent_at, a.third_sent_at) IS NOT NULL AND EXISTS (
 						SELECT 1 FROM whatsapp_outbox w WHERE w.tenant_id = $1 AND w.kind = 'cart_recovery'
 							AND w.status = 'sent' AND w.phone IN ('2' || a.phone, a.phone)
@@ -121,8 +123,15 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time)
 				    order_number = c.order_number, recovered_at = $2,
 				    recovered_total = COALESCE((SELECT o.total_piasters FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id), 0)
 			FROM storefront_carts c
-			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL`, tid, now); err != nil {
+			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL`, tid, now)
+		if err != nil {
 			return err
+		}
+		// The abandoned carts list follows live, only when this pass changed it (it runs every minute).
+		if found > 0 || tag.RowsAffected() > 0 {
+			if err := events.Notify(ctx, tx, tid, "carts.changed", nil); err != nil {
+				return err
+			}
 		}
 		return s.sendRecovery(ctx, tx, tid, now, set, products, categories)
 	})
@@ -150,7 +159,7 @@ func deliveryRate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (
 }
 
 // registerAbandoned adds the idle carts with a phone and refreshes those the customer came back to.
-func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time, set RecoverySettings, products []catalog.Product, categories []catalog.Category) error {
+func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time, set RecoverySettings, products []catalog.Product, categories []catalog.Category) (int, error) {
 	rows, err := tx.Query(ctx, `SELECT c.id, c.customer_name, c.customer_phone, c.items, c.updated_at, c.step, c.attribution, c.governorate
 		FROM storefront_carts c
 		LEFT JOIN abandoned_carts a ON a.tenant_id = c.tenant_id AND a.cart_id = c.id
@@ -158,7 +167,7 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 		  AND c.updated_at <= $2 AND (a.id IS NULL OR (a.status = 'abandoned' AND c.updated_at > a.last_activity))`,
 		tid, now.Add(-time.Duration(set.AbandonAfterMinutes)*time.Minute))
 	if err != nil {
-		return err
+		return 0, err
 	}
 	type found struct {
 		id                     uuid.UUID
@@ -171,18 +180,18 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 		var f found
 		if err := rows.Scan(&f.id, &f.name, &f.phone, &f.items, &f.updated, &f.step, &f.attribution, &f.gov); err != nil {
 			rows.Close()
-			return err
+			return 0, err
 		}
 		list = append(list, f)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return 0, err
 	}
 	for _, f := range list {
 		var items []CartItem
 		if err := json.Unmarshal(f.items, &items); err != nil {
-			return err
+			return 0, err
 		}
 		_, view, _ := resolve(items, products, categories)
 		out := make([]abandonedItem, 0, len(view))
@@ -193,12 +202,12 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 		}
 		itemsJSON, err := json.Marshal(out)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		phone := customers.NormalizePhone(f.phone)
 		rate, _, err := deliveryRate(ctx, tx, tid, phone)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		name := strings.TrimSpace(f.name)
 		if name == "" {
@@ -214,10 +223,10 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 				    score = EXCLUDED.score, source = EXCLUDED.source`,
 			tid, f.id, name, phone, string(itemsJSON), f.updated, int64(value), f.step, string(f.attribution), f.gov,
 			cartScore(value, rate, f.step), source); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	return nil
+	return len(list), nil
 }
 
 // attributionPlatform is the ad platform a saved visit source points to ("" when none).

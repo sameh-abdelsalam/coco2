@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/events"
 )
 
 // Store keeps the domains, the HTTP check answers and the ACME account in PostgreSQL. These are
@@ -142,11 +143,13 @@ func (s *Store) saveResult(ctx context.Context, d row, res result) error {
 			checked_at = NOW(), cert_pem = $7, key_sealed = $8, cert_expires_at = $9, updated_at = NOW()
 			WHERE tenant_id = $1 AND domain = $2 AND with_www = $10`, d.TenantID, d.Domain, res.Status, res.Message,
 			res.Attempts, res.Next, string(res.CertPEM), sealed, res.ExpiresAt, d.WithWWW)
+		changedDomain(d, err)
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
 		checked_at = NOW(), updated_at = NOW() WHERE tenant_id = $1 AND domain = $2 AND with_www = $7`,
 		d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next, d.WithWWW)
+	changedDomain(d, err)
 	return err
 }
 
@@ -154,7 +157,15 @@ func (s *Store) saveResult(ctx context.Context, d row, res result) error {
 func (s *Store) markIssuing(ctx context.Context, d row) error {
 	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = 'issuing', message = '', updated_at = NOW()
 		WHERE tenant_id = $1 AND domain = $2 AND with_www = $3 AND status <> 'active'`, d.TenantID, d.Domain, d.WithWWW)
+	changedDomain(d, err)
 	return err
+}
+
+// changedDomain tells the merchant's open domain page that the check moved on.
+func changedDomain(d row, err error) {
+	if err == nil {
+		events.Publish(d.TenantID, "domain.changed", nil)
+	}
 }
 
 // withCerts lists the domains that have a certificate, changed after `since` (zero time: all).

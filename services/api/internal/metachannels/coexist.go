@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/notify"
 )
 
@@ -75,6 +76,9 @@ func markWabaRemoved(ctx context.Context, pool *pgxpool.Pool, waba string) error
 		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			tag, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE waba_id = $1 AND status <> 'needs_reconnect'`, waba)
 			if err != nil || tag.RowsAffected() == 0 {
+				return err
+			}
+			if err := events.Notify(ctx, tx, tid, "meta.changed", nil); err != nil {
 				return err
 			}
 			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انفصل رقم واتساب عن المنصة",
