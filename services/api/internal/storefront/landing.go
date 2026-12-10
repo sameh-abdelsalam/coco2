@@ -108,8 +108,6 @@ func (h *Handler) landing(w http.ResponseWriter, r *http.Request) {
 	if preview != "" {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex")
-	} else {
-		w.Header().Set("Cache-Control", "public, max-age=60")
 	}
 	page, err := h.svc.Landing(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "slug"), preview)
 	if errors.Is(err, ErrNoPage) {
@@ -118,6 +116,10 @@ func (h *Handler) landing(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		writeError(w, err)
+		return
+	}
+	if preview == "" {
+		writePublic(w, r, 60, page)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, page)

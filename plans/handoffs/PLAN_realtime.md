@@ -90,7 +90,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
   `tabCountsQuery` kept from aggregates on every list request (counters per store or short cache).
 - [ ] C4 Checkout hot path to the C1 target: profile, cut queries in the tx; Redis stock reservation (ADR-005) only
   if the flash-sale test needs it.
-- [ ] C5 Storefront reads: Cloudflare cache by `rev` + per-server ttlcache for store, products, categories, theme.
+- [x] C5 Storefront reads: Cloudflare cache by `rev` + per-server ttlcache for store, products, categories, theme.
 - [ ] C6 Fairness: per-store limits on heavy writes and exports so one store never slows others; check the nginx and
   storekeys limits against C1.
 - [ ] C7 Graceful failure: Redis down -> saves go on, live falls back to poll, limits in memory (exists); database
@@ -137,3 +137,4 @@ before the first big merchant.
 - 2026-12-10: #150-#165 merged and deployed (live smoke green). C4: order number taken last (gap-free, #163); C3 DB timeouts + 0094 (#164); C9 nginx capacity on the server + C10 monitor (#165). Load test 20 stores after C4: 122-127 orders/s, 0 errors, live delivery p99 3 ms.
 - 2026-12-10 (owner): AI design engineer #166 (starter theme, exact edits, render_page, themable order form) and theme API #167 (offers, related, policies, newsletter 0096). Next: merge both, then C5, L8, M1.
 - 2026-12-10 M1 (feat/m1-meta-prices): GET /meta/whatsapp/prices, pounds from open.er-api.com once a day (last good kept), dollars from metachannels/prices.go (Meta has no price API); shown in the price box and under every template.
+- 2026-12-10 C5 (perf/c5-catalog-cache): catalog reads get browser cache 10 s (+60 s stale), weak ETag/304 and Vary X-Store-Key (bug fixed: /page and /pages were max-age=60 without Vary, so one browser could see another store's page). Per-server 10 s memory cache already existed (cache.go). Cloudflare edge cache skipped: the store key is a header and every store shares one API address.

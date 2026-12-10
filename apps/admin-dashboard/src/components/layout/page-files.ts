@@ -24,6 +24,8 @@ const PAGE_FILES: Record<string, () => Promise<unknown>> = {
   ads: () => import('@/components/ads/AdsPage'),
   confirmation: () => import('@/components/confirmation/ConfirmationPage'),
   channels: () => import('@/components/channels/ChannelsPage'),
+  design: () => import('@/components/settings/StoreDesignPage'),
+  landing: () => import('@/components/landing/CreateLandingPage'),
 };
 
 /** Fetches one sidebar page's file now (menu hover or focus); a file already fetched costs nothing. */
