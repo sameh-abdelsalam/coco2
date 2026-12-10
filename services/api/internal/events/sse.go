@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -342,19 +343,19 @@ func (h *Hub) nowID(ctx context.Context) string {
 }
 
 // keptSince says whether every change after lastID is still in the stream though lastID is not (an
-// id from nowID): the oldest entry is not newer than it (trimming drops the oldest first), or, with
-// no stream, less than ttl passed since it (a change after it would keep the stream alive).
+// id from nowID): lastID is less than ttl old (an older stream may have expired and started again)
+// and nothing after it was trimmed (Redis keeps the newest id it ever dropped; no stream: nothing).
 func (h *Hub) keptSince(ctx context.Context, tid, lastID string) bool {
-	first, err := h.rdb.XRangeN(ctx, key(tid), "-", "+", 1).Result()
-	if err != nil {
-		return false
-	}
-	if len(first) > 0 {
-		return !after(first[0].ID, lastID)
-	}
 	ms, _ := splitID(lastID)
 	t, err := h.rdb.Time(ctx).Result()
-	return err == nil && uint64(t.UnixMilli()) < ms+uint64(ttl.Milliseconds())
+	if err != nil || uint64(t.UnixMilli()) >= ms+uint64(ttl.Milliseconds()) {
+		return false
+	}
+	info, err := h.rdb.XInfoStream(ctx, key(tid)).Result()
+	if err != nil {
+		return errors.Is(err, redis.Nil) || strings.Contains(err.Error(), "no such key")
+	}
+	return !after(info.MaxDeletedEntryID, lastID)
 }
 
 func splitID(id string) (uint64, uint64) {
