@@ -8,7 +8,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Chips, SectionActions, UnitInput } from '@/components/common/form';
 import { CouponChips } from '@/components/common/CouponChips';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
-import { OwnWording } from './OwnWording';
+import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -28,8 +28,13 @@ const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'dang
 };
 
 const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
-const btn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] cursor-pointer disabled:opacity-50';
+
+/** What the customer gets now: the custom template once approved, else the base one once approved. */
+function sendingNow(t: WATemplate, stopped: boolean): string {
+  if (stopped) return 'لا شيء، الرسالة متوقفة';
+  if (t.own?.status === 'APPROVED') return 'القالب المخصص';
+  return t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
+}
 
 /** One line on Meta's review of all the messages, so a refused one is seen without scrolling. */
 const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
@@ -78,8 +83,6 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
           <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
             {state.templates.map((t) => {
               const review = REVIEW[t.status];
-              // What the customer gets now: the merchant's wording once approved, else the fixed text once approved.
-              const now = off.has(t.key) ? 'لا شيء، الرسالة متوقفة' : t.own?.status === 'APPROVED' ? 'القالب المخصص' : t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
               return (
                 <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
                   <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
@@ -87,7 +90,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
                     {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
                   </div>
                   <p className="text-[11px] text-[#555555]">
-                    يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{now}</span>
+                    يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
                   </p>
                   <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
                   <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
