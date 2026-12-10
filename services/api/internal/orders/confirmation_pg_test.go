@@ -271,6 +271,9 @@ func TestOfficialNumberNeedsApprovedTemplate(t *testing.T) {
 	for _, status := range []string{"", "PENDING", "APPROVED"} {
 		tid := newTenant(t, pool)
 		addProduct(t, s, tid, "قلم", 10)
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2)`, "PH-"+tid.String()[:8], tid); err != nil {
+			t.Fatal(err)
+		}
 		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token, confirmations, waba_id, status)
 				VALUES ($1, 'whatsapp', $2, '\x00', true, 'WABA', 'connected')`, tid, "PH-"+tid.String()[:8]); err != nil {
