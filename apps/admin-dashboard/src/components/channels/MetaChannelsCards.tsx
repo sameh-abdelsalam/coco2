@@ -1,0 +1,202 @@
+import React, { useState } from 'react';
+import { Link2, MessageSquareCheck, RefreshCw, Trash2 } from 'lucide-react';
+import { SiFacebook, SiWhatsapp } from 'react-icons/si';
+import { Card } from '@/components/ui/card';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { ConfirmDialog } from '@/components/data-table/dialogs';
+import { DetailsTable } from '@/components/data-table/details-table';
+import { StatusNote } from '@/components/data-table/status-note';
+import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
+import { fetchConnectUrl, removeChannel, type MetaChannel } from '@/lib/api/inbox-api';
+import { setOfficialConfirm } from '@/lib/api/whatsapp-api';
+import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
+
+const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
+
+const primaryBtn =
+  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50';
+const smallBtn =
+  'motion-micro motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-control border border-[#C8C8C8] bg-white text-xs text-[#333333] cursor-pointer disabled:opacity-50';
+
+type Props = { channels?: MetaChannel[]; error?: string; finishing: boolean; onChanged: () => void };
+
+/** Opens Meta's own login for one kind of connection; Meta returns to the dashboard (useMetaReturn). */
+async function openMeta(kind: 'pages' | 'whatsapp', setOpening: (k: string) => void) {
+  setOpening(kind);
+  try {
+    window.location.assign(await fetchConnectUrl(kind));
+  } catch (e) {
+    notify.error('تعذّر فتح صفحة الربط', { description: errorMessage(e) });
+    setOpening('');
+  }
+}
+
+const statusCell = (c: MetaChannel, reconnect: () => void) =>
+  c.status === 'connected' ? (
+    <span className="text-[#15803D]">مربوط</span>
+  ) : (
+    <button type="button" onClick={reconnect} className="motion-micro inline-flex items-center gap-1 text-amber-700 underline cursor-pointer">
+      <RefreshCw className="w-3 h-3" />
+      يحتاج إعادة ربط
+    </button>
+  );
+
+const removeCell = (c: MetaChannel, onRemove: (c: MetaChannel) => void) => (
+  <button
+    type="button"
+    onClick={() => onRemove(c)}
+    aria-label={`إلغاء ربط ${c.name}`}
+    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+  >
+    <Trash2 className="w-3.5 h-3.5" />
+  </button>
+);
+
+/** Removing a channel stops its messages and drops its chats; asked first. */
+function RemoveDialog({ removing, onClose, onChanged }: { removing: MetaChannel | null; onClose: () => void; onChanged: () => void }) {
+  return (
+    <ConfirmDialog
+      open={!!removing}
+      title="إلغاء الربط"
+      description={removing ? `سيتوقف وصول رسائل «${removing.name}» وتُحذف محادثاتها من المتجر، ولا يُرسل منه التأكيد. يمكن ربطه مرة أخرى لاحقًا.` : ''}
+      confirmLabel="إلغاء الربط"
+      destructive
+      doneMessage={false}
+      onConfirm={() => {
+        const c = removing;
+        onClose();
+        if (!c) return;
+        removeChannel(c.id)
+          .then(() => {
+            notify.success('تم إلغاء الربط');
+            onChanged();
+          })
+          .catch((e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }));
+      }}
+      onCancel={onClose}
+    />
+  );
+}
+
+function ListState({ channels, error, empty, children }: { channels?: MetaChannel[]; error?: string; empty: string; children: React.ReactNode }) {
+  if (error && !channels) return <p className="text-xs text-rose-700">{error}</p>;
+  if (!channels)
+    return (
+      <div className="flex justify-center py-3">
+        <DotsSpinner />
+      </div>
+    );
+  if (channels.length === 0) return <StatusNote tone="waiting" text={empty} />;
+  return <>{children}</>;
+}
+
+/**
+ * WhatsApp (owner, 2026-12-10: one connection): a number connected once reaches «رسائل العملاء», and
+ * one of the numbers can also send the order confirmations («تأكيد الطلبات»).
+ */
+export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onChanged }) => {
+  const [opening, setOpening] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<MetaChannel | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const numbers = channels?.filter((c) => c.kind === 'whatsapp');
+  const chooseNumber = (id: string | null) => {
+    setBusy(true);
+    void setOfficialConfirm(id).then((e) => {
+      setBusy(false);
+      if (e) return reportFailure(e);
+      notify.success(id ? 'يُرسل التأكيد من هذا الرقم الآن' : 'توقف إرسال التأكيد من واتساب');
+      onChanged();
+    });
+  };
+  return (
+    <Card icon={SiWhatsapp} title="واتساب" description="رقم واتساب للأعمال عبر Meta: رسائل العملاء تصل إلى «رسائل العملاء»، ورقم واحد يرسل تأكيد الطلبات.">
+      <ListState channels={numbers} error={error} empty="لا يوجد رقم واتساب مربوط.">
+        <DetailsTable
+          headers={['الرقم', 'الحالة', 'تأكيد الطلبات', 'تاريخ الربط', 'إلغاء الربط']}
+          rows={(numbers ?? []).map((c) => [
+            <span className="inline-flex items-center gap-1.5">
+              <ChannelIcon kind="whatsapp" />
+              {c.name}
+            </span>,
+            statusCell(c, () => void openMeta('whatsapp', setOpening)),
+            c.confirmations ? (
+              <span className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-[#15803D]">
+                  <MessageSquareCheck className="w-3.5 h-3.5" />
+                  يُرسل منه التأكيد
+                </span>
+                <button type="button" className={smallBtn} disabled={busy} onClick={() => setStopping(true)}>
+                  إيقاف
+                </button>
+              </span>
+            ) : (
+              <button type="button" className={smallBtn} disabled={busy || c.status !== 'connected'} onClick={() => chooseNumber(c.id)}>
+                استخدامه للتأكيد
+              </button>
+            ),
+            dateFmt.format(new Date(c.connectedAt)),
+            removeCell(c, setRemoving),
+          ])}
+        />
+      </ListState>
+      <div>
+        <button type="button" className={primaryBtn} disabled={!!opening || finishing} onClick={() => void openMeta('whatsapp', setOpening)}>
+          {opening === 'whatsapp' ? <DotsSpinner /> : <Link2 className="w-3.5 h-3.5" />}
+          {numbers?.length ? 'ربط رقم آخر' : 'ربط رقم واتساب'}
+        </button>
+      </div>
+      <StatusNote tone="info" text="يفتح Meta لاختيار الرقم والموافقة على أذونات واتساب، ثم يعود إلى هذه الصفحة. الرقم الموجود على تطبيق واتساب للأعمال يبقى يعمل عليه." />
+      <RemoveDialog removing={removing} onClose={() => setRemoving(null)} onChanged={onChanged} />
+      <ConfirmDialog
+        open={stopping}
+        destructive
+        title="إيقاف التأكيد من واتساب"
+        description="تتوقف رسائل التأكيد والتذكير حتى يُختار رقم من جديد. يبقى الرقم مربوطًا برسائل العملاء."
+        confirmLabel="إيقاف التأكيد"
+        doneMessage={false}
+        onConfirm={() => {
+          setStopping(false);
+          chooseNumber(null);
+        }}
+        onCancel={() => setStopping(false)}
+      />
+    </Card>
+  );
+};
+
+/** Facebook pages (Messenger) and their Instagram accounts, connected together in one Meta login. */
+export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChanged }) => {
+  const [opening, setOpening] = useState('');
+  const [removing, setRemoving] = useState<MetaChannel | null>(null);
+  const pages = channels?.filter((c) => c.kind !== 'whatsapp');
+  return (
+    <Card icon={SiFacebook} title="فيسبوك وإنستجرام" description="صفحة فيسبوك (ماسنجر) وحساب إنستجرام المربوط بها: الرسائل والتعليقات والرد التلقائي.">
+      <ListState channels={pages} error={error} empty="لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط.">
+        <DetailsTable
+          headers={['القناة', 'الاسم', 'الحالة', 'تاريخ الربط', 'إلغاء الربط']}
+          rows={(pages ?? []).map((c) => [
+            <span className="inline-flex items-center gap-1.5">
+              <ChannelIcon kind={c.kind} />
+              {CHANNEL_LABEL[c.kind]}
+            </span>,
+            c.name || CHANNEL_LABEL[c.kind],
+            statusCell(c, () => void openMeta('pages', setOpening)),
+            dateFmt.format(new Date(c.connectedAt)),
+            removeCell(c, setRemoving),
+          ])}
+        />
+      </ListState>
+      <div>
+        <button type="button" className={primaryBtn} disabled={!!opening || finishing} onClick={() => void openMeta('pages', setOpening)}>
+          {opening === 'pages' ? <DotsSpinner /> : <Link2 className="w-3.5 h-3.5" />}
+          {pages?.length ? 'ربط صفحة أخرى' : 'ربط فيسبوك وإنستجرام'}
+        </button>
+      </div>
+      <StatusNote tone="info" text="يفتح Meta لاختيار الصفحة وحساب إنستجرام والموافقة على أذونات الرسائل، ثم يعود إلى هذه الصفحة." />
+      <RemoveDialog removing={removing} onClose={() => setRemoving(null)} onChanged={onChanged} />
+    </Card>
+  );
+};

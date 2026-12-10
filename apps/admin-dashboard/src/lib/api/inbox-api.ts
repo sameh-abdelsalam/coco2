@@ -14,6 +14,8 @@ export interface MetaChannel {
   name: string;
   status: 'connected' | 'needs_reconnect';
   connectedAt: string;
+  /** A WhatsApp number that sends the order confirmations. */
+  confirmations: boolean;
 }
 
 export interface Conversation {
@@ -60,7 +62,7 @@ export const announceInboxChange = (conversationId = '') => {
 export const fetchChannels = () => api<{ data: MetaChannel[] }>('GET', '/admin/meta/channels').then((r) => r.data);
 export const removeChannel = (id: string) => api<void>('DELETE', `/admin/meta/channels/${id}`);
 /** The Facebook address that asks the merchant to choose pages and accounts (pages) or a WhatsApp number. */
-export const fetchConnectUrl = (kind: 'pages' | 'whatsapp' | 'confirm' | 'ads') => api<{ url: string }>('GET', `/admin/meta/connect-url?kind=${kind}`).then((r) => r.url);
+export const fetchConnectUrl = (kind: 'pages' | 'whatsapp' | 'ads') => api<{ url: string }>('GET', `/admin/meta/connect-url?kind=${kind}`).then((r) => r.url);
 
 export const fetchConversations = (page: number) => api<ConversationsPage>('GET', `/admin/conversations?page=${page}`);
 export const fetchThread = (id: string) => api<{ data: ChatMessage[] }>('GET', `/admin/conversations/${id}/messages`).then((r) => r.data);

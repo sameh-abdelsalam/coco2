@@ -57,8 +57,8 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'روابط مختصرة لكل حملة، لمعرفة الحملة التي جاء منها كل طلب.',
   },
   'ads/platforms': {
-    title: 'ربط المنصات',
-    description: 'الربط المعتمد من Meta، وبكسل تيك توك وسناب شات وجوجل.',
+    title: 'ربط القنوات',
+    description: 'انتقل ربط منصات الإعلانات إلى «ربط القنوات».',
   },
   'ads/audiences': {
     title: 'الجماهير والكتالوج',
@@ -197,9 +197,13 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'رسائل العملاء',
     description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
   },
+  channels: {
+    title: 'ربط القنوات',
+    description: 'كل ما يُربط بالمتجر في مكان واحد: واتساب، فيسبوك وإنستجرام، ومنصات الإعلانات.',
+  },
   'messages/channels': {
-    title: 'رسائل العملاء',
-    description: 'ربط واتساب وصفحات فيسبوك وحسابات إنستجرام لتصل رسائلها إلى المتجر.',
+    title: 'ربط القنوات',
+    description: 'كل ما يُربط بالمتجر في مكان واحد: واتساب، فيسبوك وإنستجرام، ومنصات الإعلانات.',
   },
   'messages/auto-reply': {
     title: 'رسائل العملاء',
@@ -260,6 +264,7 @@ export const BUILT_PAGES = [
   'confirmation/official',
   'confirmation/settings',
   'confirmation/templates',
+  'channels',
   'messages',
   'messages/channels',
   'messages/auto-reply',

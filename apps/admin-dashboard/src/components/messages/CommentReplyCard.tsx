@@ -65,7 +65,7 @@ export function CommentReplyCard() {
         </div>
       ) : (
         <div className="space-y-4">
-          <NeedsConnection ok={social} reason="الرد التلقائي مقفول لأنه لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط. اربطهما من «القنوات».">
+          <NeedsConnection ok={social} reason="الرد التلقائي مقفول لأنه لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط. اربطهما من «ربط القنوات».">
             <Switch checked={form.enabled} onChange={(v) => set({ enabled: v })} label="تشغيل الرد التلقائي" description="عند الإيقاف لا يُرد على أي تعليق." />
             <Collapse open={form.enabled}>
               <div className="space-y-4">

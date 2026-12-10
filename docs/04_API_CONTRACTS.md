@@ -275,7 +275,7 @@ the only source of notifications (bell and toast, `src/lib/notices.ts`). The Wha
 ## 6. Meta channels, inbox and ads (`internal/metachannels`; behaviour and keys in `15_META_CHANNELS.md`)
 
 Under `/api/v1/admin` (signed in; the inbox needs permission `inbox.reply`):
-- Connect: `GET /meta/connect-url`, `POST /meta/connect`, `GET /meta/channels`, `DELETE /meta/channels/{id}`.
+- Connect: `GET /meta/connect-url?kind=pages|whatsapp|ads`, `POST /meta/connect`, `GET /meta/channels` (every connected page, account and number with `confirmations`: the number that sends the order confirmations), `DELETE /meta/channels/{id}`.
 - Ads: `GET|PUT|DELETE /meta/ads`, `PUT /meta/ads/rate` (fx rate for non-EGP accounts).
 - Audiences and catalog: `GET /meta/audiences`, `PUT /meta/audiences/{kind}` (buyers, refusers, carts); `GET|PUT|DELETE /meta/catalog`.
 - Comment answers: `GET|PUT /meta/comment-reply` (general rule), `GET /meta/channels/{id}/posts`, `PUT|DELETE /meta/channels/{id}/posts/{post}/reply`.

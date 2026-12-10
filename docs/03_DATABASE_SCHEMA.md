@@ -138,7 +138,7 @@ erDiagram
 - `0065_meta_audiences`: **`meta_audiences`** (`(tenant_id, kind) PK`, kind buyers, refusers or carts, `enabled`, `audience_id`, `lookalike_id`, `people`, `synced_at`, `error`).
 - `0067_meta_wa_events`: `orders.ctwa_clid`, `ctwa_at` (chat opened from a click-to-WhatsApp ad); **`meta_wa_order_events`** (`(tenant_id, order_id) PK`, `sent_at`, `error`: Purchase sent once).
 - `0068_meta_worker_due`: trigger `coco_audiences_due` keeps `ads_linked_tenants.audiences_due_at`; **`wa_click_tenants`** (`tenant_id PK`, `until`: stores with live ad chats); list `fingerprint` so an unchanged list is not sent again.
-- `0069_wa_official_confirm`: `meta_channels.confirmations`, `inbox` (a number used for confirmations stays out of the inbox); its `template_status`, `template_reason` are dropped in `0080`.
+- `0069_wa_official_confirm`: `meta_channels.confirmations`, `inbox` (dropped in `0093`: one WhatsApp connect, every number reaches the inbox); its `template_status`, `template_reason` are dropped in `0080`.
 - `0070_subscriptions`: `tenants.paid_until`; **`subscription_payments`** (`id`, `tenant_id`, `amount NUMERIC(12,2)` in pounds, `status` pending or paid, `easykash_ref`, `method`, `created_at`, `paid_at`; row security). `0071` adds `mobile`, `0072` `checked_at`. `0074` turns `amount` into `amount_piasters BIGINT` like every amount.
 - `0077_users_phone`: `users.phone` (unique, the sign-in mobile 01xxxxxxxxx), `users.email` nullable.
 - `0078_subscription_notices`: **`subscription_notices`** (`tenant_id`, `kind` pay, ending7, ending1, ended, `period_end` (`paid_until`, or epoch for pay), `sent_at`; PK of the three; no row security, worker only): each platform WhatsApp subscription message sent once.

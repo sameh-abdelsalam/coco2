@@ -140,15 +140,14 @@ func (h *Handler) ready() bool {
 }
 
 // connectURL answers the Facebook address the dashboard opens; kind is pages (Messenger +
-// Instagram), whatsapp (Embedded Signup for the inbox), confirm (the same signup, for order
-// confirmations only) or ads.
+// Instagram), whatsapp (Embedded Signup: the number reaches the inbox and can send confirmations) or ads.
 func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 	kind := r.URL.Query().Get("kind")
-	if kind != "pages" && kind != "whatsapp" && kind != "confirm" && kind != "ads" {
+	if kind != "pages" && kind != "whatsapp" && kind != "ads" {
 		httpx.Error(w, http.StatusBadRequest, "bad_kind", "نوع القناة غير معروف.", nil)
 		return
 	}
-	if !h.ready() || ((kind == "whatsapp" || kind == "confirm") && !h.whatsappReady()) || (kind == "ads" && h.cfg.ConfigAds == "") {
+	if !h.ready() || (kind == "whatsapp" && !h.whatsappReady()) || (kind == "ads" && h.cfg.ConfigAds == "") {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
 		return
 	}
@@ -203,7 +202,7 @@ func (h *Handler) finishConnect(w http.ResponseWriter, r *http.Request) {
 		case "ads":
 			err = h.connectAds(ctx, tid, token)
 		default:
-			err = h.connectWhatsApp(ctx, tid, token, kind == "whatsapp")
+			err = h.connectWhatsApp(ctx, tid, token)
 		}
 	}
 	switch {
@@ -290,13 +289,13 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 			chans = append(chans, channel{"instagram", p.IG.ID, "@" + p.IG.Username, p.AccessToken, ""})
 		}
 	}
-	return h.save(ctx, tid, chans, true)
+	return h.save(ctx, tid, chans)
 }
 
 // connectWhatsApp stores the numbers of the WhatsApp account the merchant shared in Embedded Signup.
 // The merchant's token only finds the account; CoCo's system user is then added to it, and the
 // webhook subscription, number registration and every later send use CoCo's permanent token.
-func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token string, inbox bool) error {
+func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token string) error {
 	var dbg struct {
 		Data struct {
 			Granular []struct {
@@ -353,7 +352,7 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 			}
 		}
 	}
-	if err := h.save(ctx, tid, chans, inbox); err != nil {
+	if err := h.save(ctx, tid, chans); err != nil {
 		return err
 	}
 	// After save: the sync webhooks need the number's route to reach this store.
@@ -394,9 +393,7 @@ func register(ctx context.Context, phoneID, token string) error {
 }
 
 // save writes the channels with sealed tokens. A channel already owned by another store is refused.
-// inbox false (a number connected for confirmations) keeps the number out of the inbox; it joins
-// once connected from the inbox too.
-func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel, inbox bool) error {
+func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel) error {
 	if len(chans) == 0 {
 		return errNothingFound
 	}
@@ -424,11 +421,11 @@ func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel, inbo
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, waba_id, inbox)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)
+			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, waba_id)
+				VALUES ($1, $2, $3, $4, $5, $6)
 				ON CONFLICT (external_id) DO UPDATE SET name = EXCLUDED.name, sealed_token = EXCLUDED.sealed_token, waba_id = EXCLUDED.waba_id,
 					dataset_id = CASE WHEN meta_channels.waba_id = EXCLUDED.waba_id THEN meta_channels.dataset_id ELSE '' END,
-					inbox = meta_channels.inbox OR EXCLUDED.inbox, status = 'connected', connected_at = NOW()`, tid, c.kind, c.externalID, c.name, sealed, c.waba, inbox); err != nil {
+					status = 'connected', connected_at = NOW()`, tid, c.kind, c.externalID, c.name, sealed, c.waba); err != nil {
 				return err
 			}
 		}
@@ -443,19 +440,21 @@ type Channel struct {
 	Name        string    `json:"name"`
 	Status      string    `json:"status"`
 	ConnectedAt time.Time `json:"connectedAt"`
+	// A WhatsApp number that sends the order confirmations («تأكيد الطلبات»).
+	Confirmations bool `json:"confirmations"`
 }
 
 func (h *Handler) listChannels(w http.ResponseWriter, r *http.Request) {
 	out := []Channel{}
 	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `SELECT id, kind, name, status, connected_at FROM meta_channels WHERE inbox ORDER BY kind, connected_at`)
+		rows, err := tx.Query(r.Context(), `SELECT id, kind, name, status, connected_at, confirmations FROM meta_channels ORDER BY kind, connected_at`)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var c Channel
-			if err := rows.Scan(&c.ID, &c.Kind, &c.Name, &c.Status, &c.ConnectedAt); err != nil {
+			if err := rows.Scan(&c.ID, &c.Kind, &c.Name, &c.Status, &c.ConnectedAt, &c.Confirmations); err != nil {
 				return err
 			}
 			out = append(out, c)

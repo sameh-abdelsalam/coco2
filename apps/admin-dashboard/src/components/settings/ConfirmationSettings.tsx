@@ -18,6 +18,7 @@ import { ConfirmationMessagesCard } from './confirmation/ConfirmationMessagesCar
 import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
 import { ConfirmationRulesCards } from './confirmation/ConfirmationRulesCards';
+import { ConnectFirst } from '@/components/common/NeedsConnection';
 import type { SectionOf } from '@/lib/section-save';
 import type { ConfirmTab } from '@/components/confirmation/ConfirmationPage';
 
@@ -93,7 +94,7 @@ export const ConfirmationSettings: React.FC<{
         />
       )}
       {tab === 'connect' && way === 'official' && live !== 'quick' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
-      {tab !== 'connect' && official && live !== way && <StatusNote tone="waiting" text="اربط رقم واتساب أولًا من تبويب «الربط»." />}
+      {tab !== 'connect' && official && live !== way && <ConnectFirst text="اختر رقم واتساب لتأكيد الطلبات من تبويب «الربط»، أو اربط رقمًا من «ربط القنوات»." />}
       {tab === 'templates' && live === 'official' && <WATemplatesCard m={waMsgs} set={setWa} section={waSection} />}
       {tab === 'settings' && live && live === way && (
         <>

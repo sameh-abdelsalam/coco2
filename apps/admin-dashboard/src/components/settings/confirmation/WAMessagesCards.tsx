@@ -38,7 +38,7 @@ function sendingNow(t: WATemplate, stopped: boolean): string {
 
 /** One line on Meta's review of all the messages, so a refused one is seen without scrolling. */
 const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
-  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد ربط الرقم من تبويب «الربط»." />;
+  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد اختيار رقم التأكيد." />;
   const count = (...s: WATemplate['status'][]) => templates.filter((t) => s.includes(t.status)).length;
   const stopped = count('REJECTED', 'PAUSED');
   const approved = count('APPROVED');

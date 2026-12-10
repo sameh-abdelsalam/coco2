@@ -17,6 +17,7 @@ import {
   MessagesSquare,
   MessageSquareCheck,
   Palette,
+  PlugZap,
 } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
@@ -74,6 +75,7 @@ const navSections: NavSection[] = [
   {
     label: 'الإعدادات',
     items: [
+      { id: 'channels', title: 'ربط القنوات', url: '/channels', icon: PlugZap },
       { id: 'team', title: 'إدارة الفريق', url: '/team', icon: UsersRound },
       { id: 'settings', title: 'الإعدادات', url: '/settings', icon: Settings },
     ],
@@ -103,6 +105,8 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   shipping: ['settings.manage'],
   collections: ['money.collections'],
   team: 'owner',
+  // Connecting WhatsApp, pages and ad platforms is the owner's (the API refuses others).
+  channels: 'owner',
   // Only the owner can save settings (the API refuses others), so team members do not see the page.
   settings: 'owner',
   // Ads save the store's tracking settings, which only the owner may save.

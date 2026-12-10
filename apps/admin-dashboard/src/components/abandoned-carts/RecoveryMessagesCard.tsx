@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { MessageSquareText } from 'lucide-react';
-import { NeedsConnection } from '@/components/common/NeedsConnection';
+import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
 import { SiWhatsapp } from 'react-icons/si';
 import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
@@ -22,7 +22,7 @@ import { RecoveryOptions } from './RecoveryOptions';
  * template), quiet hours, weekly limit and customers with a low delivery rate. Saved on the API (`carts-api.ts`);
  * coco-worker sends the messages.
  */
-const WA_NEEDED = 'رسائل الاسترجاع مقفولة لأن واتساب غير مربوط. اربط رقم واتساب الرسمي من «تأكيد الطلبات» لتعمل.';
+const WA_NEEDED = 'رسائل الاسترجاع مقفولة لأن واتساب غير مربوط. اربط رقم واتساب واختره لتأكيد الطلبات من «ربط القنوات».';
 
 export const RecoveryMessagesCard: React.FC = () => {
   const [settingsList] = useCollection(recoverySettingsStore);
@@ -75,8 +75,9 @@ export const RecoveryMessagesCard: React.FC = () => {
 
   return (
     <>
+      {!whatsappConnected && <ConnectFirst text={WA_NEEDED} />}
       <Card icon={SiWhatsapp} title="قواعد إرسال رسائل الاسترجاع" description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن.">
-        <NeedsConnection ok={whatsappConnected} reason={WA_NEEDED}>
+        <NeedsConnection ok={whatsappConnected}>
           <Switch
             checked={draft.enabled}
             onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
@@ -92,7 +93,7 @@ export const RecoveryMessagesCard: React.FC = () => {
       </Card>
 
       <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
-        <NeedsConnection ok={whatsappConnected} reason={WA_NEEDED}>
+        <NeedsConnection ok={whatsappConnected}>
           {draft.messages.map((m, i) => (
             <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
           ))}

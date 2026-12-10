@@ -54,21 +54,21 @@ store's assets.
    confirmation template arrives on the phone, tap a button, the order status changes in the dashboard.
 2. Templates: «تأكيد الطلبات» (Order confirmation, Meta link on) > «رسائل العميل على واتساب» (Customer WhatsApp messages): write a custom
    message and submit; it appears in WhatsApp Manager > Message templates as pending/approved.
-3. Connect: «الرسائل» > «القنوات» > «ربط واتساب»: Embedded Signup, choose number, back in CoCo the number is listed.
+3. Connect: «ربط القنوات» > «واتساب» > «ربط رقم واتساب»: Embedded Signup, choose number, back in CoCo the number is listed.
 4. Events (later submission, needs a live Click-to-WhatsApp ad): an order from a Click-to-WhatsApp ad chat, then Events Manager > the dataset shows the Purchase.
 
 ## Per permission (one screencast each, 1-2 minutes, English captions)
 
 | Permission | Steps the reviewer follows | Film |
 |---|---|---|
-| whatsapp_business_management, whatsapp_business_messaging | Menu «الرسائل» (Messages) > tab «القنوات» (Channels) > «ربط واتساب» (Connect WhatsApp) > Embedded Signup > pick number. Then «تأكيد الطلبات التلقائي» (Order confirmation) > «الربط المعتمد من Meta»: template review state. Send a test order from the store; the customer receives the confirmation template and taps a button; the order status changes. Reply from «الرسائل»; delivered/read ticks show. | connect, template state, message received, button tap, order status, reply with ticks |
+| whatsapp_business_management, whatsapp_business_messaging | Menu «ربط القنوات» (Channels) > card «واتساب» > «ربط رقم واتساب» (Connect WhatsApp) > Embedded Signup > pick number. Then «تأكيد الطلبات التلقائي» (Order confirmation) > «الربط المعتمد من Meta»: template review state. Send a test order from the store; the customer receives the confirmation template and taps a button; the order status changes. Reply from «الرسائل»; delivered/read ticks show. | connect, template state, message received, button tap, order status, reply with ticks |
 | whatsapp_business_manage_events | Order from a chat that came from a Click-to-WhatsApp ad: when it is placed, a Purchase event is sent for that chat. Show «الأحداث والتتبع» (Events) list with the sent event. | order, event row |
-| pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | «الرسائل» > «القنوات» > «ربط فيسبوك وإنستجرام» (Connect Facebook and Instagram) > choose the Page. A Messenger message to the Page appears in «الرسائل» with the sender's name; reply from CoCo; it arrives in Messenger. | connect, page chosen, message in, reply out |
+| pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | «ربط القنوات» > «ربط فيسبوك وإنستجرام» (Connect Facebook and Instagram) > choose the Page. A Messenger message to the Page appears in «الرسائل» with the sender's name; reply from CoCo; it arrives in Messenger. | connect, page chosen, message in, reply out |
 | Business Asset User Profile Access | Same chat: customer's name and picture next to the conversation. | name and picture |
 | Human Agent | Reply to a Messenger/Instagram customer more than 24 hours (under 7 days) after their last message: the reply is sent by a person in the dashboard. | old chat, reply sent |
 | instagram_basic, instagram_manage_messages | Instagram DM to the connected account appears in «الرسائل»; reply from CoCo. | message in, reply out |
-| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | «القنوات» > comment auto-answer card: words, public reply, private message; save. Comment on a Page / Instagram post with a word: the public reply and the private message are sent. | rule saved, comment, replies |
-| ads_read, business_management | «ربط المنصات» (Ad platforms) > Meta > connect ad account and pixel. «أداء الإعلانات» (Ad performance): spend per campaign read from Meta beside delivered orders. | connect, report |
+| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | «الرسائل» > «الرد التلقائي» > comment auto-answer card: words, public reply, private message; save. Comment on a Page / Instagram post with a word: the public reply and the private message are sent. | rule saved, comment, replies |
+| ads_read, business_management | «ربط القنوات» (Channels) > ad platforms > Meta > connect ad account and pixel. «أداء الإعلانات» (Ad performance): spend per campaign read from Meta beside delivered orders. | connect, report |
 | ads_management | «الجماهير والكتالوج» (Audiences and catalog) > turn on an audience (e.g. delivered customers): it is created/updated in the ad account. | switch, audience in Ads Manager |
 | catalog_management | Same page > choose a catalog > products sync; show them in Commerce Manager. | choose, synced products |
 | Marketing API Access Tier | Standard access follows real calls from the reports and audiences above. | none |
