@@ -88,12 +88,12 @@ func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 	total := 0
 	now := time.Now()
 	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id WHERE ch.inbox`).Scan(&total); err != nil {
+		if err := tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id`).Scan(&total); err != nil {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `SELECT c.id, ch.kind, ch.name, c.contact_name, c.contact_phone, c.last_message_at,
 				c.last_customer_message_at, c.unread, c.last_text
-			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id WHERE ch.inbox
+			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id
 			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, InboxPageSize, (page-1)*InboxPageSize)
 		if err != nil {
 			return err

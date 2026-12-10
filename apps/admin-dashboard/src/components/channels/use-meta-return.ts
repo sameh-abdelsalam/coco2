@@ -4,6 +4,8 @@ import { finishConnect } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
+const DONE: Record<string, string> = { ads: 'تم ربط حساب الإعلانات.', whatsapp: 'تم ربط رقم واتساب. اختره لتأكيد الطلبات إن أردت.' };
+
 /**
  * Facebook sends the merchant back to /messages/channels (the return address registered with Meta)
  * with a code, or an error when they cancelled. The signed-in dashboard finishes the connect for its
@@ -24,9 +26,7 @@ export function useMetaReturn(onDone: () => void): boolean {
     if (!code) return void notify.error('تم إلغاء الربط قبل اكتماله.');
     finishConnect(code, state)
       .then(() => {
-        notify.success(
-          kind === 'ads' ? 'تم ربط حساب الإعلانات.' : kind === 'whatsapp' ? 'تم ربط رقم واتساب. اختره لتأكيد الطلبات إن أردت.' : 'تم ربط فيسبوك وإنستجرام.',
-        );
+        notify.success(DONE[kind] ?? 'تم ربط فيسبوك وإنستجرام.');
         onDone();
       })
       .catch((e) => notify.error('تعذّر إكمال الربط', { description: errorMessage(e) }))
