@@ -40,8 +40,7 @@ export function Toaster() {
   // always tell the user; browser notes and extensions do not (isAppFailure).
   useEffect(() => {
     const onError = (e: ErrorEvent | PromiseRejectionEvent) =>
-      isAppFailure(e) &&
-      notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected' });
+      isAppFailure(e) && notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected' });
     const offline = () => notify.warning('انقطع الاتصال بالإنترنت', { description: 'التغييرات تبقى في هذه الصفحة حتى يعود الاتصال.', duration: 0, group: 'network' });
     const online = () => notify.success('عاد الاتصال بالإنترنت', { group: 'network' });
     window.addEventListener('error', onError);
