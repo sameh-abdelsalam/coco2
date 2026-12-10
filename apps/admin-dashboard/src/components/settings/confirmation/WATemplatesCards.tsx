@@ -8,7 +8,7 @@ import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
-import { priceText, useMetaPrices } from '@/lib/meta-prices';
+import { NO_MARKUP, priceLines, useMetaPrices } from '@/lib/meta-prices';
 import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -89,9 +89,14 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
       </p>
       {price && (
-        <p className="text-[11px] text-[#555555]">
-          سعر الرسالة لدى Meta: <span className="font-medium text-[#333333]">{priceText(price)}</span>
-        </p>
+        <div className="text-[11px] text-[#555555]">
+          <p>سعر الرسالة لدى Meta:</p>
+          {priceLines(price).map((l) => (
+            <p key={l} className="font-medium text-[#333333]">
+              {l}
+            </p>
+          ))}
+        </div>
       )}
       {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
       <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
@@ -146,6 +151,7 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     );
   return (
     <>
+      <StatusNote tone="info" text={NO_MARKUP} />
       {GROUPS.map((g) => {
         const list = state.templates.filter((t) => groupOf(t.key) === g.id);
         if (!list.length) return null;

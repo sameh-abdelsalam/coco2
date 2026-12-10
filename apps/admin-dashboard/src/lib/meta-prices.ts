@@ -34,8 +34,11 @@ const fetchMetaPrices = () => {
 
 export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
 
-/** "0.18 ج.م (0.0036 دولار)", read right to left like every amount; the dollars alone with no rate. */
-export const priceText = (p: MetaPrice) => (p.egp ? `${formatMoney(p.egp)} (${p.usd} دولار)` : `${p.usd} دولار`);
+/** The price on two lines (owner 2026-12-10): pounds, then dollars; dollars alone with no rate. */
+export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
+
+/** One line on every templates page (owner 2026-12-10). */
+export const NO_MARKUP = 'دعمًا للتجار، لا تضيف كوكو أوردرز أي مبلغ على سعر رسائل واتساب. السعر المعروض هو سعر Meta الرسمي، ويُدفع إلى Meta مباشرة.';
 
 export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
   UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
