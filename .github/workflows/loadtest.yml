@@ -34,6 +34,12 @@ on:
       concurrency:
         description: Requests in flight at once
         default: "100"
+      streams:
+        description: Live dashboard streams held during the live phase (5 per store at most)
+        default: "2000"
+      keyed:
+        description: Stores that take customer orders in the live and checkout phases
+        default: "400"
       slow_ms:
         description: A query slower than this (ms) is logged with its plan
         default: "300"
@@ -116,6 +122,10 @@ jobs:
       - name: Store visitors only
         run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix store | tee "$RUNNER_TEMP/store.txt"'
 
+      - name: Customer orders only (most orders a second)
+        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix checkout -keys ${{ inputs.keyed }} | tee "$RUNNER_TEMP/checkout.txt"'
+      - name: Live streams while customers order (PLAN_realtime C2)
+        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix checkout -keys ${{ inputs.keyed }} -streams ${{ inputs.streams }} | tee "$RUNNER_TEMP/live.txt"'
       - name: Slowest queries and their plans
         if: always()
         run: |
@@ -125,8 +135,9 @@ jobs:
           awk '/duration: .* plan:/{if(b!~/Query Text: UPDATE customers c SET tier/)printf "%s",b; b=""} {b=b $0 "\n"} END{if(b!~/Query Text: UPDATE customers c SET tier/)printf "%s",b}' "$RUNNER_TEMP/plans.log" > "$RUNNER_TEMP/p" && mv "$RUNNER_TEMP/p" "$RUNNER_TEMP/plans.log"
           {
             echo "## Load test"
+            echo "Machine: $(nproc) cores, $(free -g | awk '/Mem/{print $2}') GB"
             echo "Stores ${{ inputs.stores }} (big ${{ inputs.big }} x ${{ inputs.big_orders }} orders), concurrency ${{ inputs.concurrency }}"
-            for f in probe load store; do echo "### $f"; echo '```'; cat "$RUNNER_TEMP/$f.txt" 2>/dev/null; echo '```'; done
+            for f in probe load store checkout live; do echo "### $f"; echo '```'; cat "$RUNNER_TEMP/$f.txt" 2>/dev/null; echo '```'; done
             echo "### Slowest queries"; echo '```'; cat "$RUNNER_TEMP/top.txt"; echo '```'
             echo "### Sequential scans of big tables in slow queries"; echo '```'
             scans=$(grep -oE "Seq Scan on (orders|order_items|order_money_ledger|order_history|customers|products|product_variants|return_cases|carrier_shipments|whatsapp_outbox)\b" "$RUNNER_TEMP/plans.log" | sort | uniq -c || true)

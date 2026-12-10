@@ -30,6 +30,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/seal"
 )
 
@@ -65,6 +66,9 @@ type stat struct {
 	sample string
 }
 
+// checkoutName is the customer order flow (cart then checkout), the one `-mix checkout` runs.
+const checkoutName = "store: order (cart + checkout)"
+
 type endpoint struct {
 	name   string
 	weight int
@@ -79,7 +83,8 @@ func main() {
 	dbURL := flag.String("db", "postgres://postgres@127.0.0.1:5440/coco_load?sslmode=disable", "superuser address of the test database (reads ids only)")
 	conc := flag.Int("c", 100, "requests in flight at once")
 	dur := flag.Duration("d", 60*time.Second, "how long to run")
-	mix := flag.String("mix", "all", "admin, store or all")
+	mix := flag.String("mix", "all", "admin, store, checkout (customer orders only) or all")
+	streams := flag.Int("streams", 0, "live dashboard streams held open during the run (at most 5 per store)")
 	storeKeys := flag.Int("keys", 40, "stores that get a store key for store traffic (the big ones first)")
 	writes := flag.Bool("writes", true, "include writes (store carts)")
 	probe := flag.Bool("probe", false, "time each dashboard endpoint once, one request at a time")
@@ -125,7 +130,7 @@ func main() {
 
 	var pick []endpoint
 	for _, e := range eps {
-		if (*mix == "admin" && e.store) || (*mix == "store" && !e.store) {
+		if (*mix == "admin" && e.store) || (*mix == "store" && !e.store) || (*mix == "checkout" && e.name != checkoutName) {
 			continue
 		}
 		for range e.weight {
@@ -146,6 +151,15 @@ func main() {
 	}
 	withKey = keyed
 	fmt.Printf("stores %d (big %d), keyed %d, concurrency %d, duration %s, mix %s\n", len(stores), len(big), len(withKey), *conc, *dur, *mix)
+
+	var live *liveStats
+	stopLive := func() {}
+	if *streams > 0 {
+		lctx, cancel := context.WithCancel(ctx)
+		stopLive = cancel
+		live = openStreams(lctx, *base, keyed, *streams, events.MaxPerUser)
+		time.Sleep(3 * time.Second) // streams open before the orders start
+	}
 
 	deadline := time.Now().Add(*dur)
 	var total atomic.Int64
@@ -199,6 +213,11 @@ func main() {
 	}
 	wg.Wait()
 	report(eps, stats, *dur, total.Load())
+	if live != nil {
+		time.Sleep(3 * time.Second) // the last events arrive
+		stopLive()
+		live.report()
+	}
 	if fakeGraph {
 		outboxReport(ctx, *dbURL)
 	}
@@ -372,7 +391,7 @@ func endpoints(writes bool) []endpoint {
 			return "POST", "/storefront/carts", map[string]any{"items": []any{item}}
 		}})
 		// The customer's whole order: a cart, then checkout (order engine, stock, numbers, outbox).
-		eps = append(eps, endpoint{name: "store: order (cart + checkout)", weight: 4, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+		eps = append(eps, endpoint{name: checkoutName, weight: 4, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
 			i := rng.IntN(max(1, len(s.products)))
 			item := map[string]any{"productId": pickAt(s.products, i), "variantId": pickAt(s.variants, i), "quantity": 1}
 			code, t1, msg, b := send(c, base, "POST", "/storefront/carts", map[string]any{"items": []any{item}}, s, true, rng)
@@ -388,7 +407,10 @@ func endpoints(writes bool) []endpoint {
 			_ = json.Unmarshal(b, &cart)
 			in := map[string]any{"customerName": "عميل ضغط", "customerPhone": fmt.Sprintf("010%08d", rng.IntN(100000000)),
 				"governorate": "القاهرة", "address": "شارع تجربة 1", "payment": "cod"}
-			code, t2, msg, _ := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
+			code, t2, msg, body := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
+			if code < 300 {
+				notePlaced(body)
+			}
 			return code, t1 + t2, msg
 		}})
 		// The merchant moves orders through the engine while customers order: confirm a new order.
