@@ -139,6 +139,9 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}
+			if err := events.Notify(ctx, tx, tid, "meta.changed", nil); err != nil {
+				return err
+			}
 			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد ربط القناة من «ربط القنوات» لتعود الرسائل.", "/channels", "")
 		})
 	}

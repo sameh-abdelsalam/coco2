@@ -13,6 +13,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -144,7 +145,10 @@ func (s *Store) AnswerDesignRequest(ctx context.Context, tid, id uuid.UUID, stat
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNoRequest
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return events.Notify(ctx, tx, tid, "design-requests.changed", map[string]string{"id": id.String()})
 	})
 }
 

@@ -272,7 +272,8 @@ All behind `X-Store-Key` (4.0). Amounts are in pounds like the admin API. The se
 
 The stream is described in 3.z. Events: `order.created`, `order.updated`, `order.deleted` (lists refresh),
 `inbox.message`, `inbox.read` (chat screens), and `notification.created` `{id, kind, title, body, link, createdAt}`:
-the only source of notifications (bell, side menu and each page's «الإشعارات» tab, `src/lib/notices.ts`). The WhatsApp link screen asks
+the only source of notifications (bell, side menu and each page's «الإشعارات» tab, `src/lib/notices.ts`).
+Area events `<area>.changed` `{id?}`: every successful `POST|PUT|PATCH|DELETE` under `/api/v1/admin` (`events.AnnounceWrites`; the area is the first part of the address: `products`, `customers`, `meta`, `settings`, ...; `id` when the address names a record), and from outside a dashboard request: `carts.changed` (abandoned carts sweep, recovery message sent), `subscription.changed` (payment webhook, platform days added or ended), `design-requests.changed` (platform reply), `meta.changed` (a channel or ads link needs a reconnect), `ads.changed` (daily spend read), `domain.changed` (domain check). `store.status` (platform stopped or restarted the store) ends the store's streams. The WhatsApp link screen asks
 `GET /admin/whatsapp/status`.
 
 ## 6. Meta channels, inbox and ads (`internal/metachannels`; behaviour and keys in `15_META_CHANNELS.md`)

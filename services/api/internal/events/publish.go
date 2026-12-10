@@ -59,7 +59,7 @@ func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data an
 	if err != nil {
 		return err
 	}
-	send := func() { publish(tid.String(), b) }
+	send := func() { publishFn(tid.String(), b) }
 	if a, ok := tx.(afterCommitter); ok {
 		a.AfterCommit(send)
 		return nil
@@ -70,6 +70,9 @@ func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data an
 	send()
 	return nil
 }
+
+// publishFn is publish; tests replace it.
+var publishFn = publish
 
 // downUntil (unix ms) skips publishing for a while after Redis failed, so an outage costs one
 // wait, not one per event (a bulk step of 500 orders would wait 500 times).
@@ -87,5 +90,14 @@ func publish(tid string, b []byte) {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())
+	}
+}
+
+// Publish announces an event that is already saved (outside a transaction: after a write
+// answered, or work the worker finished). It never fails the caller.
+func Publish(tid uuid.UUID, event string, data any) {
+	b, err := json.Marshal(Event{Event: event, Timestamp: time.Now().UTC().Format(time.RFC3339), Data: data})
+	if err == nil {
+		publishFn(tid.String(), b)
 	}
 }

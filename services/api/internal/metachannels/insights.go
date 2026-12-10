@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 )
 
 // Spend from Meta (plan A3): once a day the worker reads each connected ad account's spend per
@@ -132,6 +133,10 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 			}
 		}
 		_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET spend_synced_at = NOW() WHERE tenant_id = $1`, tid)
-		return err
+		if err != nil {
+			return err
+		}
+		// The ads pages show the new spend at once.
+		return events.Notify(ctx, tx, tid, "ads.changed", nil)
 	})
 }

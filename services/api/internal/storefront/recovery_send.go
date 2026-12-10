@@ -11,6 +11,7 @@ import (
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/msglinks"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/money"
@@ -145,6 +146,9 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 			if _, err := tx.Exec(ctx, `UPDATE abandoned_carts SET `+col+` = $3, messages_sent = messages_sent + 1,
 					coupon_code = CASE WHEN $4 = '' THEN coupon_code ELSE $4 END
 				WHERE tenant_id = $1 AND id = $2`, tid, d.id, now, code); err != nil {
+				return err
+			}
+			if err := events.Notify(ctx, tx, tid, "carts.changed", map[string]string{"id": d.id.String()}); err != nil {
 				return err
 			}
 		}

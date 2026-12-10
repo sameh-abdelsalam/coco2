@@ -23,6 +23,9 @@ const (
 	catchUpMax = 500
 )
 
+// StoreStatus is announced when the platform stops or restarts a store; its streams end.
+const StoreStatus = "store.status"
+
 // MaxStreams is how many streams one server holds; past it a new one is asked to come back later.
 var MaxStreams = 20000
 
@@ -255,6 +258,10 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 				continue
 			}
 			sent = m.id
+			if m.name == StoreStatus {
+				// Stopped or restarted by the platform: the reconnect checks the sign-in again.
+				return
+			}
 			if c.can(m.name, m.body) {
 				write(m)
 				flusher.Flush()

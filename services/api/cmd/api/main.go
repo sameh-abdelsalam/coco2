@@ -361,6 +361,8 @@ func main() {
 				r.Use(auth.RequirePermissions(authStore))
 				// Every protected action (managerauth.Protected) stops here until it is approved.
 				r.Use(managerGate.Middleware)
+				// Every successful write is announced live ("<area>.changed"), so every page can follow it.
+				r.Use(events.AnnounceWrites(auth.TenantID))
 				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
