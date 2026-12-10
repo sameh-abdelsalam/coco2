@@ -51,14 +51,14 @@ type Config struct {
 	// comma separated); empty lets nobody in.
 	PlatformAdmins []string
 	JWTTTL         time.Duration
-	// BaseDomain is CoCo Orders' own domain (BASE_DOMAIN): the intro page and every store at its root,
+	// BaseDomain is CoCo Orders' own domain (BASE_DOMAIN): the intro page at its root, every store at <slug>.<domain>,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
 	// PublicURL is the dashboard's public address (fonts used by emails).
 	PublicURL string
 	// PayURL is where customers open their payment page (orders.SetPayURL).
 	PayURL string
-	// StoreHost serves every store at <host>/store/<slug> (the platform's own store build); the
+	// StoreHost is the host under which every store opens as <slug>.<host> (the platform's own store build); the
 	// store routes accept browser calls from it for any store without per-store setup.
 	StoreHost string
 	// DomainTarget is the host a merchant's own domain points at (CNAME, or A to its addresses). It
