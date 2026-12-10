@@ -8,7 +8,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
  * onClose. children is the field's box (anchored), list the rows.
  */
 export function FloatingList({ open, onClose, list, children }: { open: boolean; onClose?: () => void; list: React.ReactNode; children: React.ReactElement }) {
-  const anchor = useRef<HTMLElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
   return (
     <Popover open={open} onOpenChange={(o) => !o && onClose?.()}>
       <PopoverAnchor ref={anchor} asChild>
