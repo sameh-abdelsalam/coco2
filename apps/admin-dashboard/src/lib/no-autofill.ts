@@ -7,7 +7,9 @@ export function blockAutofill(el: Element) {
   if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLFormElement)) return;
   if (el.getAttribute('autocomplete') === 'one-time-code') return;
   // Browsers ignore "off" on a password box; "new-password" stops them filling a saved one.
-  el.setAttribute('autocomplete', el instanceof HTMLInputElement && el.type === 'password' ? 'new-password' : 'off');
+  const want = el instanceof HTMLInputElement && el.type === 'password' ? 'new-password' : 'off';
+  // Written only when different: the page watcher sees every write, and an equal one would loop.
+  if (el.getAttribute('autocomplete') !== want) el.setAttribute('autocomplete', want);
 }
 
 function blockUnder(root: ParentNode) {
