@@ -58,8 +58,8 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
       iconNode={<AppTile app={app} />}
       title={app.name}
       description={app.summary}
-      className="flex flex-col"
-      bodyClassName="p-4 flex flex-col grow gap-3"
+      className="h-full flex flex-col"
+      bodyClassName="p-4 flex flex-col grow justify-end"
       aside={
         app.number && (
           <span dir="ltr" className="font-mono text-[10px] text-[#737373]">
@@ -68,18 +68,21 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
         )
       }
     >
-      <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />
-      {app.installed && (
-        <div className="mt-auto flex gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(`${basePath}/${app.id}`)}
-            className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#0F9D58] text-white text-xs font-bold hover:bg-[#0B5E3B] cursor-pointer"
-          >
-            <Settings2 className="w-4 h-4" />
-            الإعدادات
-          </button>
-          {onDelete && (
+      {/* One bottom row in every card (owner, 2026-12-10): the switch always in the same place, the settings only once it is on. */}
+      <div className="flex items-center gap-2 h-9">
+        <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />
+        <div className="mr-auto flex gap-2">
+          {on && (
+            <button
+              type="button"
+              onClick={() => navigate(`${basePath}/${app.id}`)}
+              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-control bg-[#0F9D58] text-white text-xs font-bold hover:bg-[#0B5E3B] cursor-pointer"
+            >
+              <Settings2 className="w-4 h-4" />
+              الإعدادات
+            </button>
+          )}
+          {onDelete && app.installed && (
             <button
               type="button"
               onClick={() => onDelete(app)}
@@ -91,7 +94,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
             </button>
           )}
         </div>
-      )}
+      </div>
     </Card>
   );
 };
