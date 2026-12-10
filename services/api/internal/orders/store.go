@@ -292,9 +292,6 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 		return OrderView{}, err
 	}
-	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
-		return OrderView{}, err
-	}
 	// The order has no id yet, so no return case can be open for it (audit A24 reads only these).
 	rc, err := s.ruleContext(ctx, tx, tid, nil)
 	if err != nil {
@@ -309,6 +306,11 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	// orders of one store wait for each other only from here on, not through the customer and rule
 	// reads above (load test 2026-12-10: the counter was the top wait). Numbers stay gap-free.
 	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+		return OrderView{}, err
+	}
+	// After the number: two orders of a new customer at once wait here for each other, and the
+	// second updates the customer the first created (before it, both inserted and one failed).
+	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
 		return OrderView{}, err
 	}
 	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
