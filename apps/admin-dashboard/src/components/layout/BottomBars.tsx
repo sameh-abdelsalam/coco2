@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { observeSize } from '@/lib/observe-size';
 
 const HOST_ID = 'bottom-bars';
 
@@ -30,9 +31,7 @@ export const BottomBar: React.FC<{ spacer: string; children: React.ReactNode }> 
   // content (the pagination) is never under it (third live review, G-7).
   useEffect(() => {
     if (!bar) return;
-    const ro = new ResizeObserver(() => setHeight(bar.offsetHeight));
-    ro.observe(bar);
-    return () => ro.disconnect();
+    return observeSize(bar, () => setHeight(bar.offsetHeight));
   }, [bar]);
   return (
     <>
