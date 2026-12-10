@@ -9,6 +9,7 @@ import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { DAMAGE_SOURCES, DAMAGE_STATUSES, damagedStore, saveDamaged, type DamageSource, type DamageStatus } from '@/lib/damaged-store';
 import { Chips, FieldError, FormActions, integerDigits, scrollToFirstError, type FieldErrors, inputCls, RecordNotFound } from '@/components/common/form';
 import { notify } from '@/lib/notify';
+import { FloatingList } from '@/components/common/FloatingList';
 
 /** Register damaged goods by hand, or edit a record when `editId` is given. */
 export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => {
@@ -73,25 +74,15 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-      {/* overflow-visible: the product suggestions list opens below the field, over the next card. */}
-      <Card icon={PackageX} title="القطعة التالفة" description="اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة." className="relative z-20 overflow-visible">
+      <Card icon={PackageX} title="القطعة التالفة" description="اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 relative">
+          <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold text-[#555555]">المنتج</span>
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
-              <input
-                value={query || productName}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setProductName(e.target.value);
-                  setVariant('');
-                }}
-                placeholder="ابحث باسم المنتج أو كوده"
-                className={cn(inputCls, 'pr-9', errors.product && '!border-rose-400')}
-              />
-              {results.length > 0 && (
-                <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
+            <FloatingList
+              open={results.length > 0}
+              onClose={() => setQuery('')}
+              list={
+                <ul>
                   {results.map((p) => (
                     <li key={p.id}>
                       <button
@@ -109,8 +100,22 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
+              }
+            >
+              <div className="relative">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+                <input
+                  value={query || productName}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setProductName(e.target.value);
+                    setVariant('');
+                  }}
+                  placeholder="ابحث باسم المنتج أو كوده"
+                  className={cn(inputCls, 'pr-9', errors.product && '!border-rose-400')}
+                />
+              </div>
+            </FloatingList>
             <FieldError message={errors.product} />
           </label>
           <label className="flex flex-col gap-1.5">

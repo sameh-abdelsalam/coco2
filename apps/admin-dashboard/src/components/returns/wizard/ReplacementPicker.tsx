@@ -5,6 +5,7 @@ import { productsStore } from '@/lib/products-store';
 import { formatMoney } from '@/lib/money';
 import { smallInputCls } from '@/components/common/form';
 import { cn } from 'cn';
+import { FloatingList } from '@/components/common/FloatingList';
 
 /** Searchable list of every product variant with its price and stock, to pick an exchange replacement. */
 export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p: { name: string; variant: string; price: number }) => void }) {
@@ -19,21 +20,11 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
   const sameFirst = [...options.filter((o) => o.name === current), ...options.filter((o) => o.name !== current)];
   const results = (q ? options.filter((o) => `${o.name} ${o.variant}`.includes(q)) : sameFirst).slice(0, 12);
   return (
-    <div className="relative flex-1">
-      <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#737373]" />
-      <input
-        value={open ? query : value}
-        onFocus={() => {
-          setOpen(true);
-          setQuery('');
-        }}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="ابحث عن القطعة البديلة"
-        className={cn(smallInputCls, 'pr-8')}
-      />
-      {open && results.length > 0 && (
-        <ul className="motion-overlay absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
+    <FloatingList
+      open={open && results.length > 0}
+      onClose={() => setOpen(false)}
+      list={
+        <ul className="max-h-56 overflow-y-auto">
           {results.map((o) => (
             <li key={o.key}>
               <button
@@ -54,7 +45,22 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
             </li>
           ))}
         </ul>
-      )}
-    </div>
+      }
+    >
+      <div className="relative flex-1">
+        <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#737373]" />
+        <input
+          value={open ? query : value}
+          onFocus={() => {
+            setOpen(true);
+            setQuery('');
+          }}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="ابحث عن القطعة البديلة"
+          className={cn(smallInputCls, 'pr-8')}
+        />
+      </div>
+    </FloatingList>
   );
 }

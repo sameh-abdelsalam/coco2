@@ -1,4 +1,5 @@
 import { SearchSelect } from '@/components/common/SearchSelect';
+import { FloatingList } from '@/components/common/FloatingList';
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Minus, Package, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react';
@@ -63,17 +64,12 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
   const updateLine = (index: number, patch: Partial<CartLine>) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)));
 
   return (
-    <Card icon={ShoppingCart} className="z-20" title="منتجات الطلب" description="اختر المنتجات وحدد الكمية لكل منتج.">
-      <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
-        <input
-          value={productQuery}
-          onChange={(e) => setProductQuery(e.target.value)}
-          placeholder="ابحث باسم المنتج أو المتغير أو الكود"
-          className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
-        />
-        {searchResults.length > 0 && (
-          <ul className="motion-enter absolute z-10 mt-1 w-full max-h-80 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
+    <Card icon={ShoppingCart} title="منتجات الطلب" description="اختر المنتجات وحدد الكمية لكل منتج.">
+      <FloatingList
+        open={searchResults.length > 0}
+        onClose={() => setProductQuery('')}
+        list={
+          <ul className="max-h-80 overflow-y-auto">
             {searchResults.map((r) => (
               <li key={`${r.productId}:${r.variant}`}>
                 <button
@@ -98,9 +94,19 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
               </li>
             ))}
           </ul>
-        )}
-        {productQuery.trim() && searchResults.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>}
-      </div>
+        }
+      >
+        <div className="relative">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+          <input
+            value={productQuery}
+            onChange={(e) => setProductQuery(e.target.value)}
+            placeholder="ابحث باسم المنتج أو المتغير أو الكود"
+            className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
+          />
+        </div>
+      </FloatingList>
+      {productQuery.trim() && searchResults.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>}
 
       {lines.length === 0 ? (
         <p className="text-xs text-[#737373] text-center py-3">لم تتم إضافة منتجات بعد.</p>
