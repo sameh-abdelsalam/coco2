@@ -1,7 +1,7 @@
 import { Calendar as CalendarIcon } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
-import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
+import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import { PERIOD_PRESETS } from './orders-list-config';
 
 const chipClass = (active: boolean) =>
@@ -31,10 +31,12 @@ export function OrderPeriodPanel({
         </button>
       ))}
       <FloatingRangeCalendar value={period === 'custom' ? range : undefined} onApply={onCustom}>
-        <button type="button" className={cn(chipClass(period === 'custom'), 'flex items-center gap-1.5')}>
-          <CalendarIcon className="w-3.5 h-3.5" />
-          <span>{period === 'custom' && range?.from ? formatDateRange(range) : 'فترة مخصصة'}</span>
-        </button>
+        {(side, day) => (
+          <button type="button" className={cn(chipClass(period === 'custom'), 'flex items-center gap-1.5')}>
+            <CalendarIcon className="w-3.5 h-3.5" />
+            <span>{sideLabel(side, day)}</span>
+          </button>
+        )}
       </FloatingRangeCalendar>
     </>
   );

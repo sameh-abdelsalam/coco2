@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { chipCls } from '@/components/common/form';
-import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
+import { FloatingRangeCalendar, formatDateRange, sideLabel } from '@/components/ui/floating-range-calendar';
 import { isoDay } from '@/lib/api/reports-api';
 import { todayISO } from '@/lib/order-dates';
 
@@ -47,10 +47,12 @@ export function useReportPeriod(initial: Exclude<Preset, 'custom'> = 'last_30_da
           setPreset('custom');
         }}
       >
-        <button type="button" className={chipCls(preset === 'custom')}>
-          <CalendarDays className="w-3.5 h-3.5" />
-          {preset === 'custom' && custom ? formatDateRange(custom) : 'فترة محددة'}
-        </button>
+        {(side, day) => (
+          <button type="button" className={chipCls(preset === 'custom')}>
+            <CalendarDays className="w-3.5 h-3.5" />
+            {sideLabel(side, day)}
+          </button>
+        )}
       </FloatingRangeCalendar>
     </div>
   );

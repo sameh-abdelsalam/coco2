@@ -20,12 +20,18 @@ func TestRecoverySettingsNormalize(t *testing.T) {
 	}
 	bad := DefaultRecoverySettings()
 	bad.AbandonAfterMinutes = 1
+	bad.Messages[1].Enabled = true
 	bad.Messages[1].DelayMinutes = 10
+	bad.MinCartValue = -1
 	f := bad.Validate()
-	for _, k := range []string{"abandonAfterMinutes", "messages.1.delayMinutes"} {
+	for _, k := range []string{"abandonAfterMinutes", "messages.1.delayMinutes", "minCartValue"} {
 		if f[k] == "" {
 			t.Fatalf("missing error %s in %v", k, f)
 		}
+	}
+	// One message by default: each cart message is a paid Meta marketing message.
+	if d := DefaultRecoverySettings(); !d.Messages[0].Enabled || d.Messages[1].Enabled || d.Messages[2].Enabled || d.MinCartValue != 0 {
+		t.Fatalf("defaults: %+v", d)
 	}
 	if cartTemplate(0, false) != "cart_reminder_1" || cartTemplate(0, true) != "cart_reminder_2" || cartTemplate(2, true) != "cart_reminder_3" {
 		t.Fatal("cart templates")

@@ -104,6 +104,14 @@ func TestCartRecovery(t *testing.T) {
 	exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
 		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
 
+	// A minimum above this cart's value: nothing goes, then the minimum is lifted.
+	exec(`UPDATE store_settings SET cart_recovery = jsonb_set(cart_recovery, '{minCartValue}', '1000000') WHERE tenant_id = $1`)
+	sweep(start.Add(15 * time.Minute))
+	if messages() != 0 {
+		t.Fatal("a cart under the minimum value got a message")
+	}
+	exec(`UPDATE store_settings SET cart_recovery = cart_recovery - 'minCartValue' WHERE tenant_id = $1`)
+
 	sweep(start) // 20 minutes idle: not yet
 	if messages() != 0 {
 		t.Fatal("first message sent before its delay")

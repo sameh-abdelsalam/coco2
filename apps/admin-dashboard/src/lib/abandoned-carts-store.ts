@@ -81,6 +81,8 @@ export interface RecoverySettings {
   minDeliveryRate: number;
   /** At most this many recovery messages to one phone in 7 days (0 = no limit). */
   weeklyLimit: number;
+  /** No messages to a cart worth less than this, in pounds (0 = every cart). */
+  minCartValue: number;
 }
 
 export const DEFAULT_RECOVERY: RecoverySettings = {
@@ -89,13 +91,14 @@ export const DEFAULT_RECOVERY: RecoverySettings = {
   abandonAfterMinutes: 15,
   messages: [
     { enabled: true, delayMinutes: 30 },
-    { enabled: true, delayMinutes: 1440 },
+    { enabled: false, delayMinutes: 1440 },
     { enabled: false, delayMinutes: 2880 },
   ],
   quietHours: { enabled: true, from: 23, to: 9 },
   skipLowRate: false,
   minDeliveryRate: 50,
   weeklyLimit: 3,
+  minCartValue: 0,
 };
 
 /** Abandoned carts settings (one record). */

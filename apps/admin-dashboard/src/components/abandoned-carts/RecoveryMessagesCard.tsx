@@ -15,6 +15,7 @@ import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api'
 import { errorMessage } from '@/lib/api/client';
 import { RecoveryMessageBlock } from './RecoveryMessageBlock';
 import { RecoveryOptions } from './RecoveryOptions';
+import { StatusNote } from '@/components/data-table/status-note';
 
 /**
  * Abandoned carts settings: WhatsApp messages on/off, when a cart counts as abandoned, up to three
@@ -102,6 +103,10 @@ export const RecoveryMessagesCard: React.FC = () => {
             <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
           ))}
           <FieldError message={errors.messages} />
+          <StatusNote
+            tone="info"
+            text="العميل الذي يصل من إعلان «إرسال رسالة على واتساب» على فيسبوك أو إنستجرام ويراسل المتجر من هاتفه، ثم يرد عليه المتجر خلال 24 ساعة، تصله الرسائل بدون مقابل من Meta لمدة تصل إلى 7 أيام، ومنها رسائل الاسترجاع."
+          />
           <SectionActions section={texts} />
         </NeedsConnection>
       </Card>

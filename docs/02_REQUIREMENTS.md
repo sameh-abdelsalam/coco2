@@ -357,7 +357,10 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   amount, WhatsApp chat link, and a "why customers leave" card (step, products, source, governorate,
   amount brought back by the messages). Settings on the API, every option the merchant's: wait
   before a cart counts as abandoned, up to 3 messages (each on/off, delay, text, its own discount
-  code), quiet hours, weekly limit per phone, skip customers with a low delivery rate, low-stock line.
+  code; by default only the first, 30 minutes, is on, 2026-12-10), quiet hours, weekly limit per phone,
+  skip customers with a low delivery rate, minimum cart value in pounds (`minCartValue`, 0 = every cart:
+  each message is a paid Meta marketing message), low-stock line. The messages card notes that a
+  customer from a click-to-WhatsApp ad gets every message free for up to 7 days.
   The message link reopens the same cart and checkout form (`?cart=<token>`). The store saves the
   name and phone as soon as the phone is valid, the step, and the visit's ad source.
 

@@ -6,7 +6,7 @@ import { CalendarClock, CalendarDays, RefreshCw, Ticket, X } from 'lucide-react'
 import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
+import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import { discountsStore, generateDiscountCode, saveDiscount, type DiscountType } from '@/lib/discounts-store';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
@@ -132,14 +132,16 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
         />
         <Field label="مدة الكود (اختياري)" hint="يبدأ من اليوم الأول وينتهي في آخر يوم. اتركها فارغة ليعمل الكود دائمًا.">
           <div className="flex items-center gap-2">
-            <FloatingRangeCalendar value={period} onApply={setPeriod} title="اختر بداية ونهاية مدة الكود" allowFuture>
-              <button
-                type="button"
-                className="motion-micro h-10 px-3 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] inline-flex items-center gap-2 cursor-pointer"
-              >
-                <CalendarDays className="w-4 h-4 text-[#0F9D58]" />
-                {period?.from ? formatDateRange(period, 'd MMM yyyy') : 'اختر المدة'}
-              </button>
+            <FloatingRangeCalendar value={period} onApply={setPeriod} pattern="d MMM yyyy" allowFuture>
+              {(side, day) => (
+                <button
+                  type="button"
+                  className="motion-micro h-10 px-3 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <CalendarDays className="w-4 h-4 text-[#0F9D58]" />
+                  {sideLabel(side, day)}
+                </button>
+              )}
             </FloatingRangeCalendar>
             {period?.from && (
               <button

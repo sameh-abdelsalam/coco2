@@ -1,6 +1,8 @@
 import { isoDay, todayISO } from '@/lib/order-dates';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChartColumn, Plus, Wallet } from 'lucide-react';
+import { CalendarDays, ChartColumn, Plus, Wallet } from 'lucide-react';
+import type { DateRange } from 'react-day-picker';
+import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import { Card, CardTable } from '@/components/ui/card';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -28,6 +30,8 @@ const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
  */
 export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & { reloadKey?: number }) {
   const [days, setDays] = useState(30);
+  // A chosen «من» and «إلى» replaces the preset (days 0).
+  const [range, setRange] = useState<DateRange>();
   // undefined while loading, null when the read failed (never shown as a period without orders).
   const [rows, setRows] = useState<CampaignRow[] | null | undefined>(() => lastSeen<CampaignRow[]>('campaigns|30'));
   // Only the latest request may answer: a slower answer for an older range is dropped.
@@ -36,19 +40,21 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
   const reload = useCallback(() => {
     const mine = ++ticket.current;
     // A range read before shows at once while it is read again.
-    const known = lastSeen<CampaignRow[]>(`campaigns|${days}`);
+    const custom = days === 0 && range?.from ? range : undefined;
+    const from = custom?.from ?? new Date(Date.now() - (days - 1) * 86400000);
+    const to = custom ? (custom.to ?? from) : new Date();
+    const key = `campaigns|${custom ? `${day(from)}_${day(to)}` : days}`;
+    const known = lastSeen<CampaignRow[]>(key);
     if (known) setRows(known);
-    const to = new Date();
-    const from = new Date(Date.now() - (days - 1) * 86400000);
     loadPerformance(day(from), day(to)).then(
-      (list) => mine === ticket.current && setRows(remember(`campaigns|${days}`, list)),
+      (list) => mine === ticket.current && setRows(remember(key, list)),
       (e) => {
         if (mine !== ticket.current) return;
         setRows(null);
         notify.error('تعذّر تحميل أداء الحملات', { description: errorMessage(e) });
       },
     );
-  }, [days]);
+  }, [days, range]);
   // `reloadKey` changes when the spend card saves, so the figures here follow it at once.
   useEffect(() => {
     reload();
@@ -66,6 +72,20 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
             {r.label}
           </button>
         ))}
+        <FloatingRangeCalendar
+          value={days === 0 ? range : undefined}
+          onApply={(r) => {
+            setRange(r);
+            setDays(0);
+          }}
+        >
+          {(side, d) => (
+            <button type="button" className={chipCls(days === 0)}>
+              <CalendarDays className="w-3.5 h-3.5" />
+              {sideLabel(side, d)}
+            </button>
+          )}
+        </FloatingRangeCalendar>
       </div>
       <CardTable>
         <table className="even-cols w-full table-auto text-center text-xs border-collapse">
