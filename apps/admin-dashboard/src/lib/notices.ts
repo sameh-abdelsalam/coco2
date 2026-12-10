@@ -73,9 +73,6 @@ export const fetchNotices = (page: string) => api<NoticesAnswer>('GET', `/admin/
 /** Marks these notifications read, or with no ids every one of the page ('' or home: all). */
 export const markNoticesRead = (ids: number[], page = '') => api('POST', '/admin/notifications/read', { ids, page: page === 'home' ? '' : page });
 
-/** A slow safety read; new notifications arrive live (notification.created). */
-const REFRESH_MS = 5 * 60_000;
-
 /** Reads a page's notifications and reads again on every live notification. */
 export function useNotices(page: string) {
   const [answer, setAnswer] = useState<NoticesAnswer>(EMPTY);
@@ -88,10 +85,9 @@ export function useNotices(page: string) {
   }, [page]);
   useEffect(() => {
     void load();
-    const t = window.setInterval(() => void load(), REFRESH_MS);
+    // New notifications arrive live; while the stream is down the live view emits noticesChanged.
     const off = noticesChanged.subscribe(() => void load());
     return () => {
-      window.clearInterval(t);
       off();
     };
   }, [load]);

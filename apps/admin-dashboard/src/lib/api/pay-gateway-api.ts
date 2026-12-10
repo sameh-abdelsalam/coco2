@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
+import { followAreas } from '@/lib/live-areas';
 
 /**
  * Whether the CoCo Pay app (the payment confirmation app on the merchant's phone) is connected:
@@ -70,27 +71,35 @@ const listeners = new Set<() => void>();
 /** Each screen using the hook reads on its own timer: only the latest read may set the state. */
 let lastAsked = 0;
 
+/** Says who is online now: a phone silent for ONLINE_MS goes offline without any new read. */
+function settle(devices: PayDevice[]) {
+  const now = Date.now();
+  const connected = devices.some((d) => !d.revoked && d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < ONLINE_MS);
+  state = { connected, loaded: true, devices };
+  listeners.forEach((l) => l());
+}
+
 async function refresh() {
   const asked = ++lastAsked;
   try {
     const res = await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices');
     if (asked !== lastAsked) return;
-    const devices = res.data ?? [];
-    const now = Date.now();
-    const connected = devices.some((d) => !d.revoked && d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < ONLINE_MS);
-    state = { connected, loaded: true, devices };
-    listeners.forEach((l) => l());
+    settle(res.data ?? []);
   } catch {
     // keep the last known state
   }
 }
 
-/** The CoCo Pay connection; checked again every 30 seconds while a screen uses it. */
+/** The CoCo Pay connection: read again when a phone reports (live area pay-devices), aged locally each minute. */
 export function usePayGateway(): PayGateway {
   useEffect(() => {
     void refresh();
-    const t = window.setInterval(() => void refresh(), 30_000);
-    return () => window.clearInterval(t);
+    const off = followAreas(['pay-devices'], () => void refresh());
+    const t = window.setInterval(() => state.loaded && settle(state.devices), 60_000);
+    return () => {
+      off();
+      window.clearInterval(t);
+    };
   }, []);
   return useSyncExternalStore(
     (l) => {
