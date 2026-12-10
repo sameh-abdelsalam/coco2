@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 )
 
@@ -189,7 +190,7 @@ func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
 	host = auth.CleanHost(host)
 	if slug, ok := auth.SubdomainSlug(host, s.subBase); ok {
 		var tid uuid.UUID
-		err := s.pool.QueryRow(ctx, `SELECT id FROM tenants WHERE slug = $1 AND status = 'active'`, slug).Scan(&tid)
+		err := s.pool.QueryRow(ctx, `SELECT t.id FROM tenants t WHERE t.slug = $1 AND t.status = 'active' AND `+db.StoreState+` <> 'closed'`, slug).Scan(&tid)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil, ErrNotFound
 		}
@@ -201,7 +202,7 @@ func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
 	}
 	var tid uuid.UUID
 	err := s.pool.QueryRow(ctx, `SELECT d.tenant_id FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
-		WHERE d.status = 'active' AND t.status = 'active'
+		WHERE d.status = 'active' AND t.status = 'active' AND `+db.StoreState+` <> 'closed'
 			AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
 		ORDER BY d.domain = $1 DESC LIMIT 1`, host, bare).Scan(&tid)
 	if errors.Is(err, pgx.ErrNoRows) {

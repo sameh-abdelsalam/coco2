@@ -106,13 +106,17 @@ func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
 	}
 	var tid uuid.UUID
 	p := PublicStore{}
-	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
+	var state string
+	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug, `+db.StoreState+` FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
 		WHERE d.status = 'active' AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
-		ORDER BY d.domain = $1 DESC LIMIT 1`, h, strings.TrimPrefix(h, "www.")).Scan(&tid, &p.Name, &p.Slug)
+		ORDER BY d.domain = $1 DESC LIMIT 1`, h, strings.TrimPrefix(h, "www.")).Scan(&tid, &p.Name, &p.Slug, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicStore{}, ErrStoreNotFound
 	}
 	if err != nil {
+		return PublicStore{}, err
+	}
+	if err := stateErr(state); err != nil {
 		return PublicStore{}, err
 	}
 	c, err := s.Connection(ctx, tid)
@@ -126,17 +130,36 @@ func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
 // ErrStoreNotFound is a link name that is no active store.
 var ErrStoreNotFound = errors.New("store not found")
 
+// ErrStorePaused: the store's subscription ended unpaid in the last 3 days (db.StoreState); after
+// that the store is not found at all.
+var ErrStorePaused = errors.New("store paused")
+
+// stateErr turns a db.StoreState value into the answer: open passes, paused stops, closed is gone.
+func stateErr(state string) error {
+	switch state {
+	case "open":
+		return nil
+	case "paused":
+		return ErrStorePaused
+	}
+	return ErrStoreNotFound
+}
+
 // BySlug finds an active store by its link name and returns its public key, making the key the
 // first time (a public key is safe to show; it only opens the store's public routes).
 func (s *Store) BySlug(ctx context.Context, slug string) (PublicStore, error) {
 	var tid uuid.UUID
 	p := PublicStore{}
-	err := s.pool.QueryRow(ctx, `SELECT id, name, slug FROM tenants WHERE slug = $1 AND status = 'active'`,
-		strings.ToLower(strings.TrimSpace(slug))).Scan(&tid, &p.Name, &p.Slug)
+	var state string
+	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug, `+db.StoreState+` FROM tenants t WHERE t.slug = $1 AND t.status = 'active'`,
+		strings.ToLower(strings.TrimSpace(slug))).Scan(&tid, &p.Name, &p.Slug, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicStore{}, ErrStoreNotFound
 	}
 	if err != nil {
+		return PublicStore{}, err
+	}
+	if err := stateErr(state); err != nil {
 		return PublicStore{}, err
 	}
 	c, err := s.Connection(ctx, tid)
@@ -341,14 +364,18 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 	c := Caller{TenantID: tid, Kind: kind}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
-		err := tx.QueryRow(ctx, `SELECT k.id FROM store_keys k JOIN tenants t ON t.id = k.tenant_id
+		var state string
+		err := tx.QueryRow(ctx, `SELECT k.id, `+db.StoreState+` FROM store_keys k JOIN tenants t ON t.id = k.tenant_id
 			WHERE k.tenant_id = $1 AND k.kind = $2 AND k.secret_hash = $3 AND k.revoked_at IS NULL AND t.status = 'active'`,
-			tid, kind, hash(key)).Scan(&id)
+			tid, kind, hash(key)).Scan(&id, &state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidKey
 		}
 		if err != nil {
 			return err
+		}
+		if err := stateErr(state); err != nil {
+			return err // a right key of a stopped store: not counted as a wrong key
 		}
 		// Used at most once a minute, so a busy store does not write on every request.
 		if _, err := tx.Exec(ctx, `UPDATE store_keys SET last_used_at = NOW() WHERE tenant_id = $1 AND id = $2
@@ -393,3 +420,6 @@ func (s *Store) Info(ctx context.Context, tid uuid.UUID) (StoreInfo, error) {
 	err := s.pool.QueryRow(ctx, `SELECT name, slug FROM tenants WHERE id = $1`, tid).Scan(&i.Name, &i.Slug)
 	return i, err
 }
+
+// PausedMsg is what a customer sees on a stopped store.
+const PausedMsg = "المتجر متوقف مؤقتًا. يمكن الطلب منه مرة أخرى قريبًا."

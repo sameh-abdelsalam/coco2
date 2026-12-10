@@ -129,6 +129,10 @@ func RequireStore(v Verifier, limiter ratelimit.Limiter) func(http.Handler) http
 				httpx.Error(w, http.StatusUnauthorized, "store_key_invalid", "مفتاح المتجر غير صحيح أو تم إيقافه.", nil)
 				return
 			}
+			if errors.Is(err, ErrStorePaused) || errors.Is(err, ErrStoreNotFound) {
+				httpx.Error(w, http.StatusForbidden, "store_paused", PausedMsg, nil)
+				return
+			}
 			if err != nil {
 				httpx.Internal(w)
 				return

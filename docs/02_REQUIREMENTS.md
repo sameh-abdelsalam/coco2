@@ -387,6 +387,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   subscription details with the platform name, logo and site, `lib/print/subscription-invoice.ts`), and from `coco-worker` once an hour: a pay
   reminder by email (Meta counts it as marketing) a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
   «الاشتراك خلص» at the end; each sent once per subscription end (`billing/notices.go`, `subscription_notices`).
+- Subscription lock (owner 2026-12-11): the free week ends at the start of day 7 (Cairo). A bar on every dashboard page counts the days left in the free week and the last 7 days of a paid period, with a pay button. Unpaid at the end: the dashboard shows only the lock screen and the subscription page, the store shows «المتجر متوقف مؤقتًا», automatic messages, timers, carts, ads and webhooks wait; data is kept. 3 days later the store is closed (gone from the web); 30 days after closing (90 if it ever paid) it is deleted, with email warnings before each. A payment reopens everything at once.
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:

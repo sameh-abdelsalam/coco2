@@ -75,7 +75,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 
 	var tenantID uuid.UUID
 	err = tx.QueryRow(ctx,
-		`INSERT INTO tenants (slug, name, paid_until) VALUES ($1, $2, NOW() + INTERVAL '7 days') RETURNING id`,
+		`INSERT INTO tenants (slug, name, paid_until) VALUES ($1, $2, ((NOW() AT TIME ZONE 'Africa/Cairo')::date + 6)::timestamp AT TIME ZONE 'Africa/Cairo') RETURNING id`,
 		storeSlug, storeName,
 	).Scan(&tenantID)
 	if err != nil {
@@ -266,15 +266,29 @@ func (s *PGStore) SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat in
 func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error) {
 	var perms []string
 	var status string
+	var paid bool
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT u.permissions, t.status FROM users u JOIN tenants t ON t.id = u.tenant_id
-			WHERE u.tenant_id = $1 AND u.id = $2 AND u.active`, tid, uid).Scan(&perms, &status)
+		return tx.QueryRow(ctx, `SELECT u.permissions, t.status, COALESCE(t.paid_until > NOW(), FALSE) FROM users u JOIN tenants t ON t.id = u.tenant_id
+			WHERE u.tenant_id = $1 AND u.id = $2 AND u.active`, tid, uid).Scan(&perms, &status, &paid)
 	})
 	if err == nil && status != "active" {
 		return nil, ErrStoreSuspended
+	}
+	if err == nil && !paid {
+		return perms, ErrSubscriptionEnded // the permissions too: the lock screen still works
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrMemberStopped
 	}
 	return perms, err
+}
+
+// SubscriptionOf reads when the store's free week or paid period ends and whether it is still in
+// the free week (never paid), for the dashboard's banner and lock screen.
+func (s *PGStore) SubscriptionOf(ctx context.Context, tid uuid.UUID) (until *time.Time, trial bool, err error) {
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
+			FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial)
+	})
+	return until, trial, err
 }

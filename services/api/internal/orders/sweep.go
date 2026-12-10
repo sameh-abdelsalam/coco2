@@ -91,7 +91,7 @@ const sweepSlice = 2000
 func (s *Store) nextSlice(ctx context.Context) ([]uuid.UUID, error) {
 	s.sweepMu.Lock()
 	defer s.sweepMu.Unlock()
-	rows, err := s.pool.Query(ctx, `SELECT id FROM tenants WHERE id > $1 ORDER BY id LIMIT $2`, s.sweepCursor, sweepSlice)
+	rows, err := s.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE t.id > $1 AND `+db.StoreOpen+` ORDER BY t.id LIMIT $2`, s.sweepCursor, sweepSlice)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (s *Store) nextSlice(ctx context.Context) ([]uuid.UUID, error) {
 
 // sweepDue lists the stores with due orders, the longest listed first.
 func (s *Store) sweepDue(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := s.pool.Query(ctx, `SELECT tenant_id FROM orders_sweep_due ORDER BY since`)
+	rows, err := s.pool.Query(ctx, `SELECT d.tenant_id FROM orders_sweep_due d JOIN tenants t ON t.id = d.tenant_id WHERE `+db.StoreOpen+` ORDER BY d.since`)
 	if err != nil {
 		return nil, err
 	}

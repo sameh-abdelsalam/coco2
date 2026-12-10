@@ -57,7 +57,10 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.ema
 		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days' AND p.paid),
 		('ending1', t.paid_until > NOW() AND t.paid_until <= NOW() + INTERVAL '1 day'),
 		('ended', t.paid_until <= NOW() AND t.paid_until > NOW() - INTERVAL '7 days'),
-		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day')) k(kind, due)
+		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day'),
+		('closing', t.paid_until <= NOW() - INTERVAL '2 days' AND t.paid_until > NOW() - INTERVAL '3 days'),
+		('deleting', t.paid_until <= NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END + INTERVAL '7 days'
+			AND t.paid_until > NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END)) k(kind, due)
 	WHERE k.due AND t.status <> 'suspended'
 		AND NOT EXISTS (SELECT 1 FROM subscription_notices n
 			WHERE n.tenant_id = t.id AND n.kind = k.kind AND n.period_end = COALESCE(t.paid_until, 'epoch'::timestamptz))
@@ -95,9 +98,10 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 		// The bell too, so the dashboard says it even when the message or email does not arrive.
 		if err := db.WithTenantTx(ctx, s.pool, x.tid, func(tx pgx.Tx) error {
 			title := map[string]string{"ending7": "ينتهي الاشتراك خلال 7 أيام", "ending1": "ينتهي الاشتراك غدًا",
-				"ended": "انتهى الاشتراك", "pay": "لم يُفعّل الاشتراك بعد"}[x.kind]
+				"ended": "انتهى الاشتراك", "pay": "لم يُفعّل الاشتراك بعد",
+				"closing": "يُغلق المتجر غدًا إذا لم يُدفع الاشتراك", "deleting": "تُحذف بيانات المتجر خلال 7 أيام"}[x.kind]
 			body := ""
-			if x.kind != "pay" {
+			if x.kind == "ended" || x.kind == "ending1" || x.kind == "ending7" {
 				body = "تاريخ نهاية الفترة " + platformwa.Day(x.periodEnd)
 			}
 			return notify.AddInTx(ctx, tx, x.tid, notify.KindBilling, title, body, "/settings/subscription",
@@ -120,6 +124,15 @@ func sendNotice(ctx context.Context, n Notices, x notice) error {
 			return nil
 		}
 		m, err := payReminderEmail(x.email, x.owner, x.store, n.Link)
+		if err != nil {
+			return err
+		}
+		return n.Mail.Send(ctx, m)
+	case "closing", "deleting":
+		if x.email == "" {
+			return nil
+		}
+		m, err := lockEmail(x.kind, x.email, x.owner, x.store, n.Link)
 		if err != nil {
 			return err
 		}

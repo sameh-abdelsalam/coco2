@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"regexp"
@@ -211,11 +212,23 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 			perms = append(perms, p.Key)
 		}
 	} else if ps, ok := h.store.(PermissionStore); ok {
-		if got, err := ps.PermissionsOf(r.Context(), tid, uid); err == nil {
+		if got, err := ps.PermissionsOf(r.Context(), tid, uid); err == nil || errors.Is(err, ErrSubscriptionEnded) {
 			perms = got
 		}
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"user": u, "permissions": perms})
+	// The banner and lock screen of every member (owner 2026-12-11): when the free week or the
+	// paid period ends, and whether the store ever paid.
+	sub := map[string]any{"paidUntil": nil, "trial": false}
+	if ss, ok := h.store.(subscriptionReader); ok {
+		if until, trial, err := ss.SubscriptionOf(r.Context(), tid); err == nil {
+			sub["paidUntil"], sub["trial"] = until, trial
+		}
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"user": u, "permissions": perms, "subscription": sub})
+}
+
+type subscriptionReader interface {
+	SubscriptionOf(ctx context.Context, tid uuid.UUID) (*time.Time, bool, error)
 }
 
 type createEmployeeReq struct {

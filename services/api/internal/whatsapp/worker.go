@@ -106,7 +106,7 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	if err := w.relist(ctx); err != nil {
 		return err
 	}
-	rows, err := w.pool.Query(ctx, `SELECT tenant_id FROM wa_outbox_due ORDER BY since LIMIT 5000`)
+	rows, err := w.pool.Query(ctx, `SELECT w.tenant_id FROM wa_outbox_due w JOIN tenants t ON t.id = w.tenant_id WHERE `+db.StoreOpen+` ORDER BY w.since LIMIT 5000`)
 	if err != nil {
 		return err
 	}

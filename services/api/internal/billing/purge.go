@@ -1,0 +1,104 @@
+package billing
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"coco/services/api/internal/db"
+)
+
+// A stopped store is closed 3 days after its end (db.StoreState) and deleted 30 days after closing,
+// 90 if it ever paid (owner 2026-12-11). Counted from paid_until.
+const (
+	purgeTrial = `INTERVAL '33 days'`
+	purgePaid  = `INTERVAL '93 days'`
+)
+
+// purgeDue: closed stores past their keeping time. A store the platform suspended is left to the platform.
+const purgeCond = `t.status <> 'suspended' AND t.paid_until IS NOT NULL
+	AND t.paid_until <= NOW() - CASE WHEN EXISTS (SELECT 1 FROM subscription_payments sp WHERE sp.tenant_id = t.id AND sp.status = 'paid')
+		THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END`
+
+const purgeDue = `SELECT t.id FROM tenants t WHERE ` + purgeCond + ` LIMIT 50`
+
+// ObjectDeleter removes one stored image (objectstore.Client); nil when image storage is off.
+type ObjectDeleter interface {
+	Delete(ctx context.Context, key string) error
+}
+
+// PurgeStores deletes every store due, with all its records (each table cascades from tenants) and
+// its images. It returns how many stores were deleted.
+func (s *Store) PurgeStores(ctx context.Context, images ObjectDeleter) (int, error) {
+	var due []uuid.UUID
+	if err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, purgeDue)
+		if err != nil {
+			return err
+		}
+		due, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		return err
+	}); err != nil {
+		return 0, err
+	}
+	n := 0
+	var errs []error
+	for _, tid := range due {
+		ok, err := s.purgeStore(ctx, tid, images)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
+		}
+		if ok {
+			n++
+		}
+	}
+	return n, errors.Join(errs...)
+}
+
+func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDeleter) (bool, error) {
+	var keys []string
+	if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT key FROM uploaded_images WHERE tenant_id = $1
+			UNION SELECT thumb_key FROM uploaded_images WHERE tenant_id = $1`, tid)
+		if err != nil {
+			return err
+		}
+		keys, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	}); err != nil {
+		return false, err
+	}
+	deleted := false
+	if err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		// Checked again in the same statement: a payment that just came in keeps the store.
+		tag, err := tx.Exec(ctx, `DELETE FROM tenants t WHERE t.id = $1 AND `+purgeCond, tid)
+		if err != nil {
+			return err
+		}
+		deleted = tag.RowsAffected() == 1
+		if !deleted {
+			return nil
+		}
+		// The platform-wide phone rating keeps no store id link: its rows of this store go too.
+		if _, err := tx.Exec(ctx, `DELETE FROM phone_outcomes WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM phone_blocks WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil || !deleted {
+		return false, err
+	}
+	if images == nil {
+		return true, nil
+	}
+	var errs []error
+	for _, k := range keys {
+		if err := images.Delete(ctx, k); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return true, errors.Join(errs...)
+}

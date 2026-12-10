@@ -194,6 +194,27 @@ var ErrMemberStopped = errors.New("member stopped")
 // ErrStoreSuspended: the platform admin stopped the whole store; every sign-in of it stops working.
 var ErrStoreSuspended = errors.New("store suspended")
 
+// ErrSubscriptionEnded: the free week or the paid period ended unpaid (owner 2026-12-11): only the
+// subscription page and the account work until a payment.
+var ErrSubscriptionEnded = errors.New("subscription ended")
+
+// EndedMsg is the answer to every other request of a store whose subscription ended.
+const EndedMsg = "انتهى اشتراك المتجر. ادفع الاشتراك لإعادة تشغيل المتجر."
+
+// openWhileEnded are the routes a store whose subscription ended still uses: paying, the account,
+// the live stream (it reopens everything at once after the payment).
+var openWhileEnded = []string{"/admin/subscription", "/admin/subscription/pay", "/admin/subscription/payments",
+	"/auth/me", "/auth/profile", "/auth/password/change", "/auth/email/change", "/events"}
+
+func openRoute(path string) bool {
+	for _, p := range openWhileEnded {
+		if strings.HasSuffix(path, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // SuspendedMsg is shown to a stopped store's team.
 const SuspendedMsg = "تم إيقاف هذا المتجر من إدارة المنصة. للاستفسار تواصل مع دعم CoCo Orders."
 
@@ -242,6 +263,10 @@ func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore)
 	switch {
 	case errors.Is(err, ErrStoreSuspended):
 		httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
+	case errors.Is(err, ErrSubscriptionEnded) && openRoute(req.URL.Path):
+		return perms, true
+	case errors.Is(err, ErrSubscriptionEnded):
+		httpx.Error(w, http.StatusPaymentRequired, "subscription_ended", EndedMsg, nil)
 	case errors.Is(err, ErrMemberStopped):
 		// A stopped member is signed out at once, not when the token ends (audit A9).
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)

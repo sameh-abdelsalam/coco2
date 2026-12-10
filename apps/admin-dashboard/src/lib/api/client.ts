@@ -47,6 +47,12 @@ export const setUnauthorizedHandler = (fn: () => void) => {
   onUnauthorized = fn;
 };
 
+/** Called when the API answers 402 subscription_ended: the dashboard shows its lock screen. */
+let onPaymentRequired: () => void = () => {};
+export const setPaymentRequiredHandler = (fn: () => void) => {
+  onPaymentRequired = fn;
+};
+
 interface RequestOptions {
   /** The authenticator code a team member typed for a protected step. */
   pin?: string;
@@ -138,6 +144,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.
     if (res.status === 401 && code === 'unauthorized' && path !== '/auth/login') onUnauthorized();
+    if (res.status === 402) onPaymentRequired();
     const message = typeof data?.error === 'string' ? data.error : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
     throw new ApiError(res.status, code, message, data?.fields ?? {});
   }
