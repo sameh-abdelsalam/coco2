@@ -48,6 +48,7 @@ import (
 	"coco/services/api/internal/paydevices"
 	"coco/services/api/internal/paypage"
 	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/idempotency"
 	"coco/services/api/internal/platform/logger"
@@ -112,6 +113,9 @@ func main() {
 
 	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
 	limiter := ratelimit.NewRedisLimiter(rdb)
+	// Fairness (plan C6): at most 4 heavy requests (reports and bulk operations) per store run at once
+	// per server, so one store cannot hold the shared connections; the rest wait, none is refused.
+	heavy := fairshare.NewPerStore(4, auth.TenantID).Middleware
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
 	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
@@ -124,6 +128,7 @@ func main() {
 	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), platformWA, codeMail)
 	catalogStore := catalog.NewPGStore(pool)
 	catalogHandler := catalog.NewHandler(catalogStore)
+	catalogHandler.Heavy = heavy
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
 	discountsStore := discounts.NewPGStore(pool)
 	discountsHandler := discounts.NewHandler(discountsStore)
@@ -137,6 +142,7 @@ func main() {
 	quoteHandler := pricing.NewHandler(pool, orderPricer)
 	payPage := paypage.NewHandler(ordersStore, limiter)
 	ordersHandler := orders.NewHandler(ordersStore)
+	ordersHandler.Heavy = heavy
 	integrationsHandler := integrations.NewHandler(integrationsStore)
 	collectionsStore := collections.NewPGStore(pool, ordersStore)
 	collectionsHandler := collections.NewHandler(collectionsStore)
@@ -385,7 +391,7 @@ func main() {
 				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
-				reportsHandler.Routes(r)
+				reportsHandler.Routes(r.With(heavy))
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)
