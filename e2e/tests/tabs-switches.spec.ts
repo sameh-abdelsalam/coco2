@@ -51,7 +51,7 @@ test('connections open in one page and old addresses land there', async ({ page 
   await ready(page);
   await page.goto('/ads/platforms');
   await expect(page).toHaveURL(/\/channels$/);
-  for (const title of ['ملخص الربط', 'واتساب', 'فيسبوك وإنستجرام', 'ربط منصات الإعلانات']) {
+  for (const title of ['ملخص الربط', 'واتساب', 'فيسبوك وإنستجرام', 'إعلانات تيك توك']) {
     await expect(page.getByText(ar(title), { exact: true }).first()).toBeVisible({ timeout: 20_000 });
   }
   await page.goto('/confirmation/settings');
