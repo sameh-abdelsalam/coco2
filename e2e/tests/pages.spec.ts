@@ -23,6 +23,7 @@ test('every dashboard page opens without an error', async ({ page }) => {
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`${page.url()}: ${m.text()}`);
   });
+  await page.setViewportSize({ width: 1280, height: 600 }); // short, so every page scrolls
   await signUp(page);
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
   for (const id of PAGES) {
@@ -30,6 +31,19 @@ test('every dashboard page opens without an error', async ({ page }) => {
     // The dashboard keeps a live updates line open, so the network never goes idle: wait for the page.
     await expect(page.locator('h1').first(), id).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(500);
+    // Standing still at the end of the page, nothing may move (owner 2026-12-10: pages shook there).
+    const moves = await page.evaluate(async () => {
+      const se = document.scrollingElement!;
+      window.scrollTo(0, se.scrollHeight);
+      await new Promise((r) => setTimeout(r, 400));
+      const seen = new Set<string>();
+      for (let i = 0; i < 60; i++) {
+        seen.add(`${Math.round(se.scrollTop)}/${se.scrollHeight}`);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return [...seen];
+    });
+    if (moves.length > 1) errors.push(`${id}: shakes at the end of the page (scroll/height ${moves.join(', ')})`);
   }
   expect(errors).toEqual([]);
 });
