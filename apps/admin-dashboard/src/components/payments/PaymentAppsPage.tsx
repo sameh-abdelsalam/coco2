@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Building2, Plus, Settings2, Trash2, UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, Building2, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
 import { cocoPayApp, isTransferId } from '@/lib/coco-pay';
@@ -117,26 +117,20 @@ export const PaymentAppsPage: React.FC = () => {
   );
 };
 
-const SHIPPING_TABS = [
-  { id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 },
-  { id: 'couriers', to: '/shipping?tab=couriers', label: 'المناديب والتوصيل اليدوي', icon: UserRound },
-] as const;
+const SHIPPING_TABS = [{ id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 }] as const;
 
-/** Shipping (owner, 2026-12-09): shipping companies and their connections, and the store's own couriers, as tabs. */
+/** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. */
 export const ShippingAppsPage: React.FC = () => {
   const [apps] = useCollection(integrationsStore);
-  const [params] = useSearchParams();
-  const tab = params.get('tab') === 'couriers' ? 'couriers' : 'companies';
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Integration | null>(null);
   const shipping = apps.filter((a) => a.kind === 'shipping');
   const companies = shipping.filter((a) => isCompany(a.id) && a.installed);
-  const couriers = shipping.filter((a) => !isCompany(a.id));
   const overlap = overlaps(apps);
 
   return (
     <div className="space-y-3 pb-4">
-      <PageTabs tabs={SHIPPING_TABS} active={tab} label="أقسام الشحن" />
+      <PageTabs tabs={SHIPPING_TABS} active="companies" label="أقسام الشحن" />
       {overlap.length > 0 && (
         <div role="alert" className="motion-enter rounded-surface border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
           <p className="flex items-center gap-1.5">
@@ -152,38 +146,28 @@ export const ShippingAppsPage: React.FC = () => {
           </ul>
         </div>
       )}
-      {tab === 'companies' ? (
-        <div key="companies" className="space-y-3">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              إضافة شركة شحن
-            </button>
-          </div>
-          {companies.length === 0 ? (
-            <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">لم تُضف أي شركة شحن بعد. أضف شركة لتشحن بها طلباتك.</p>
-          ) : (
-            <Grid>
-              {companies.map((a) => (
-                <MethodCard key={a.id} app={a} basePath="/shipping" onDelete={setDeleting} />
-              ))}
-            </Grid>
-          )}
-          <CarrierConnectionsCard />
+      <div className="space-y-3">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            إضافة شركة شحن
+          </button>
         </div>
-      ) : (
-        <div key="couriers">
+        {companies.length === 0 ? (
+          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">لم تُضف أي شركة شحن بعد. أضف شركة لتشحن بها طلباتك.</p>
+        ) : (
           <Grid>
-            {couriers.map((a) => (
-              <MethodCard key={a.id} app={a} basePath="/shipping" />
+            {companies.map((a) => (
+              <MethodCard key={a.id} app={a} basePath="/shipping" onDelete={setDeleting} />
             ))}
           </Grid>
-        </div>
-      )}
+        )}
+        <CarrierConnectionsCard />
+      </div>
       <ConfirmDialog
         open={deleting !== null}
         destructive

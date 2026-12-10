@@ -35,7 +35,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
   const save = async () => {
     if (running.current) return;
     const picked = options.find((o) => o.id === carrier);
-    if (!picked) return setError('اختر شركة الشحن أو المندوب.');
+    if (!picked) return setError('اختر شركة الشحن.');
     running.current = true;
     setBusy(true);
     const actor = currentActor();

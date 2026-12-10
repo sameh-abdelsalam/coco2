@@ -12,12 +12,8 @@ const COURIERS_APP = 'own_couriers';
 const COMPANY_SOLID = 'bg-[#0F9D58]';
 const COURIER_SOLID = 'bg-[#333333]';
 
-/** Couriers id prefix, so a courier name never collides with a company id. */
-export const courierId = (name: string) => `courier:${name}`;
-
 /**
- * Carrier options built from the shipping apps (companies) and the couriers saved in
- * "مناديب المتجر". The order's current carrier is always kept in the list, even if its app
+ * Carrier options built from the shipping companies. The order's current carrier is always kept in the list, even if its app
  * was removed, so the accordion can show what is selected.
  */
 export function useCarrierOptions(order?: FullOrder): CarrierOption[] {
@@ -28,17 +24,9 @@ export function useCarrierOptions(order?: FullOrder): CarrierOption[] {
     .filter((a) => a.id !== COURIERS_APP && a.installed && a.enabled)
     .map((a) => ({ id: a.id, label: a.name, solid: COMPANY_SOLID, group: 'company' }));
 
-  // Only the couriers the merchant added, and only while "مناديب المتجر" is on (no made-up courier).
-  const own = apps.find((a) => a.id === COURIERS_APP && a.installed && a.enabled);
-  const named = (own?.settings.couriers ?? []).map((c) => c.name.trim()).filter(Boolean);
-  const couriers: CarrierOption[] = named.map((name) => ({
-    id: courierId(name),
-    label: name,
-    solid: COURIER_SOLID,
-    group: 'courier',
-  }));
-
-  const options = [...companies, ...couriers];
+  // Store couriers are hidden (owner, 2026-12-10): shipping is by companies only, a private one or one
+  // linked by API. An order already with a courier still shows it below.
+  const options = [...companies];
   if (order && !options.some((o) => o.id === order.carrier)) {
     const isCourier = order.carrier.startsWith('courier:');
     options.unshift({

@@ -102,7 +102,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
   const quote = shippingQuote(carrier, order.customerGovernorate ?? order.customerCity, 0, false, order.customerArea);
   const due = moneySummary(order).dueOnDelivery;
   runRef.current = (actor) => {
-    if (!picked) return { carrier: 'اختر شركة الشحن أو المندوب.' };
+    if (!picked) return { carrier: 'اختر شركة الشحن.' };
     return engine.handToCourier(order.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: tracking }, actor);
   };
   return (
