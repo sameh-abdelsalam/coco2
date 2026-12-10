@@ -37,7 +37,8 @@ export function useMetaReturn(onDone: () => void): boolean {
       .catch((e) => notify.error('تعذّر إكمال الربط', { description: errorMessage(e) }))
       .finally(() => {
         setFinishing(false);
-        land();
+        // Only while still on the address Facebook returned to: a merchant who moved on stays there.
+        if (new URLSearchParams(window.location.search).has('code')) land();
       });
     // Runs once for the address Facebook returned to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
