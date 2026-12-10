@@ -21,7 +21,7 @@ Worktree D:/koko-wt/realtime. Owner agreed in chat 2026-12-11; tests on GitHub o
 - [x] S3 Storefront paused / closed page.
 - [x] S4 Closing after 3 days, deletion after 30/90 days, warning emails, platform panel states.
 - [x] S5 Whole path test: trial -> stop -> pay -> everything back.
-- [ ] S6 Platform admin restyle.
+- [x] S6 Platform admin restyle.
 
 ## Progress log
 - 2026-12-11: S3 store paused page; S4 purge (billing/purge.go, worker store-purge hourly, migration 0098, closing/deleting emails); S5 TestTrialStopPayReopens + TestPurgeStores. Next: CI, then S6.
