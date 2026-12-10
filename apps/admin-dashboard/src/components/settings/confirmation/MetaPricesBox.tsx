@@ -15,9 +15,7 @@ export const MetaPricesBox: React.FC = () => {
               <span className="block font-bold text-[#333333]">{PRICE_HINTS[p.category].title}</span>
               <span className="block text-[#555555]">{PRICE_HINTS[p.category].hint}</span>
             </span>
-            <span dir="ltr" className="shrink-0 font-bold text-[#333333]">
-              {priceText(p)}
-            </span>
+            <span className="shrink-0 font-bold text-[#333333]">{priceText(p)}</span>
           </div>
         ))}
         {m && (

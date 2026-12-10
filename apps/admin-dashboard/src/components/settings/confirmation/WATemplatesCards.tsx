@@ -90,10 +90,7 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
       </p>
       {price && (
         <p className="text-[11px] text-[#555555]">
-          سعر الرسالة لدى Meta:{' '}
-          <span dir="ltr" className="font-medium text-[#333333]">
-            {priceText(price)}
-          </span>
+          سعر الرسالة لدى Meta: <span className="font-medium text-[#333333]">{priceText(price)}</span>
         </p>
       )}
       {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}

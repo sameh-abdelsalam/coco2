@@ -34,8 +34,8 @@ const fetchMetaPrices = () => {
 
 export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
 
-/** "0.18 ج.م ($0.0036)", or the dollars alone with no rate. */
-export const priceText = (p: MetaPrice) => (p.egp ? `${formatMoney(p.egp)} ($${p.usd})` : `$${p.usd}`);
+/** "0.18 ج.م (0.0036 دولار)", read right to left like every amount; the dollars alone with no rate. */
+export const priceText = (p: MetaPrice) => (p.egp ? `${formatMoney(p.egp)} (${p.usd} دولار)` : `${p.usd} دولار`);
 
 export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
   UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
