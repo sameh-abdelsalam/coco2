@@ -48,7 +48,9 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 	// after the count) used to block that address or store for ever (audit A2).
 	count, err := incrWindow.Run(ctx, l.rdb, []string{fullKey}, window.Milliseconds()).Int64()
 	if err != nil {
-		l.downUntil.Store(time.Now().Add(downFor).UnixMilli())
+		if ctx.Err() == nil { // a request that left is not Redis down
+			l.downUntil.Store(time.Now().Add(downFor).UnixMilli())
+		}
 		return false, 0, 0, err
 	}
 	if int(count) > limit {
