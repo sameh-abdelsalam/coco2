@@ -86,13 +86,15 @@ func (h *Handler) Routes(r chi.Router) {
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
+	kinds := visibleKinds(r)
 	page := r.URL.Query().Get("page")
 	out := []Notification{}
 	var unread int
 	byPage := map[string]int{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		// Unread per page, for the side menu and each page's «الإشعارات» tab.
-		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications WHERE tenant_id = $1 AND read_at IS NULL GROUP BY 1`, tid)
+		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications WHERE tenant_id = $1 AND read_at IS NULL
+			AND ($2::text[] IS NULL OR kind = ANY($2)) GROUP BY 1`, tid, kinds)
 		if err != nil {
 			return err
 		}
@@ -110,7 +112,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `SELECT id, kind, title, body, link, created_at, read_at FROM notifications
-			WHERE tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) ORDER BY created_at DESC, id DESC LIMIT 50`, tid, page)
+			WHERE tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR kind = ANY($3))
+			ORDER BY created_at DESC, id DESC LIMIT 50`, tid, page, kinds)
 		if err != nil {
 			return err
 		}
@@ -143,12 +146,15 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tid := auth.TenantID(r)
+	kinds := visibleKinds(r)
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		if len(req.IDs) == 0 {
-			_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND read_at IS NULL AND ($2 = '' OR `+pageOf+` = $2)`, tid, req.Page)
+			_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND read_at IS NULL AND ($2 = '' OR `+pageOf+` = $2)
+				AND ($3::text[] IS NULL OR kind = ANY($3))`, tid, req.Page, kinds)
 			return err
 		}
-		_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND read_at IS NULL`, tid, req.IDs)
+		_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND read_at IS NULL
+			AND ($3::text[] IS NULL OR kind = ANY($3))`, tid, req.IDs, kinds)
 		return err
 	})
 	if err != nil {
@@ -156,4 +162,14 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// visibleKinds is nil for the owner (every notification) and otherwise the kinds the member's
+// permissions show (events.NoticeKinds): a notification names customers, orders and amounts.
+func visibleKinds(r *http.Request) []string {
+	can := func(p string) bool { return auth.Can(r.Context(), p) }
+	if can(events.OwnerOnly) {
+		return nil
+	}
+	return events.NoticeKinds(can)
 }

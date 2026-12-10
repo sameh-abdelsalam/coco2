@@ -347,8 +347,8 @@ func main() {
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
 			live.Get("/events", func(w http.ResponseWriter, r *http.Request) {
 				c, _ := auth.ClaimsFromContext(r.Context())
-				can := func(event string) bool {
-					return events.Allowed(event, func(p string) bool { return auth.Can(r.Context(), p) })
+				can := func(event, body string) bool {
+					return events.Allowed(event, body, func(p string) bool { return auth.Can(r.Context(), p) })
 				}
 				hub.ServeSSE(auth.TenantID(r).String(), c.UserID, can, w, r)
 			})

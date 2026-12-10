@@ -37,7 +37,7 @@ type message struct {
 
 type client struct {
 	ch  chan message
-	can func(event string) bool
+	can func(event, body string) bool
 }
 
 // Hub fans the stores' events out to the dashboards connected to this server. It subscribes in
@@ -206,7 +206,7 @@ func (h *Hub) remove(tid, user string, c *client) {
 
 // ServeSSE streams the store's events to one dashboard until it disconnects. can says whether the
 // signed-in member may see an event; Last-Event-ID resumes after the last event the dashboard got.
-func (h *Hub) ServeSSE(tid, user string, can func(event string) bool, w http.ResponseWriter, r *http.Request) {
+func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
@@ -262,7 +262,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event string) bool, w http.Res
 				// Stopped or restarted by the platform: the reconnect checks the sign-in again.
 				return
 			}
-			if c.can(m.name) {
+			if c.can(m.name, m.body) {
 				write(m)
 				flusher.Flush()
 			}
@@ -304,7 +304,7 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 	sent := lastID
 	for _, x := range xs[1:] {
 		body, _ := x.Values["d"].(string)
-		if c.can(eventName(body)) {
+		if c.can(eventName(body), body) {
 			write(message{id: x.ID, body: body})
 		}
 		sent = x.ID

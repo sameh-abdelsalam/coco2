@@ -9,9 +9,53 @@ var need = map[string]string{
 	"inbox": "inbox.reply",
 }
 
-// Allowed says whether a member with can may see the event.
-func Allowed(event string, can func(perm string) bool) bool {
+// OwnerOnly is a permission no member holds: only the owner passes auth.Can with it.
+const OwnerOnly = "owner"
+
+// noticeNeed is the permission each notification kind needs (kinds in internal/notify): a
+// notification names customers, orders and amounts, so a member sees only their own areas.
+var noticeNeed = map[string]string{
+	"store_order": "orders.view", "order_confirmed": "orders.view", "order_cancelled": "orders.view",
+	"order_delivered": "orders.view", "order_returned": "orders.view", "order_failed": "orders.view",
+	"order_paid": "orders.view",
+	"low_stock":  "catalog.view", "out_of_stock": "catalog.view",
+	"message": "inbox.reply",
+	"channel": OwnerOnly, // «ربط القنوات» and the templates are the owner's
+	"billing": OwnerOnly,
+}
+
+// NoticeNeed is the permission a notification kind needs; a kind not listed is the owner's.
+func NoticeNeed(kind string) string {
+	if p, ok := noticeNeed[kind]; ok {
+		return p
+	}
+	return OwnerOnly
+}
+
+// NoticeKinds lists the notification kinds a member with can may see.
+func NoticeKinds(can func(perm string) bool) []string {
+	out := []string{}
+	for k, p := range noticeNeed {
+		if can(p) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// Allowed says whether a member with can may see the event; body is its JSON.
+func Allowed(event, body string, can func(perm string) bool) bool {
 	family, _, _ := strings.Cut(event, ".")
+	if family == "notification" {
+		return can(NoticeNeed(field(body, "kind")))
+	}
 	p, ok := need[family]
 	return !ok || can(p)
+}
+
+// field reads a string field of the event's data without decoding the rest.
+func field(body, name string) string {
+	_, rest, _ := strings.Cut(body, `"`+name+`":"`)
+	v, _, _ := strings.Cut(rest, `"`)
+	return v
 }
