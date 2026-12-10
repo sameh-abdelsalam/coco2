@@ -1,6 +1,5 @@
 import { api } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
-import { formatMoney } from '@/lib/money';
 
 /**
  * Meta's price of one WhatsApp message to Egypt, by template category, in dollars as Meta lists
@@ -33,9 +32,6 @@ const fetchMetaPrices = () => {
 };
 
 export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
-
-/** The price on two lines (owner 2026-12-10): pounds, then dollars; dollars alone with no rate. */
-export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
 
 /** The founder's note at the top of the official WhatsApp pages, two lines (owner's own words, 2026-12-10). */
 export const NO_MARKUP = [

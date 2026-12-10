@@ -8,7 +8,7 @@ import { orderStatusView } from './order-statuses';
  */
 const STATUS_VIEW_NOTES: Record<OrderStatusViewId, { tone: NoteTone; text: string }> = {
   new: { tone: 'info', text: 'طلب جديد لم يُؤكَّد بعد. تُرسل رسالة التأكيد للعميل على واتساب، أو يمكن تأكيده يدويًا.' },
-  awaiting_confirmation: { tone: 'waiting', text: 'أُرسلت رسالة التأكيد للعميل على واتساب، وفي انتظار رده بأحد الأرقام.' },
+  awaiting_confirmation: { tone: 'waiting', text: 'رسالة التأكيد في طريقها إلى العميل على واتساب، وفي انتظار رده.' },
   confirmation_failed: { tone: 'danger', text: 'فشل التأكيد: لم يرد العميل على رسالة واتساب في الوقت المحدد. اتصل به وأكّد الطلب أو ألغه.' },
   payment_failed: {
     tone: 'danger',
