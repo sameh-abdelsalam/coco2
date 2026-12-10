@@ -8,7 +8,7 @@ import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
-import { NO_MARKUP, priceLines, useMetaPrices } from '@/lib/meta-prices';
+import { priceLines, useMetaPrices } from '@/lib/meta-prices';
 import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -151,7 +151,6 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     );
   return (
     <>
-      <StatusNote tone="info" text={NO_MARKUP} />
       {GROUPS.map((g) => {
         const list = state.templates.filter((t) => groupOf(t.key) === g.id);
         if (!list.length) return null;
