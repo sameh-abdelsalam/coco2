@@ -209,7 +209,7 @@ the server, docs renumbered (13 developer guide, 14 rules, 15 Meta), rules only 
 nginx (`httpx.RealIP`; a forged header escaped every limit), sign-in lock per account and address,
 a password change check that fails closed, passwords over 72 bytes refused, failed code tries always
 counted, team changes and `POST /employees` need the manager code, webhook secrets encrypted (0076),
-per-store limit on AI tools, wrong store keys stopped per address, per-store concurrency cap on heavy routes (reports and bulk operations) so one store never slows others (`platform/fairshare`, C6: at most 4 at once, the rest wait, never refused). Money: subscription amounts in
+per-store limit on AI tools, wrong store keys stopped per address, per-store concurrency cap on heavy routes (reports and bulk operations) so one store never slows others (`platform/fairshare`, C6: at most 4 at once, the rest wait, never refused); Redis down never stalls or stops the API (C7), and a full database answers 503 with Retry-After (`db.BusyGuard`). Money: subscription amounts in
 piasters (0074). Data: order phones saved in English digits (ratings and matching missed Arabic
 digits), settings read as numbers checked on save, unused uploaded images deleted after 48 h (0075),
 `owner_pin_hash` dropped (0073). CoCo Done: holds messages while reconnecting, and after a restart

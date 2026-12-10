@@ -2,7 +2,9 @@ package ratelimit
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -16,7 +18,14 @@ type Limiter interface {
 // RedisLimiter implements Limiter using Redis INCR + EXPIRE.
 type RedisLimiter struct {
 	rdb *redis.Client
+	// downUntil (unix ms): after Redis failed, calls answer errDown at once for downFor, so an
+	// outage costs one wait, not one per request; callers then count in memory or let it pass (C7).
+	downUntil atomic.Int64
 }
+
+const downFor = 5 * time.Second
+
+var errDown = errors.New("ratelimit: redis down")
 
 // NewRedisLimiter creates a Redis-backed rate limiter.
 func NewRedisLimiter(rdb *redis.Client) *RedisLimiter {
@@ -31,11 +40,15 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 	if limit <= 0 {
 		return true, 0, 0, nil
 	}
+	if time.Now().UnixMilli() < l.downUntil.Load() {
+		return false, 0, 0, errDown
+	}
 	fullKey := fmt.Sprintf("coco:rate:%s", key)
 	// Count and set the window in one step: a key left without an end (the expire call failing
 	// after the count) used to block that address or store for ever (audit A2).
 	count, err := incrWindow.Run(ctx, l.rdb, []string{fullKey}, window.Milliseconds()).Int64()
 	if err != nil {
+		l.downUntil.Store(time.Now().Add(downFor).UnixMilli())
 		return false, 0, 0, err
 	}
 	if int(count) > limit {
