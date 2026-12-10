@@ -169,7 +169,7 @@ system token, contact names for Messenger and Instagram (#61); secret scripts on
 
 Done 2026-12-05 (coco2 #68 to #72, old Meta plan, in git history): tokens sent in
 headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for
-ads (then in Settings > tracking, now الإعلانات > ربط المنصات), ad account and pixel from Meta lists, pixel and server key filled by
+ads (then in Settings > tracking, now «ربط القنوات», card «إعلانات ميتا»), ad account and pixel from Meta lists, pixel and server key filled by
 themselves (#69, server `META_CONFIG_ADS`); spend, impressions and clicks read from Meta every 6 h into
 the campaign report, fx rate for non-EGP accounts (#70); automatic answers to Facebook and Instagram
 comments, a general rule and a rule per post, no comment display (#71); a person's reply on Messenger

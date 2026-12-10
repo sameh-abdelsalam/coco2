@@ -35,8 +35,9 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Notifications (2026-12-08): one source, the server (`internal/notify`). Every event writes one row and streams it live (`notification.created`): the bell, the side menu and the page's tab read again; no floating toast (owner 2026-12-10). Each notification belongs to the page its link opens (first part of the link, no link: home): every page has top tabs ending in «الإشعارات» with that page's unread count (`PageTabs`; a page without tabs gets a row from `PageNoticesHost`), the side-menu red counter is what waits for the merchant (`GET /admin/attention`) plus the page's unread notifications, and the bell opens every notification in one large window. Events: store order; order confirmed, cancelled, failed (no reply, transfer failed, lost), delivered, refused or returned, paid, when the change was not made by a team member (customer on WhatsApp, carrier, transfer, system); low and finished stock; a customer chat that starts waiting; a Meta channel or ad account that needs a new login, a WhatsApp template Meta refused or paused; plan ending in 7 days, tomorrow, ended, not activated. Kinds and icons: `src/lib/notices.ts`. Every action the merchant makes on a screen still confirms itself with `notify` (toast).
 - Routing: `src/hooks/use-active-page.ts` (URL to page id), `src/lib/page-metadata.ts`
   (`PAGE_METADATA`, `BUILT_PAGES`), `src/components/layout/PageContent.tsx`. `App.tsx` is only the shell.
-- Sidebar: platform name "CoCo Orders" (`platform-brand.tsx`); red counters for waiting work
-  (`usePendingCounts`); the footer shows the member's two-part name and a logout button (API mode
+- Sidebar: platform name "CoCo Orders" (`platform-brand.tsx`); red counters (owner 2026-12-10): waiting work
+  (`usePendingCounts`, `GET /admin/attention`) plus the page's unread notifications (`byPage`); a click opens the waiting tab, or the
+  page's «الإشعارات» tab when only notifications wait; the footer shows the member's two-part name and a logout button (API mode
   only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
   the API refuses them anyway.
 - Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
@@ -320,7 +321,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - CoCo Pay, the one optional gateway (owner, 2026-12-04): إدارة الدفع shows two methods, الدفع عند
   الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
   (`/payments/coco_pay`, `CocoPaySettingsPage`) hold one `TransferChannelCard` per channel
-  (Vodafone Cash, InstaPay: numbers, prepay rules, discount, limit, fee, own save) and the phones
+  (Vodafone Cash, InstaPay: numbers, prepay rules, discount, limit, fee, own save) and the phones. The methods page shows each method as a card of one height with one bottom row (owner 2026-12-10): the switch always in the same place, «الإعدادات» only while it is on; shipping companies the same, with delete
   (`CoCoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
   linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
   when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
@@ -333,7 +334,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Lists read page by page from the server (2026-11-30, plan phase 4): returns, collections and
   damaged goods join orders and customers. The server filters, searches (a whole mobile or order number goes through the indexes, anything else through the stored search text), counts every tab, sums the
   tiles and sends each row's `attentionReason`; the dashboard no longer loads these lists at sign-in,
-  exports page through the server, and the sidebar counters come only from `GET /admin/attention`.
+  exports page through the server, and the sidebar's waiting-work counts come only from `GET /admin/attention`.
   The return window reads the cases of its order (`?orderId=`); a damaged piece opened from a link
   is read through `RecordGate`. Indexes: migration 0048. Products, categories and discount codes are
   still loaded whole at sign-in (`sideData` in `lib/api/sync.ts`); paging them is the plan's phase 4
@@ -430,10 +431,13 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings`: confirmation on/off and auto send, the
   rules (reply time, auto cancel, call amount, trusted rate), the confirm reminder, the prepaid payment
   (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»
-  `/confirmation/templates` (`WAMessagesCards.tsx` `WATemplatesCard`): one line on Meta's review of
-  all messages, the messages three per row with previews, review and reason, which optional ones go,
-  «يُرسل للعميل الآن» (base, custom or nothing yet), the custom template («قالب مخصص», used once approved), free text inside 24 hours, and a green send button under one that did not reach Meta; template
-  notices open this tab. Settings and templates ask to connect first.
+  `/confirmation/templates` (`WATemplatesCards.tsx`, owner 2026-12-10): four cards, قوالب تأكيد الطلب,
+  الدفع المقدم, حالة الطلب, السلات المتروكة, each with one line on Meta's review of its messages; every
+  message a same-size tile: review and reason on top, «يُرسل للعميل الآن» (base, custom or nothing yet),
+  the text as a WhatsApp bubble with its buttons (no bold stars), then outside it the green send
+  button when it did not reach Meta and the custom template («قالب مخصص», used once approved).
+  «حالة الطلب» holds the on/off of the optional messages and their save; «السلات المتروكة» holds free
+  text inside 24 hours and its save. Template notices open this tab. Settings and templates ask to connect first.
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
   the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
   waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each

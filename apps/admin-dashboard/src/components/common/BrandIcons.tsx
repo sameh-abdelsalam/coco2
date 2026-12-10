@@ -7,7 +7,7 @@ import instagram from '@iconify-icons/logos/instagram-icon';
 import messenger from '@iconify-icons/logos/messenger';
 import tiktok from '@iconify-icons/logos/tiktok-icon';
 import google from '@iconify-icons/logos/google-icon';
-import { SiSnapchat } from 'react-icons/si';
+import snapchat from '@/assets/brands/snapchat.png';
 
 type BrandProps = { className?: string; style?: CSSProperties };
 
@@ -20,8 +20,7 @@ const brand = (data: IconifyIcon, name: string) => {
 
 /**
  * The brand icons of the whole dashboard (owner, 2026-12-10: official full-color logos). The
- * «logos» set has no Snapchat: its ghost stays the Simple Icons one in Snapchat yellow, outlined
- * in black so it shows on white.
+ * «logos» set has no Snapchat: its ghost is the owner's own file (`assets/brands/snapchat.png`).
  */
 export const WhatsAppIcon = brand(whatsapp, 'WhatsAppIcon');
 export const MetaIcon = brand(meta, 'MetaIcon');
@@ -30,9 +29,7 @@ export const InstagramIcon = brand(instagram, 'InstagramIcon');
 export const MessengerIcon = brand(messenger, 'MessengerIcon');
 export const TikTokIcon = brand(tiktok, 'TikTokIcon');
 export const GoogleIcon = brand(google, 'GoogleIcon');
-export const SnapchatIcon = ({ className, style }: BrandProps) => (
-  <SiSnapchat className={className} style={{ color: '#FFFC00', stroke: '#000000', strokeWidth: 1.2, paintOrder: 'stroke', ...style }} aria-hidden />
-);
+export const SnapchatIcon = ({ className, style }: BrandProps) => <img src={snapchat} alt="" className={className} style={style} aria-hidden />;
 
 export type BrandIcon = (props: BrandProps) => React.JSX.Element;
 
