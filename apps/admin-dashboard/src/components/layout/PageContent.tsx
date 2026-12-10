@@ -183,8 +183,12 @@ export function PageContent({
     case 'confirmation':
     case 'confirmation/quick':
     case 'confirmation/official':
-      // One way only (owner, 2026-12-09): every confirmation address opens Meta's official page directly.
-      return <ConfirmationPage way="official" />;
+      // One way only (owner, 2026-12-09): every connect address opens Meta's official way directly.
+      return <ConfirmationPage way="official" tab="connect" />;
+    case 'confirmation/settings':
+      return <ConfirmationPage way="official" tab="settings" />;
+    case 'confirmation/templates':
+      return <ConfirmationPage way="official" tab="templates" />;
     case 'messages':
     case 'messages/channels':
     case 'messages/auto-reply':

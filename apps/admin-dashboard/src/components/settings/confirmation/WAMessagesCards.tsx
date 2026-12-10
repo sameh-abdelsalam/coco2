@@ -31,6 +31,17 @@ const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
 const btn =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] cursor-pointer disabled:opacity-50';
 
+/** One line on Meta's review of all the messages, so a refused one is seen without scrolling. */
+const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
+  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد ربط الرقم من تبويب «الربط»." />;
+  const count = (...s: WATemplate['status'][]) => templates.filter((t) => s.includes(t.status)).length;
+  const stopped = count('REJECTED', 'PAUSED');
+  const approved = count('APPROVED');
+  if (stopped) return <StatusNote tone="danger" text={`${stopped} من ${templates.length} رسائل رفضتها Meta أو أوقفتها ولن تُرسل، وسبب كل منها تحتها.`} />;
+  if (approved === templates.length) return <StatusNote tone="success" text="كل الرسائل معتمدة من Meta." />;
+  return <StatusNote tone="waiting" text={`معتمدة ${approved} من ${templates.length}، والباقي ينتظر موافقة Meta.`} />;
+};
+
 type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
 
 /** Every message the customer gets: its text, Meta's review, and on/off for the optional ones. */
@@ -64,6 +75,8 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
       {!state ? (
         <DotsSpinner />
       ) : (
+        <>
+        <ReviewSummary templates={state.templates} connected={state.connected} />
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
           {state.templates.map((t) => {
             const review = REVIEW[t.status];
@@ -101,6 +114,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
             );
           })}
         </div>
+        </>
       )}
       <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />
     </Card>
@@ -188,10 +202,12 @@ const PaymentCard: React.FC<Props> = ({ m, set, section }) => (
   </Card>
 );
 
-/** The WhatsApp messages' cards on the official confirmation page. */
-export const WAMessagesCards: React.FC<Props> = (p) => (
+/** The «القوالب» tab: every message, its review by Meta and what to do about a refused one. */
+export const WATemplatesCard = MessagesCard;
+
+/** The official way's message settings on the «الإعدادات» tab. */
+export const WASettingsCards: React.FC<Props> = (p) => (
   <>
-    <MessagesCard {...p} />
     <ConfirmReminderCard {...p} />
     <PaymentCard {...p} />
   </>

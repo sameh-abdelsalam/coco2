@@ -227,7 +227,7 @@ func syncTemplates(ctx context.Context, pool interface {
 			if why := reasonText(r); why != "" {
 				body = "السبب: " + why + ". " + body
 			}
-			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/official", ""); err != nil {
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/templates", ""); err != nil {
 				return err
 			}
 		}

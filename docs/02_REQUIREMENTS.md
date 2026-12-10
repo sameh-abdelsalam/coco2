@@ -423,17 +423,17 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
   loads the pixels and sends the events with `coco/tracking.ts`.
 - Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
-  `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`): `/confirmation`
-  offers only the official way (`ChooseWayCard`; owner 2026-12-08: CoCo Done parked, `/confirmation/quick`
-  opens the official page) with the header back button:
-  `/confirmation/official` (الربط المعتمد من Meta: an official number connected there or reused, Meta's
-  review of the confirmation template, Meta prices in US dollars from `lib/meta-prices.ts`). Once one
-  way is connected the other is locked (also on the server) until «فصل وتغيير الطريقة» on the
-  connected way's page. After connecting, that page shows: confirmation on/off and auto send, the
-  fixed messages with previews and Meta's review (`WAMessagesCards.tsx`: which optional messages go,
-  free text inside 24 hours, a button that sends missing templates for review), the confirm reminder,
-  the prepaid payment (reminder code, cancel or «يحتاج إجراء» when not paid), the message log, and the
-  rules (reply time, auto cancel, call amount, trusted rate).
+  `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`), official way only
+  (owner 2026-12-08: CoCo Done parked), three top tabs (`PageTabs`, owner 2026-12-10):
+  «الربط» `/confirmation` (`/confirmation/official` and `/quick` open it too): an official number
+  connected there or reused, whether sending works, Meta prices in US dollars (`lib/meta-prices.ts`),
+  «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings`: confirmation on/off and auto send, the
+  rules (reply time, auto cancel, call amount, trusted rate), the confirm reminder, the prepaid payment
+  (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»
+  `/confirmation/templates` (`WAMessagesCards.tsx` `WATemplatesCard`): one line on Meta's review of
+  all messages, the messages three per row with previews, review and reason, which optional ones go,
+  own wording, free text inside 24 hours, and a send button under one that did not reach Meta; template
+  notices open this tab. Settings and templates ask to connect first.
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
   the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
   waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each

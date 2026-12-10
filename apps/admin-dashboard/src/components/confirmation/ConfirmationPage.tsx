@@ -1,16 +1,26 @@
 import React from 'react';
-import { MessageSquareCheck } from 'lucide-react';
+import { FileText, Link2, MessageSquareCheck, SlidersHorizontal } from 'lucide-react';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { currentUser } from '@/lib/api/session';
 import { Card } from '@/components/ui/card';
+import { PageTabs } from '@/components/common/PageTabs';
 import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings';
 import type { ConfirmWay } from '@/components/settings/confirmation/confirm-ways';
+
+export type ConfirmTab = 'connect' | 'settings' | 'templates';
+
+// Owner 2026-12-10: the number, the sending settings, and the messages with Meta's review each on its own tab.
+const TABS = [
+  { id: 'connect', to: '/confirmation', label: 'الربط', icon: Link2 },
+  { id: 'settings', to: '/confirmation/settings', label: 'الإعدادات', icon: SlidersHorizontal },
+  { id: 'templates', to: '/confirmation/templates', label: 'القوالب', icon: FileText },
+] as const;
 
 /**
  * «تأكيد الطلبات» in the side menu (owner, 2026-12-06): linking the store's WhatsApp for
  * confirmations, the messages, the rules and the log, in one place apart from the inbox channels.
  */
-export const ConfirmationPage: React.FC<{ way?: ConfirmWay }> = ({ way }) => {
+export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> = ({ way, tab }) => {
   const { draft, setDraft, partOf } = useSettingsDraft();
   // Saving these settings is the owner's (the API refuses others), as it was in Settings.
   if (currentUser()?.role !== 'owner')
@@ -21,6 +31,7 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay }> = ({ way }) => {
     );
   return (
     <div className="space-y-3 pb-8">
+      <PageTabs tabs={TABS} active={tab} label="أقسام تأكيد الطلبات" />
       <ConfirmationSettings
         c={draft.confirmation}
         set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
@@ -30,6 +41,7 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay }> = ({ way }) => {
         setWa={(p) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, ...p } }))}
         waSection={partOf('waMessages')}
         way={way}
+        tab={tab}
       />
     </div>
   );
