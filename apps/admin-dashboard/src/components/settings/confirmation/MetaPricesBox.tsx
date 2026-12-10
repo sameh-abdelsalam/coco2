@@ -1,6 +1,6 @@
 import React from 'react';
 import { CircleDollarSign } from 'lucide-react';
-import { PRICE_HINTS, priceText, useMetaPrices } from '@/lib/meta-prices';
+import { PRICE_HINTS, priceLines, useMetaPrices } from '@/lib/meta-prices';
 import { Box } from './confirmation-parts';
 
 /** What Meta charges per message on the official way, by message type, in pounds and dollars. */
@@ -15,8 +15,12 @@ export const MetaPricesBox: React.FC = () => {
               <span className="block font-bold text-[#333333]">{PRICE_HINTS[p.category].title}</span>
               <span className="block text-[#555555]">{PRICE_HINTS[p.category].hint}</span>
             </span>
-            <span dir="ltr" className="shrink-0 font-bold text-[#333333]">
-              {priceText(p)}
+            <span className="shrink-0 font-bold text-[#333333]">
+              {priceLines(p).map((l) => (
+                <span key={l} className="block">
+                  {l}
+                </span>
+              ))}
             </span>
           </div>
         ))}

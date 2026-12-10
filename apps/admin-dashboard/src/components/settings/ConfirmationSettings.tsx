@@ -11,6 +11,7 @@ import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
 import { WAOptionsCards } from './confirmation/WAMessagesCards';
 import { WATemplatesCards } from './confirmation/WATemplatesCards';
+import { NoMarkupBanner } from './confirmation/NoMarkupBanner';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -72,6 +73,7 @@ export const ConfirmationSettings: React.FC<{
 
   return (
     <div className="space-y-3">
+      {way === 'official' && <NoMarkupBanner />}
       {tab === 'connect' && way && live && live !== way && (
         <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />
       )}

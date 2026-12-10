@@ -34,8 +34,16 @@ const fetchMetaPrices = () => {
 
 export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
 
-/** "0.18 ج.م ($0.0036)", or the dollars alone with no rate. */
-export const priceText = (p: MetaPrice) => (p.egp ? `${formatMoney(p.egp)} ($${p.usd})` : `$${p.usd}`);
+/** The price on two lines (owner 2026-12-10): pounds, then dollars; dollars alone with no rate. */
+export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
+
+/** The founder's note at the top of the official WhatsApp pages, two lines (owner's own words, 2026-12-10). */
+export const NO_MARKUP = [
+  'منعًا للجشع: لا اشتراك ولا زيادة على سعر رسائل واتساب',
+  'تُرسل الرسائل بسعر Meta الرسمي كما هو، ويُدفع المبلغ إلى Meta مباشرة.',
+  'ويُحظر الحساب عند إنشاء حسابات لبيعها لآخرين.',
+];
+export const NO_MARKUP_SIGN = 'مؤسس كوكو أوردرز';
 
 export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
   UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
