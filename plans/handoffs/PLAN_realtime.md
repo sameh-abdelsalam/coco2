@@ -63,19 +63,19 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 
 ## Units, track L (live)
 
-- [ ] L1 Bus: Redis Streams publish after commit, `Last-Event-ID` catch-up, `reset`, permission filter, per-user and
+- [x] L1 Bus: Redis Streams publish after commit, `Last-Event-ID` catch-up, `reset`, permission filter, per-user and
   per-server caps, reconnect jitter, tests (Go, testdb + Redis). Fix `use-meta-return.ts` (navigate after
   `finishConnect`). (docs/10 names were already right on main.)
-- [ ] L2 Coverage: `events.AnnounceWrites` on `/admin` (area = first path part, so no route can be missed; no
+- [x] L2 Coverage: `events.AnnounceWrites` on `/admin` (area = first path part, so no route can be missed; no
   table needed), worker and webhook publishes. Rule into CLAUDE.md + docs/14: every write route has a kind, every page listens.
-- [ ] L3 Dashboard client: `live.ts` rewritten (one per browser, hidden pause, catch-up, fallback poll), `useLive`
+- [x] L3 Dashboard client: `live.ts` rewritten (one per browser, hidden pause, catch-up, fallback poll), `useLive`
   hook, drop whole reloads; tests.
-- [ ] L4 Screens 1: orders list and page, home and reports, side counters (attention), notices, inbox, «ربط القنوات».
-- [ ] L5 Screens 2: products and stock, categories, discounts, customers, returns, damaged, collections, abandoned
+- [x] L4 Screens 1: orders list and page, home and reports, side counters (attention), notices, inbox, «ربط القنوات».
+- [x] L5 Screens 2: products and stock, categories, discounts, customers, returns, damaged, collections, abandoned
   carts, landing pages, ads, confirmation and templates, payments and CoCo Pay devices, domain, subscription, team,
   settings; the 5 pollers removed.
-- [ ] L6 Platform panel: stores, payments, design requests, overview.
-- [ ] L7 Storefront: tracking page live (poll removed); catalog, stock, price and theme by `rev` + Cloudflare cache.
+- [x] L6 Platform panel: stores, payments, design requests, overview.
+- [x] L7 Storefront: tracking page live (poll removed); catalog, stock, price and theme by `rev` + Cloudflare cache.
 - [x] L8 Check every page: e2e test per module (a change in one session shows in a second without reload).
 
 ## Units, track C (capacity and reliability)
@@ -83,12 +83,12 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [x] C1 Targets: owner 2026-12-10 «عشرات الآلاف» = tens of thousands of orders/s and of stores at once; one 6-core server cannot, so C11 (several API servers, PostgreSQL replicas, Redis cluster) is required; first measure one server (C2) to size it. Old proposal: 1000 orders/s at checkout, 10k open dashboards, 100k store visitors,
   p95 under 300 ms for reads and 500 ms for checkout), then a load test of today's main against them
   (`loadtest.yml` on demand); slow queries from pg_stat_statements.
-- [ ] C2 Live load test: phase in `loadtest.yml` with thousands of streams and order bursts; delivery p95 < 1 s, no
+- [x] C2 Live load test: phase in `loadtest.yml` with thousands of streams and order bursts; delivery p95 < 1 s, no
   save slower with live on.
-- [ ] C3 Database safety: `statement_timeout` and `idle_in_transaction_session_timeout` for role coco; the D06/P01
+- [x] C3 Database safety: `statement_timeout` and `idle_in_transaction_session_timeout` for role coco; the D06/P01
   indexes; unique partial index on `ledger_reference` for transfers; `whatsapp_outbox (tenant_id, order_id)`;
   `tabCountsQuery` kept from aggregates on every list request (counters per store or short cache).
-- [ ] C4 Checkout hot path to the C1 target: profile, cut queries in the tx; Redis stock reservation (ADR-005) only
+- [x] C4 Checkout hot path to the C1 target: profile, cut queries in the tx; Redis stock reservation (ADR-005) only
   if the flash-sale test needs it.
 - [x] C5 Storefront reads: Cloudflare cache by `rev` + per-server ttlcache for store, products, categories, theme.
 - [ ] C6 Fairness: per-store limits on heavy writes and exports so one store never slows others; check the nginx and
@@ -96,12 +96,12 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [ ] C7 Graceful failure: Redis down -> saves go on, live falls back to poll, limits in memory (exists); database
   slow -> timeouts and 503 with Retry-After; worker lag and outbox backlog measured.
 - [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
-- [ ] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
+- [x] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
   `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.
-- [ ] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
+- [x] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
   memory, open streams, queue and outbox lag, 5xx rate, p95 latency.
-- [ ] C12 Client error hygiene (owner 2026-12-10): find every cause of a needless error the user sees (unhandled promise rejections such as `void refreshOrder(...)`, reads after unmount, errors from shared pieces), fix at the root; ResizeObserver part done in #154.
-- [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
+- [x] C12 Client error hygiene (owner 2026-12-10): find every cause of a needless error the user sees (unhandled promise rejections such as `void refreshOrder(...)`, reads after unmount, errors from shared pieces), fix at the root; ResizeObserver part done in #154.
+- [x] C11 (dropped, owner 2026-12-10: no new servers) Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
   own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
 
 - [x] M1 Meta prices automatic (owner 2026-12-10; start ONLY after every L and C unit is done): under every WhatsApp template the merchant sees the price of one message automatically, in ج.م and in US dollars, from Meta's own current prices (no typed table; today `lib/meta-prices.ts` is fixed). Needs a rate source for USD to EGP. The CLAUDE.md / docs/14 rule "Meta prices stay in US dollars" changes to "both" in the same PR.
@@ -139,3 +139,4 @@ before the first big merchant.
 - 2026-12-10 M1 (feat/m1-meta-prices): GET /meta/whatsapp/prices, pounds from open.er-api.com once a day (last good kept), dollars from metachannels/prices.go (Meta has no price API); shown in the price box and under every template.
 - 2026-12-10 C5 (perf/c5-catalog-cache): catalog reads get browser cache 10 s (+60 s stale), weak ETag/304 and Vary X-Store-Key (bug fixed: /page and /pages were max-age=60 without Vary, so one browser could see another store's page). Per-server 10 s memory cache already existed (cache.go). Cloudflare edge cache skipped: the store key is a header and every store shares one API address.
 - 2026-12-10 L8 (test/l8-live): e2e live.spec (categories, products, customers, discounts appear by themselves) + pages.spec checks no page shakes at its end (owner report).
+- 2026-12-10: #168-#171 merged and deployed (C5, white screen fix: old page files kept 7 days + design pages preloaded, M1, L8 + shake fix in SmoothHeight). Left: C6 per-store fairness on heavy writes/exports, C7 graceful failure, C8 two worker copies.
