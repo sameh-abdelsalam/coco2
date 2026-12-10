@@ -63,7 +63,6 @@ export const CollectionsManagementPage: React.FC = () => {
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [holderFilter, setHolderFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
   // The sidebar counter opens the attention tab (?tab=attention).
   const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<CollectionPanel>();
@@ -75,19 +74,17 @@ export const CollectionsManagementPage: React.FC = () => {
   const { activeCount, hasActive } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
     { key: 'holder', value: holderFilter, defaultValue: 'all' },
-    { key: 'type', value: typeFilter, defaultValue: 'all' },
     { key: 'search', value: searchQuery, defaultValue: '' },
   ]);
   const reset = () => {
     setSearchQuery('');
     setHolderFilter('all');
-    setTypeFilter('all');
     setActiveTab('all');
   };
 
   // The server filters, counts, sums and pages the amounts (plan PLAN_server_calculations, phase 4);
   // the page number belongs to one set of filters, so changing a filter goes back to page 1.
-  const filters = { tab: activeTab, holder: holderFilter, type: typeFilter, search: searchQuery };
+  const filters = { tab: activeTab, holder: holderFilter, type: 'all', search: searchQuery };
   const filterKey = collectionsListQuery(filters, 1);
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
   const currentPage = pageState.key === filterKey ? pageState.page : 1;
@@ -107,10 +104,9 @@ export const CollectionsManagementPage: React.FC = () => {
   useEffect(() => clearSelection(), [filterKey, clearSelection]);
   const holders = list.page?.holders ?? [];
 
-  // The four tiles cover every amount of the store (what it waits for), from the server.
+  // The tiles cover every amount of the store (what it waits for), from the server.
   const tiles = list.page?.summary;
   const heldCompanies = tiles?.heldCompanies ?? NO_TILE;
-  const heldCouriers = tiles?.heldCouriers ?? NO_TILE;
   const notCollected = tiles?.notCollected ?? NO_TILE;
   const remittedThisMonth = tiles?.remittedThisMonth ?? NO_TILE;
 
@@ -164,13 +160,12 @@ export const CollectionsManagementPage: React.FC = () => {
     <div className="space-y-3 pb-4 w-full max-w-full">
       <Card
         icon={Banknote}
-        title="أموالك لدى شركات الشحن والمناديب"
-        description="هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب."
+        title="أموالك لدى شركات الشحن"
+        description="هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن."
         bodyClassName="p-4 sm:p-5 space-y-3"
       >
-        <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="motion-stagger grid grid-cols-2 lg:grid-cols-3 gap-2">
           <Stat label="لدى شركات الشحن" value={money(heldCompanies.amount)} sub={`${heldCompanies.count} طلب`} tone="text-amber-600" />
-          <Stat label="لدى المناديب" value={money(heldCouriers.amount)} sub={`${heldCouriers.count} طلب`} tone="text-amber-600" />
           <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
           <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#0B5E3B]" />
         </div>
@@ -193,18 +188,6 @@ export const CollectionsManagementPage: React.FC = () => {
             value: holderFilter,
             onChange: setHolderFilter,
             options: [{ id: 'all', label: 'الكل' }, ...holders.map((h) => ({ id: h, label: h }))],
-          },
-          {
-            id: 'type',
-            label: 'النوع',
-            icon: HandCoins,
-            value: typeFilter,
-            onChange: setTypeFilter,
-            options: [
-              { id: 'all', label: 'الكل' },
-              { id: 'company', label: 'شركات الشحن' },
-              { id: 'courier', label: 'مناديب المتجر' },
-            ],
           },
         ]}
       />
