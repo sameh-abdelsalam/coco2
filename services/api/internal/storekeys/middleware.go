@@ -25,7 +25,7 @@ const HeaderKey = "X-Store-Key"
 // customers in Egypt share one address, so both are generous.
 const (
 	perVisitorMinute = 600
-	perStoreMinute   = 30000
+	perStoreMinute   = 300000 // 5,000 a second (owner 2026-12-10: up to 1,000 orders a second, each several requests)
 	// badKeysPerMinute wrong keys from one address stop it for the rest of the minute.
 	badKeysPerMinute = 30
 )
