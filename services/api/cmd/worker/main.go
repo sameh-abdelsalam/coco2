@@ -138,12 +138,14 @@ func main() {
 	}
 	// Uploaded images no record ever used (picked, then the page left unsaved) are deleted once a
 	// day; every image a product, category, setting or theme holds is kept (owner 2026-12-07).
+	var purgeImages billing.ObjectDeleter // a deleted store's images go too
 	if cfg.Images.Ready() {
 		images, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
 		if err != nil {
 			log.Error("image storage setup failed", "err", err)
 			os.Exit(1)
 		}
+		purgeImages = images
 		go func() {
 			t := time.NewTicker(24 * time.Hour)
 			defer t.Stop()
@@ -332,6 +334,12 @@ func main() {
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
 				lastKeysCleanup = time.Now()
+				var n int
+				if err := job("store-purge", func() (err error) { n, err = billingStore.PurgeStores(ctx, purgeImages); return err }); err != nil && ctx.Err() == nil {
+					log.Error("store purge failed", "error", err)
+				} else if n > 0 {
+					log.Info("stores deleted after the subscription ended", "count", n)
+				}
 				if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 					log.Error("idempotency cleanup failed", "error", err)
 				}
