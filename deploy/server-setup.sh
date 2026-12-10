@@ -138,7 +138,11 @@ WantedBy=multi-user.target
 EOF
 done
 # A second API on :8081 behind the same nginx upstream, so a deploy restarts one at a time (no downtime).
-sed -e "s|^Description=coco api|Description=coco api (second, :8081)|" -e "s|^ExecStart=/opt/coco/bin/coco-api|ExecStart=/usr/bin/env APP_ADDR=127.0.0.1:8081 /opt/coco/bin/coco-api|" \n  /etc/systemd/system/coco-api.service > /etc/systemd/system/coco-api-b.service
+sed -e "s|^Description=coco api|Description=coco api (second, :8081)|" -e "s|^ExecStart=/opt/coco/bin/coco-api|ExecStart=/usr/bin/env APP_ADDR=127.0.0.1:8081 /opt/coco/bin/coco-api|" \
+  /etc/systemd/system/coco-api.service > /etc/systemd/system/coco-api-b.service
+# A second worker (C8): each job runs in one copy at a time (db.Exclusive), so a stopped or
+# restarting copy never stops order timers, messages or carrier checks.
+sed -e "s|^Description=coco worker|Description=coco worker (second)|" /etc/systemd/system/coco-worker.service > /etc/systemd/system/coco-worker-b.service
 systemctl daemon-reload
 
 # --- nginx

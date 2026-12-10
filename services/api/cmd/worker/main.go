@@ -67,6 +67,8 @@ func main() {
 	if err := rdb.Ping(ctx).Err(); err != nil {
 		log.Error("redis ping failed, starting without it", "error", err)
 	}
+	// job runs one named job; with two worker copies only one runs it at a time (C8, db.Exclusive).
+	job := func(name string, fn func() error) error { return db.Exclusive(ctx, pool, name, fn) }
 	// Changes the worker makes reach the dashboards live.
 	events.Use(rdb)
 
@@ -91,7 +93,7 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {
+				if err := job("wa-deliver", func() error { return wa.Deliver(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("whatsapp delivery failed", "error", err)
 				}
 			}
@@ -146,7 +148,8 @@ func main() {
 			t := time.NewTicker(24 * time.Hour)
 			defer t.Stop()
 			for {
-				if n, err := uploads.Sweep(ctx, pool, images, time.Now()); err != nil && ctx.Err() == nil {
+				var n int
+				if err := job("images-sweep", func() (err error) { n, err = uploads.Sweep(ctx, pool, images, time.Now()); return err }); err != nil && ctx.Err() == nil {
 					log.Error("unused images sweep", "err", err)
 				} else if n > 0 {
 					log.Info("unused images deleted", "count", n)
@@ -164,7 +167,7 @@ func main() {
 		t := time.NewTicker(24 * time.Hour)
 		defer t.Stop()
 		for {
-			if _, err := metachannels.Cleanup(ctx, pool); err != nil && ctx.Err() == nil {
+			if err := job("meta-cleanup", func() error { _, err := metachannels.Cleanup(ctx, pool); return err }); err != nil && ctx.Err() == nil {
 				log.Error("meta inbound cleanup", "err", err)
 			}
 			select {
@@ -180,16 +183,19 @@ func main() {
 		t := time.NewTicker(5 * time.Minute)
 		defer t.Stop()
 		for {
-			if _, errs := metaSender.SyncAudiences(ctx); ctx.Err() == nil {
-				for _, err := range errs {
-					log.Error("meta audiences", "err", err)
+			_ = job("meta-audiences", func() error {
+				if _, errs := metaSender.SyncAudiences(ctx); ctx.Err() == nil {
+					for _, err := range errs {
+						log.Error("meta audiences", "err", err)
+					}
 				}
-			}
-			if _, errs := metaSender.SyncWhatsAppOrders(ctx); ctx.Err() == nil {
-				for _, err := range errs {
-					log.Error("meta whatsapp order events", "err", err)
+				if _, errs := metaSender.SyncWhatsAppOrders(ctx); ctx.Err() == nil {
+					for _, err := range errs {
+						log.Error("meta whatsapp order events", "err", err)
+					}
 				}
-			}
+				return nil
+			})
 			select {
 			case <-ctx.Done():
 				return
@@ -202,11 +208,14 @@ func main() {
 		t := time.NewTicker(6 * time.Hour)
 		defer t.Stop()
 		for {
-			if _, errs := metaSender.SyncSpend(ctx, time.Now()); ctx.Err() == nil {
-				for _, err := range errs {
-					log.Error("meta ad spend", "err", err)
+			_ = job("meta-spend", func() error {
+				if _, errs := metaSender.SyncSpend(ctx, time.Now()); ctx.Err() == nil {
+					for _, err := range errs {
+						log.Error("meta ad spend", "err", err)
+					}
 				}
-			}
+				return nil
+			})
 			select {
 			case <-ctx.Done():
 				return
@@ -224,24 +233,28 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				for {
-					n, err := metachannels.Process(ctx, pool, metaSender)
-					if err != nil && ctx.Err() == nil {
-						log.Error("meta inbound", "err", err)
+				_ = job("meta-inbound", func() error {
+					for {
+						n, err := metachannels.Process(ctx, pool, metaSender)
+						if err != nil && ctx.Err() == nil {
+							log.Error("meta inbound", "err", err)
+						}
+						if err != nil || n < metachannels.ProcessBatch {
+							return nil
+						}
 					}
-					if err != nil || n < metachannels.ProcessBatch {
-						break
+				})
+				_ = job("meta-send", func() error {
+					for {
+						n, err := metaSender.SendDue(ctx)
+						if err != nil && ctx.Err() == nil {
+							log.Error("meta send", "err", err)
+						}
+						if err != nil || n < metachannels.SendBatch {
+							return nil
+						}
 					}
-				}
-				for {
-					n, err := metaSender.SendDue(ctx)
-					if err != nil && ctx.Err() == nil {
-						log.Error("meta send", "err", err)
-					}
-					if err != nil || n < metachannels.SendBatch {
-						break
-					}
-				}
+				})
 			}
 		}
 	}()
@@ -256,7 +269,7 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if err := carrierPoller.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				if err := job("carriers", func() error { return carrierPoller.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("carrier polling", "err", err)
 				}
 			}
@@ -290,21 +303,22 @@ func main() {
 			log.Info("shutting down coco-worker")
 			return
 		case <-ticker.C:
-			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {
+			if err := job("orders-sweep", func() error { return ordersStore.Sweep(ctx) }); err != nil && ctx.Err() == nil {
 				log.Error("order sweep failed", "error", err)
 			}
 			// Ad tracking: queue the order signals and send the queued events (with retries).
-			if err := adsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+			if err := job("ads", func() error { return adsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
 				log.Error("ad events", "err", err)
 			}
 			// Webhooks out: send the queued deliveries, signed, with retries.
-			if err := hooksWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+			if err := job("webhooks", func() error { return hooksWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
 				log.Error("webhooks", "err", err)
 			}
 			// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
 			if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
 				lastTierRefresh = time.Now()
-				if n, err := customers.RefreshTiers(ctx, pool); err != nil && ctx.Err() == nil {
+				var n int
+				if err := job("tiers", func() (err error) { n, err = customers.RefreshTiers(ctx, pool); return err }); err != nil && ctx.Err() == nil {
 					log.Error("customer tier refresh failed", "error", err)
 				} else if n > 0 {
 					log.Info("customer tiers refreshed", "changed", n)
@@ -312,22 +326,22 @@ func main() {
 			}
 			if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
 				lastNotices = time.Now()
-				if err := billingStore.SendNotices(ctx, notices, log); err != nil && ctx.Err() == nil {
+				if err := job("notices", func() error { return billingStore.SendNotices(ctx, notices, log) }); err != nil && ctx.Err() == nil {
 					log.Error("subscription notices failed", "error", err)
 				}
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
 				lastKeysCleanup = time.Now()
-				if err := idempotency.Cleanup(ctx, pool); err != nil && ctx.Err() == nil {
+				if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 					log.Error("idempotency cleanup failed", "error", err)
 				}
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()
-				if err := shop.SweepCarts(ctx); err != nil && ctx.Err() == nil {
+				if err := job("carts", func() error { return shop.SweepCarts(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("cart recovery sweep failed", "error", err)
 				}
-				if err := domainsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				if err := job("domains", func() error { return domainsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("domains sweep failed", "error", err)
 				}
 			}

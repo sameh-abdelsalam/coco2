@@ -100,7 +100,9 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
   (RedisLimiter.downUntil) and callers count in memory or pass, Redis waits 1 s dial / 0.5 s read with one retry, API and
   worker start without Redis; database full -> db.BusyGuard waits 10 s for a connection then 503 + Retry-After 5 (the
   dashboard and store retry it unseen, a store POST only on this busy answer); worker lag and outbox backlog measured in C10.
-- [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
+- [x] C8 Workers: every worker job runs through `db.Exclusive` (PostgreSQL advisory lock per job name), so with two
+  copies a job runs in one at a time and the other takes over when one stops; `coco-worker-b` (server-setup.sh, restarted
+  after coco-worker by deploy). Daily jobs may run once per copy a day, one after the other (all idempotent).
 - [x] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
   `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.
 - [x] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
@@ -119,6 +121,7 @@ before the first big merchant.
 - C1 targets. C9 server changes. C11 second server and its cost.
 
 ## Progress log
+- 2026-12-11: C8 done (db.Exclusive on every worker job, coco-worker-b). Plan complete.
 - 2026-12-11: C7 done (graceful failure: Redis limiter circuit, Redis timeouts, start without Redis, db.BusyGuard 503). Left: C8.
 
 - 2026-12-10: facts read (code and server, read-only), design agreed in chat, plan written; worktree

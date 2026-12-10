@@ -62,7 +62,7 @@ tar -C /var/www/coco/dashboard.new -xzf \$U/dashboard.tgz
 rm -rf /var/www/coco/dashboard.old
 mv /var/www/coco/dashboard /var/www/coco/dashboard.old && mv /var/www/coco/dashboard.new /var/www/coco/dashboard
 echo $SHA > /opt/coco/RELEASE
-sudo -n systemctl enable coco-api coco-api-b coco-worker >/dev/null 2>&1
+sudo -n systemctl enable coco-api coco-api-b coco-worker coco-worker-b >/dev/null 2>&1
 # One API at a time: nginx sends every request to the one still up, so a deploy never takes the site down.
 for unit in coco-api:8080 coco-api-b:8081; do
   name=\${unit%%:*}; port=\${unit##*:}
@@ -73,4 +73,10 @@ done
 sudo -n systemctl restart coco-worker
 sleep 2
 systemctl is-active --quiet coco-worker || { echo 'coco-worker did not start'; sudo -n journalctl -u coco-worker -n 40 --no-pager; exit 1; }
-echo 'coco-api, coco-api-b and coco-worker are up, release $SHA'"
+# The second worker (C8) after the first is up, so one copy always runs the jobs.
+if systemctl cat coco-worker-b >/dev/null 2>&1; then
+  sudo -n systemctl restart coco-worker-b
+  sleep 2
+  systemctl is-active --quiet coco-worker-b || { echo 'coco-worker-b did not start'; sudo -n journalctl -u coco-worker-b -n 40 --no-pager; exit 1; }
+fi
+echo 'coco-api, coco-api-b and the workers are up, release $SHA'"
