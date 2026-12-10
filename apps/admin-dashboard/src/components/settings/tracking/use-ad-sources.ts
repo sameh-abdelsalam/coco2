@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useLastSeen, type SeenState } from '@/lib/last-seen';
 import { loadSources, type SourceRow } from '@/lib/api/ads-api';
 import { notify } from '@/lib/notify';
+import { useLiveTickEvery } from '@/lib/live-areas';
 
 /** A date as the API reads it (YYYY-MM-DD). */
 export const apiDay = isoDay;
@@ -17,7 +18,7 @@ export const monthStart = () => todayISO().slice(0, 8) + '01'; // the Cairo mont
  */
 export function useAdSources(from = '', to = ''): SeenState<SourceRow[]>['data'] | undefined {
   // The sources read before show at once and are read again (owner, 2026-12-03: no loading on navigation).
-  const { data, error, loading } = useLastSeen(`ad-sources|${from}|${to}`, () => loadSources(from, to));
+  const { data, error, loading } = useLastSeen(`ad-sources|${from}|${to}`, () => loadSources(from, to), useLiveTickEvery(10_000, ['orders', 'ads']));
   useEffect(() => {
     if (error) notify.error('تعذّر تحميل مصادر الطلبات', { description: error });
   }, [error]);

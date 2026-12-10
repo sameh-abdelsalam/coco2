@@ -12,6 +12,7 @@ import { formatMoney } from '@/lib/money';
 import { notify } from '@/lib/notify';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
 import { lastSeen, remember } from '@/lib/last-seen';
+import { useLiveTickEvery } from '@/lib/live-areas';
 
 const RANGES = [
   { days: 7, label: 'آخر 7 أيام' },
@@ -37,6 +38,8 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
   // Only the latest request may answer: a slower answer for an older range is dropped.
   const ticket = useRef(0);
 
+  // Orders and ad spend move the figures: read again at most every 10 s (a heavy read).
+  const tick = useLiveTickEvery(10_000, ['orders', 'ads']);
   const reload = useCallback(() => {
     const mine = ++ticket.current;
     // A range read before shows at once while it is read again.
@@ -61,7 +64,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
     return () => {
       ticket.current++;
     };
-  }, [reload, reloadKey]);
+  }, [reload, reloadKey, tick]);
 
   const head = ['المنصة والحملة', 'الطلبات', 'المؤكد', 'المُسلَّم', 'المرفوض', 'إيراد المُسلَّم', 'الإنفاق', 'تكلفة المُسلَّم', 'العائد'];
   return (

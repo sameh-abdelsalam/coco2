@@ -11,6 +11,7 @@ import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
 import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 
 /**
  * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the CoCo Pay app, which
@@ -47,11 +48,17 @@ export function CocoPayDevicesCard() {
     }
   }, []);
 
+  // Read again when a phone reports or a device is added or stopped (live area pay-devices); each
+  // minute the card is drawn again so a silent phone shows offline without a read.
+  const tick = useLiveTick('pay-devices');
+  const [, setAged] = useState(0);
   useEffect(() => {
     void reload();
-    const t = window.setInterval(() => void reload(), 30_000);
+  }, [reload, tick]);
+  useEffect(() => {
+    const t = window.setInterval(() => setAged(Date.now()), 60_000);
     return () => window.clearInterval(t);
-  }, [reload]);
+  }, []);
 
   const lastReceipt = (d: PayDevice) => {
     const at = d.health?.lastReceiptAt;

@@ -15,6 +15,7 @@ import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import { phoneDigits } from '@/lib/phone';
 import { lastSeen, remember } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 
 /**
  * إدارة الفريق (owner, 2026-11-26): the team members with their numbers, what each may do and when
@@ -47,12 +48,14 @@ export function TeamManagementPage() {
     setData(remember(TEAM_KEY, lastLoaded));
   }, []);
 
+  // A member added, changed or stopped elsewhere shows at once.
+  const tick = useLiveTick('team', 'employees', 'managers');
   useEffect(() => {
     void reload();
     return () => {
       ticket.current++;
     };
-  }, [reload]);
+  }, [reload, tick]);
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
