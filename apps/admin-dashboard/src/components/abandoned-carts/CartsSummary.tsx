@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { CalendarDays, ShoppingCart } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { Stat } from '@/components/common/ModulePage';
-import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
+import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import type { CartStats } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
 import { PERIODS, type PeriodId } from './carts-config';
@@ -45,10 +45,12 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
               onPeriod('custom');
             }}
           >
-            <button type="button" className={chipCls(period === 'custom')}>
-              <CalendarDays className="w-3.5 h-3.5" />
-              {period === 'custom' && customRange?.from ? formatDateRange(customRange) : 'فترة مخصصة'}
-            </button>
+            {(side, day) => (
+              <button type="button" className={chipCls(period === 'custom')}>
+                <CalendarDays className="w-3.5 h-3.5" />
+                {sideLabel(side, day)}
+              </button>
+            )}
           </FloatingRangeCalendar>
         </div>
       }

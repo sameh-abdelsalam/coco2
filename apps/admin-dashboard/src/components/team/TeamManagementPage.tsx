@@ -1,11 +1,13 @@
 import { isoDay } from '@/lib/order-dates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
+import type { DateRange } from 'react-day-picker';
+import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import { cn } from 'cn';
 import { ConfirmDialog, DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
 import { Card } from '@/components/ui/card';
-import { Chips } from '@/components/common/form';
+import { Chips, chipCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { loadMembers, loadPerformance, removeMember, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
@@ -211,11 +213,17 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
     setLoading(false);
   }, [initial]);
 
-  const choose = (next: string) => {
+  const [range, setRange] = useState<DateRange>();
+  const choose = (next: string) => read(next, periodRange(next));
+  const chooseRange = (r: DateRange) => {
+    setRange(r);
+    if (r.from) read('custom', [dayText(r.from), dayText(r.to ?? r.from)]);
+  };
+  const read = (next: string, [from, to]: [string, string]) => {
     const mine = ++ticket.current;
     setDays(next);
     setLoading(true);
-    loadPerformance(...periodRange(next))
+    loadPerformance(from, to)
       .then((r) => {
         if (mine === ticket.current) setRows(r);
       })
@@ -230,6 +238,16 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
   return (
     <Card icon={Users} title="أداء الفريق" description="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
+      <div className="flex flex-wrap gap-1.5">
+        <FloatingRangeCalendar value={days === 'custom' ? range : undefined} onApply={chooseRange}>
+          {(side, day) => (
+            <button type="button" className={chipCls(days === 'custom')}>
+              <CalendarDays className="w-3.5 h-3.5" />
+              {sideLabel(side, day)}
+            </button>
+          )}
+        </FloatingRangeCalendar>
+      </div>
       {
         <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-icon', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
