@@ -56,11 +56,17 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderNumber]);
 
-  // While the transfer is awaited, the page follows the automatic check.
+  // While the transfer is awaited, the page follows the automatic check: only while it is in view
+  // (a hidden tab costs no reads), and at once when the customer comes back to it.
   useEffect(() => {
     if (!order?.awaitingTransfer) return;
-    const timer = setInterval(() => load(order.orderNumber, phone, true), REFRESH_MS);
-    return () => clearInterval(timer);
+    const look = () => document.visibilityState === 'visible' && load(order.orderNumber, phone, true);
+    const timer = setInterval(look, REFRESH_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
   }, [order?.awaitingTransfer, order?.orderNumber, phone, load]);
 
   const submitLookup = (e: React.FormEvent) => {
