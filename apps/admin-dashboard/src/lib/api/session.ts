@@ -80,7 +80,11 @@ export async function refreshSubscription() {
   if (state.status === 'signedIn') await readMe().catch(() => undefined);
 }
 
-setPaymentRequiredHandler(() => void refreshSubscription());
+// Once the session already shows the end, more 402s (every page read while locked) read nothing again.
+setPaymentRequiredHandler(() => {
+  const until = state.status === 'signedIn' ? state.user.subscription?.paidUntil : undefined;
+  if (until === undefined || (until !== null && new Date(until).getTime() > Date.now())) void refreshSubscription();
+});
 
 /**
  * The user's own sign-out: the API clears the session cookie first, then the dashboard opens fresh
