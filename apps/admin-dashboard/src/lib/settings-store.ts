@@ -140,8 +140,6 @@ export interface WAMessages {
   off?: string[];
   /** Cart and code reminders go as free text inside the customer's 24 hours (default on). */
   freeText?: boolean;
-  /** Messages sent in the merchant own wording once Meta approves it. */
-  own?: string[];
   confirmReminder: { count: number; afterHours: number; showDeadline: boolean; discountId?: string };
   /** A code offered in the transfer reminder. */
   paymentDiscountId?: string;

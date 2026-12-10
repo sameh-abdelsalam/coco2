@@ -8,7 +8,7 @@ import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
-import { WAMessagesCards } from './confirmation/WAMessagesCards';
+import { WAOptionsCards, WATemplatesCard } from './confirmation/WAMessagesCards';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -19,6 +19,7 @@ import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
 import { ConfirmationRulesCards } from './confirmation/ConfirmationRulesCards';
 import type { SectionOf } from '@/lib/section-save';
+import type { ConfirmTab } from '@/components/confirmation/ConfirmationPage';
 
 type Confirmation = StoreSettings['confirmation'];
 
@@ -31,11 +32,13 @@ export const ConfirmationSettings: React.FC<{
   section: SectionOf<Confirmation>;
   /** The way's own page; none is the page that chooses. */
   way?: ConfirmWay;
+  /** The open top tab (owner 2026-12-10): the number, the sending settings, or the messages and their review. */
+  tab: ConfirmTab;
   /** The customer's WhatsApp messages (official way). */
   wa: WAMessages;
   setWa: (p: Partial<WAMessages>) => void;
   waSection: SectionOf<WAMessages>;
-}> = ({ c, set, storeName, section, way, wa: waMsgs, setWa, waSection }) => {
+}> = ({ c, set, storeName, section, way, tab, wa: waMsgs, setWa, waSection }) => {
   const navigate = useNavigate();
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
@@ -66,15 +69,17 @@ export const ConfirmationSettings: React.FC<{
 
   return (
     <div className="space-y-3">
-      {way && live && live !== way && <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />}
-      {way && live === way && (
+      {tab === 'connect' && way && live && live !== way && (
+        <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />
+      )}
+      {tab === 'connect' && way && live === way && (
         <div className="flex justify-end">
           <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
             فصل وتغيير الطريقة
           </button>
         </div>
       )}
-      {way === 'quick' && live !== 'official' && (
+      {tab === 'connect' && way === 'quick' && live !== 'official' && (
         <LinkNumberCard
           c={c}
           set={set}
@@ -87,8 +92,10 @@ export const ConfirmationSettings: React.FC<{
           section={section('number', ['numberAge'])}
         />
       )}
-      {way === 'official' && live !== 'quick' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
-      {live && live === way && (
+      {tab === 'connect' && way === 'official' && live !== 'quick' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
+      {tab !== 'connect' && official && live !== way && <StatusNote tone="waiting" text="اربط رقم واتساب أولًا من تبويب «الربط»." />}
+      {tab === 'templates' && live === 'official' && <WATemplatesCard m={waMsgs} set={setWa} section={waSection} />}
+      {tab === 'settings' && live && live === way && (
         <>
           <ConfirmationMessagesCard
             c={c}
@@ -98,10 +105,10 @@ export const ConfirmationSettings: React.FC<{
             official={live === 'official'}
             section={section('messages', ['whatsappEnabled', 'autoSend'])}
           />
-          {live === 'official' && <WAMessagesCards m={waMsgs} set={setWa} section={waSection} />}
+          <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />
+          {live === 'official' && <WAOptionsCards m={waMsgs} set={setWa} section={waSection} />}
           <MessageLogCard />
           {live === 'quick' && <HowItWorksCard />}
-          <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />
           {live === 'quick' && <LimitsCard />}
         </>
       )}

@@ -30,8 +30,21 @@ func TestTemplateCopies(t *testing.T) {
 			}
 			values[s] = example(s)
 		}
-		if strings.HasPrefix(c.Body, "{{") || strings.HasSuffix(c.Body, "}}") {
+		// Meta counts markup and punctuation around a slot as part of it (subcode 2388299).
+		if strings.HasPrefix(c.Body, "{{") || strings.HasSuffix(strings.TrimRight(c.Body, "*_~.،! "), "}}") {
 			t.Fatalf("%s: starts or ends with a slot", c.Name)
+		}
+		// Reply buttons must sit together (subcode 2388158).
+		kinds := ""
+		for _, b := range c.Buttons {
+			if b.Kind == BtnReply {
+				kinds += "r"
+			} else {
+				kinds += "c"
+			}
+		}
+		if strings.Contains(kinds, "rcr") || strings.Contains(kinds, "crc") {
+			t.Fatalf("%s: reply buttons apart: %s", c.Name, kinds)
 		}
 		comps, err := c.SendComponents(values)
 		if err != nil {

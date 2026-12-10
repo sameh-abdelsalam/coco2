@@ -8,7 +8,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Chips, SectionActions, UnitInput } from '@/components/common/form';
 import { CouponChips } from '@/components/common/CouponChips';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
-import { OwnWording } from './OwnWording';
+import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -28,8 +28,24 @@ const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'dang
 };
 
 const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
-const btn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] cursor-pointer disabled:opacity-50';
+
+/** What the customer gets now: the custom template once approved, else the base one once approved. */
+function sendingNow(t: WATemplate, stopped: boolean): string {
+  if (stopped) return 'لا شيء، الرسالة متوقفة';
+  if (t.own?.status === 'APPROVED') return 'القالب المخصص';
+  return t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
+}
+
+/** One line on Meta's review of all the messages, so a refused one is seen without scrolling. */
+const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
+  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد ربط الرقم من تبويب «الربط»." />;
+  const count = (...s: WATemplate['status'][]) => templates.filter((t) => s.includes(t.status)).length;
+  const stopped = count('REJECTED', 'PAUSED');
+  const approved = count('APPROVED');
+  if (stopped) return <StatusNote tone="danger" text={`${stopped} من ${templates.length} رسائل رفضتها Meta أو أوقفتها ولن تُرسل، وسبب كل منها تحتها.`} />;
+  if (approved === templates.length) return <StatusNote tone="success" text="كل الرسائل معتمدة من Meta." />;
+  return <StatusNote tone="waiting" text={`معتمدة ${approved} من ${templates.length}، والباقي ينتظر موافقة Meta.`} />;
+};
 
 type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
 
@@ -40,8 +56,6 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
   const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
-  const own = new Set(m.own ?? []);
-  const choose = (key: string, on: boolean) => set({ own: on ? [...own, key] : [...own].filter((k) => k !== key) });
   // Every message is sent to Meta by itself once the number is chosen; this is for one that did not arrive.
   const submit = (t: WATemplate) => {
     setSending(t.key);
@@ -53,7 +67,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
     });
   };
   return (
-    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بنص ثابت أو بأسلوبك بعد موافقة Meta. الأزرار تفتح صفحات المتجر.">
+    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بقالب أساسي أو بقالب مخصص بعد موافقة Meta. الأزرار تفتح صفحات المتجر.">
       <Switch
         checked={m.freeText ?? true}
         onChange={(v) => set({ freeText: v })}
@@ -64,45 +78,44 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
       {!state ? (
         <DotsSpinner />
       ) : (
-        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
-          {state.templates.map((t) => {
-            const review = REVIEW[t.status];
-            return (
-              <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
-                  <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
-                  {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
-                </div>
-                <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
-                <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
-                {t.buttons.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {t.buttons.map((b) => (
-                      <span key={b} className="px-2 py-0.5 rounded-badge border border-[#C8C8C8] text-[11px] text-[#0B5E3B]">
-                        {b}
-                      </span>
-                    ))}
+        <>
+          <ReviewSummary templates={state.templates} connected={state.connected} />
+          <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
+            {state.templates.map((t) => {
+              const review = REVIEW[t.status];
+              return (
+                <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
+                    <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
+                    {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
                   </div>
-                )}
-                {state.connected && t.status === 'MISSING' && (
-                  <button type="button" className={btn} disabled={!!sending} onClick={() => submit(t)}>
-                    إرسال إلى Meta للمراجعة
-                  </button>
-                )}
-                <OwnWording
-                  t={t}
-                  connected={state.connected}
-                  title={t.title}
-                  chosen={own.has(t.key)}
-                  onChoose={(on) => choose(t.key, on)}
-                  onChanged={() => setAgain((n) => n + 1)}
-                />
-              </div>
-            );
-          })}
-        </div>
+                  <p className="text-[11px] text-[#555555]">
+                    يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
+                  </p>
+                  <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
+                  <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
+                  {t.buttons.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.buttons.map((b) => (
+                        <span key={b} className="px-2 py-0.5 rounded-badge border border-[#C8C8C8] text-[11px] text-[#0B5E3B]">
+                          {b}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {state.connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
+                    <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
+                      إرسال إلى Meta للمراجعة
+                    </button>
+                  )}
+                  <OwnWording t={t} connected={state.connected} title={t.title} onChanged={() => setAgain((n) => n + 1)} />
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
-      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />
+      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText'])} />
     </Card>
   );
 };
@@ -188,10 +201,12 @@ const PaymentCard: React.FC<Props> = ({ m, set, section }) => (
   </Card>
 );
 
-/** The WhatsApp messages' cards on the official confirmation page. */
-export const WAMessagesCards: React.FC<Props> = (p) => (
+/** The «القوالب» tab: every message, its review by Meta and what to do about a refused one. */
+export const WATemplatesCard = MessagesCard;
+
+/** The official way's message settings on the «الإعدادات» tab. */
+export const WAOptionsCards: React.FC<Props> = (p) => (
   <>
-    <MessagesCard {...p} />
     <ConfirmReminderCard {...p} />
     <PaymentCard {...p} />
   </>

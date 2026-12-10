@@ -175,17 +175,23 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   confirmation: {
     title: 'تأكيد الطلبات',
-    description: 'ربط واتساب لتأكيد الطلبات، ورسائل التأكيد وقواعده وسجل الإرسال.',
+    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
   },
   'confirmation/quick': {
-    title: 'الربط السريع لواتساب',
-    description: 'ربط رقمك بمسح كود من الهاتف، ورسائل التأكيد وقواعده.',
-    backTo: 'confirmation',
+    title: 'تأكيد الطلبات',
+    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
   },
   'confirmation/official': {
-    title: 'الربط المعتمد من Meta',
-    description: 'رقم واتساب رسمي عبر Meta، ورسائل التأكيد وقواعده.',
-    backTo: 'confirmation',
+    title: 'تأكيد الطلبات',
+    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
+  },
+  'confirmation/settings': {
+    title: 'تأكيد الطلبات',
+    description: 'إرسال رسائل التأكيد وقواعده والتذكير والدفع المقدم وسجل الإرسال.',
+  },
+  'confirmation/templates': {
+    title: 'تأكيد الطلبات',
+    description: 'رسائل العميل على واتساب ومراجعة Meta لكل رسالة.',
   },
   messages: {
     title: 'رسائل العملاء',
@@ -252,6 +258,8 @@ export const BUILT_PAGES = [
   'confirmation',
   'confirmation/quick',
   'confirmation/official',
+  'confirmation/settings',
+  'confirmation/templates',
   'messages',
   'messages/channels',
   'messages/auto-reply',

@@ -11,9 +11,9 @@ import { notify } from '@/lib/notify';
 import { MetaPricesBox } from './MetaPricesBox';
 
 const REVIEW: Record<string, string> = {
-  APPROVED: 'وافقت Meta على رسالة التأكيد، والإرسال يعمل.',
-  PENDING: 'رسالة التأكيد قيد مراجعة Meta، ويبدأ الإرسال بعد الموافقة.',
-  REJECTED: 'رفضت Meta رسالة التأكيد.',
+  APPROVED: 'الرقم مربوط ووافقت Meta على رسالة التأكيد، والإرسال يعمل.',
+  PENDING: 'الرقم مربوط، والإرسال يبدأ بعد موافقة Meta على رسالة التأكيد. حالة كل رسالة في تبويب «القوالب».',
+  REJECTED: 'الرقم مربوط، لكن Meta رفضت رسالة التأكيد. السبب وما يمكن فعله في تبويب «القوالب».',
 };
 
 const btn = 'motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -55,10 +55,7 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
         <DotsSpinner />
       ) : on ? (
         <>
-          <StatusNote
-            tone={data.templateStatus === 'APPROVED' ? 'success' : 'waiting'}
-            text={(REVIEW[data.templateStatus ?? ''] ?? 'رسالة التأكيد لم تعتمد بعد.') + (data.templateReason ? ` السبب: ${data.templateReason}` : '')}
-          />
+          <StatusNote tone={data.templateStatus === 'APPROVED' ? 'success' : 'waiting'} text={REVIEW[data.templateStatus ?? ''] ?? REVIEW.PENDING} />
           <p className="text-sm text-[#333333]">الرقم المستخدم: {data.channels.find((c) => c.id === data.channelId)?.name ?? ''}</p>
         </>
       ) : (

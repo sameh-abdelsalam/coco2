@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import { StatusNote } from '@/components/data-table';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
@@ -29,30 +28,28 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 export const OWN_REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'danger'; text: string }> = {
-  APPROVED: { tone: 'success', text: 'رسالتك معتمدة من Meta' },
-  PENDING: { tone: 'waiting', text: 'رسالتك تنتظر موافقة Meta، ويُرسل النص الثابت حتى توافق' },
-  MISSING: { tone: 'waiting', text: 'رسالتك لم تُرسل إلى Meta للمراجعة بعد' },
-  REJECTED: { tone: 'danger', text: 'رفضت Meta رسالتك، ويُرسل النص الثابت' },
-  PAUSED: { tone: 'danger', text: 'أوقفت Meta رسالتك بسبب تقييم العملاء، ويُرسل النص الثابت' },
+  APPROVED: { tone: 'success', text: 'القالب المخصص معتمد من Meta ويُرسل بدل القالب الأساسي' },
+  PENDING: { tone: 'waiting', text: 'القالب المخصص ينتظر موافقة Meta، ويُرسل القالب الأساسي حتى توافق' },
+  MISSING: { tone: 'waiting', text: 'القالب المخصص لم يصل إلى Meta بعد' },
+  REJECTED: { tone: 'danger', text: 'رفضت Meta القالب المخصص، ويُرسل القالب الأساسي' },
+  PAUSED: { tone: 'danger', text: 'أوقفت Meta القالب المخصص بسبب تقييم العملاء، ويُرسل القالب الأساسي' },
   '': { tone: 'waiting', text: 'تُعتمد بعد ربط الرقم' },
 };
 
 const actionBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] cursor-pointer disabled:opacity-50';
-const primaryBtn =
+export const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold cursor-pointer disabled:opacity-50';
 
 type Props = {
   t: WATemplate;
   connected: boolean;
   title: string;
-  chosen: boolean;
-  onChoose: (on: boolean) => void;
   onChanged: () => void;
 };
 
-/** The merchant's own wording of one message: write it, send it to Meta, choose it, or delete it. */
-export const OwnWording: React.FC<Props> = ({ t, connected, title, chosen, onChoose, onChanged }) => {
+/** The merchant's own wording of one message: write it and send it to Meta (it replaces the fixed text once approved), or delete it. */
+export const OwnWording: React.FC<Props> = ({ t, connected, title, onChanged }) => {
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState('');
   const [error, setError] = useState<string>();
@@ -84,7 +81,7 @@ export const OwnWording: React.FC<Props> = ({ t, connected, title, chosen, onCho
       setBusy(false);
       if (e) return setError(e);
       setOpen(false);
-      notify.success('أُرسلت رسالتك إلى Meta للمراجعة');
+      notify.success('أُرسل القالب المخصص إلى Meta للمراجعة');
       onChanged();
     });
   };
@@ -102,19 +99,18 @@ export const OwnWording: React.FC<Props> = ({ t, connected, title, chosen, onCho
         <div className="rounded-container border border-[#C8C8C8] p-2 space-y-2">
           <StatusNote tone={OWN_REVIEW[t.own.status].tone} text={OWN_REVIEW[t.own.status].text + (t.own.reason ? `. السبب: ${t.own.reason}` : '')} />
           <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.own.preview}</p>
-          <Switch checked={chosen} onChange={onChoose} label="إرسال رسالتك بدل النص الثابت" description="تُرسل رسالتك بعد موافقة Meta عليها، وحتى ذلك يُرسل النص الثابت." />
         </div>
       )}
       {connected && !open && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={actionBtn} onClick={edit}>
             <Pencil className="size-3.5" />
-            {t.own ? 'تعديل رسالتك' : 'كتابة الرسالة بأسلوبك'}
+            {t.own ? 'تعديل القالب المخصص' : 'إنشاء قالب مخصص'}
           </button>
           {t.own && (
             <button type="button" className={actionBtn} onClick={() => setDeleting(true)}>
               <Trash2 className="size-3.5" />
-              حذف رسالتك
+              حذف القالب المخصص
             </button>
           )}
         </div>
@@ -143,9 +139,9 @@ export const OwnWording: React.FC<Props> = ({ t, connected, title, chosen, onCho
       </Collapse>
       <ConfirmDialog
         open={deleting}
-        title="حذف رسالتك"
-        description={`تعود «${title}» إلى النص الثابت، وتُحذف رسالتك من Meta.`}
-        confirmLabel="حذف رسالتك"
+        title="حذف القالب المخصص"
+        description={`تعود «${title}» إلى القالب الأساسي، ويُحذف القالب المخصص من Meta.`}
+        confirmLabel="حذف القالب المخصص"
         destructive
         onConfirm={remove}
         onCancel={() => setDeleting(false)}

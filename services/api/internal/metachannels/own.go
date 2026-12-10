@@ -10,7 +10,7 @@ import (
 // The merchant's own wording of a fixed message (owner 2026-12-08). It keeps the message's buttons,
 // category and values; the merchant writes only the text, with the values the message has ({name},
 // {order}...) and, in a message with products, {items} where the products line goes. It is created
-// on Meta as its own template and used only once approved and chosen (wa_messages.own).
+// on Meta as its own template and sent instead of the fixed text once approved.
 
 // ItemsSlot marks where the products go in a message that has them.
 const ItemsSlot = "items"
