@@ -97,7 +97,7 @@ WhatsApp"]
 | Cloudflare edge | Not in front yet; nginx serves everything. Product images are in Cloudflare R2 |
 | API gateway (Go) | `coco-api` with chi, behind nginx (rate limits, uploads, SSE) |
 | Storefront, admin and ledger services | Packages in one Go binary with clear boundaries (`services/api/internal/*`); the money ledger is per order, in piasters |
-| Real-time engine (Centrifugo) | SSE from the API itself, fed by a Redis stream per store (written after commit, about a day kept for catch-up) and Redis publish; each API server subscribes only to the stores connected to it (`internal/events`, plan `PLAN_realtime.md`) |
+| Real-time engine (Centrifugo) | SSE from the API itself, fed by a Redis stream per store (written after commit, about a day kept for catch-up) and Redis publish; each API server subscribes only to the stores connected to it (`internal/events`) |
 | Background workers (Asynq, Redis Streams) | `coco-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
 | Redis atomic inventory (Lua) | Stock held in PostgreSQL with row locks (see ADR-005) |
 | Redis sessions and rate limits | Stateless JWT (30 days, `JWT_TTL`; the dashboard renews it every 6 hours and on start, kept in an HttpOnly cookie); rate limits and pending sign-ups and resets in Redis (counted in memory while Redis is down) |

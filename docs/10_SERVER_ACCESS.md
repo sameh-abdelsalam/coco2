@@ -224,7 +224,7 @@ of git; ask the owner). Checked live: intro pages, `/robots.txt`, `/sitemap.xml`
 `dashboard.`, `<slug>.cocoorders.com`, `/m/`, `/pay/<ref>`, `stores.cocoorders.com` (custom domain
 target, resolves to the server).
 
-## Capacity settings (PLAN_realtime C9 and C10, 2026-12-10, owner: the current server for 10-20 merchants, up to 1,000 orders a second)
+## Capacity settings (C9 and C10, 2026-12-10, owner: the current server for 10-20 merchants, up to 1,000 orders a second)
 
 - nginx: `worker_connections 16384`, `worker_rlimit_nofile 65536`, systemd `LimitNOFILE=65536`
   (`/etc/systemd/system/nginx.service.d/nofile.conf`); API rate per visitor address `60r/s` (was 30) in
