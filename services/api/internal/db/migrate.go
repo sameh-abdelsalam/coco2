@@ -74,6 +74,14 @@ func MigrateUp(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 		return err
 	}
 	defer conn.Release()
+	// A migration (and the wait for another server's) may take longer than a request is allowed
+	// (OpenPool's timeouts): none on this connection while it migrates, the defaults back after.
+	if _, err := conn.Exec(ctx, `SET statement_timeout = 0; SET lock_timeout = 0; SET idle_in_transaction_session_timeout = 0`); err != nil {
+		return err
+	}
+	defer func() {
+		_, _ = conn.Exec(context.WithoutCancel(ctx), `RESET statement_timeout; RESET lock_timeout; RESET idle_in_transaction_session_timeout`)
+	}()
 	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtext('coco-migrations'))`); err != nil {
 		return err
 	}

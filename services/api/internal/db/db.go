@@ -24,6 +24,13 @@ func OpenPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	if !strings.Contains(databaseURL, "pool_max_conns") {
 		cfg.MaxConns = int32(PoolSize(runtime.NumCPU()))
 	}
+	// A stuck query or a transaction left open never holds a connection and its locks for ever (C3):
+	// the database ends them. Generous, as the nightly tier refresh of a big store runs tens of seconds.
+	for k, v := range map[string]string{"statement_timeout": "60s", "idle_in_transaction_session_timeout": "60s", "lock_timeout": "15s"} {
+		if _, set := cfg.ConnConfig.RuntimeParams[k]; !set {
+			cfg.ConnConfig.RuntimeParams[k] = v
+		}
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("connect database: %w", err)
