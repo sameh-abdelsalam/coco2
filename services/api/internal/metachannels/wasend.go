@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/notify"
@@ -156,9 +157,7 @@ func (s *Sender) syncTemplates(ctx context.Context, tid uuid.UUID, waba string) 
 	return syncTemplates(ctx, s.pool, s.systemToken, tid, waba)
 }
 
-func syncTemplates(ctx context.Context, pool interface {
-	Begin(context.Context) (pgx.Tx, error)
-}, token string, tid uuid.UUID, waba string) error {
+func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uuid.UUID, waba string) error {
 	type tpl struct {
 		Name   string `json:"name"`
 		Status string `json:"status"`
