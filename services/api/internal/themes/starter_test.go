@@ -17,16 +17,17 @@ func TestStarterThemeWorks(t *testing.T) {
 	b := Bindings(samplePage())
 	b["payments"] = []any{map[string]any{"name": "الدفع عند الاستلام", "pay_on_delivery": true}}
 	b["shipping"] = map[string]any{"free_from": 1000}
+	b["offers"] = []any{map[string]any{"code": "EID10", "label": "خصم 10%", "type": "percent", "value": 10.0, "min_subtotal": 500.0, "ends_at": ""}}
 	products := b["products"].([]any)
 	categories := b["categories"].([]any)
-	want := map[string]string{"home": "data-coco-add-to-cart", "product": "data-coco-order-form", "cart": "data-coco-cart",
+	want := map[string]string{"home": "EID10", "product": "data-coco-order-form", "cart": "data-coco-cart",
 		"checkout": "data-coco-checkout", "track": "data-coco-track", "category": "card", "search": "data-coco-search", "products": "card"}
 	for _, page := range StorePages {
 		pb := map[string]any{}
 		for k, v := range b {
 			pb[k] = v
 		}
-		pb["product"], pb["category"], pb["results"], pb["search_query"] = products[0], categories[0], products, "قميص"
+		pb["product"], pb["category"], pb["results"], pb["search_query"], pb["related"] = products[0], categories[0], products, "قميص", products[1:]
 		html, err := RenderPage(Starter, page, pb)
 		if err != nil {
 			t.Fatalf("%s: %v", page, err)

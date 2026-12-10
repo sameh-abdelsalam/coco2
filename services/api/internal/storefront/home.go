@@ -2,10 +2,12 @@ package storefront
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
 
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/themes"
 )
 
@@ -68,6 +70,7 @@ func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData ma
 	}
 	b := themes.Bindings(p)
 	b["shipping"], b["payments"] = shippingBinding(cfg.Shipping), paymentsBinding(cfg.Payments)
+	b["offers"] = s.offersBinding(ctx, tid)
 	if productID != "" {
 		// A landing page about one product: product is that product, wherever it sits in the catalog.
 		if pr, ok := findProduct(products, categories, productID); ok {
@@ -75,6 +78,36 @@ func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData ma
 		}
 	}
 	return b, nil
+}
+
+// offersBinding lists the discount codes the merchant shows in the store and that work today
+// (offers in the theme contract). A failed read shows no offers rather than failing the page.
+func (s *Service) offersBinding(ctx context.Context, tid uuid.UUID) []any {
+	out := []any{}
+	if s.discounts == nil {
+		return out
+	}
+	list, err := s.discounts.List(ctx, tid)
+	if err != nil {
+		return out
+	}
+	today := s.today()
+	for _, d := range list {
+		if !d.ShowInStore || discounts.StateOf(d, today) != "active" {
+			continue
+		}
+		label := "خصم " + d.Value.Format()
+		if d.Type == "percent" {
+			label = fmt.Sprintf("خصم %g%%", d.Value.EGP())
+		}
+		minimum := 0.0
+		if d.MinSubtotal != nil {
+			minimum = d.MinSubtotal.EGP()
+		}
+		out = append(out, map[string]any{"code": themes.Esc(d.Code), "type": d.Type, "value": d.Value.EGP(), "label": label,
+			"min_subtotal": minimum, "ends_at": d.EndsAt})
+	}
+	return out
 }
 
 func toThemeProduct(pr Product) themes.Product {

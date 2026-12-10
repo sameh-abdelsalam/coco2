@@ -53,7 +53,7 @@ func TestDiscountValidateAndJSON(t *testing.T) {
 		t.Fatalf("pounds not read as hundredths: %+v", d)
 	}
 	out, _ := json.Marshal(d)
-	if string(out) != `{"id":"","number":"","code":"X","type":"percent","value":12.5,"minSubtotal":300,"used":0,"active":true}` {
+	if string(out) != `{"id":"","number":"","code":"X","type":"percent","value":12.5,"minSubtotal":300,"used":0,"active":true,"showInStore":false}` {
 		t.Fatalf("unexpected JSON %s", out)
 	}
 }

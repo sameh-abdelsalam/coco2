@@ -140,6 +140,8 @@ erDiagram
 - `0068_meta_worker_due`: trigger `coco_audiences_due` keeps `ads_linked_tenants.audiences_due_at`; **`wa_click_tenants`** (`tenant_id PK`, `until`: stores with live ad chats); list `fingerprint` so an unchanged list is not sent again.
 - `0069_wa_official_confirm`: `meta_channels.confirmations`, `inbox` (dropped in `0093`: one WhatsApp connect, every number reaches the inbox); its `template_status`, `template_reason` are dropped in `0080`.
 - `0094_outbox_order`: index `whatsapp_outbox (tenant_id, order_id)` (reply matching).
+- `0095_discount_show`: `discounts.show_in_store` (the code is listed as an offer in the store theme).
+- `0096_newsletter`: `newsletter_subscribers` (tenant, email citext unique per store, phone, source, created_at; RLS).
 - `0070_subscriptions`: `tenants.paid_until`; **`subscription_payments`** (`id`, `tenant_id`, `amount NUMERIC(12,2)` in pounds, `status` pending or paid, `easykash_ref`, `method`, `created_at`, `paid_at`; row security). `0071` adds `mobile`, `0072` `checked_at`. `0074` turns `amount` into `amount_piasters BIGINT` like every amount.
 - `0077_users_phone`: `users.phone` (unique, the sign-in mobile 01xxxxxxxxx), `users.email` nullable.
 - `0078_subscription_notices`: **`subscription_notices`** (`tenant_id`, `kind` pay, ending7, ending1, ended, `period_end` (`paid_until`, or epoch for pay), `sent_at`; PK of the three; no row security, worker only): each platform WhatsApp subscription message sent once.

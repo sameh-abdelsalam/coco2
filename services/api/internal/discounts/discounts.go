@@ -29,6 +29,8 @@ type Discount struct {
 	Active      bool            `json:"active"`
 	StartsAt    string          `json:"startsAt,omitempty"`
 	EndsAt      string          `json:"endsAt,omitempty"`
+	// ShowInStore lists the code as an offer in the store's theme (offers); off: private.
+	ShowInStore bool `json:"showInStore"`
 }
 
 var stateLabels = map[string]string{

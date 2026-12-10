@@ -34,6 +34,8 @@ var Starter = Design{
     <div>
       <p class="footer__name">{{ store.name }}</p>
       {% if store.bio != "" %}<p class="muted">{{ store.bio }}</p>{% endif %}
+      <p class="muted">اشترك ليصلك كل جديد والعروض أولًا.</p>
+      <div class="newsletter" data-coco-newsletter data-placeholder="بريدك الإلكتروني" data-button="اشترك"></div>
     </div>
     <ul class="footer__links">
       <li><a href="{{ links.products }}">كل المنتجات</a></li>
@@ -59,6 +61,11 @@ var Starter = Design{
   <h1>{{ store.name }}</h1>
   {% if store.bio != "" %}<p class="muted">{{ store.bio }}</p>{% endif %}
   <a class="btn" href="{{ links.products }}">تسوّق الآن</a>
+</section>
+{% endif %}
+{% if offers.size > 0 %}
+<section class="container offers">
+  {% for offer in offers %}<p class="offer"><strong>{{ offer.label }}</strong> بالكود <span class="offer__code">{{ offer.code }}</span>{% if offer.min_subtotal > 0 %} للطلبات من {{ offer.min_subtotal | money }}{% endif %}</p>{% endfor %}
 </section>
 {% endif %}
 {% if categories.size > 0 %}
@@ -97,7 +104,21 @@ var Starter = Design{
     <details class="more"><summary>الشحن والدفع</summary><div><ul>{% for p in payments %}<li>{{ p.name }}</li>{% endfor %}</ul>{% if shipping.free_from %}<p>شحن مجاني للطلبات من {{ shipping.free_from | money }}</p>{% endif %}{% if store.shipping_policy != "" %}<p class="policy">{{ store.shipping_policy }}</p>{% endif %}</div></details>
     {% if store.return_policy != "" %}<details class="more"><summary>الاسترجاع</summary><p class="policy">{{ store.return_policy }}</p></details>{% endif %}
   </div>
-</section>`,
+</section>
+{% if related.size > 0 %}
+<section class="container block">
+  <h2 class="block__title">قد يعجبك أيضًا</h2>
+  <div class="grid">
+    {% for item in related limit: 4 %}
+    <article class="card">
+      <a class="card__media" href="{{ item.url }}"><img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy"></a>
+      <a class="card__name" href="{{ item.url }}">{{ item.name }}</a>
+      <p class="price">{{ item.sale_price | money }}{% if item.on_sale %} <s>{{ item.price | money }}</s>{% endif %}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}`,
 
 		"category": `<section class="container block">
   <h1 class="block__title">{{ category.name }}</h1>
@@ -210,6 +231,14 @@ a{color:inherit;text-decoration:none}
 .more{border-top:1px solid var(--line);padding-block:calc(var(--space)*2)}
 .more summary{cursor:pointer;font-weight:600}
 .policy{white-space:pre-line}
+.newsletter{display:flex;flex-wrap:wrap;gap:var(--space);max-width:420px}
+.newsletter input{flex:1;min-width:180px;min-height:44px;padding-inline:calc(var(--space)*2);border:1px solid var(--line);border-radius:var(--radius);font:inherit}
+.newsletter button{min-height:44px;padding-inline:calc(var(--space)*3);background:var(--accent);color:var(--accent-ink);border:0;border-radius:var(--radius);font:inherit;cursor:pointer}
+.newsletter [data-coco-part=newsletter-note]{flex-basis:100%;margin:0;font-size:14px}
+.newsletter[data-done] input,.newsletter[data-done] button{display:none}
+.offers{display:grid;gap:var(--space);padding-block:calc(var(--space)*3)}
+.offer{margin:0;padding:calc(var(--space)*1.5) calc(var(--space)*2);border:1px dashed var(--accent);border-radius:var(--radius);text-align:center}
+.offer__code{font-weight:700;letter-spacing:.06em;color:var(--accent)}
 .search-page{max-width:480px;margin-bottom:calc(var(--space)*3)}
 .empty{color:var(--muted);text-align:center;padding-block:calc(var(--space)*6)}
 .footer{border-top:1px solid var(--line);margin-top:calc(var(--space)*6);padding-block:calc(var(--space)*5);font-size:15px}

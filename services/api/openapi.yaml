@@ -173,6 +173,20 @@ paths:
                 items: { type: array, items: { type: object } }
                 attribution: { type: object }
       responses: { "202": { description: Queued }, "429": { $ref: "#/components/responses/Problem" } }
+  /storefront/newsletter:
+    post:
+      summary: Join the store's newsletter (a theme's data-coco-newsletter block); signing up again keeps the first date
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+                phone: { type: string, description: "Optional Egyptian mobile" }
+                source: { type: string, description: "Where on the store it was signed (up to 60 characters)" }
+      responses: { "200": { description: Subscribed }, "422": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } }
   /storefront/carts:
     post:
       summary: Start a cart (optionally with items); the server prices it

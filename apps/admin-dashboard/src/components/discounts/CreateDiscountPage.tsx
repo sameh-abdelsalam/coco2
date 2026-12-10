@@ -2,7 +2,7 @@ import { isoDay } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, CalendarDays, RefreshCw, Ticket, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, Megaphone, RefreshCw, Ticket, X } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
@@ -25,6 +25,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [minSubtotal, setMinSubtotal] = useState(existing?.minSubtotal?.toString() ?? '');
   const [maxUses, setMaxUses] = useState(existing?.maxUses?.toString() ?? '');
   const [active, setActive] = useState(existing?.active ?? true);
+  const [showInStore, setShowInStore] = useState(existing?.showInStore ?? false);
   const [period, setPeriod] = useState<DateRange | undefined>(
     existing?.startsAt || existing?.endsAt ? { from: fromIso(existing.startsAt ?? existing.endsAt), to: fromIso(existing.endsAt ?? existing.startsAt) } : undefined,
   );
@@ -57,6 +58,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
       minSubtotal: minSubtotal === '' ? undefined : Number(minSubtotal),
       maxUses: maxUses === '' ? undefined : Number(maxUses),
       active,
+      showInStore,
       startsAt: toIso(period?.from),
       endsAt: toIso(period?.to ?? period?.from),
     };
@@ -155,6 +157,16 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             )}
           </div>
         </Field>
+      </Card>
+
+      <Card icon={Megaphone} title="الظهور في المتجر" description="اعرض الكود للزوار كعرض في تصميم المتجر، أو اتركه خاصًا بمن يعرفه.">
+        <Switch
+          checked={showInStore}
+          onChange={setShowInStore}
+          label={showInStore ? 'الكود ظاهر في المتجر' : 'الكود خاص'}
+          description={showInStore ? 'يستطيع تصميم المتجر عرض الكود وقيمته وشروطه للزوار ما دام نشطًا.' : 'لا يظهر الكود في المتجر، ويستخدمه فقط من يعرفه.'}
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+        />
       </Card>
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الكود'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/discounts')} />
