@@ -1,5 +1,27 @@
 @import 'tailwindcss';
 
+/* The order form's colors (product choices, delivery, payment): the store's look by default; a
+   full theme or landing page sets these in its CSS (:root or [data-coco-part="order-form"]) so
+   the form, the cart and checkout match its design (owner 2026-12-10). */
+:root {
+  --coco-text: #fff;
+  --coco-text-2: #d4d4d4;
+  --coco-muted: #a3a3a3;
+  --coco-faint: #737373;
+  --coco-accent: #d8f946;
+  --coco-accent-hover: #c2e438;
+  --coco-accent-ink: #000;
+  --coco-surface: #18181a;
+  --coco-surface-2: #121214;
+  --coco-line: rgb(255 255 255 / 0.1);
+  --coco-line-soft: rgb(255 255 255 / 0.05);
+  --coco-line-strong: rgb(255 255 255 / 0.25);
+  --coco-soft: rgb(255 255 255 / 0.05);
+  --coco-soft-2: rgb(255 255 255 / 0.1);
+  --coco-soft-3: rgb(255 255 255 / 0.2);
+  --coco-radius: 0.75rem;
+}
+
 /* Thmanyah Sans, the one font of coco (owner, 2026-12-04), from the owner's files in src/fonts.css.
    Two weights only: Regular 400 for text, Medium 500 for anything heavier (no faked bold). */
 

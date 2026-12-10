@@ -1,5 +1,5 @@
 // The platform actions a template marks with data-coco-* (templates carry no scripts; owner rule):
-// add to cart, buy now, quick view, carousel, tabs and countdown. Used by the themed home and the
+// add to cart, buy now, quick view, carousel, tabs, countdown and the search box. Used by the themed home and the
 // landing pages, so every designed page behaves the same.
 
 import { useEffect, type RefObject } from 'react';
@@ -9,12 +9,14 @@ import { useToast } from '../context/ToastContext';
 interface Handlers {
   onSelectProduct: (id: string) => void;
   onOpenCart: () => void;
+  /** Opens a store address inside the app (full theme); without it the browser goes there. */
+  onNavigate?: (path: string) => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Wires every data-coco-* element under root; deps re-run it when the HTML changes. */
-export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unknown, { onSelectProduct, onOpenCart }: Handlers) {
+export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unknown, { onSelectProduct, onOpenCart, onNavigate }: Handlers) {
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -51,6 +53,27 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       }
     };
     el.addEventListener('click', onClick);
+
+    // Search box: templates may not hold forms, so the platform puts the field in the element;
+    // Enter opens /search?q=. The placeholder comes from data-placeholder.
+    el.querySelectorAll<HTMLElement>('[data-coco-search]').forEach((box) => {
+      if (box.querySelector('input')) return;
+      const input = document.createElement('input');
+      input.type = 'search';
+      input.enterKeyHint = 'search';
+      input.placeholder = box.getAttribute('data-placeholder') || 'ابحث عن منتج';
+      input.setAttribute('aria-label', input.placeholder);
+      input.value = new URLSearchParams(window.location.search).get('q') || '';
+      input.addEventListener('keydown', (e) => {
+        const q = input.value.trim();
+        if (e.key !== 'Enter' || !q) return;
+        e.preventDefault();
+        const path = '/search?q=' + encodeURIComponent(q);
+        if (onNavigate) onNavigate(path);
+        else window.location.assign(path);
+      });
+      box.appendChild(input);
+    });
 
     // Tabs: the first tab of each box starts open.
     el.querySelectorAll<HTMLElement>('[data-coco-tabs]').forEach((box) => {
@@ -100,5 +123,5 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       el.removeEventListener('click', onClick);
       timers.forEach((t) => window.clearInterval(t));
     };
-  }, [root, deps, onSelectProduct, onOpenCart, showToast]);
+  }, [root, deps, onSelectProduct, onOpenCart, onNavigate, showToast]);
 }

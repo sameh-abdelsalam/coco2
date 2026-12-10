@@ -304,7 +304,7 @@ func main() {
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
 		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
-		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter).WithAssets(uploads.NewAssets(imageStore, cfg.Images.PublicURL, pool))
+		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter).WithAssets(uploads.NewAssets(imageStore, cfg.Images.PublicURL, pool)).WithRenderer(storefrontSvc)
 		aiServer.Routes(r)
 		aiServer.DocsRoutes(r) // the public guide for any AI model: /ai/llms.txt (the page is cocoorders.com/ai)
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {

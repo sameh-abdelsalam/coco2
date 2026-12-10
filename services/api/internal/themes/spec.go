@@ -47,6 +47,8 @@ type Spec struct {
 	Tags     []string  `json:"tags"`
 	Actions  []Action  `json:"actions"`
 	Rules    []string  `json:"rules"`
+	// FormStyle are the CSS variables the platform's order form, cart and checkout read.
+	FormStyle []Field `json:"formStyle"`
 }
 
 // SpecVersion changes only by adding identifiers; an identifier is never renamed or removed.
@@ -63,9 +65,9 @@ var productFields = []Field{
 	{Name: "name", Type: "string", Doc: "اسم المنتج.", Aliases: []string{"title"}},
 	{Name: "description", Type: "string", Doc: "وصف المنتج.", Aliases: []string{"short_description", "meta_description"}},
 	{Name: "category", Type: "string", Doc: "اسم فئة المنتج.", Aliases: []string{"type"}},
-	{Name: "price", Type: "money", Doc: "السعر الحالي بالجنيه (أقل سعر بين المتغيرات)."},
+	{Name: "price", Type: "money", Doc: "السعر قبل الخصم عندما on_sale صحيح، وإلا سعر الدفع (أقل سعر بين المتغيرات). سعر الدفع دائمًا sale_price."},
 	{Name: "compare_at_price", Type: "money", Doc: "السعر قبل الخصم، أو 0 إذا لا يوجد خصم."},
-	{Name: "sale_price", Type: "money", Doc: "سعر البيع عند وجود خصم، وإلا يساوي السعر."},
+	{Name: "sale_price", Type: "money", Doc: "ما يدفعه الزبون دائمًا (بعد الخصم إن وُجد). اعرضه كسعر المنتج، واشطب price بجانبه عندما on_sale."},
 	{Name: "on_sale", Type: "boolean", Doc: "عليه خصم."},
 	{Name: "discount_percent", Type: "number", Doc: "نسبة الخصم المقربة."},
 	{Name: "image", Type: "url", Doc: "الصورة الرئيسية.", Aliases: []string{"thumb", "thumbnail"}},
@@ -123,6 +125,33 @@ var storeFields = []Field{
 	{Name: "phone", Type: "string", Doc: "هاتف المتجر."},
 	{Name: "whatsapp", Type: "string", Doc: "واتساب المتجر."},
 	{Name: "currency", Type: "string", Doc: "دائمًا ج.م."},
+	{Name: "email", Type: "string", Doc: "بريد المتجر أو فارغ."},
+	{Name: "address", Type: "string", Doc: "عنوان المتجر أو فارغ."},
+	{Name: "shipping_policy", Type: "string", Doc: "سياسة الشحن كما كتبها التاجر في الإعدادات (نص بسطور: اعرضه في عنصر عليه white-space: pre-line) أو فارغ."},
+	{Name: "return_policy", Type: "string", Doc: "سياسة الاسترجاع كما كتبها التاجر أو فارغ."},
+	{Name: "social", Type: "object", Doc: "روابط التواصل التي ملأها التاجر: مفتاح لكل منصة (facebook, instagram, tiktok, x, youtube, snapchat...) وقيمته الرابط. اقرأ كل منصة باسمها: {% if store.social.instagram %}<a href=\"{{ store.social.instagram }}\">...</a>{% endif %}."},
+}
+
+// formStyle: the platform's order form, cart and checkout take their colors and corners from these
+// variables (apps/storefront/src/index.css holds the defaults, the store's own dark look). A theme
+// sets them in its CSS, on :root or [data-coco-part="order-form"], to match its design.
+var formStyle = []Field{
+	{Name: "--coco-text", Type: "color", Doc: "النص الأساسي (الافتراضي #fff)."},
+	{Name: "--coco-text-2", Type: "color", Doc: "نص ثانوي (#d4d4d4)."},
+	{Name: "--coco-muted", Type: "color", Doc: "نص خافت (#a3a3a3)."},
+	{Name: "--coco-faint", Type: "color", Doc: "أخفت نص والنص المؤقت في الحقول (#737373)."},
+	{Name: "--coco-accent", Type: "color", Doc: "لون الأزرار والسعر والاختيار المحدد (#d8f946)."},
+	{Name: "--coco-accent-hover", Type: "color", Doc: "لون الزر عند المرور (#c2e438)."},
+	{Name: "--coco-accent-ink", Type: "color", Doc: "النص فوق لون الأزرار (#000)."},
+	{Name: "--coco-surface", Type: "color", Doc: "خلفية الصناديق والاختيارات (#18181a)."},
+	{Name: "--coco-surface-2", Type: "color", Doc: "خلفية الحقول (#121214)."},
+	{Name: "--coco-line", Type: "color", Doc: "الحدود (أبيض 10%)."},
+	{Name: "--coco-line-soft", Type: "color", Doc: "حدود خفيفة (أبيض 5%)."},
+	{Name: "--coco-line-strong", Type: "color", Doc: "حدود واضحة وعند المرور (أبيض 25%)."},
+	{Name: "--coco-soft", Type: "color", Doc: "خلفية خفيفة للأزرار الصغيرة (أبيض 5%)."},
+	{Name: "--coco-soft-2", Type: "color", Doc: "خلفية أوضح وعند المرور (أبيض 10%)."},
+	{Name: "--coco-soft-3", Type: "color", Doc: "أوضح خلفية عند المرور (أبيض 20%)."},
+	{Name: "--coco-radius", Type: "length", Doc: "زاوية الصناديق والأزرار والحقول (0.75rem)."},
 }
 
 // Contract is the theme contract.
@@ -184,15 +213,21 @@ var Contract = Spec{
 		{Attribute: `data-coco-quick-view="{{ product.id }}"`, Doc: "فتح المنتج في نافذة."},
 		{Attribute: `data-coco-carousel`, Doc: "تحويل العنصر إلى عارض شرائح."},
 		{Attribute: `data-coco-tabs`, Doc: "تبويبات: داخله أزرار data-coco-tab=\"اسم\" وأجزاء data-coco-panel=\"اسم\"؛ الأول مفتوح، والزر المفتوح عليه data-active."},
-		{Attribute: `data-coco-order-form="{{ product.id }}"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ."},
+		{Attribute: `data-coco-order-form="{{ product.id }}" data-buy-label="اطلب الآن" data-add-label="أضف للسلة"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ. data-buy-label وdata-add-label (اختياريان، حتى 40 حرفًا) نصا الزرين. ألوانه وزواياه من متغيرات CSS --coco-* (انظر formStyle في get_theme_contract)، وأجزاؤه [data-coco-part=form-title|form-price|form-options|form-stock|form-actions|form-quantity|form-add|form-buy|form-delivery|form-payment] تُنسَّق أو تُخفى بـ CSS."},
 		{Attribute: `data-coco-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي يكتب الوقت الباقي داخل العنصر، وعليه data-ended عند الانتهاء."},
+		{Attribute: `data-coco-search data-placeholder="ابحث عن منتج"`, Doc: "مربع بحث المنصة (القوالب لا تحمل نماذج form): ضعه في عنصر فارغ، فيضع المتجر داخله حقل بحث يفتح /search?q= عند Enter. نسّقه بـ [data-coco-search] input."},
 	},
+	FormStyle: formStyle,
 	Rules: []string{
 		"القالب يعرض البيانات فقط ولا يغيرها: الأسعار والمخزون والسلة والدفع والطلبات من المنصة دائمًا.",
 		"لا سكربتات في قوالب التجار أو أدوات الذكاء الاصطناعي: لا <script> ولا on...= ولا javascript:. التفاعل عبر data-coco-*.",
 		"كل نص من بيانات المتجر يصل إلى القالب آمنًا (HTML مُهرَّب)، فلا يحتاج القالب إلى escape.",
 		"حجم القالب 200 كيلوبايت على الأكثر، وكل قالب يُفحص قبل الحفظ ويعيد رسالة خطأ واضحة.",
 		"حدود العرض: كل حلقة for تدور 500 مرة على الأكثر، وكل حلقات القالب معًا مليون مرة؛ كل نص تبنيه capture أو append أو prepend أو replace أو join حتى 64 كيلوبايت، والصفحة كلها حتى 4 ميجابايت. الوسم include غير متاح.",
+		"بعد العرض يمر HTML على قائمة سماح: يبقى div وspan وp وa وimg وpicture وsource وul وol وli وtable وh1-h6 وsection وheader وfooter وnav وmain وarticle وaside وfigure وfigcaption وbutton وlabel وdetails وsummary (أكورديون بلا سكربت) وsmall وmark وtime وsvg برسوماته؛ ويُحذف بصمت form وinput وselect وtextarea وstyle وlink وvideo وaudio وiframe وأي وسم غيرها.",
+		"السمات المسموحة: class وid وtitle وrole وdir وlang وaria-label وaria-hidden وكل data-*، وstyle بخصائص محدودة (color, background-color, background, text-align, font-size, margin, padding, width, height, max-width, min-height, display, gap, border, border-radius, aspect-ratio, object-fit, font-weight, line-height, flex, flex-direction, justify-content, align-items, grid-template-columns, opacity, transform) بلا متغيرات --x. فضع كل التنسيق في ملف CSS (style) واستعمل class.",
+		"الصور (img وsource وurl() في CSS) من صور المتجر أو مما يرجعه upload_asset فقط؛ أي صورة من موقع خارجي تُحذف. الروابط href إلى أي مكان.",
+		"أسعار المنتج: sale_price هو ما يدفعه الزبون دائمًا، وprice هو السعر قبل الخصم عندما on_sale صحيح (وإلا يساويان).",
 		"المعرّفات تُضاف ولا تُحذف ولا يتغير اسمها أبدًا داخل الإصدار نفسه.",
 	},
 }

@@ -92,19 +92,8 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 		}
 		return asJSON(s.pageView(ctx, tid, l)), false, true
 	case "save_page":
-		if f := a.LandingInput.Validate(); len(f) > 0 {
-			return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true, true
-		}
-		l, err := s.designs.SavePage(ctx, tid, a.ID, a.LandingInput)
-		if err != nil {
-			return done(err, "")
-		}
-		v := s.pageView(ctx, tid, l)
-		v["sayToMerchant"] = askMerchant(s.designs.PagePreviewLink(ctx, tid, s.storeHost, l))
-		if err := s.designs.CheckPageDraft(ctx, tid, l); err != nil {
-			v["problem"] = "حُفظت المسودة لكن لا يمكن نشرها: " + err.Error() + ". أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
-		}
-		return asJSON(v), false, true
+		text, isErr := s.savePage(ctx, tid, a.ID, a.LandingInput)
+		return text, isErr, true
 	case "publish_page":
 		err := s.designs.PublishPage(ctx, tid, a.ID)
 		if t, ok := problemsText(err); ok {
@@ -117,4 +106,24 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 		return done(s.designs.DeletePage(ctx, tid, a.ID), "حُذفت الصفحة.")
 	}
 	return "", false, false
+}
+
+// savePage checks and saves a page as its draft (id "" creates it) and answers with its preview
+// link and any problem that would block publishing.
+func (s *Server) savePage(ctx context.Context, tid uuid.UUID, id string, in themes.LandingInput) (string, bool) {
+	if f := in.Validate(); len(f) > 0 {
+		return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
+	}
+	l, err := s.designs.SavePage(ctx, tid, id, in)
+	if err != nil {
+		return pageErr(err)
+	}
+	v := s.pageView(ctx, tid, l)
+	v["sayToMerchant"] = askMerchant(s.designs.PagePreviewLink(ctx, tid, s.storeHost, l))
+	if err := s.designs.CheckPageDraft(ctx, tid, l); err != nil {
+		v["problem"] = "حُفظت المسودة لكن لا يمكن نشرها: " + err.Error() + ". أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
+	} else {
+		v["next"] = "افحص الصفحة بـ render_page (pageId) قبل إرسال الرابط."
+	}
+	return asJSON(v), false
 }

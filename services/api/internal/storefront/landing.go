@@ -83,17 +83,24 @@ func renderOwnPage(d themes.Design, body string, b map[string]any) (string, bool
 
 // CheckPage test-renders a page draft with the store's real data (the pages' publish check).
 func (s *Service) CheckPage(ctx context.Context, tid uuid.UUID, l themes.Landing) error {
+	_, err := s.RenderOwnPage(ctx, tid, l, l.DraftBody)
+	return err
+}
+
+// RenderOwnPage renders body as page l with the store's real data, inside the live full theme's
+// layout when there is one (the AI tools' render_page; the cleaned HTML customers would get).
+func (s *Service) RenderOwnPage(ctx context.Context, tid uuid.UUID, l themes.Landing, body string) (string, error) {
 	d, err := s.designs.Get(ctx, tid)
 	if err != nil {
-		return err
+		return "", err
 	}
 	b, err := s.themeBindings(ctx, tid, d.ThemeData, l.ProductID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	b["page"] = map[string]any{"slug": l.Slug, "title": l.Title, "description": l.Description}
-	_, _, err = renderOwnPage(d, l.DraftBody, b)
-	return err
+	html, _, err := renderOwnPage(d, body, b)
+	return html, err
 }
 
 func (h *Handler) landing(w http.ResponseWriter, r *http.Request) {

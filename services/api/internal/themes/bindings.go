@@ -29,7 +29,11 @@ type Category struct {
 
 type Slide struct{ Image, MobileImage, Alt, URL string }
 
-type Store struct{ Name, Slug, URL, Logo, Bio, Announcement, Phone, WhatsApp string }
+type Store struct {
+	Name, Slug, URL, Logo, Bio, Announcement, Phone, WhatsApp string
+	Email, Address, ShippingPolicy, ReturnPolicy              string
+	Social                                                    map[string]string // facebook, instagram, tiktok... -> link
+}
 
 // Page is everything one home page render needs.
 type Page struct {
@@ -145,8 +149,13 @@ func Bindings(p Page) map[string]any {
 			data[k] = v
 		}
 	}
+	social := map[string]any{}
+	for k, v := range p.Store.Social {
+		social[esc(k)] = esc(v)
+	}
 	store := map[string]any{"name": esc(p.Store.Name), "slug": esc(p.Store.Slug), "url": esc(p.Store.URL), "logo": esc(p.Store.Logo), "bio": esc(p.Store.Bio),
-		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م"}
+		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
+		"email": esc(p.Store.Email), "address": esc(p.Store.Address), "shipping_policy": esc(p.Store.ShippingPolicy), "return_policy": esc(p.Store.ReturnPolicy), "social": social}
 	base := esc(p.Store.URL)
 	return map[string]any{
 		"store": store, "shop": store, "products": products, "categories": categories, "slides": slides, "hero_slides": slides,

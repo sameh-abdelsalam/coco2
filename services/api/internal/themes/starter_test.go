@@ -1,0 +1,38 @@
+package themes
+
+import (
+	"strings"
+	"testing"
+)
+
+// The starter theme the AI tools begin from passes every check an AI's own theme must pass and
+// renders every store page with store data, its platform blocks kept by the cleaner.
+func TestStarterThemeWorks(t *testing.T) {
+	if f := Starter.Validate(Untrusted); len(f) > 0 {
+		t.Fatalf("starter refused: %v", f)
+	}
+	if f := Starter.FullProblems(); len(f) > 0 {
+		t.Fatalf("starter misses parts: %v", f)
+	}
+	b := Bindings(samplePage())
+	b["payments"] = []any{map[string]any{"name": "الدفع عند الاستلام", "pay_on_delivery": true}}
+	b["shipping"] = map[string]any{"free_from": 1000}
+	products := b["products"].([]any)
+	categories := b["categories"].([]any)
+	want := map[string]string{"home": "data-coco-add-to-cart", "product": "data-coco-order-form", "cart": "data-coco-cart",
+		"checkout": "data-coco-checkout", "track": "data-coco-track", "category": "card", "search": "data-coco-search", "products": "card"}
+	for _, page := range StorePages {
+		pb := map[string]any{}
+		for k, v := range b {
+			pb[k] = v
+		}
+		pb["product"], pb["category"], pb["results"], pb["search_query"] = products[0], categories[0], products, "قميص"
+		html, err := RenderPage(Starter, page, pb)
+		if err != nil {
+			t.Fatalf("%s: %v", page, err)
+		}
+		if w := want[page]; w != "" && !strings.Contains(html, w) {
+			t.Errorf("%s: %q missing after cleaning", page, w)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package storefront
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -116,17 +117,7 @@ func (s *Service) CheckDesign(ctx context.Context, tid uuid.UUID, d themes.Desig
 	if err != nil {
 		return nil, err
 	}
-	first := func(key string) string {
-		list, _ := base[key].([]any)
-		if len(list) > 0 {
-			if m, ok := list[0].(map[string]any); ok {
-				id, _ := m["id"].(string)
-				return id
-			}
-		}
-		return ""
-	}
-	refs := map[string]string{"product": first("products"), "category": first("categories")}
+	refs := map[string]string{"product": firstID(base, "products"), "category": firstID(base, "categories")}
 	for _, page := range themes.StorePages {
 		b, _, err := s.pageBindings(ctx, tid, d, page, refs[page], "")
 		if err != nil {
@@ -137,6 +128,39 @@ func (s *Service) CheckDesign(ctx context.Context, tid uuid.UUID, d themes.Desig
 		}
 	}
 	return f, nil
+}
+
+// firstID is the id of the first record of a list binding (products, categories), or "".
+func firstID(b map[string]any, key string) string {
+	if list, _ := b[key].([]any); len(list) > 0 {
+		if m, ok := list[0].(map[string]any); ok {
+			id, _ := m["id"].(string)
+			return id
+		}
+	}
+	return ""
+}
+
+// RenderDesign renders one store page of d with the store's real data, as customers would get it
+// after the cleaner (the AI tools' render_page). Product and category pages without ref show the
+// store's first one; a ref that names nothing is said, not shown as not_found.
+func (s *Service) RenderDesign(ctx context.Context, tid uuid.UUID, d themes.Design, page, ref, q string) (string, error) {
+	if ref == "" && (page == "product" || page == "category") {
+		base, err := s.themeBindings(ctx, tid, d.ThemeData, "")
+		if err != nil {
+			return "", err
+		}
+		list := map[string]string{"product": "products", "category": "categories"}[page]
+		ref = firstID(base, list)
+	}
+	b, ok, err := s.pageBindings(ctx, tid, d, page, ref, q)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("لا يوجد %s بالمعرّف %q في المتجر", page, ref)
+	}
+	return themes.RenderPage(d, page, b)
 }
 
 func (h *Handler) page(w http.ResponseWriter, r *http.Request) {

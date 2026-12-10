@@ -41,11 +41,20 @@ func problemsText(err error) (string, bool) {
 // startGuide is what get_started returns: the AI's abilities and ideas the merchant may not know.
 func (s *Server) startGuide(ctx context.Context, tid uuid.UUID) map[string]any {
 	d, _ := s.designs.Get(ctx, tid)
+	_, draftErr := s.designs.GetDraft(ctx, tid)
+	products, _ := s.catalog.ListProducts(ctx, tid)
+	categories, _ := s.catalog.ListCategories(ctx, tid)
+	pages, _ := s.designs.Pages(ctx, tid)
 	return map[string]any{
-		"store":     s.designs.StoreLink(ctx, tid, s.storeHost),
-		"fullTheme": d.IsFull(),
+		"store":      s.designs.StoreLink(ctx, tid, s.storeHost),
+		"fullTheme":  d.IsFull(),
+		"hasDraft":   draftErr == nil,
+		"counts":     map[string]int{"products": len(products), "categories": len(categories), "ownPages": len(pages)},
+		"howYouWork": "ثيم جديد: get_starter_theme ثم أعد كتابته لهذا المتجر واحفظه بـ save_design. تعديل: edit_design (بحث واستبدال دقيق) أو save_design. افحص كل تغيير بـ render_page قبل إرسال رابط المعاينة. الدليل الكامل في وصف الأدوات وفي /api/v1/ai/llms.txt.",
 		"youCan": []string{
 			"تبني ثيمًا كاملًا للمتجر من صفحة بيضاء: الإطار والهيدر والفوتر وكل الصفحات (save_design بالمفاتيح layout وheader وfooter وhome وproduct وcategory وproducts وsearch وcart وcheckout وtrack وnot_found).",
+			"تعدّل أي جزء بدقة: لون، نص، قسم، ترتيب، صفحة كاملة (edit_design وedit_page)، وتشوف النتيجة الحقيقية قبل التاجر (render_page).",
+			"تغيّر شكل فورم الطلب والسلة وإتمام الطلب ليناسب التصميم: الألوان والزوايا ونصوص الأزرار، وتخفي أو ترتب أجزاءه.",
 			"تنسخ تصميمًا من صورة يرسلها التاجر.",
 			"تضيف أي صفحة وتعدلها وتحذفها: من نحن، اتصل بنا، السياسات، الأسئلة الشائعة، أو أي صفحة (save_page بلا productId).",
 			"تعمل صفحة هبوط لمنتج أو حملة بفورم الطلب (save_page مع productId).",
@@ -58,6 +67,10 @@ func (s *Server) startGuide(ctx context.Context, tid uuid.UUID) map[string]any {
 			"صفحة أسئلة شائعة عن الشحن والدفع والاسترجاع.",
 			"صفحة من نحن تبني ثقة الزبون.",
 			"زر واتساب واضح للتواصل.",
+			"صفحة هبوط بقصة المنتج: مشكلة ثم حل ثم مميزات ثم آراء ثم فورم الطلب وعرض محدود.",
+			"شريط ثقة تحت الهيدر: الدفع عند الاستلام، الشحن لكل المحافظات، الاسترجاع.",
+			"زر طلب ثابت أسفل صفحة المنتج على الموبايل.",
+			"دليل مقاسات للملابس أو صفحة ضمان للإلكترونيات.",
 			"عرض آراء الزبائن وصور المنتج في صفحة المنتج.",
 		},
 		"rules": "ردودك للتاجر قصيرة وبسيطة بلا كلام تقني. بعد كل حفظ أرسل رابط المعاينة واسأله: أنشر أم تعدّل أم نرجع. لا تنشر إلا بعد موافقته. أي مشكلة في الثيم تمنع النشر كله، والمتجر يبقى على تصميمه الحالي.",
