@@ -91,6 +91,9 @@ export interface Page<T, Tab extends string> {
 
 const query = (tab: string, q: string, page: number) => `?tab=${tab}&page=${page}&q=${encodeURIComponent(q)}`;
 
+/** Each plan's price in EGP. */
+export type PlanPrices = { '3m': number; '6m': number; '9m': number };
+
 export const platformApi = {
   me: () => call<{ email: string }>('GET', '/me'),
   login: (email: string, password: string) => call<{ email: string }>('POST', '/auth/login', { email, password }),
@@ -103,8 +106,8 @@ export const platformApi = {
   addDays: (id: string, days: number) => call<{ paidUntil: string }>('POST', `/stores/${id}/days`, { days }),
   endSubscription: (id: string) => call<void>('POST', `/stores/${id}/end`),
   payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),
-  settings: () => call<{ price: number }>('GET', '/settings'),
-  saveSettings: (price: number) => call<{ price: number }>('PUT', '/settings', { price }),
+  settings: () => call<{ prices: PlanPrices }>('GET', '/settings'),
+  saveSettings: (prices: PlanPrices) => call<{ prices: PlanPrices }>('PUT', '/settings', { prices }),
 };
 
 export interface DesignRequestRow {

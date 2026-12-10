@@ -31,7 +31,7 @@
 | `PLATFORM_WA_CODES` | no | off | `on`: sign-up and reset codes on WhatsApp (`cocoorders_signup_code`); off: by email (owner 2026-12-08, until Meta approves that template). Turn on only after approval |
 | `PLATFORM_WA_GRAPH_URL` | no | Meta's | Tests only: the E2E run and the load test point the platform number and the stores' WhatsApp numbers at `e2e/fake-graph.mjs` |
 | `EASYKASH_API_KEY`, `EASYKASH_HMAC_SECRET` | no | empty | EasyKash API key and HMAC secret (integration settings at `easykash.net/seller/cash-api`) for the yearly subscription; Callback URL there: `https://<BASE_DOMAIN>/api/v1/webhooks/easykash`; paying answers "not available" while either is empty |
-| `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP while none is set in the platform admin panel |
+| `SUBSCRIPTION_PRICE_EGP` | no | `10000` | 9-month plan price in EGP while none is set in the platform admin panel |
 | `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |
 | `CERT_DIR` | no | `/var/lib/coco/certs` | Where the worker writes custom domains' certificates for nginx |
 | `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |

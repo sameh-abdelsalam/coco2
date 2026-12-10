@@ -54,7 +54,7 @@ export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments')
           <Tile icon={Wallet} label="هذه السنة" value={formatMoney(o.paidThisYear)} onClick={() => onOpen('payments')} />
           <Tile icon={Wallet} label="الإجمالي" value={formatMoney(o.paidTotal)} onClick={() => onOpen('payments')} />
           <Tile icon={Clock} label="دفعات بانتظار الإتمام" value={fmt(o.pending)} onClick={() => onOpen('payments')} />
-          <Tile icon={CreditCard} label="سعر الاشتراك السنوي" value={formatMoney(o.price)} />
+          <Tile icon={CreditCard} label="سعر باقة 9 شهور" value={formatMoney(o.price)} />
         </div>
       </Card>
     </div>
