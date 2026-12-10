@@ -25,13 +25,28 @@ func TestEventNameAndPermissions(t *testing.T) {
 		t.Fatalf("eventName = %q", n)
 	}
 	none := func(string) bool { return false }
-	if Allowed("order.created", none) || Allowed("inbox.message", none) {
+	if Allowed("order.created", "", none) || Allowed("inbox.message", "", none) {
 		t.Fatal("a member without the permission must not see orders or chats")
 	}
-	if !Allowed("notification.created", none) || !Allowed("reset", none) {
-		t.Fatal("unlisted families and control events reach every member")
+	if !Allowed("reset", "", none) {
+		t.Fatal("control events reach every member")
 	}
-	if !Allowed("order.created", func(p string) bool { return p == "orders.view" }) {
+	orders := func(p string) bool { return p == "orders.view" }
+	if !Allowed("order.created", "", orders) {
 		t.Fatal("orders.view sees orders")
+	}
+	// A notification follows its kind: orders.view sees an order notice, not a chat or billing one.
+	notice := func(kind string) string {
+		return `{"event":"notification.created","data":{"id":1,"kind":"` + kind + `","title":"x"}}`
+	}
+	if !Allowed("notification.created", notice("store_order"), orders) {
+		t.Fatal("an order notice must reach orders.view")
+	}
+	if Allowed("notification.created", notice("message"), orders) || Allowed("notification.created", notice("billing"), orders) ||
+		Allowed("notification.created", notice("new_kind"), orders) {
+		t.Fatal("chat, billing and unknown notices are not for orders.view")
+	}
+	if !Allowed("notification.created", notice("billing"), func(string) bool { return true }) {
+		t.Fatal("the owner sees every notice")
 	}
 }

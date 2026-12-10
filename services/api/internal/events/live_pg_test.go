@@ -40,7 +40,7 @@ func testRedis(t *testing.T) *redis.Client {
 }
 
 // stream opens one dashboard stream for d, with Last-Event-ID lastID, and returns what it got.
-func stream(hub *events.Hub, tid, user, lastID string, can func(string) bool, d time.Duration) string {
+func stream(hub *events.Hub, tid, user, lastID string, can func(string, string) bool, d time.Duration) string {
 	ctx, cancel := context.WithTimeout(context.Background(), d)
 	defer cancel()
 	req := httptest.NewRequest("GET", "/api/v1/events", nil).WithContext(ctx)
@@ -54,7 +54,7 @@ func stream(hub *events.Hub, tid, user, lastID string, can func(string) bool, d 
 
 var idLine = regexp.MustCompile(`(?m)^id: (\S+)$`)
 
-func all(string) bool { return true }
+func all(string, string) bool { return true }
 
 // A committed order reaches the store's dashboard after the commit; a rolled-back change never;
 // a dashboard that reconnects gets what it missed; a member without the permission gets no orders.
@@ -120,7 +120,7 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	}
 
 	// No orders.view: the catch-up holds no order.
-	none := func(e string) bool { return events.Allowed(e, func(string) bool { return false }) }
+	none := func(e, b string) bool { return events.Allowed(e, b, func(string) bool { return false }) }
 	if r := stream(hub, tid, "member", last, none, 300*time.Millisecond); strings.Contains(r, "#MISSED") {
 		t.Fatalf("a member without orders.view got orders: %s", r)
 	}
