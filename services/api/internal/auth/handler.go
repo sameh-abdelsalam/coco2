@@ -211,7 +211,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 			perms = append(perms, p.Key)
 		}
 	} else if ps, ok := h.store.(PermissionStore); ok {
-		if got, err := ps.PermissionsOf(r.Context(), tid, uid); err == nil {
+		if got, err := ps.PermissionsOf(r.Context(), tid, uid); err == nil || errors.Is(err, ErrSubscriptionEnded) {
 			perms = got
 		}
 	}

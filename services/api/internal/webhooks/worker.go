@@ -43,7 +43,7 @@ type due struct {
 
 // RunOnce sends every due delivery of every store.
 func (w *Worker) RunOnce(ctx context.Context) error {
-	rows, err := w.pool.Query(ctx, `SELECT id FROM tenants`)
+	rows, err := w.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE `+db.StoreOpen)
 	if err != nil {
 		return err
 	}

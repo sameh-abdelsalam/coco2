@@ -48,7 +48,7 @@ type abandonedItem struct {
 // store's link opens nothing (the storefront refuses it, like its store key), so its carts wait
 // and its customers get no messages until the store is active again.
 func (s *Service) SweepCarts(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `SELECT id FROM tenants WHERE status = 'active'`)
+	rows, err := s.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE t.status = 'active' AND `+db.StoreOpen+``)
 	if err != nil {
 		return err
 	}

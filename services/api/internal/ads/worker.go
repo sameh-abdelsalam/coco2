@@ -32,7 +32,7 @@ func NewWorker(pool *pgxpool.Pool, sender *Sender) *Worker {
 
 // RunOnce does one round for every store; coco-worker calls it every few seconds.
 func (w *Worker) RunOnce(ctx context.Context) error {
-	rows, err := w.pool.Query(ctx, `SELECT id FROM tenants`)
+	rows, err := w.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE `+db.StoreOpen)
 	if err != nil {
 		return err
 	}

@@ -144,6 +144,10 @@ func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
 				httpx.Error(w, http.StatusNotFound, "store_not_found", "هذا المتجر غير موجود.", nil)
 				return
 			}
+			if errors.Is(err, ErrStorePaused) {
+				httpx.Error(w, http.StatusForbidden, "store_paused", PausedMsg, nil)
+				return
+			}
 			if err != nil {
 				httpx.Internal(w)
 				return

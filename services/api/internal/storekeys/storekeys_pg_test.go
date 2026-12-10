@@ -151,3 +151,28 @@ func TestStoreByHostShapes(t *testing.T) {
 		}
 	}
 }
+
+// A store whose subscription ended is paused for 3 days (the customer sees it stopped), then gone;
+// a payment opens it again (owner 2026-12-11).
+func TestStoreStateBySubscription(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	slug := "state-" + suffix
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", "", slug+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	for _, c := range []struct {
+		until string
+		want  error
+	}{{"NOW() - INTERVAL '1 day'", ErrStorePaused}, {"NOW() - INTERVAL '4 days'", ErrStoreNotFound}, {"NULL", ErrStoreNotFound}, {"NOW() + INTERVAL '1 day'", nil}} {
+		if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = `+c.until+` WHERE id = $1`, u.TenantID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.BySlug(ctx, slug); !errors.Is(err, c.want) {
+			t.Fatalf("paid_until %s: got %v, want %v", c.until, err, c.want)
+		}
+	}
+}
