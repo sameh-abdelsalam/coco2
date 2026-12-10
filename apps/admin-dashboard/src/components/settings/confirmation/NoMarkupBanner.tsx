@@ -9,7 +9,8 @@ export const NoMarkupBanner: React.FC = () => (
       <BadgePercent className="h-5 w-5" />
     </span>
     <div className="space-y-1">
-      <p className="text-sm font-medium leading-relaxed text-[#0B5E3B]">{NO_MARKUP}</p>
+      <p className="text-sm font-medium leading-relaxed text-[#0B5E3B]">{NO_MARKUP[0]}</p>
+      <p className="text-sm leading-relaxed text-[#0B5E3B]">{NO_MARKUP[1]}</p>
       <p className="text-xs text-[#0F9D58]">{NO_MARKUP_SIGN}</p>
     </div>
   </div>

@@ -37,8 +37,11 @@ export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).d
 /** The price on two lines (owner 2026-12-10): pounds, then dollars; dollars alone with no rate. */
 export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
 
-/** The founder's note at the top of the official WhatsApp pages, in Egyptian colloquial and the first
- * person (owner 2026-12-10, an exception to the UI copy rule). */
-export const NO_MARKUP =
-  'منعًا للجشع، سعر رسايل واتساب هنا هو سعر Meta الرسمي زي ما هو، من غير ولا قرش زيادة. مبلغ الرسايل بيروح لشركة Meta على طول، مش لينا. إحنا هنا عشان نكبر معاك، مش عشان نكسب من رسايلك.';
+/** The founder's note at the top of the official WhatsApp pages, two lines (owner's own words, 2026-12-10). */
+export const NO_MARKUP = ['منعًا للجشع: لا اشتراك ولا زيادة على سعر رسائل واتساب', 'تُرسل الرسائل بسعر Meta الرسمي كما هو، ويُدفع المبلغ إلى Meta مباشرة.'];
 export const NO_MARKUP_SIGN = 'مؤسس كوكو أوردرز';
+
+export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
+  UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
+  MARKETING: { title: 'رسالة تسويق', hint: 'العروض والخصومات وتذكير السلة المتروكة.' },
+};
