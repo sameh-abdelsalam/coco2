@@ -3,8 +3,8 @@ import { AccordionFields, StatusNote } from '@/components/data-table';
 import { deliveryStatusNote } from './order-status-notes';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
-import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
+import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS } from '@/lib/customer-tier';
 import { needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
@@ -64,19 +64,21 @@ export function OrderDetailsRow({
             <p className="py-2 text-center text-sm text-[#737373]">لا توجد تفاصيل حملة لهذا الطلب، لأنه لم يأتِ من رابط إعلان متتبَّع.</p>
           )
         ) : panel === 'delivery' ? (
-          <AccordionFields
-            fields={[
-              { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
-              { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
-              { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
-              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
-              { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
-              { label: 'رفض', value: order.customerRefusedOrders?.toString() },
-              { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
-              { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
-              { label: 'التفاصيل', value: TIER_ADVICE[order.customerTier ?? 'new'] },
-            ]}
-          />
+          <div className="space-y-2">
+            <AccordionFields
+              fields={[
+                { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+                { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
+                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
+                { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
+                { label: 'رفض', value: order.customerRefusedOrders?.toString() },
+                { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
+                { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
+              ]}
+            />
+            <RecommendationBadge tier={order.customerTier ?? 'new'} />
+          </div>
         ) : (
           <AccordionFields
             fields={[

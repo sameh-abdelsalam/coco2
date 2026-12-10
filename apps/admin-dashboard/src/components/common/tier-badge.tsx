@@ -1,7 +1,9 @@
 import { cn } from 'cn';
+import { Lightbulb } from 'lucide-react';
 import {
   PLATFORM_LABELS,
   PLATFORM_TONES,
+  TIER_ADVICE,
   TIER_LABELS,
   TIER_TONES,
   platformText,
@@ -25,6 +27,19 @@ export function TierBadge({ tier, rating, rate, compact }: { tier?: CustomerTier
       <span className={cn('text-xs whitespace-nowrap', TIER_TONES[t])}>{TIER_LABELS[t]}</span>
       {line && !compact && <span className="text-[10px] text-[#555555] whitespace-nowrap">{line}</span>}
     </span>
+  );
+}
+
+/** The tier's recommendation as a labeled badge with an icon, then the advice sentence; a warning tone for a risky customer. */
+export function RecommendationBadge({ tier }: { tier: CustomerTier }) {
+  const danger = tier === 'risky' || tier === 'critical' || tier === 'blocked';
+  return (
+    <div className="flex items-start gap-2 text-xs">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-[#C8C8C8] bg-[#F4FBF7] px-2 py-0.5 font-medium text-[#0B5E3B]">
+        <Lightbulb className="h-3 w-3" /> التوصية
+      </span>
+      <span className={cn('pt-0.5 leading-relaxed', danger ? 'text-rose-700' : 'text-[#555555]')}>{TIER_ADVICE[tier]}</span>
+    </div>
   );
 }
 

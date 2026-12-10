@@ -8,8 +8,8 @@ import { AlertTriangle, Calculator, Compass, CreditCard, FileText, History, Pack
 import { formatMoney } from '@/lib/money';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, StatusNote, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound } from '@/components/common/form';
-import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
+import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { assignCarrier } from '@/lib/order-flow/steps';
@@ -217,7 +217,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'رفض', value: order.customerRefusedOrders?.toString() },
             ]}
           />
-          <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
+          <RecommendationBadge tier={order.customerTier ?? 'new'} />
           <RefusalDisputeButton order={order} />
         </Card>
 

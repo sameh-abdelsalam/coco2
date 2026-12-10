@@ -117,8 +117,7 @@ export function OrderRow({
         <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1" chevronInside>
           <span className="inline-flex flex-col items-center leading-tight">
             <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} />
-            {/* pe-4.5 = the status arrow and its gap, so the method sits centered under the status text */}
-            <span className="text-[10px] text-[#737373] mt-0.5 pe-4.5">{paymentMethodLabel(order)}</span>
+            <span className="text-[10px] text-[#737373] mt-0.5">{paymentMethodLabel(order)}</span>
           </span>
         </AccordionCell>
       </td>

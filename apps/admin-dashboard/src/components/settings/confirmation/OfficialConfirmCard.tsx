@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Phone } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -39,14 +39,20 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
   };
 
   return (
-    <Card icon={BadgeCheck} title="الربط المعتمد من Meta لواتساب" description="ترسل رسائل التأكيد من رقم مربوط رسميًا عبر Meta، دون حد يومي للرقم ودون خطر حظره.">
+    <Card icon={BadgeCheck} title="الربط المعتمد من Meta لواتساب" description="ترسل رسائل التأكيد من رقم مربوط رسميًا عبر Meta.">
       {!data ? (
         <DotsSpinner />
       ) : on ? (
-        <>
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-1.5 text-sm">
+            <Phone className="w-4 h-4 shrink-0 text-[#0F9D58]" />
+            <span className="text-[#555555]">الرقم المستخدم</span>
+            <span className="font-bold text-[#333333]" dir="ltr">
+              {data.channels.find((c) => c.id === data.channelId)?.name ?? ''}
+            </span>
+          </div>
           <StatusNote tone={data.templateStatus === 'APPROVED' ? 'success' : 'waiting'} text={REVIEW[data.templateStatus ?? ''] ?? REVIEW.PENDING} />
-          <p className="text-sm text-[#333333]">الرقم المستخدم: {data.channels.find((c) => c.id === data.channelId)?.name ?? ''}</p>
-        </>
+        </div>
       ) : (
         <>
           {data.channels.length === 0 && <ConnectFirst text="لا يوجد رقم واتساب مربوط. اربطه من «ربط القنوات»، ثم اختره هنا أو هناك لتأكيد الطلبات." />}
