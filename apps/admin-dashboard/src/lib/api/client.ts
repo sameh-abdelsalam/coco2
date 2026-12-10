@@ -116,7 +116,9 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), signal });
-  } catch {
+  } catch (e) {
+    // Cancelled on purpose (the screen left or a newer read started): stays an AbortError, never «no connection».
+    if (signal?.aborted) throw e;
     throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   }
   const unreadable = Symbol('unreadable');
