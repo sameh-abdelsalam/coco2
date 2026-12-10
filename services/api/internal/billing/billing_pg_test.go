@@ -67,16 +67,20 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	c := Callback{ProductCode: "EDV1", PaymentMethod: "Credit & Debit Card", ProductType: "Direct Pay", Amount: "10000.00",
 		Status: "PAID", EasykashRef: "123", CustomerReference: u.TenantID.String() + "." + pid.String()}
 
+	trial := until() // the free week from sign-up
+	if trial == nil || trial.After(time.Now().AddDate(0, 0, 8)) {
+		t.Fatalf("trial: %v", trial)
+	}
 	forged := c
 	forged.SignatureHash = sign("wrong", c)
-	if code := post(forged); code != http.StatusUnauthorized || until() != nil {
+	if code := post(forged); code != http.StatusUnauthorized || !until().Equal(*trial) {
 		t.Fatalf("forged callback: %d %v", code, until())
 	}
 
 	short := c
 	short.Amount = "100.00"
 	short.SignatureHash = sign("secret", short)
-	if code := post(short); code != http.StatusOK || until() != nil {
+	if code := post(short); code != http.StatusOK || !until().Equal(*trial) {
 		t.Fatalf("underpaid callback: %d %v", code, until())
 	}
 
