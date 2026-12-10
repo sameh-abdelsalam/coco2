@@ -9,7 +9,7 @@ import (
 
 func TestMessagePieces(t *testing.T) {
 	items := itemTexts([]OrderItem{{Name: "قميص كتان", Variant: "أبيض / L", Quantity: 2, UnitPrice: money.FromEGP(150)}})
-	if len(items) != 1 || items[0] != "قميص كتان (أبيض / L) × 2 — "+money.FromEGP(300).Format() {
+	if len(items) != 1 || items[0] != "قميص كتان (أبيض / L) × 2" {
 		t.Errorf("items: %q", items)
 	}
 	if FirstName("  أحمد علي ") != "أحمد" || shippingText(0) != "مجاني" {

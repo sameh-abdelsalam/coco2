@@ -7,7 +7,7 @@ import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Chips, SectionActions, UnitInput } from '@/components/common/form';
 import { CouponChips } from '@/components/common/CouponChips';
-import { fetchWATemplates, resubmitWATemplates, type WATemplate } from '@/lib/api/whatsapp-api';
+import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { OwnWording } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
@@ -15,60 +15,40 @@ import { notify } from '@/lib/notify';
 import type { SectionOf } from '@/lib/section-save';
 import type { WAMessages } from '@/lib/settings-store';
 
-/** The customer's messages in the merchant's words (keys as on the API, metachannels/templates.go). */
-const TITLES: Record<string, string> = {
-  order_confirm: 'طلب التأكيد (الدفع عند الاستلام)',
-  order_confirm_pay: 'طلب التأكيد مع الدفع المقدم',
-  confirm_reminder: 'تذكير التأكيد',
-  confirm_reminder_code: 'تذكير التأكيد مع كود خصم',
-  confirm_reminder_short: 'تذكير التأكيد بدون الموعد',
-  confirm_reminder_code_short: 'تذكير التأكيد مع كود بدون الموعد',
-  payment_reminder: 'تذكير الدفع',
-  payment_reminder_code: 'تذكير الدفع مع كود خصم',
-  order_confirmed: 'تأكيد الطلب للعميل',
-  payment_received: 'وصول المبلغ',
-  order_cancelled: 'إلغاء الطلب',
-  order_shipped: 'شحن الطلب',
-  order_delivered: 'تسليم الطلب',
-  cart_reminder_1: 'تذكير السلة',
-  cart_reminder_2: 'تذكير السلة مع كود خصم',
-  cart_reminder_3: 'آخر تذكير بالسلة',
-};
-
 /** Messages the merchant may turn off (orders.SwitchableMessages); the others follow the order. */
 const SWITCHABLE = new Set(['order_confirmed', 'payment_received', 'order_cancelled', 'order_shipped', 'order_delivered']);
 
 const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'danger'; text: string }> = {
   APPROVED: { tone: 'success', text: 'معتمدة من Meta' },
   PENDING: { tone: 'waiting', text: 'تنتظر موافقة Meta' },
-  MISSING: { tone: 'waiting', text: 'لم تُرسل إلى Meta للمراجعة بعد' },
-  REJECTED: { tone: 'danger', text: 'رفضتها Meta' },
+  MISSING: { tone: 'waiting', text: 'لم تصل إلى Meta بعد' },
+  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ويمكن كتابتها بأسلوب آخر' },
   PAUSED: { tone: 'danger', text: 'أوقفتها Meta بسبب تقييم العملاء' },
   '': { tone: 'waiting', text: 'تُعتمد بعد ربط الرقم' },
 };
 
 const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
 const btn =
-  'motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control border border-[#C8C8C8] bg-white text-sm font-bold text-[#333333] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] cursor-pointer disabled:opacity-50';
 
 type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
 
 /** Every message the customer gets: its text, Meta's review, and on/off for the optional ones. */
 const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
   const [again, setAgain] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState('');
   const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
   const own = new Set(m.own ?? []);
   const choose = (key: string, on: boolean) => set({ own: on ? [...own, key] : [...own].filter((k) => k !== key) });
-  const needsReview = state?.templates.some((t) => t.status === 'MISSING' || t.status === 'REJECTED');
-  const resubmit = () => {
-    setBusy(true);
-    void resubmitWATemplates().then((error) => {
-      setBusy(false);
+  // Every message is sent to Meta by itself once the number is chosen; this is for one that did not arrive.
+  const submit = (t: WATemplate) => {
+    setSending(t.key);
+    void submitWATemplate(t.key).then((error) => {
+      setSending('');
       if (error) return reportFailure(error);
-      notify.success('أُرسلت الرسائل إلى Meta للمراجعة');
+      notify.success(`أُرسلت «${t.title}» إلى Meta للمراجعة`);
       setAgain((n) => n + 1);
     });
   };
@@ -84,17 +64,17 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
       {!state ? (
         <DotsSpinner />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
           {state.templates.map((t) => {
             const review = REVIEW[t.status];
             return (
-              <div key={t.key} className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
-                <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-[#0F9D58]/30">
-                  <h3 className="text-xs font-bold text-[#333333]">{TITLES[t.key] ?? t.key}</h3>
-                  {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${TITLES[t.key]}`} hideLabel />}
+              <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
+                  <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
+                  {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
                 </div>
                 <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
-                <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
+                <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
                 {t.buttons.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {t.buttons.map((b) => (
@@ -104,10 +84,15 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
                     ))}
                   </div>
                 )}
+                {state.connected && t.status === 'MISSING' && (
+                  <button type="button" className={btn} disabled={!!sending} onClick={() => submit(t)}>
+                    إرسال إلى Meta للمراجعة
+                  </button>
+                )}
                 <OwnWording
                   t={t}
                   connected={state.connected}
-                  title={TITLES[t.key] ?? t.key}
+                  title={t.title}
                   chosen={own.has(t.key)}
                   onChoose={(on) => choose(t.key, on)}
                   onChanged={() => setAgain((n) => n + 1)}
@@ -115,11 +100,6 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
               </div>
             );
           })}
-          {state.connected && needsReview && (
-            <button type="button" className={btn} disabled={busy} onClick={resubmit}>
-              إرسال الرسائل الناقصة إلى Meta للمراجعة
-            </button>
-          )}
         </div>
       )}
       <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />

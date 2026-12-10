@@ -134,18 +134,19 @@ func FirstName(full string) string {
 	return full
 }
 
-// ItemText writes one product line: "قميص (أبيض / L) × 2 — 300 ج.م" (orders and cart messages).
-func ItemText(name, variant string, qty int, total money.Piasters) string {
+// ItemText names one product for a message: "قميص (أبيض / L) × 2" (orders and cart messages; the
+// total is in the message, the prices on the order page).
+func ItemText(name, variant string, qty int) string {
 	if variant != "" {
 		name += " (" + variant + ")"
 	}
-	return fmt.Sprintf("%s × %d — %s", name, qty, total.Format())
+	return fmt.Sprintf("%s × %d", name, qty)
 }
 
 func itemTexts(items []OrderItem) []string {
 	out := make([]string, 0, len(items))
 	for _, it := range items {
-		out = append(out, ItemText(it.Name, it.Variant, it.Quantity, it.UnitPrice*money.Piasters(it.Quantity)))
+		out = append(out, ItemText(it.Name, it.Variant, it.Quantity))
 	}
 	return out
 }
@@ -166,16 +167,15 @@ func (s *step) waQueue(kind, key string, extra map[string]string, link, linkRef 
 }
 
 // QueueTemplate writes one template message to the outbox: the order steps above and the cart
-// reminders (storefront). items fill the template's product lines (when it has them); link names
+// reminders (storefront). items fill the template's products line (when it has one); link names
 // what its link button opens, behind a message link (msglinks). orderID is "" for a cart.
 func QueueTemplate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, kind, phone, key string, items []string, values map[string]string, link, linkRef string) error {
-	lines := 0
-	if c, _ := metachannels.FindCopy(key, 1); c.Lines > 0 {
-		shown := metachannels.ItemLines(items)
-		lines = len(shown)
-		for i, it := range shown {
-			values[fmt.Sprintf("item%d", i+1)] = it
-		}
+	c, ok := metachannels.FindCopy(key)
+	if !ok {
+		return fmt.Errorf("unknown WhatsApp template %s", key)
+	}
+	if c.Items {
+		values[metachannels.ItemsSlot] = metachannels.ItemsText(items)
 	}
 	if link != "" && linkBase != "" {
 		token, err := msglinks.New(ctx, tx, tid, link, linkRef)
@@ -184,11 +184,7 @@ func QueueTemplate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, kind,
 		}
 		values["link"], values["url"] = token, linkBase+"/m/"+token
 	}
-	c, ok := metachannels.FindCopy(key, lines)
-	if !ok {
-		return fmt.Errorf("unknown WhatsApp template %s", key)
-	}
-	data, err := json.Marshal(metachannels.OutboxData{Key: key, Lines: lines, Values: values})
+	data, err := json.Marshal(metachannels.OutboxData{Key: key, Values: values})
 	if err != nil {
 		return err
 	}

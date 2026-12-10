@@ -9,13 +9,13 @@ import (
 
 // The merchant's own wording of a fixed message (owner 2026-12-08). It keeps the message's buttons,
 // category and values; the merchant writes only the text, with the values the message has ({name},
-// {order}...) and, in a message with products, {items} where the product lines go. It is created on
-// Meta as its own templates and used only once approved and chosen (wa_messages.own).
+// {order}...) and, in a message with products, {items} where the products line goes. It is created
+// on Meta as its own template and used only once approved and chosen (wa_messages.own).
 
-// ItemsSlot marks where the product lines go in a message that has them.
+// ItemsSlot marks where the products go in a message that has them.
 const ItemsSlot = "items"
 
-// ownMaxRunes keeps the text under Meta's 1024 characters once the product lines are added.
+// ownMaxRunes keeps the text under Meta's 1024 characters once the products are added.
 const ownMaxRunes = 600
 
 var anySlotRe = regexp.MustCompile(`\{([^{}]*)\}`)
@@ -102,40 +102,24 @@ func ownDef(key, body string, version int) (TplDef, bool) {
 	if !ok {
 		return TplDef{}, false
 	}
-	o := TplDef{Key: fmt.Sprintf("m_%s_v%d", key, version), Category: d.Category, Buttons: d.Buttons, Lines: d.Lines, Head: strings.TrimSpace(body)}
-	if d.Lines {
-		head, tail, _ := strings.Cut(o.Head, "{"+ItemsSlot+"}")
-		o.Head, o.Tail = strings.TrimRight(head, " \n"), strings.TrimLeft(tail, " \n")
-	}
-	return o, true
+	return TplDef{Key: fmt.Sprintf("m_%s_v%d", key, version), Category: d.Category, Buttons: d.Buttons, Lines: d.Lines, Head: strings.TrimSpace(body)}, true
 }
 
-// ownCopies are every Meta template of a wording (one per number of product lines).
+// ownCopies are the Meta templates of a wording: one, or none for an unknown key.
 func ownCopies(key, body string, version int) []TplCopy {
-	d, ok := ownDef(key, body, version)
-	if !ok {
-		return nil
+	if c, ok := ownCopy(key, body, version); ok {
+		return []TplCopy{c}
 	}
-	if !d.Lines {
-		return []TplCopy{build(d, 0)}
-	}
-	out := make([]TplCopy, 0, MaxLines)
-	for n := 1; n <= MaxLines; n++ {
-		out = append(out, build(d, n))
-	}
-	return out
+	return nil
 }
 
-// ownCopy is the wording's template for one message (product lines clamped like FindCopy).
-func ownCopy(key, body string, version, lines int) (TplCopy, bool) {
+// ownCopy is the wording's template.
+func ownCopy(key, body string, version int) (TplCopy, bool) {
 	d, ok := ownDef(key, body, version)
 	if !ok {
 		return TplCopy{}, false
 	}
-	if !d.Lines {
-		return build(d, 0), true
-	}
-	return build(d, max(1, min(lines, MaxLines))), true
+	return build(d), true
 }
 
 // ownPrefix names every template of a key's wordings, whatever the version.
