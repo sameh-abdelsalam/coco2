@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -70,8 +71,14 @@ func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data an
 	return nil
 }
 
+// downUntil (unix ms) skips publishing for a while after Redis failed, so an outage costs one
+// wait, not one per event (a bulk step of 500 orders would wait 500 times).
+var downUntil atomic.Int64
+
+const downFor = 5 * time.Second
+
 func publish(tid string, b []byte) {
-	if rdb == nil {
+	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
@@ -79,5 +86,6 @@ func publish(tid string, b []byte) {
 	if err := addScript.Run(ctx, rdb, []string{key(tid)}, keep, string(b), ttl.Milliseconds()).Err(); err != nil {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
+		downUntil.Store(time.Now().Add(downFor).UnixMilli())
 	}
 }

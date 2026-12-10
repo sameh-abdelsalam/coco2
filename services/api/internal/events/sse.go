@@ -47,12 +47,16 @@ type Hub struct {
 	users   map[string]int                  // streams per user
 	total   int
 	last    map[string]string // newest id delivered per store, to fill a gap after Redis reconnects
+
+	// subMu orders the Redis subscribe calls, outside mu, so a slow Redis never stops deliveries.
+	subMu      sync.Mutex
+	subscribed map[string]bool
 }
 
 // NewHub returns a hub reading from rdb; call Run.
 func NewHub(rdb *redis.Client) *Hub {
 	return &Hub{rdb: rdb, ps: rdb.Subscribe(context.Background()), clients: map[string]map[*client]struct{}{},
-		users: map[string]int{}, last: map[string]string{}}
+		users: map[string]int{}, last: map[string]string{}, subscribed: map[string]bool{}}
 }
 
 // Run delivers what Redis publishes until ctx ends. After a Redis reconnect the subscriptions come
@@ -145,12 +149,42 @@ func (h *Hub) add(tid, user string, c *client) (ok, server bool) {
 	}
 	if h.clients[tid] == nil {
 		h.clients[tid] = map[*client]struct{}{}
-		_ = h.ps.Subscribe(context.Background(), key(tid))
 	}
 	h.clients[tid][c] = struct{}{}
 	h.users[user]++
 	h.total++
 	return true, false
+}
+
+// follow subscribes to or leaves a store's channel so it matches whether a stream of it is here.
+func (h *Hub) follow(tid string) {
+	h.subMu.Lock()
+	defer h.subMu.Unlock()
+	h.mu.Lock()
+	want := len(h.clients[tid]) > 0
+	h.mu.Unlock()
+	if want == h.subscribed[tid] {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if want {
+		_ = h.ps.Subscribe(ctx, key(tid))
+		h.subscribed[tid] = true
+	} else {
+		_ = h.ps.Unsubscribe(ctx, key(tid))
+		delete(h.subscribed, tid)
+	}
+}
+
+// startedAt records where a new store stream began, so the subscribe confirmation fills what was
+// published between that read and the subscription taking effect.
+func (h *Hub) startedAt(tid, id string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, ok := h.clients[tid]; ok && h.last[tid] == "" && id != "" {
+		h.last[tid] = id
+	}
 }
 
 func (h *Hub) remove(tid, user string, c *client) {
@@ -164,7 +198,6 @@ func (h *Hub) remove(tid, user string, c *client) {
 	if len(h.clients[tid]) == 0 {
 		delete(h.clients, tid)
 		delete(h.last, tid)
-		_ = h.ps.Unsubscribe(context.Background(), key(tid))
 	}
 }
 
@@ -187,6 +220,8 @@ func (h *Hub) ServeSSE(tid, user string, can func(event string) bool, w http.Res
 		}
 		return
 	}
+	h.follow(tid)
+	defer h.follow(tid)
 	defer h.remove(tid, user, c)
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -199,6 +234,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event string) bool, w http.Res
 	}
 	// Subscribed above, so nothing published from here on is lost; the catch-up may overlap it.
 	sent := h.start(r.Context(), tid, r.Header.Get("Last-Event-ID"), c, write)
+	h.startedAt(tid, sent)
 	_, _ = fmt.Fprintf(w, ": connected\n\n")
 	flusher.Flush()
 
