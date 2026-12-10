@@ -130,6 +130,8 @@ Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stor
 
 Official Meta only (owner, 2026-12-08): CoCo Done parked, Meta pixel and channels automatic only. What is left: "Open work".
 
+Live everywhere and capacity (owner, 2026-12-10): `plans/handoffs/PLAN_realtime.md`, track L (every page live without a reload) and track C (load and reliability). L1 (this change): live events through a Redis stream per store after commit, catch-up on reconnect, permission filter, stream limits, «ربط القنوات» shows a new connect at once.
+
 Cheaper cart messages (owner, 2026-12-10, instead of the parked unofficial number): a minimum cart value (`minCartValue`), one message on by default, and a note on click-to-WhatsApp ads (free up to 7 days).
 
 WhatsApp message system (owner, 2026-12-08): fixed Meta

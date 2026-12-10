@@ -258,8 +258,9 @@ func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore)
 func RequireLiveSignIn(store PermissionStore) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			if _, ok := liveSignIn(w, req, store); ok {
-				next.ServeHTTP(w, req)
+			if perms, ok := liveSignIn(w, req, store); ok {
+				// The permissions too, so the live stream sends a member only what they may see (auth.Can).
+				next.ServeHTTP(w, req.WithContext(context.WithValue(req.Context(), permsKey{}, perms)))
 			}
 		})
 	}

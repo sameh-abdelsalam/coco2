@@ -21,6 +21,7 @@ import (
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/domains"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/mail"
 	"coco/services/api/internal/metachannels"
@@ -65,6 +66,8 @@ func main() {
 		log.Error("redis ping failed", "error", err)
 		os.Exit(1)
 	}
+	// Changes the worker makes reach the dashboards live.
+	events.Use(rdb)
 
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
 	// CoCo Done's events (link state, customer replies, results) are read continuously.

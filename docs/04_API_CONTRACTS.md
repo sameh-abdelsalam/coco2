@@ -140,8 +140,11 @@ managers with unlink, and the audit log (10 a page).
 
 ### 3.z Live stream (implemented 2026-11-26, O7)
 
-- `GET /api/v1/events` (Bearer JWT) — Server-Sent Events for the signed-in store. Each line `data: {"event", "timestamp", "data"}` with events `order.created`, `order.updated`, `order.deleted`; `data` = `orderId`, `orderNumber`, `customerName`, `statusView`, `deliveryStatusLabel`, `paymentStatus`, `needsActionReason`, `text` (the newest activity line, for the notification). A `: ping` comment every 25 seconds keeps proxies open; `X-Accel-Buffering: no` for nginx.
-- Events are sent with PostgreSQL `NOTIFY coco_events` inside the change's transaction, so only committed changes are streamed, and every API server LISTENs, so a dashboard on any server sees changes made on any other (or by coco-worker: matched transfers, WhatsApp replies, timers).
+- `GET /api/v1/events` (Bearer JWT) — Server-Sent Events for the signed-in store. Each event is `id: <stream id>` and `data: {"event", "timestamp", "data"}` with events `order.created`, `order.updated`, `order.deleted`; `data` = `orderId`, `orderNumber`, `customerName`, `statusView`, `deliveryStatusLabel`, `paymentStatus`, `needsActionReason`, `text` (the newest activity line, for the notification). A `: ping` comment every 25 seconds keeps proxies open; `X-Accel-Buffering: no` for nginx.
+- Events are written to the store's Redis stream after the change's transaction commits (`db.WithTenantTx` runs them after commit), so only committed changes are streamed; a dashboard on any server sees changes made on any other or by coco-worker. A save never waits more than 300 ms for Redis and never fails because of it.
+- Reconnect: the request sends `Last-Event-ID`; the server replays what came after it (at most 500). When the stream no longer holds that id (a quiet day, or more than 500 missed) it sends `{"event":"reset"}` and the dashboard reads its data again. A stream without `Last-Event-ID` starts with `{"event":"hello"}` carrying the newest id.
+- A member gets only what their permissions show: `order.*` needs `orders.view`, `inbox.*` needs `inbox.reply`; other events reach every member.
+- Limits: 5 streams per user and 20000 per API server; past them `429` / `503` with `Retry-After` (5-30 s, random). A stream that cannot keep up is closed; the dashboard reconnects and catches up.
 - The dashboard must read it with `fetch` and a stream reader: `EventSource` cannot send the Authorization header. On reconnect it reloads the visible list (events missed while offline are not replayed).
 
 ### 3.y WhatsApp messages (official number only since 2026-12-08, plan PLAN_wa_messages)

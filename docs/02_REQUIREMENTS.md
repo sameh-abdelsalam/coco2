@@ -476,7 +476,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
   carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
-  (LISTEN/NOTIFY to SSE), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
+  (Redis stream per store to SSE, catch-up by Last-Event-ID), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
   allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
   `uploads` (images to R2), `mail`, `config`, `db`, `platform` (money in piasters, httpx, idempotency,
   objectstore, testdb).

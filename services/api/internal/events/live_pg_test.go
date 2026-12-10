@@ -5,12 +5,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/http/httptest"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
@@ -19,9 +22,45 @@ import (
 	"coco/services/api/internal/platform/testdb"
 )
 
-// A committed order reaches the store's connected dashboard; a rolled-back change sends nothing.
+func testRedis(t *testing.T) *redis.Client {
+	t.Helper()
+	u := os.Getenv("TEST_REDIS_URL")
+	if u == "" {
+		t.Skip("TEST_REDIS_URL is not set: skipping a test that needs Redis")
+	}
+	o, err := redis.ParseURL(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := redis.NewClient(o)
+	t.Cleanup(func() { _ = c.Close() })
+	events.Use(c)
+	t.Cleanup(func() { events.Use(nil) })
+	return c
+}
+
+// stream opens one dashboard stream for d, with Last-Event-ID lastID, and returns what it got.
+func stream(hub *events.Hub, tid, user, lastID string, can func(string) bool, d time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), d)
+	defer cancel()
+	req := httptest.NewRequest("GET", "/api/v1/events", nil).WithContext(ctx)
+	if lastID != "" {
+		req.Header.Set("Last-Event-ID", lastID)
+	}
+	rec := httptest.NewRecorder()
+	hub.ServeSSE(tid, user, can, rec, req)
+	return rec.Body.String()
+}
+
+var idLine = regexp.MustCompile(`(?m)^id: (\S+)$`)
+
+func all(string) bool { return true }
+
+// A committed order reaches the store's dashboard after the commit; a rolled-back change never;
+// a dashboard that reconnects gets what it missed; a member without the permission gets no orders.
 func TestOrderEventsReachTheDashboard(t *testing.T) {
 	pool := testdb.Open(t)
+	rdb := testRedis(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	suffix := uuid.NewString()[:8]
@@ -29,19 +68,14 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hub := events.NewHub()
-	go hub.Listen(ctx, pool, slog.Default())
+	tid := u.TenantID.String()
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
 
-	streamCtx, stopStream := context.WithCancel(ctx)
-	rec := httptest.NewRecorder()
-	done := make(chan struct{})
-	go func() {
-		hub.ServeSSE(u.TenantID.String(), rec, httptest.NewRequest("GET", "/api/v1/events", nil).WithContext(streamCtx))
-		close(done)
-	}()
-	time.Sleep(300 * time.Millisecond) // listener and stream ready
+	got := make(chan string)
+	go func() { got <- stream(hub, tid, "owner", "", all, 1500*time.Millisecond) }()
+	time.Sleep(300 * time.Millisecond) // subscribed
 
-	// Rolled back: never announced.
 	rollback := errors.New("rollback")
 	_ = db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
 		_ = events.Notify(ctx, tx, u.TenantID, "order.updated", map[string]string{"orderNumber": "#ROLLED-BACK"})
@@ -54,15 +88,59 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(500 * time.Millisecond)
-	stopStream()
-	<-done
-
-	body := rec.Body.String()
+	body := <-got
 	if !strings.Contains(body, `"event":"order.created"`) || !strings.Contains(body, o.OrderNumber) {
 		t.Fatalf("created order not streamed: %s", body)
 	}
 	if strings.Contains(body, "#ROLLED-BACK") {
 		t.Fatal("a rolled-back change must not be streamed")
+	}
+	ids := idLine.FindAllStringSubmatch(body, -1)
+	if len(ids) == 0 {
+		t.Fatalf("events carry no id: %s", body)
+	}
+	last := ids[len(ids)-1][1]
+
+	// Two changes while the dashboard is away: it gets exactly those on reconnect.
+	for _, n := range []string{"#MISSED-1", "#MISSED-2"} {
+		if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+			return events.Notify(ctx, tx, u.TenantID, "order.updated", map[string]string{"orderNumber": n})
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	back := stream(hub, tid, "owner", last, all, 300*time.Millisecond)
+	if !strings.Contains(back, "#MISSED-1") || !strings.Contains(back, "#MISSED-2") || strings.Contains(back, o.OrderNumber) {
+		t.Fatalf("catch-up wrong: %s", back)
+	}
+
+	// An id the stream does not hold: the dashboard is told to read its page again.
+	if r := stream(hub, tid, "owner", "1-0", all, 300*time.Millisecond); !strings.Contains(r, `"event":"reset"`) {
+		t.Fatalf("expected reset, got %s", r)
+	}
+
+	// No orders.view: the catch-up holds no order.
+	none := func(e string) bool { return events.Allowed(e, func(string) bool { return false }) }
+	if r := stream(hub, tid, "member", last, none, 300*time.Millisecond); strings.Contains(r, "#MISSED") {
+		t.Fatalf("a member without orders.view got orders: %s", r)
+	}
+}
+
+// One user holds at most MaxPerUser streams on a server.
+func TestStreamsPerUserAreCapped(t *testing.T) {
+	rdb := testRedis(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
+	tid := uuid.NewString()
+	for range events.MaxPerUser {
+		go stream(hub, tid, "u", "", all, time.Second)
+	}
+	time.Sleep(200 * time.Millisecond)
+	rec := httptest.NewRecorder()
+	hub.ServeSSE(tid, "u", all, rec, httptest.NewRequest("GET", "/api/v1/events", nil))
+	if rec.Code != 429 || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("expected 429 with Retry-After, got %d", rec.Code)
 	}
 }

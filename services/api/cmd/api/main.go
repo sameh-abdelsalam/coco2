@@ -215,8 +215,9 @@ func main() {
 		imageStore = client
 	}
 	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL, pool)
-	// Live dashboard stream: every server LISTENs to the changes all servers commit.
-	hub := events.NewHub()
+	// Live dashboard stream: changes go through Redis; each server reads only the stores connected to it.
+	events.Use(rdb)
+	hub := events.NewHub(rdb)
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp, ConfigAds: cfg.MetaConfigAds,
@@ -228,7 +229,7 @@ func main() {
 		os.Exit(1)
 	}
 	metaHandler.WithLimiter(limiter)
-	go hub.Listen(ctx, pool, log)
+	go hub.Run(ctx, log)
 	mailer := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
 	// Platform admins get an email for every new store, paid subscription and design request.
 	adminMail := adminnotify.New(mailer, cfg.PlatformAdmins, log)
@@ -344,7 +345,13 @@ func main() {
 			live.Post("/auth/email/change", authHandler.ChangeEmail)
 			r.Post("/auth/refresh", authHandler.Refresh) // checks the same itself
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
-			live.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
+			live.Get("/events", func(w http.ResponseWriter, r *http.Request) {
+				c, _ := auth.ClaimsFromContext(r.Context())
+				can := func(event string) bool {
+					return events.Allowed(event, func(p string) bool { return auth.Can(r.Context(), p) })
+				}
+				hub.ServeSSE(auth.TenantID(r).String(), c.UserID, can, w, r)
+			})
 
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.

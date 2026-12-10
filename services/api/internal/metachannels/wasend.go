@@ -189,49 +189,43 @@ func syncTemplates(ctx context.Context, pool interface {
 		}
 		after = res.Paging.Cursors.After
 	}
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err := tx.Exec(ctx, `SELECT set_config('app.current_tenant_id', $1, true)`, tid.String()); err != nil {
-		return err
-	}
-	for _, t := range all {
-		if !strings.HasPrefix(t.Name, "coco_") {
-			continue
-		}
-		r := t.Reason
-		if r == "NONE" {
-			r = ""
-		}
-		var old string
-		if err := tx.QueryRow(ctx, `WITH old AS (SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3)
+	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		for _, t := range all {
+			if !strings.HasPrefix(t.Name, "coco_") {
+				continue
+			}
+			r := t.Reason
+			if r == "NONE" {
+				r = ""
+			}
+			var old string
+			if err := tx.QueryRow(ctx, `WITH old AS (SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3)
 			INSERT INTO wa_templates (tenant_id, waba_id, name, status, reason, checked_at) VALUES ($1, $2, $3, $4, $5, NOW())
 			ON CONFLICT (tenant_id, waba_id, name) DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, checked_at = NOW()
 			RETURNING COALESCE((SELECT status FROM old), '')`,
-			tid, waba, t.Name, t.Status, r).Scan(&old); err != nil {
-			return err
-		}
-		// A template Meta just refused or paused stops those messages: the merchant hears it once.
-		if old != t.Status && (t.Status == "REJECTED" || t.Status == "PAUSED" || t.Status == "DISABLED") {
-			title := "أوقفت Meta رسالة «" + messageTitle(t.Name) + "»"
-			if t.Status == "REJECTED" {
-				title = "رفضت Meta رسالة «" + messageTitle(t.Name) + "»"
-			}
-			body := "لن تُرسل هذه الرسالة حتى تُعتمد."
-			if strings.HasPrefix(t.Name, "coco_m_") {
-				body = "هذا القالب المخصص للمتجر، ويُرسل القالب الأساسي بدلًا منه."
-			}
-			if why := reasonText(r); why != "" {
-				body = "السبب: " + why + ". " + body
-			}
-			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/templates", ""); err != nil {
+				tid, waba, t.Name, t.Status, r).Scan(&old); err != nil {
 				return err
 			}
+			// A template Meta just refused or paused stops those messages: the merchant hears it once.
+			if old != t.Status && (t.Status == "REJECTED" || t.Status == "PAUSED" || t.Status == "DISABLED") {
+				title := "أوقفت Meta رسالة «" + messageTitle(t.Name) + "»"
+				if t.Status == "REJECTED" {
+					title = "رفضت Meta رسالة «" + messageTitle(t.Name) + "»"
+				}
+				body := "لن تُرسل هذه الرسالة حتى تُعتمد."
+				if strings.HasPrefix(t.Name, "coco_m_") {
+					body = "هذا القالب المخصص للمتجر، ويُرسل القالب الأساسي بدلًا منه."
+				}
+				if why := reasonText(r); why != "" {
+					body = "السبب: " + why + ". " + body
+				}
+				if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/templates", ""); err != nil {
+					return err
+				}
+			}
 		}
-	}
-	return tx.Commit(ctx)
+		return nil
+	})
 }
 
 // messageTitle is the Arabic name of the message a template belongs to (coco_<key> or the

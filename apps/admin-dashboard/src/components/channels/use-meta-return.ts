@@ -22,15 +22,23 @@ export function useMetaReturn(onDone: () => void): boolean {
   useEffect(() => {
     if (!code && !cancelled) return;
     const kind = state.split('.')[1];
-    navigate(kind === 'ads' ? '/channels?platform=meta' : '/channels', { replace: true });
-    if (!code) return void notify.error('تم إلغاء الربط قبل اكتماله.');
+    // The new address opens a fresh page (App.tsx keys pages by address), so it is opened only once
+    // the connect is saved: opened earlier, it read the channels before the connect and showed none.
+    const land = () => navigate(kind === 'ads' ? '/channels?platform=meta' : '/channels', { replace: true });
+    if (!code) {
+      land();
+      return void notify.error('تم إلغاء الربط قبل اكتماله.');
+    }
     finishConnect(code, state)
       .then(() => {
         notify.success(DONE[kind] ?? 'تم ربط فيسبوك وإنستجرام.');
         onDone();
       })
       .catch((e) => notify.error('تعذّر إكمال الربط', { description: errorMessage(e) }))
-      .finally(() => setFinishing(false));
+      .finally(() => {
+        setFinishing(false);
+        land();
+      });
     // Runs once for the address Facebook returned to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
