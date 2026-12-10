@@ -32,6 +32,10 @@ func TestEventNameAndPermissions(t *testing.T) {
 		t.Fatal("control events reach every member")
 	}
 	orders := func(p string) bool { return p == "orders.view" }
+	// Area events from the dashboard's own saves follow the same permissions.
+	if !Allowed("orders.changed", "", orders) || Allowed("customers.changed", "", orders) || Allowed("subscription.changed", "", orders) {
+		t.Error("area events must follow the member's permissions")
+	}
 	if !Allowed("order.created", "", orders) {
 		t.Fatal("orders.view sees orders")
 	}
