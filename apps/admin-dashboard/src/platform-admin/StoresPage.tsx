@@ -105,7 +105,11 @@ export function StoresPage() {
                     {s.subscribed ? (
                       <span className="text-[#15803D]">ساري حتى {day(s.paidUntil!)}</span>
                     ) : s.paidUntil ? (
-                      <span className="text-amber-800">انتهى في {day(s.paidUntil)}</span>
+                      <span className="text-amber-800">
+                        انتهى في {day(s.paidUntil)}
+                        {/* Stopped 3 days, then closed until a payment (owner 2026-12-11). */}
+                        <span className="block text-[11px]">{Date.now() - new Date(s.paidUntil).getTime() < 3 * 86_400_000 ? 'المتجر متوقف' : 'المتجر مغلق'}</span>
+                      </span>
                     ) : (
                       <span className="text-[#737373]">لا يوجد</span>
                     )}

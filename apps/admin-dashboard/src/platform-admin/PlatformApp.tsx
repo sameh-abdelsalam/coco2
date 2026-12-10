@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreditCard, LayoutDashboard, LogOut, Palette, Settings, Store, type LucideIcon } from 'lucide-react';
-import { cn } from 'cn';
+import { CreditCard, LayoutDashboard, Palette, Settings, Store, type LucideIcon } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { platformApi, setSignedOutHandler } from './api';
@@ -10,22 +9,50 @@ import { StoresPage } from './StoresPage';
 import { PaymentsPage } from './PaymentsPage';
 import { DesignRequestsPage } from './DesignRequestsPage';
 import { SettingsPage } from './SettingsPage';
-import { BrandLogo } from '@/components/common/BrandLogo';
+import { PlatformBrand } from '@/components/platform-brand';
+import { NavUser } from '@/components/nav-user';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
 
 type PageId = 'overview' | 'stores' | 'payments' | 'design' | 'settings';
 
-const PAGES: { id: PageId; label: string; icon: LucideIcon }[] = [
-  { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
-  { id: 'stores', label: 'المتاجر', icon: Store },
-  { id: 'payments', label: 'مدفوعات الاشتراك', icon: CreditCard },
-  { id: 'design', label: 'طلبات التصميم', icon: Palette },
-  { id: 'settings', label: 'الإعدادات', icon: Settings },
+const PAGES: { id: PageId; label: string; hint: string; icon: LucideIcon }[] = [
+  { id: 'overview', label: 'نظرة عامة', hint: 'أرقام المنصة والاشتراكات', icon: LayoutDashboard },
+  { id: 'stores', label: 'المتاجر', hint: 'كل المتاجر واشتراكاتها وإيقافها', icon: Store },
+  { id: 'payments', label: 'مدفوعات الاشتراك', hint: 'كل دفعات الاشتراك من المتاجر', icon: CreditCard },
+  { id: 'design', label: 'طلبات التصميم', hint: 'طلبات تصميم المتاجر المشتركة', icon: Palette },
+  { id: 'settings', label: 'الإعدادات', hint: 'أسعار الاشتراك وإعدادات المنصة', icon: Settings },
 ];
+
+// Each page has its own address (#stores), so a reload or a shared link opens the same page.
+const pageOfHash = (): PageId => PAGES.find((p) => '#' + p.id === window.location.hash)?.id ?? 'overview';
 
 /** The platform admin panel (owner 2026-12-07): CoCo's own management, apart from every store. */
 export function PlatformApp() {
   const [email, setEmail] = useState<string | null | undefined>(undefined);
-  const [page, setPage] = useState<PageId>('overview');
+  const [page, setPageState] = useState<PageId>(pageOfHash);
+  const setPage = (id: PageId) => {
+    window.location.hash = id;
+    setPageState(id);
+  };
+  useEffect(() => {
+    const onHash = () => setPageState(pageOfHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const meta = PAGES.find((p) => p.id === page)!;
 
   useEffect(() => {
     setSignedOutHandler(() => setEmail(null));
@@ -54,49 +81,61 @@ export function PlatformApp() {
       ) : email === null ? (
         <SignIn onIn={setEmail} />
       ) : (
-        <div className="min-h-svh">
-          <header className="bg-white border-b border-[#C8C8C8] shadow-xs">
-            <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <BrandLogo className="text-lg" />
-                <span className="text-xs text-[#555555]">إدارة المنصة</span>
+        <SidebarProvider defaultOpen={true}>
+          {/* The same side menu as the store dashboard (owner 2026-12-11). */}
+          <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-medium [&_*]:font-medium [font-feature-settings:'ss01']">
+            <SidebarHeader className="h-16 border-b border-[#C8C8C8] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+              <PlatformBrand />
+            </SidebarHeader>
+            <SidebarContent className="px-2 py-2 group-data-[collapsible=icon]:px-0">
+              <SidebarGroup className="py-1">
+                <SidebarMenu className="space-y-0.5">
+                  {PAGES.map((p) => (
+                    <SidebarMenuItem key={p.id}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={page === p.id}
+                        className="group/item text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
+                      >
+                        <a
+                          href={'#' + p.id}
+                          aria-label={p.label}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setPage(p.id);
+                          }}
+                        >
+                          <p.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] shrink-0" />
+                          <span className="group-data-[collapsible=icon]:hidden">{p.label}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroup>
+            </SidebarContent>
+            <SidebarFooter className="border-t border-[#C8C8C8] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+              <NavUser user={{ name: email }} onLogout={logout} />
+            </SidebarFooter>
+            <SidebarRail />
+          </Sidebar>
+          <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
+            <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-[#C8C8C8] bg-white px-3 sm:px-4">
+              <SidebarTrigger className="md:hidden text-[#333333] hover:bg-[#EAF7F0] rounded-control" />
+              <div className="flex flex-col justify-center text-right">
+                <h1 className="text-sm sm:text-base font-bold text-[#333333] leading-tight">{meta.label}</h1>
+                <p className="text-[11px] text-[#555555] leading-tight hidden md:block mt-0.5">{meta.hint}</p>
               </div>
-              <div className="flex items-center gap-3">
-                <span dir="ltr" className="hidden sm:inline text-xs text-[#737373]">
-                  {email}
-                </span>
-                <button type="button" onClick={logout} className="motion-micro flex items-center gap-1.5 text-xs text-[#555555] hover:text-rose-700 cursor-pointer">
-                  <LogOut className="w-4 h-4" />
-                  تسجيل الخروج
-                </button>
-              </div>
+            </header>
+            <div key={page} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+              {page === 'overview' && <OverviewPage onOpen={setPage} />}
+              {page === 'stores' && <StoresPage />}
+              {page === 'payments' && <PaymentsPage />}
+              {page === 'design' && <DesignRequestsPage />}
+              {page === 'settings' && <SettingsPage />}
             </div>
-            <nav className="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
-              {PAGES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPage(p.id)}
-                  aria-current={page === p.id ? 'page' : undefined}
-                  className={cn(
-                    'motion-micro flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 cursor-pointer whitespace-nowrap',
-                    page === p.id ? 'border-[#0F9D58] text-[#0F9D58]' : 'border-transparent text-[#555555] hover:text-[#333333]',
-                  )}
-                >
-                  <p.icon className="w-4 h-4" />
-                  {p.label}
-                </button>
-              ))}
-            </nav>
-          </header>
-          <main className="max-w-7xl mx-auto px-4 py-5">
-            {page === 'overview' && <OverviewPage onOpen={setPage} />}
-            {page === 'stores' && <StoresPage />}
-            {page === 'payments' && <PaymentsPage />}
-            {page === 'design' && <DesignRequestsPage />}
-            {page === 'settings' && <SettingsPage />}
-          </main>
-        </div>
+          </SidebarInset>
+        </SidebarProvider>
       )}
     </>
   );
