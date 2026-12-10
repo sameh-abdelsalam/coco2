@@ -47,8 +47,10 @@ export function SmoothHeight({ className, children }: { className?: string; chil
   }, []);
 
   return (
-    <div ref={outer}>
-      <div ref={inner} className={cn(className)}>
+    // flex + grow: in a card stretched to its row (equal-height cards), the body fills the card, so a
+    // bottom row (`justify-end` / `mt-auto`) lines up across cards; inert in a normal block card.
+    <div ref={outer} className="flex flex-col grow">
+      <div ref={inner} className={cn('grow', className)}>
         {children}
       </div>
     </div>
