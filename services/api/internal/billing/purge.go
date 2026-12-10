@@ -19,10 +19,11 @@ const (
 )
 
 // purgeDue: closed stores past their keeping time. A store the platform suspended is left to the platform.
-const purgeDue = `SELECT t.id FROM tenants t WHERE t.status <> 'suspended' AND t.paid_until IS NOT NULL
+const purgeCond = `t.status <> 'suspended' AND t.paid_until IS NOT NULL
 	AND t.paid_until <= NOW() - CASE WHEN EXISTS (SELECT 1 FROM subscription_payments sp WHERE sp.tenant_id = t.id AND sp.status = 'paid')
-		THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END
-	LIMIT 50`
+		THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END`
+
+const purgeDue = `SELECT t.id FROM tenants t WHERE ` + purgeCond + ` LIMIT 50`
 
 // ObjectDeleter removes one stored image (objectstore.Client); nil when image storage is off.
 type ObjectDeleter interface {
@@ -73,7 +74,7 @@ func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDele
 	deleted := false
 	if err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		// Checked again in the same statement: a payment that just came in keeps the store.
-		tag, err := tx.Exec(ctx, `DELETE FROM tenants WHERE id = $1 AND id IN (`+purgeDue+`)`, tid)
+		tag, err := tx.Exec(ctx, `DELETE FROM tenants t WHERE t.id = $1 AND `+purgeCond, tid)
 		if err != nil {
 			return err
 		}
