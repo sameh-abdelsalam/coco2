@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { BadgeCheck, Link2 } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { ConnectFirst } from '@/components/common/NeedsConnection';
 import { setOfficialConfirm, type OfficialConfirm } from '@/lib/api/whatsapp-api';
-import { fetchConnectUrl } from '@/lib/api/inbox-api';
 import { reportFailure } from '@/lib/api/records';
-import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { MetaPricesBox } from './MetaPricesBox';
 
@@ -20,8 +19,8 @@ const btn = 'motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.
 
 /**
  * The official WhatsApp way: confirmations from a number connected through Meta, sent as a template
- * Meta approves. The number is connected here, for confirmations only; a number already connected
- * (for the inbox) can be used as it is.
+ * Meta approves. The number is connected in «ربط القنوات» (one WhatsApp connect, owner 2026-12-10)
+ * and chosen here or there.
  */
 export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: () => void }> = ({ data, onChange }) => {
   const [pick, setPick] = useState('');
@@ -38,16 +37,6 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
       onChange();
     });
   };
-  // Opens Meta's signup; Meta returns to /messages/channels, which sends the merchant back here.
-  const connect = async () => {
-    setBusy(true);
-    try {
-      window.location.assign(await fetchConnectUrl('confirm'));
-    } catch (e) {
-      setBusy(false);
-      notify.error('تعذّر فتح ربط Meta', { description: errorMessage(e) });
-    }
-  };
 
   return (
     <Card icon={BadgeCheck} title="الربط المعتمد من Meta لواتساب" description="ترسل رسائل التأكيد من رقم مربوط رسميًا عبر Meta، دون حد يومي للرقم ودون خطر حظره.">
@@ -60,6 +49,7 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
         </>
       ) : (
         <>
+          {data.channels.length === 0 && <ConnectFirst text="لا يوجد رقم واتساب مربوط. اربطه من «ربط القنوات»، ثم اختره هنا أو هناك لتأكيد الطلبات." />}
           {data.channels.length > 0 && (
             <div role="radiogroup" aria-label="رقم التأكيد" className="space-y-2">
               <span className="block text-sm font-bold text-[#333333]">رقم مربوط بالفعل عبر Meta، استخدمه للتأكيد</span>
@@ -80,20 +70,6 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
               </button>
             </div>
           )}
-          <div className="space-y-2">
-            <span className="block text-xs text-[#555555]">
-              يفتح ربط Meta ويُطلب فيه إذن إرسال رسائل واتساب فقط. الرقم المربوط هنا يُستخدم للتأكيد فقط، ولا يظهر في صندوق الرسائل إلا إذا رُبط من صفحة الرسائل.
-            </span>
-            <button
-              type="button"
-              disabled={busy}
-              className={`${btn} ${data.channels.length ? 'border border-[#C8C8C8] text-[#333333] bg-white' : 'bg-[#0F9D58] text-white hover:bg-[#0B5E3B]'}`}
-              onClick={() => void connect()}
-            >
-              <Link2 className="w-4 h-4" />
-              {data.channels.length ? 'اربط رقمًا آخر عبر Meta' : 'اربط رقم واتساب عبر Meta'}
-            </button>
-          </div>
         </>
       )}
       <MetaPricesBox />

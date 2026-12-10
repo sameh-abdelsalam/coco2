@@ -126,7 +126,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Everything still to do: "Open work" at the end of this section.
 
-Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with CoCo Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
+Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «ربط القنوات» (since 2026-12-10; Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with CoCo Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
 
 Official Meta only (owner, 2026-12-08): CoCo Done parked, Meta pixel and channels automatic only. What is left: "Open work".
 
@@ -188,8 +188,8 @@ time kept by a trigger, live ad-chat list), 8 stores at a time, an unchanged lis
 Done 2026-12-06 (coco2 #78 to #81, all deployed): ads left Settings for the side-menu section
 «الإعلانات» and order confirmation for its own page «تأكيد الطلبات التلقائي» (#78); order confirmation
 by an official Meta number (#79: utility template `coco_order_confirm` with confirm, change and cancel
-buttons, the button reply moves the order, one way at a time enforced on the server, a number connected
-for confirmations stays out of the inbox, `meta_channels.inbox`, migration 0069; fixed messages;
+buttons, the button reply moves the order, one way at a time enforced on the server, one WhatsApp connect since
+2026-12-10 (migration 0093 dropped `meta_channels.inbox`); fixed messages;
 Meta prices in US dollars); each way on its own page with the header back button, Meta ads connect
 only automatically, one save per platform row, menu items light on sub-pages (#80); the official way
 hides the send-result wait (#81).

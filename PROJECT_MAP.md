@@ -101,7 +101,8 @@ Record numbers come from the database trigger `assign_number`.
 | `App.tsx`, `main.tsx` | | Shell, routes, content wrapper; pages render through `components/layout/PageContent.tsx` |
 | `components/orders` | 37 | Orders list, create and edit page, order details page, action windows, money panel |
 | `components/settings` | 41 | Settings tabs (store, order flow, WhatsApp, team approval, domains); also the cards of the ads pages (`tracking/`, Meta automatic connect in Meta's pixel row: `MetaAutoConnect`) and of the confirmation page (`confirmation/`: choose a way, quick link, official Meta number, fixed message previews, Meta USD prices) |
-| `components/ads`, `components/confirmation` | 2 | Side-menu sections (owner 2026-12-06): «الإعلانات» (`/ads/platforms|events|audiences|links|performance`, `AdsPage`) and «تأكيد الطلبات التلقائي» (`/confirmation`); both save through `lib/settings-draft.ts` |
+| `components/ads`, `components/confirmation` | 2 | Side-menu sections (owner 2026-12-06): «الإعلانات» (`/ads/events|audiences|links|performance`, `AdsPage`; `/ads/platforms` lands in «ربط القنوات») and «تأكيد الطلبات التلقائي» (`/confirmation`); both save through `lib/settings-draft.ts` |
+| `components/channels` | 3 | «ربط القنوات» `/channels` (owner 2026-12-10): `ChannelsPage` (summary, WhatsApp, Facebook and Instagram, ad platforms), `MetaChannelsCards`, `use-meta-return` (Meta returns to `/messages/channels`); `common/NeedsConnection.tsx` `ConnectFirst` sends unconnected pages here |
 | `components/returns` | 14 | Returns list and `wizard/` (`ReturnWizardModal`), case money window |
 | `components/products` | 18 | Products list, create and edit page steps, import |
 | `components/shipping` | 11 | Shipping methods (app-store cards), carrier billing windows |

@@ -258,7 +258,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   in the last day (`PhoneWarnings`) but lets the merchant save.
 - Discount codes: percent or fixed, minimum products value, maximum uses, period, on/off; applied
   on the create-order page and in the store cart (checked by the server).
-- Messages «الرسائل» (`/messages`, details `docs/15`): tab «المحادثات» (permission inbox.reply) holds every chat of the store's WhatsApp, Messenger and Instagram channels, newest first, unread counts, text replies inside Meta's window (WhatsApp 24 hours; Messenger and Instagram 7 days by a person), sent / delivered / read marks; «إنشاء طلب» opens a new order filled with the chat's number, name and source. Tab «القنوات» (owner): connect WhatsApp (Embedded Signup; a number can stay on the WhatsApp Business app, its saved names and 6 months of chats come once) and Facebook with Instagram, and the comment auto-answer. A customer known only by a WhatsApp username shows by that name and is answered the same way. Text only: images and other media are not shown.
+- Messages «الرسائل» (`/messages`, details `docs/15`): tab «المحادثات» (permission inbox.reply) holds every chat of the store's WhatsApp, Messenger and Instagram channels, newest first, unread counts, text replies inside Meta's window (WhatsApp 24 hours; Messenger and Instagram 7 days by a person), sent / delivered / read marks; «إنشاء طلب» opens a new order filled with the chat's number, name and source. Tab «الرد التلقائي» (owner): the comment auto-answer. The channels are connected in «ربط القنوات»; with none connected the owner sees a notice with a button there. A customer known only by a WhatsApp username shows by that name and is answered the same way. Text only: images and other media are not shown.
 
 ### 1.4 Payments, shipping and team
 
@@ -412,8 +412,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   API. Blocked customers are blocked on all their numbers (main and extra).
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
 - Ads (side-menu section «الإعلانات» since 2026-12-06, `components/ads/AdsPage.tsx`, cards in
-  `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: ربط المنصات,
-  الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات, أداء الإعلانات. ربط المنصات: Meta only by the
+  `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات,
+  أداء الإعلانات; the platforms are connected in «ربط القنوات» (owner 2026-12-10, `/ads/platforms` lands there): Meta only by the
   automatic connect inside its row (`MetaAutoConnect`, no typed pixel); TikTok, Snapchat and Google by
   pixel id and server key (kept on the server, shown only as saved, test code, server sending on/off,
   test event button), each row with its own save; when the purchase counts (ordered, confirmed, delivered), quality signals (confirmed,
@@ -426,7 +426,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`), official way only
   (owner 2026-12-08: CoCo Done parked), three top tabs (`PageTabs`, owner 2026-12-10):
   «الربط» `/confirmation` (`/confirmation/official` and `/quick` open it too): an official number
-  connected there or reused, whether sending works, Meta prices in US dollars (`lib/meta-prices.ts`),
+  chosen from those connected in «ربط القنوات» (or a `ConnectFirst` notice when none), whether sending works, Meta prices in US dollars (`lib/meta-prices.ts`),
   «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings`: confirmation on/off and auto send, the
   rules (reply time, auto cancel, call amount, trusted rate), the confirm reminder, the prepaid payment
   (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»

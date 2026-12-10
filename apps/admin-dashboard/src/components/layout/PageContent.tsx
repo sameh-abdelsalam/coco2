@@ -38,6 +38,7 @@ const CreateLandingPage = lazy(() => import('@/components/landing/CreateLandingP
 const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
 const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
+const ChannelsPage = lazy(() => import('@/components/channels/ChannelsPage').then((m) => ({ default: m.ChannelsPage })));
 const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
 const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
 const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
@@ -160,7 +161,7 @@ export function PageContent({
       return <CollectionsManagementPage />;
     case 'settings':
       // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
-      if (tab === 'tracking') return <Navigate to="/ads/platforms" replace />;
+      if (tab === 'tracking') return <Navigate to="/channels" replace />;
       if (tab === 'confirmation') return <Navigate to="/confirmation" replace />;
       if (tab === 'style') return <Navigate to="/design" replace />;
       return <SettingsPage tab={tab} />;
@@ -174,9 +175,11 @@ export function PageContent({
       return <CreateLandingPage key={editId} editId={editId} />;
     case 'abandoned-carts':
       return <AbandonedCartsPage tab={tab} />;
+    case 'ads/platforms':
+      // Connections moved to «ربط القنوات» (owner, 2026-12-10); an old link keeps its platform.
+      return <Navigate to={`/channels${window.location.search}`} replace />;
     case 'ads/performance':
     case 'ads/links':
-    case 'ads/platforms':
     case 'ads/audiences':
     case 'ads/events':
       return <AdsPage page={page.split('/')[1] as AdsPageId} />;
@@ -189,8 +192,11 @@ export function PageContent({
       return <ConfirmationPage way="official" tab="settings" />;
     case 'confirmation/templates':
       return <ConfirmationPage way="official" tab="templates" />;
-    case 'messages':
+    case 'channels':
     case 'messages/channels':
+      // /messages/channels is the return address registered with Meta; it opens «ربط القنوات».
+      return <ChannelsPage />;
+    case 'messages':
     case 'messages/auto-reply':
       return <MessagesPage page={page} />;
     case 'payments':

@@ -30,7 +30,7 @@ export function useActivePage() {
     if (tabMatch) return tabMatch[1];
     const path = location.pathname.replace(/^\//, '');
     if (!path || path === 'dashboard' || path === 'home') return 'home';
-    if (path === 'ads' || path === 'ads/') return 'ads/platforms';
+    if (path === 'ads' || path === 'ads/') return 'ads/performance';
     // Own keys only: a path such as "/constructor" must not match an inherited object member.
     if (Object.hasOwn(PAGE_METADATA, path)) return path;
     const trimmed = path.replace(/\/$/, '');

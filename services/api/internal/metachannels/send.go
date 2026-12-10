@@ -139,7 +139,7 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}
-			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد ربط القناة لتعود الرسائل.", "/messages/channels", "")
+			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد ربط القناة من «ربط القنوات» لتعود الرسائل.", "/channels", "")
 		})
 	}
 	if err != nil {

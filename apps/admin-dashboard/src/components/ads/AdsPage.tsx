@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, BarChart3, Link2, Megaphone, PlugZap, UsersRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Activity, BarChart3, Link2, Megaphone, UsersRound } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
-import type { AdPlatform } from '@/lib/settings-store';
-import type { FieldErrors } from '@/components/common/form';
 import { isConnected, PLATFORMS, type Tracking } from '@/components/settings/tracking/tracking-config';
-import { NeedsConnection } from '@/components/common/NeedsConnection';
+import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { currentUser } from '@/lib/api/session';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 import { Card } from '@/components/ui/card';
-import { PlatformsCard } from '@/components/settings/tracking/PlatformsCard';
 import { PurchaseMomentCard } from '@/components/settings/tracking/PurchaseMomentCard';
 import { TrackingHealthCard } from '@/components/settings/tracking/TrackingHealthCard';
 import { AdReturnsCard } from '@/components/settings/tracking/AdReturnsCard';
@@ -28,7 +25,6 @@ import { MetaAudiencesCard } from '@/components/settings/tracking/MetaAudiencesC
 import { MetaCatalogCard } from '@/components/settings/tracking/MetaCatalogCard';
 
 const ADS_TABS = [
-  { id: 'platforms', to: '/ads/platforms', label: 'ربط المنصات', icon: PlugZap },
   { id: 'events', to: '/ads/events', label: 'الأحداث والتتبع', icon: Activity },
   { id: 'audiences', to: '/ads/audiences', label: 'الجماهير والكتالوج', icon: UsersRound },
   { id: 'links', to: '/ads/links', label: 'روابط الحملات', icon: Link2 },
@@ -36,9 +32,7 @@ const ADS_TABS = [
 ] as const;
 
 /** The pages of the «الإعلانات» section in the side menu (owner, 2026-12-06): everything about ads in one place. */
-export type AdsPageId = 'performance' | 'links' | 'platforms' | 'audiences' | 'events';
-
-const PLATFORM_NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' };
+export type AdsPageId = 'performance' | 'links' | 'audiences' | 'events';
 
 /**
  * One ads page. Every card saves itself (one save per container) into the store settings' tracking
@@ -46,8 +40,7 @@ const PLATFORM_NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: '
  */
 export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
+  const { draft, setDraft, partOf } = useSettingsDraft();
   const { domain } = useStoreDomain();
   const address = storeAddress(draft.store.link, domain);
   // Changes when the spend card saves, so the performance card reads its figures again.
@@ -55,6 +48,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const t = draft.tracking;
   const set = (p: Partial<Tracking>) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }));
   const section = partOf('tracking');
+  const anyPlatform = PLATFORMS.some((p) => isConnected(t[p.key]));
 
   // Saving tracking settings is the owner's (the API refuses others), as it was in Settings.
   if (currentUser()?.role !== 'owner')
@@ -64,15 +58,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
       </Card>
     );
 
-  // Meta is connected automatically; a typed platform needs its pixel id while it is on.
-  const validatePlatform = (k: AdPlatform) => {
-    const e: FieldErrors = {};
-    if (k !== 'meta' && t[k].enabled && !t[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${PLATFORM_NAMES[k]} أو أوقف تتبعها.`;
-    return show(e);
-  };
   const openRecentEvents = () => requestAnimationFrame(() => document.getElementById('recent-tracking-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  // A failing platform in the recent events opens that platform on the platforms page.
-  const openPlatform = (params.get('platform') as AdPlatform | null) ?? null;
 
   return (
     <div className="space-y-3 pb-8">
@@ -90,19 +76,6 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
           </>
         )}
         {page === 'links' && <CampaignLinkCard storeLink={address} />}
-        {page === 'platforms' && (
-          <>
-            <PlatformsCard
-              errors={errors}
-              t={t}
-              set={set}
-              openPlatform={openPlatform}
-              onPlatformOpened={() => setParams({}, { replace: true })}
-              sectionOf={section}
-              validate={validatePlatform}
-            />
-          </>
-        )}
         {page === 'audiences' && (
           <>
             <MetaAudiencesCard />
@@ -112,20 +85,18 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
         )}
         {page === 'events' && (
           <>
-            <NeedsConnection
-              ok={PLATFORMS.some((p) => isConnected(t[p.key]))}
-              reason="إعدادات الأحداث مقفولة لأنه لا توجد منصة إعلانات مربوطة. اربط منصة واحدة على الأقل من «ربط المنصات»."
-            >
+            {!anyPlatform && <ConnectFirst text="إعدادات الأحداث مقفولة لأنه لا توجد منصة إعلانات مربوطة. اربط منصة واحدة على الأقل من «ربط القنوات»." />}
+            <NeedsConnection ok={anyPlatform}>
               <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
               <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
               <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
             </NeedsConnection>
             <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
-            <NeedsConnection ok={PLATFORMS.some((p) => isConnected(t[p.key]))} reason="تجهيز الآيفون مقفول حتى تُربط منصة إعلانات.">
+            <NeedsConnection ok={anyPlatform}>
               <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
             </NeedsConnection>
             <div id="recent-tracking-events">
-              <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
+              <RecentEventsCard onFixPlatform={(platform) => navigate(`/channels?platform=${platform}`)} />
             </div>
           </>
         )}
