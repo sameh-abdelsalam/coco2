@@ -188,12 +188,12 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if q.Get("preview") != "" {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Robots-Tag", "noindex")
-	} else {
-		w.Header().Set("Cache-Control", "public, max-age=60")
+	if q.Get("preview") == "" {
+		writePublic(w, r, 60, res)
+		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex")
 	httpx.JSON(w, http.StatusOK, res)
 }
 
