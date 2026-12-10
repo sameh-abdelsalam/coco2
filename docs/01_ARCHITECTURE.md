@@ -161,3 +161,10 @@ through merged pull requests) are in `adr/`.
 * **Decision:** In-Memory Atomic Inventory Decrementing using Redis and Lua Scripting.
 * **Justification:** Redis executes Lua scripts atomically on a single thread in sub-millisecond time, preventing overselling without locking relational database rows.
 * **Today:** stock is held and released inside the order's PostgreSQL transaction with row locks (`catalog/stock_tx.go`), which is correct at current volumes. The Redis reservation stays the plan for flash-sale load, once load tests show it is needed.
+
+## Database timeouts (C3, 2026-12-10)
+
+Every connection of the API and the worker (`db.OpenPool`) has `statement_timeout` 60 s,
+`idle_in_transaction_session_timeout` 60 s and `lock_timeout` 15 s unless the address sets them: a stuck
+query or a transaction left open never holds a connection and its locks. Migrations lift them on their
+own connection while they run.
