@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import type { Overview } from '@/lib/api/reports-api';
 import { formatMoney } from '@/lib/money';
 
@@ -49,7 +49,7 @@ export function HomeHero({ o }: { o: Overview }) {
             onClick={() => navigate('/orders?tab=awaiting_confirmation')}
             className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer"
           >
-            <SiWhatsapp className="w-4 h-4" />
+            <WhatsAppIcon className="w-4 h-4" />
             الطلبات بانتظار التأكيد
           </button>
           <button

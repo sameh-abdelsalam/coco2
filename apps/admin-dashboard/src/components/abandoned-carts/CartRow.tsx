@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { SelectionCheckbox, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
 import { OrderLink, RecordNo } from '@/components/data-table/record-no';
@@ -72,7 +72,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
               className="motion-micro p-1.5 rounded-icon bg-[#EAF7F0] text-[#25D366] border border-[#0F9D58]/30"
             >
-              <SiWhatsapp className="w-3.5 h-3.5" />
+              <WhatsAppIcon className="w-3.5 h-3.5" />
             </a>
             <button
               type="button"

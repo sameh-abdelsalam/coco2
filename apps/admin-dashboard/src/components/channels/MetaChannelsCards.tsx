@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link2, MessageSquareCheck, RefreshCw, Trash2 } from 'lucide-react';
-import { SiFacebook, SiWhatsapp } from 'react-icons/si';
+import { BrandTile, FacebookIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
@@ -112,7 +112,11 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
     });
   };
   return (
-    <Card icon={SiWhatsapp} title="واتساب" description="رقم واتساب للأعمال عبر Meta: رسائل العملاء تصل إلى «رسائل العملاء»، ورقم واحد يرسل تأكيد الطلبات.">
+    <Card
+      iconNode={<BrandTile icon={WhatsAppIcon} />}
+      title="واتساب"
+      description="رقم واتساب للأعمال عبر Meta: رسائل العملاء تصل إلى «رسائل العملاء»، ورقم واحد يرسل تأكيد الطلبات."
+    >
       <ListState channels={numbers} error={error} empty="لا يوجد رقم واتساب مربوط.">
         <DetailsTable
           headers={['الرقم', 'الحالة', 'تأكيد الطلبات', 'تاريخ الربط', 'إلغاء الربط']}
@@ -173,7 +177,7 @@ export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChan
   const [removing, setRemoving] = useState<MetaChannel | null>(null);
   const pages = channels?.filter((c) => c.kind !== 'whatsapp');
   return (
-    <Card icon={SiFacebook} title="فيسبوك وإنستجرام" description="صفحة فيسبوك (ماسنجر) وحساب إنستجرام المربوط بها: الرسائل والتعليقات والرد التلقائي.">
+    <Card iconNode={<BrandTile icon={FacebookIcon} />} title="فيسبوك وإنستجرام" description="صفحة فيسبوك (ماسنجر) وحساب إنستجرام المربوط بها: الرسائل والتعليقات والرد التلقائي.">
       <ListState channels={pages} error={error} empty="لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط.">
         <DetailsTable
           headers={['القناة', 'الاسم', 'الحالة', 'تاريخ الربط', 'إلغاء الربط']}

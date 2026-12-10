@@ -1,6 +1,6 @@
 import { History } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card, CardTable } from '@/components/ui/card';
 import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
@@ -83,7 +83,7 @@ export const MessageLogCard: React.FC = () => {
                     <td className="px-2 py-2.5">{m.orderNumber ? <OrderLink orderNumber={m.orderNumber} /> : <NotAvailable />}</td>
                     <td className="px-2 py-2.5">
                       <AccordionCell open={open} onClick={() => acc.toggle(m.id, 'text')} title="عرض نص الرسالة">
-                        <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                        <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
                         <span>{WA_KIND_LABEL[m.kind] ?? 'رسالة'}</span>
                       </AccordionCell>
                     </td>

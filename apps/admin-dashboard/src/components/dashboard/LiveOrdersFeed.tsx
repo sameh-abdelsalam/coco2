@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import type { LiveOrder } from '../../types';
 import { Clock, CheckCircle2, ShoppingBag } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { formatTwoPartName } from '@/lib/names';
 import { formatMoney } from '@/lib/money';
 
@@ -63,7 +63,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, onConfir
                     onClick={() => onConfirmWhatsApp && onConfirmWhatsApp(order)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-[#EAF7F0] text-[#0B5E3B] text-[11px] font-bold border border-[#0F9D58]/30 transition cursor-pointer"
                   >
-                    <SiWhatsapp className="w-3 h-3 text-[#25D366]" />
+                    <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
                     <span>تأكيد الواتساب</span>
                   </button>
                 </td>

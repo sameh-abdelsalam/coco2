@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { MessageSquareText } from 'lucide-react';
 import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
-import { SiWhatsapp } from 'react-icons/si';
+import { BrandTile, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
 import { Switch } from '@/components/ui/switch';
@@ -76,7 +76,11 @@ export const RecoveryMessagesCard: React.FC = () => {
   return (
     <>
       {!whatsappConnected && <ConnectFirst text={WA_NEEDED} />}
-      <Card icon={SiWhatsapp} title="قواعد إرسال رسائل الاسترجاع" description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن.">
+      <Card
+        iconNode={<BrandTile icon={WhatsAppIcon} />}
+        title="قواعد إرسال رسائل الاسترجاع"
+        description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن."
+      >
         <NeedsConnection ok={whatsappConnected}>
           <Switch
             checked={draft.enabled}

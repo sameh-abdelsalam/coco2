@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, Eye, Pencil, Phone, PhoneForwarded, Trash2 } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
@@ -70,7 +70,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                 aria-label={`مراسلة ${c.name} عبر واتساب`}
                 className="motion-micro w-7 h-7 rounded-icon border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center"
               >
-                <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
               </a>
             )}
             <button
@@ -182,7 +182,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                           aria-label={`مراسلة ${c.name} عبر واتساب`}
                           className="motion-micro w-8 h-8 rounded-icon border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center"
                         >
-                          <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
+                          <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                         </a>
                       )}
                       {c.altPhone && (
