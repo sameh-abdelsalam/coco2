@@ -127,7 +127,7 @@ func (h *Handler) readState(state string, now time.Time) (uuid.UUID, string, err
 		return uuid.Nil, "", errors.New("state expired")
 	}
 	tid, err := uuid.Parse(parts[0])
-	if err != nil || (parts[1] != "pages" && parts[1] != "whatsapp") {
+	if err != nil || (parts[1] != "pages" && parts[1] != "whatsapp" && parts[1] != "ads") {
 		return uuid.Nil, "", errors.New("bad state")
 	}
 	return tid, parts[1], nil
