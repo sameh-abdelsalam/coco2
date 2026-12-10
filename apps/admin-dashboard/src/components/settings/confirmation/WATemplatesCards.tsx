@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquareCheck, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import { Banknote, CircleDollarSign, DollarSign, MessageSquareCheck, Send, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { StatusNote } from '@/components/data-table';
@@ -7,7 +7,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
-import { priceLines, useMetaPrices } from '@/lib/meta-prices';
+import { useMetaPrices } from '@/lib/meta-prices';
+import { formatMoney } from '@/lib/money';
 import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -86,9 +87,13 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
       </div>
       <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
-      <p className="text-[11px] text-[#555555]">
-        يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
-      </p>
+      <div className="flex items-center gap-1.5 rounded-control border border-[#0F9D58] bg-[#EAF7F0] px-2.5 py-1.5 text-xs text-[#0B5E3B]">
+        <Send className="w-3.5 h-3.5 shrink-0" />
+        <span>
+          يُرسل للعميل الآن: <span className="font-bold">{sendingNow(t, off.has(t.key))}</span>
+        </span>
+      </div>
+      <hr className="border-t-2 border-[#A8A8A8]" />
       {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
       <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
         <div className="max-w-[92%] space-y-1">
@@ -102,19 +107,28 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           ))}
         </div>
       </div>
+      <hr className="border-t-2 border-[#A8A8A8]" />
       {connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
         <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
           إرسال إلى Meta للمراجعة
         </button>
       )}
       {price && (
-        <div className="text-[11px] text-[#555555]">
-          <p>سعر الرسالة لدى Meta:</p>
-          {priceLines(price).map((l) => (
-            <p key={l} className="font-medium text-[#333333]">
-              {l}
+        <div className="space-y-1 rounded-control bg-[#0F9D58] px-2.5 py-2 text-xs text-white">
+          <p className="flex items-center gap-1.5 font-bold">
+            <CircleDollarSign className="w-3.5 h-3.5 shrink-0" />
+            سعر الرسالة لدى Meta
+          </p>
+          {price.egp > 0 && (
+            <p className="flex items-center gap-1.5">
+              <Banknote className="w-3.5 h-3.5 shrink-0" />
+              بالجنيه المصري: {formatMoney(price.egp)}
             </p>
-          ))}
+          )}
+          <p className="flex items-center gap-1.5">
+            <DollarSign className="w-3.5 h-3.5 shrink-0" />
+            بالدولار الأمريكي: {price.usd} دولار
+          </p>
         </div>
       )}
     </div>
