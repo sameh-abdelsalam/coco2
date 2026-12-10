@@ -99,7 +99,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [x] C7 Graceful failure: Redis down -> saves go on (events skip 5 s), limits answer at once for 5 s after a failure
   (RedisLimiter.downUntil) and callers count in memory or pass, Redis waits 1 s dial / 0.5 s read with one retry, API and
   worker start without Redis; database full -> db.BusyGuard waits 10 s for a connection then 503 + Retry-After 5 (the
-  dashboard retries); worker lag and outbox backlog measured in C10.
+  dashboard and store retry it unseen, a store POST only on this busy answer); worker lag and outbox backlog measured in C10.
 - [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
 - [x] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
   `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.

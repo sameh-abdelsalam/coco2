@@ -30,8 +30,9 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
 
   // GET and PATCH (a cart patch sends the whole cart) are safe to send again, so a customer who
   // taps «أضف للسلة» during a restart is served a moment later instead of seeing an error
-  // (third live review, H-1, 2026-11-30). POST is never repeated: it could make two orders.
-  const tries = method === 'POST' ? 1 : 3;
+  // (third live review, H-1, 2026-11-30). POST is repeated only after «busy» (C7, db.BusyGuard),
+  // which ran nothing; any other failure of a POST could make two orders.
+  const tries = 3;
   let res: Response | undefined;
   for (let i = 0; i < tries; i++) {
     if (i > 0) await wait(1500 * i);
@@ -42,10 +43,11 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
-      if (i === tries - 1) throw new CocoError(0, 'network', NETWORK_ERROR);
+      if (i === tries - 1 || method === 'POST') throw new CocoError(0, 'network', NETWORK_ERROR);
       continue;
     }
     if (!RESTARTING.has(res.status)) break;
+    if (method === 'POST' && (res.status !== 503 || !res.headers.get('Retry-After'))) break;
   }
   if (!res) throw new CocoError(0, 'network', NETWORK_ERROR);
 
