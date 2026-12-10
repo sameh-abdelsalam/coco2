@@ -104,11 +104,12 @@ func main() {
 		log.Error("redis url invalid", "error", err)
 		os.Exit(1)
 	}
+	// Redis down must not stall requests or stop a restart (C7): short waits, one retry, start anyway.
+	rdbOpts.DialTimeout, rdbOpts.ReadTimeout, rdbOpts.WriteTimeout, rdbOpts.MaxRetries = time.Second, 500*time.Millisecond, 500*time.Millisecond, 1
 	rdb := redis.NewClient(rdbOpts)
 	defer func() { _ = rdb.Close() }()
 	if err := rdb.Ping(ctx).Err(); err != nil {
-		log.Error("redis ping failed", "error", err)
-		os.Exit(1)
+		log.Error("redis ping failed, starting without it", "error", err)
 	}
 
 	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
@@ -307,6 +308,7 @@ func main() {
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
+		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang
 		payPage.Routes(r)
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
 		adsHandler.PublicRoutes(r)

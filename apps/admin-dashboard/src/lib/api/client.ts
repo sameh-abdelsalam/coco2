@@ -115,7 +115,14 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), signal });
+    for (let tries = 1; ; tries++) {
+      res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), signal });
+      // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again, unseen by the user.
+      const wait = Number(res.headers.get('Retry-After'));
+      if (res.status !== 503 || !(wait > 0) || tries >= 3) break;
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    }
   } catch (e) {
     // Cancelled on purpose (the screen left or a newer read started): stays an AbortError, never «no connection».
     if (signal?.aborted) throw e;

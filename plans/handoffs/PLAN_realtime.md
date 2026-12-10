@@ -96,8 +96,10 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
   refused, so a merchant's back-to-back work never blocks and customers are never touched). Storefront already sized for
   campaigns (store 5,000 req/s, visitor 600/min, bad-key 30/min); nginx limits from C9. Owner 2026-12-10: merchant must
   never be affected or notice.
-- [ ] C7 Graceful failure: Redis down -> saves go on, live falls back to poll, limits in memory (exists); database
-  slow -> timeouts and 503 with Retry-After; worker lag and outbox backlog measured.
+- [x] C7 Graceful failure: Redis down -> saves go on (events skip 5 s), limits answer at once for 5 s after a failure
+  (RedisLimiter.downUntil) and callers count in memory or pass, Redis waits 1 s dial / 0.5 s read with one retry, API and
+  worker start without Redis; database full -> db.BusyGuard waits 10 s for a connection then 503 + Retry-After 5 (the
+  dashboard and store retry it unseen, a store POST only on this busy answer); worker lag and outbox backlog measured in C10.
 - [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
 - [x] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
   `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.
@@ -117,6 +119,7 @@ before the first big merchant.
 - C1 targets. C9 server changes. C11 second server and its cost.
 
 ## Progress log
+- 2026-12-11: C7 done (graceful failure: Redis limiter circuit, Redis timeouts, start without Redis, db.BusyGuard 503). Left: C8.
 
 - 2026-12-10: facts read (code and server, read-only), design agreed in chat, plan written; worktree
   D:/koko-wt/realtime, branch feat/realtime from 600ef310.
