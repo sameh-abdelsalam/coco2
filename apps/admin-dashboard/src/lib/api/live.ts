@@ -2,7 +2,7 @@ import { refreshOrder } from '@/lib/api/orders-api';
 import { loadAllData, refreshSideData } from '@/lib/api/sync';
 import { runStream, type StreamHooks } from '@/lib/api/live-stream';
 import { followStores } from '@/lib/api/live-stores';
-import { announceAll, announceArea, areaOfEvent } from '@/lib/live-areas';
+import { announceAll, announceArea, areaOfEvent, LIVE_GATHER_MS } from '@/lib/live-areas';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import { announceInboxChange } from '@/lib/api/inbox-api';
 import { noticesChanged, showNotice, type Notice } from '@/lib/notices';
@@ -49,9 +49,27 @@ function apply(event: string, data: unknown) {
   // An open orders list reads its page again: the change may move orders between tabs and pages.
   ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([order.orderId]);
-  void refreshOrder(order.orderId);
+  refreshHeld(order.orderId);
   // A change made elsewhere may also have moved stock, customers, returns or collections.
   refreshSideData(true);
+}
+
+const held = new Set<string>();
+let heldTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Reads again, once per burst, only the orders this tab holds: the open list reads its own page
+ * (ordersChanged), so a catch-up of 500 events never becomes 500 reads.
+ */
+function refreshHeld(id: string) {
+  if (!ordersStore.get(id)) return;
+  held.add(id);
+  heldTimer ??= setTimeout(() => {
+    heldTimer = undefined;
+    const ids = [...held];
+    held.clear();
+    ids.forEach((i) => void refreshOrder(i));
+  }, LIVE_GATHER_MS);
 }
 
 /** No tab in view for this long closes the stream. */
