@@ -104,7 +104,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
   own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
 
-- [ ] M1 Meta prices automatic (owner 2026-12-10; start ONLY after every L and C unit is done): under every WhatsApp template the merchant sees the price of one message automatically, in ج.م and in US dollars, from Meta's own current prices (no typed table; today `lib/meta-prices.ts` is fixed). Needs a rate source for USD to EGP. The CLAUDE.md / docs/14 rule "Meta prices stay in US dollars" changes to "both" in the same PR.
+- [x] M1 Meta prices automatic (owner 2026-12-10; start ONLY after every L and C unit is done): under every WhatsApp template the merchant sees the price of one message automatically, in ج.م and in US dollars, from Meta's own current prices (no typed table; today `lib/meta-prices.ts` is fixed). Needs a rate source for USD to EGP. The CLAUDE.md / docs/14 rule "Meta prices stay in US dollars" changes to "both" in the same PR.
 
 Order: L1, L2, L3, L4 (the owner sees results), C1 and C2 next, then L5-L8 with C3-C10; C11 when C1 shows the need or
 before the first big merchant.
@@ -136,3 +136,4 @@ before the first big merchant.
 - 2026-12-10: L7 part 1 on feat/realtime-l7: tracking page reads only while in view (+ on return). A public per-order stream NOT built: the poll runs only while a transfer waits, one light read per 10 s; a public SSE adds open connections per visitor. Catalog rev + Cloudflare cache = C5 (with C track).
 - 2026-12-10: #150-#165 merged and deployed (live smoke green). C4: order number taken last (gap-free, #163); C3 DB timeouts + 0094 (#164); C9 nginx capacity on the server + C10 monitor (#165). Load test 20 stores after C4: 122-127 orders/s, 0 errors, live delivery p99 3 ms.
 - 2026-12-10 (owner): AI design engineer #166 (starter theme, exact edits, render_page, themable order form) and theme API #167 (offers, related, policies, newsletter 0096). Next: merge both, then C5, L8, M1.
+- 2026-12-10 M1 (feat/m1-meta-prices): GET /meta/whatsapp/prices, pounds from open.er-api.com once a day (last good kept), dollars from metachannels/prices.go (Meta has no price API); shown in the price box and under every template.

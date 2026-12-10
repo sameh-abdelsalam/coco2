@@ -46,7 +46,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons. Exception (owner, 2026-12-08): the customer's WhatsApp templates (`metachannels/templates.go`) are light Egyptian colloquial and carry the waving hand next to the name in greetings only.
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - Names and logo (owner, 2026-12-07): the platform is «كوكو أوردرز» in Arabic and `CoCo Orders` in English; the pay app is «كوكو باي» / `CoCo Pay`. The logo everywhere (dashboard, store, intro site, emails, pay page, CoCo Pay app) is the text logo «كوكو أوردرز» in Thmanyah Sans `ss01`, «كوكو» brand green and «أوردرز» dark (`BrandLogo` in the dashboard, `Logo.tsx` in the intro site). The favicon letter is C.
-- Currency is Egyptian pound shown as `ج.م`. Exception (owner, 2026-12-06): Meta's WhatsApp message prices stay in US dollars as Meta lists them (`lib/meta-prices.ts`).
+- Currency is Egyptian pound shown as `ج.م`. Exception (owner, 2026-12-10): Meta's WhatsApp message prices show both, pounds at today's rate and dollars as Meta lists them (`metachannels/prices.go`, `lib/meta-prices.ts`).
 - No tatweel anywhere (owner, 2026-12-04): never in copy, code or by any helper; `tools/copy-rules.mjs` refuses it. Arabic display only through the font (`ss01` on titles and the side menu).
 
 ## 3. Visual system (details: `docs/14` section 3)

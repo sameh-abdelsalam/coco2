@@ -1,13 +1,34 @@
-/**
- * Meta's WhatsApp prices for numbers in Egypt, per delivered message, in US dollars as Meta lists
- * them (owner 2026-12-06: dollars here, not pounds). Meta changes them every few months: update
- * this one place and its date. Official list: https://developers.facebook.com/docs/whatsapp/pricing
- */
-export const META_PRICES_DATE = '2026-12-06';
-export const META_PRICES_URL = 'https://developers.facebook.com/docs/whatsapp/pricing';
+import { api } from '@/lib/api/client';
+import { useLastSeen } from '@/lib/last-seen';
+import { formatMoney } from '@/lib/money';
 
-export const META_PRICES: { title: string; price: string; hint: string }[] = [
-  { title: 'رسالة خدمة', price: '$0.0036', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
-  { title: 'رسالة تسويق', price: '$0.0644', hint: 'العروض والخصومات وتذكير السلة المتروكة.' },
-  { title: 'رد داخل المحادثة', price: '$0.0036', hint: 'أول 1000 رد في الشهر لكل رقم مجانًا، ثم بسعر رسالة الخدمة.' },
-];
+/**
+ * Meta's price of one WhatsApp message to Egypt, by template category, in dollars as Meta lists
+ * them and in pounds at today's rate (`GET /admin/meta/whatsapp/prices`, M1 2026-12-10).
+ */
+export interface MetaPrice {
+  category: 'UTILITY' | 'MARKETING';
+  usd: number;
+  /** 0 when the dollar rate could not be read yet. */
+  egp: number;
+}
+
+export interface MetaPrices {
+  prices: MetaPrice[];
+  pricesDate: string;
+  pricesUrl: string;
+  rate: number;
+  rateDate: string;
+}
+
+const fetchMetaPrices = () => api<MetaPrices>('GET', '/admin/meta/whatsapp/prices');
+
+export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
+
+/** "0.18 ج.م ($0.0036)", or the dollars alone with no rate. */
+export const priceText = (p: MetaPrice) => (p.egp ? `${formatMoney(p.egp)} ($${p.usd})` : `$${p.usd}`);
+
+export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
+  UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
+  MARKETING: { title: 'رسالة تسويق', hint: 'العروض والخصومات وتذكير السلة المتروكة.' },
+};
