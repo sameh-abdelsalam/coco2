@@ -2,6 +2,7 @@ import React from 'react';
 import { FieldError, UnitInput, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
+import { HourSelect } from '@/components/common/HourSelect';
 import type { RecoverySettings } from '@/lib/abandoned-carts-store';
 
 const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
@@ -42,15 +43,9 @@ export const RecoveryOptions: React.FC<{
       description="الرسائل المستحقة في هذه الساعات تُرسل عند انتهائها."
       className={boxCls}
     />
-    <Collapse open={draft.quietHours.enabled} innerClassName="grid grid-cols-2 gap-3">
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#555555]">من الساعة</span>
-        <UnitInput value={String(draft.quietHours.from)} onChange={(v) => set({ quietHours: { ...draft.quietHours, from: Number(v) || 0 } })} unit="(0 - 23)" integer />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#555555]">إلى الساعة</span>
-        <UnitInput value={String(draft.quietHours.to)} onChange={(v) => set({ quietHours: { ...draft.quietHours, to: Number(v) || 0 } })} unit="(0 - 23)" integer />
-      </label>
+    <Collapse open={draft.quietHours.enabled} innerClassName="grid grid-cols-2 gap-3 max-w-sm">
+      <HourSelect label="من الساعة" value={draft.quietHours.from} onChange={(h) => set({ quietHours: { ...draft.quietHours, from: h } })} />
+      <HourSelect label="إلى الساعة" value={draft.quietHours.to} onChange={(h) => set({ quietHours: { ...draft.quietHours, to: h } })} />
       <div className="col-span-2">
         <FieldError message={errors.quietHours} />
       </div>

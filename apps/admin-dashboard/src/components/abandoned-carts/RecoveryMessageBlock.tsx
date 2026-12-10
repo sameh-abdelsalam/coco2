@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { FieldError, UnitInput, type FieldErrors } from '@/components/common/form';
-import { CouponChips } from '@/components/common/CouponChips';
+import { CouponSelect } from '@/components/common/CouponSelect';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import type { RecoveryMessage } from '@/lib/abandoned-carts-store';
@@ -32,7 +32,7 @@ export const RecoveryMessageBlock: React.FC<{
           <span className="text-[11px] text-[#737373]">ساعة = 60، يوم = 1440 دقيقة.</span>
           <FieldError message={errors[`${key}.delayMinutes`]} />
         </label>
-        <CouponChips
+        <CouponSelect
           label="كود خصم مع هذه الرسالة"
           value={m.couponId}
           onChange={(id) => onChange({ couponId: id })}

@@ -4,7 +4,8 @@ import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import { Chips, SectionActions, UnitInput } from '@/components/common/form';
-import { CouponChips } from '@/components/common/CouponChips';
+import { CouponSelect } from '@/components/common/CouponSelect';
+import { HourSelect } from '@/components/common/HourSelect';
 import type { SectionOf } from '@/lib/section-save';
 import type { WAMessages } from '@/lib/settings-store';
 
@@ -42,7 +43,7 @@ const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
           description="يُضاف سطر بموعد انتهاء مهلة الرد، أو الإلغاء التلقائي إن كان مفعلًا."
           className={boxCls}
         />
-        <CouponChips
+        <CouponSelect
           label="كود خصم للطلب القادم"
           value={r.discountId}
           onChange={(id) => setR({ discountId: id })}
@@ -56,14 +57,8 @@ const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
           className={boxCls}
         />
         <Collapse open={!!quiet} innerClassName="grid grid-cols-2 gap-3 max-w-sm">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">من الساعة</span>
-            <UnitInput value={String(quiet?.from ?? 23)} onChange={(v) => set({ quiet: { from: Number(v) || 0, to: quiet?.to ?? 9 } })} unit="(0 - 23)" integer />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">إلى الساعة</span>
-            <UnitInput value={String(quiet?.to ?? 9)} onChange={(v) => set({ quiet: { from: quiet?.from ?? 23, to: Number(v) || 0 } })} unit="(0 - 23)" integer />
-          </label>
+          <HourSelect label="من الساعة" value={quiet?.from ?? 23} onChange={(h) => set({ quiet: { from: h, to: quiet?.to ?? 9 } })} />
+          <HourSelect label="إلى الساعة" value={quiet?.to ?? 9} onChange={(h) => set({ quiet: { from: quiet?.from ?? 23, to: h } })} />
         </Collapse>
       </Collapse>
       <SectionActions saveLabel="حفظ تذكير التأكيد" section={section('reminder', ['confirmReminder', 'quiet'])} />
@@ -74,7 +69,7 @@ const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
 /** The prepaid orders: the transfer reminder's code and what happens when the money does not arrive. */
 const PaymentCard: React.FC<Props> = ({ m, set, section }) => (
   <Card icon={Wallet} title="الدفع المقدم" description="الطلب المدفوع مقدمًا تصله رسالة واحدة فيها الدفع، ويتأكد وحده عند وصول المبلغ. موعد تذكير الدفع يُضبط في وسيلة الدفع.">
-    <CouponChips
+    <CouponSelect
       label="كود خصم مع تذكير الدفع"
       value={m.paymentDiscountId}
       onChange={(id) => set({ paymentDiscountId: id })}
