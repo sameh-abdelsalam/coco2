@@ -288,14 +288,8 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	}
 	o := req.newOrder(codeDiscount, prepay, now)
 	var err error
-	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
-		return OrderView{}, err
-	}
 	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
 	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
-		return OrderView{}, err
-	}
-	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
 		return OrderView{}, err
 	}
 	// The order has no id yet, so no return case can be open for it (audit A24 reads only these).
@@ -304,6 +298,21 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		return OrderView{}, err
 	}
 	o, d := derive(o, rc)
+	flow, err := loadFlowSettings(ctx, tx, tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	// The number is taken as late as it can be: its counter row stays locked until the commit, so
+	// orders of one store wait for each other only from here on, not through the customer and rule
+	// reads above (load test 2026-12-10: the counter was the top wait). Numbers stay gap-free.
+	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+		return OrderView{}, err
+	}
+	// After the number: two orders of a new customer at once wait here for each other, and the
+	// second updates the customer the first created (before it, both inserted and one failed).
+	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+		return OrderView{}, err
+	}
 	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
 		return OrderView{}, err
 	}
@@ -330,7 +339,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	}
 	// Same as the create page: confirm by phone at once when asked (a missing transfer blocks
 	// it), otherwise start the confirmation rules.
-	st, err := s.beginStep(ctx, tx, tid, o.ID, Actor{Name: actor, Member: actor != "المتجر"})
+	st, err := s.beginStepWith(ctx, tx, tid, o.ID, Actor{Name: actor, Member: actor != "المتجر"}, flow)
 	if err != nil {
 		return OrderView{}, err
 	}
