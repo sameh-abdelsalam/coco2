@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Banknote, CircleDollarSign, DollarSign, MessageSquareCheck, Send, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, MessageSquareCheck, Send, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -77,58 +78,63 @@ type TileProps = {
 };
 
 /** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
+const PILL = { success: 'bg-[#DCFCE7] text-[#15803D]', waiting: 'bg-amber-50 text-amber-800', danger: 'bg-rose-50 text-rose-700' } as const;
+const CATEGORY: Record<string, string> = { UTILITY: 'خدمية', MARKETING: 'تسويقية' };
+
 const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit }) => {
   const review = REVIEW[t.status];
   const price = useMetaPrices()?.prices.find((p) => p.category === t.category);
   return (
-    <div className="h-full flex flex-col gap-2 rounded-container border border-[#C8C8C8] p-2.5 min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
+    <div className="h-full flex flex-col rounded-container border border-[#C8C8C8] bg-white overflow-hidden min-w-0">
+      <div className="flex items-start justify-between gap-2 p-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-medium text-[#333333]">{t.title}</h3>
+          {CATEGORY[t.category] && <p className="text-[11px] text-[#737373]">رسالة {CATEGORY[t.category]}</p>}
+        </div>
         {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
       </div>
-      <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
-      <div className="flex items-center gap-1.5 rounded-control border border-[#0F9D58] bg-[#EAF7F0] px-2.5 py-1.5 text-xs text-[#0B5E3B]">
-        <Send className="w-3.5 h-3.5 shrink-0" />
-        <span>
-          يُرسل للعميل الآن: <span className="font-bold">{sendingNow(t, off.has(t.key))}</span>
+      <div className="flex flex-wrap gap-1.5 px-3 pb-3 text-[11px]">
+        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5', PILL[review.tone])}>
+          <BadgeCheck className="w-3 h-3" />
+          {review.text}
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF7F0] px-2 py-0.5 text-[#0B5E3B]">
+          <Send className="w-3 h-3" />
+          يُرسل الآن: {sendingNow(t, off.has(t.key))}
         </span>
       </div>
-      <hr className="border-t-2 border-[#A8A8A8]" />
-      {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
-      <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
+      {t.reason && (
+        <div className="px-3 pb-3">
+          <StatusNote tone="danger" text={`السبب: ${t.reason}`} />
+        </div>
+      )}
+      {/* The message as the customer sees it in WhatsApp: a white bubble on the chat background, its reply buttons under it. */}
+      <div className="flex-1 bg-[#EFE7DC] p-3">
         <div className="max-w-[92%] space-y-1">
-          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#D9F2E4] rounded-container px-2.5 py-2 border border-dashed border-[#0F9D58]">
-            {plain(t.preview)}
-          </p>
+          <div className="rounded-container bg-white px-2.5 py-2 text-xs leading-relaxed text-[#111111]">
+            <p className="whitespace-pre-line">{plain(t.preview)}</p>
+          </div>
           {t.buttons.map((b) => (
-            <span key={b} className="block text-center text-xs text-[#0B5E3B] bg-white rounded-container px-2 py-1.5 border border-[#0F9D58]">
+            <span key={b} className="block rounded-container bg-white px-2 py-1.5 text-center text-xs text-[#0B84C4]">
               {b}
             </span>
           ))}
         </div>
       </div>
-      <hr className="border-t-2 border-[#A8A8A8]" />
       {connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
-        <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
-          إرسال إلى Meta للمراجعة
-        </button>
+        <div className="px-3 pt-3">
+          <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
+            إرسال إلى Meta للمراجعة
+          </button>
+        </div>
       )}
       {price && (
-        <div className="space-y-1 rounded-control bg-[#0F9D58] px-2.5 py-2 text-xs text-white">
-          <p className="flex items-center gap-1.5 font-bold">
-            <CircleDollarSign className="w-3.5 h-3.5 shrink-0" />
-            سعر الرسالة لدى Meta
-          </p>
-          {price.egp > 0 && (
-            <p className="flex items-center gap-1.5">
-              <Banknote className="w-3.5 h-3.5 shrink-0" />
-              بالجنيه المصري: {formatMoney(price.egp)}
-            </p>
-          )}
-          <p className="flex items-center gap-1.5">
-            <DollarSign className="w-3.5 h-3.5 shrink-0" />
-            بالدولار الأمريكي: {price.usd} دولار
-          </p>
+        <div className="flex items-center justify-between gap-2 border-t border-[#C8C8C8] p-3 text-[11px]">
+          <span className="text-[#555555]">سعر الرسالة لدى Meta</span>
+          <span className="flex flex-wrap gap-1.5">
+            {price.egp > 0 && <span className="rounded-full bg-[#0F9D58] px-2 py-0.5 text-white">{formatMoney(price.egp)}</span>}
+            <span className="rounded-full bg-[#EAF7F0] px-2 py-0.5 text-[#0B5E3B]">{price.usd} دولار</span>
+          </span>
         </div>
       )}
     </div>
