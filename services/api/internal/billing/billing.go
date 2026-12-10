@@ -21,6 +21,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
@@ -192,6 +193,10 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 		}
 		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1
 			RETURNING name, paid_until`, tid).Scan(&name, &until); err != nil {
+			return err
+		}
+		// The subscription page shows the payment at once.
+		if err := events.Notify(ctx, tx, tid, "subscription.changed", nil); err != nil {
 			return err
 		}
 		// A store with no owner row still gets its payment; only the message is skipped.

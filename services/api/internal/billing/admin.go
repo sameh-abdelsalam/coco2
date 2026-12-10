@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -110,6 +111,10 @@ func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNoStore
 	}
+	if err == nil {
+		// Open dashboards of a stopped store close their live stream (it is refused from then on).
+		events.Publish(tid, events.StoreStatus, nil)
+	}
 	return err
 }
 
@@ -122,6 +127,9 @@ func (s *Store) AddDays(ctx context.Context, tid uuid.UUID, days int) (*time.Tim
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoStore
 	}
+	if err == nil {
+		events.Publish(tid, "subscription.changed", nil)
+	}
 	return until, err
 }
 
@@ -130,6 +138,9 @@ func (s *Store) EndSubscription(ctx context.Context, tid uuid.UUID) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET paid_until = LEAST(paid_until, NOW()) WHERE id = $1`, tid)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNoStore
+	}
+	if err == nil {
+		events.Publish(tid, "subscription.changed", nil)
 	}
 	return err
 }

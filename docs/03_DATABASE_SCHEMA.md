@@ -169,7 +169,7 @@ erDiagram
 | `coco:rate:<scope>:<key>` | String | Rate limits (sign-in, sign-up, storefront, store lookup, payment page) |
 | `signup:<email>` | String (JSON) | Pending sign-up with the hashed 6-digit code, 10 minutes |
 
-Live dashboard events do not go through Redis: they use PostgreSQL `NOTIFY coco_events` (see
-`04_API_CONTRACTS.md` 3.z). Background timers run in `coco-worker` from PostgreSQL rows, not a Redis
+Live dashboard events: `ev:{<tenant>}` is a Stream (about 2000 entries, expires after a quiet day) and the
+same name is its publish channel (`04_API_CONTRACTS.md` 3.z). Background timers run in `coco-worker` from PostgreSQL rows, not a Redis
 job queue. Stock is held with PostgreSQL row locks, not Redis counters. WhatsApp daily limits are
 counted from `whatsapp_outbox`.

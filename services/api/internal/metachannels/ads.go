@@ -13,6 +13,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 )
@@ -312,6 +313,9 @@ func adsReconnect(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID) {
 	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1 AND status <> 'needs_reconnect'`, tid)
 		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		if err := events.Notify(ctx, tx, tid, "meta.changed", nil); err != nil {
 			return err
 		}
 		return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط حساب الإعلانات", "رفضت Meta الدخول؛ أعد ربط الحساب من «ربط القنوات» لتعود قراءة الإعلانات ومزامنة الجماهير.", "/channels?platform=meta", "")

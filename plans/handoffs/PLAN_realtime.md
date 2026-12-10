@@ -1,0 +1,123 @@
+# PLAN: live everywhere, and a platform that holds under load
+
+Owner, 2026-12-10: «عايز كل حاجة لايف من غير ما اعمل ريفرش ... بأذكى طريقة ما تستهلكش موارد ... ومع الضغط مفيش حاجة تبوظ»;
+everything real time, literally every page; hundreds or thousands of orders a second, many merchants at once; reliable,
+fast, nothing freezes, nothing falls. Design agreed in chat 2026-12-10 (draft: side-session notes `realtime-design-draft.md`).
+
+Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR from `feat/realtime-*`, CI green,
+`/code-review`, docs in the same PR (docs/01, 02, 04, 07, 10, PROJECT_MAP; CLAUDE.md + docs/14 for new rules).
+
+## Facts (origin/main 600ef310, server read 2026-12-10)
+
+- Live today: `internal/events/sse.go` (pg_notify in the tx, one LISTEN per API, `ServeSSE` per tenant, 25 s ping,
+  slow client drops, no replay, no permission filter, no caps). Events: `order.created|updated|deleted`
+  (`orders/live.go`), `notification.created` (`notify/notify.go`), `inbox.message|read` (metachannels).
+- Dashboard `lib/api/live.ts` (AuthGate): reconnect = `loadAllData()` (whole reload; herd after a deploy); each
+  order event = `refreshOrder` + `refreshSideData(true)` (whole products, discounts, integrations + every `*Changed`).
+- Pollers: `notices.ts`, `CocoPayDevicesCard` 30 s, `domain-api` 20 s, `pay-gateway-api` 30 s, `SubscriptionSettings`
+  15 s, storefront `OrderPage`. Platform panel (`src/platform-admin`): nothing live.
+- 152 write routes (`r.Post|Put|Patch|Delete`). Storefront GETs have no Cache-Control (every visitor reaches the API);
+  only `storekeys` has a ttlcache. No `statement_timeout` / `idle_in_transaction_session_timeout`.
+- Bug (owner example): «ربط القنوات» stays «not connected» after Meta returns. `channels/use-meta-return.ts` navigates
+  `/messages/channels` -> `/channels` before `finishConnect`; `App.tsx` wrapper key `activePage + location.search`
+  remounts `ChannelsPage`, which reads before the connect ends; `onDone` hits the unmounted copy.
+- Server: 6 cores, 12 GB (0.8 used), load 0.2. PG 18 max_connections 200, shared_buffers 2 GB, cache 8 GB,
+  work_mem 16 MB; pool `4*cpu` = 24 per process (coco-api, coco-api-b, coco-worker). Redis 1 GB noeviction,
+  appendfsync everysec. nginx 6 x 4096 conns, rlimit 16384 (an SSE holds 2 -> about 12k streams), http2, no
+  limit_conn, 100 r/s per IP burst 200. Cloudflare in front (100 s idle). Backups R2 every 6 h, restore test Fridays,
+  5-minute monitor mail.
+- Last load test (docs/07): 1000 stores, 732 req/s store phase, checkout p95 1.4 s.
+- Known traps (PROJECT_MAP orders row): `tabCountsQuery` (4 aggregates) on every orders list request; transfer and
+  confirmation JSON filters without indexes (D06/P01); `ledger_reference` not unique; `whatsapp_outbox` has no
+  (tenant, order_id) index.
+
+## Design
+
+1. Event = `{kind, id?, ids?, rev}`, no personal data. Kinds: order, product, stock, category, discount, customer,
+   return, damaged, collection, cart, landing, ads, channels, inbox, notice, settings, integrations, payments, domain,
+   subscription, team, theme, platform.store, platform.payment, platform.design.
+2. Bus: Redis Stream per tenant `ev:{tenant}` (XADD MAXLEN ~2000, about 24 h), written after commit (events gathered
+   in the tx, sent on commit); replaces pg_notify (global commit lock at high write rates). Publish never blocks or
+   fails a save (short timeout, error logged). One Go interface (`Publish`, `Subscribe`) so Centrifugo can replace the
+   hub if one server must hold over about 50k streams.
+3. Each API server reads only the tenants that have a client on it; stream id = SSE `id:`; reconnect with
+   `Last-Event-ID` gets what was missed; too old -> `reset` (client re-reads only the open page).
+4. Coverage: one middleware after every 2xx write under `/admin` and `/platform` publishes the route's kind (route ->
+   kind table); a Go test fails when a write route has no kind. Worker and webhook changes publish explicitly
+   (carriers, WhatsApp/Meta inbound, sweeps, transfers, abandoned carts, tiers, ad spend, domains, subscription).
+   Order engine keeps its detailed events.
+5. Server guards: kinds filtered by the member's permissions; at most 5 streams per user, a cap per server (503 +
+   Retry-After with jitter); bursts coalesced per tenant (bulk of 500 -> one event with ids); on shutdown clients are
+   told to reconnect spread over 10 s; slow clients dropped, never wait.
+6. Browser: one stream per browser (Web Locks leader tab + BroadcastChannel to the others). All tabs hidden > 60 s ->
+   closed; back -> reconnect with the last id. Down 3 times -> poll the open page every 30 s while visible; refresh on
+   focus. Backoff with jitter.
+7. Apply: one hook `useLive(kinds, ids?)` that bumps `useLastSeen`'s `again` or the collection store; a record
+   re-read only if cached or on screen; the open list page re-read debounced about 1 s; counters debounced. No
+   spinner ever (re-reads are silent, CLAUDE.md section 3). `refreshSideData` whole-list reads and `loadAllData` on
+   reconnect go.
+8. Storefront: visitors never cause an API read per event. Public GETs get a store `rev` in the address and
+   Cloudflare cache (`s-maxage`), a light per-store stream says only `rev` changed (at most 1 / 5 s); the order
+   tracking page listens to its own order.
+9. Platform panel: its own `platform` stream for platform admins.
+
+## Units, track L (live)
+
+- [ ] L1 Bus: Redis Streams publish after commit, `Last-Event-ID` catch-up, `reset`, permission filter, per-user and
+  per-server caps, reconnect jitter, tests (Go, testdb + Redis). Fix `use-meta-return.ts` (navigate after
+  `finishConnect`). (docs/10 names were already right on main.)
+- [ ] L2 Coverage: `events.AnnounceWrites` on `/admin` (area = first path part, so no route can be missed; no
+  table needed), worker and webhook publishes. Rule into CLAUDE.md + docs/14: every write route has a kind, every page listens.
+- [ ] L3 Dashboard client: `live.ts` rewritten (one per browser, hidden pause, catch-up, fallback poll), `useLive`
+  hook, drop whole reloads; tests.
+- [ ] L4 Screens 1: orders list and page, home and reports, side counters (attention), notices, inbox, «ربط القنوات».
+- [ ] L5 Screens 2: products and stock, categories, discounts, customers, returns, damaged, collections, abandoned
+  carts, landing pages, ads, confirmation and templates, payments and CoCo Pay devices, domain, subscription, team,
+  settings; the 5 pollers removed.
+- [ ] L6 Platform panel: stores, payments, design requests, overview.
+- [ ] L7 Storefront: tracking page live (poll removed); catalog, stock, price and theme by `rev` + Cloudflare cache.
+- [ ] L8 Check every page: e2e test per module (a change in one session shows in a second without reload).
+
+## Units, track C (capacity and reliability)
+
+- [ ] C1 Targets with the owner (proposal: 1000 orders/s at checkout, 10k open dashboards, 100k store visitors,
+  p95 under 300 ms for reads and 500 ms for checkout), then a load test of today's main against them
+  (`loadtest.yml` on demand); slow queries from pg_stat_statements.
+- [ ] C2 Live load test: phase in `loadtest.yml` with thousands of streams and order bursts; delivery p95 < 1 s, no
+  save slower with live on.
+- [ ] C3 Database safety: `statement_timeout` and `idle_in_transaction_session_timeout` for role coco; the D06/P01
+  indexes; unique partial index on `ledger_reference` for transfers; `whatsapp_outbox (tenant_id, order_id)`;
+  `tabCountsQuery` kept from aggregates on every list request (counters per store or short cache).
+- [ ] C4 Checkout hot path to the C1 target: profile, cut queries in the tx; Redis stock reservation (ADR-005) only
+  if the flash-sale test needs it.
+- [ ] C5 Storefront reads: Cloudflare cache by `rev` + per-server ttlcache for store, products, categories, theme.
+- [ ] C6 Fairness: per-store limits on heavy writes and exports so one store never slows others; check the nginx and
+  storekeys limits against C1.
+- [ ] C7 Graceful failure: Redis down -> saves go on, live falls back to poll, limits in memory (exists); database
+  slow -> timeouts and 503 with Retry-After; worker lag and outbox backlog measured.
+- [ ] C8 Workers: prove every worker loop is safe as two copies (SKIP LOCKED, advisory locks), add `coco-worker-b`.
+- [ ] C9 Server tuning (owner's yes first): nginx worker_connections 16384, rlimit 65536, `limit_conn` on
+  `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.
+- [ ] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
+  memory, open streams, queue and outbox lag, 5xx rate, p95 latency.
+- [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
+  own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
+
+Order: L1, L2, L3, L4 (the owner sees results), C1 and C2 next, then L5-L8 with C3-C10; C11 when C1 shows the need or
+before the first big merchant.
+
+## Waiting for the owner
+
+- C1 targets. C9 server changes. C11 second server and its cost.
+
+## Progress log
+
+- 2026-12-10: facts read (code and server, read-only), design agreed in chat, plan written; worktree
+  D:/koko-wt/realtime, branch feat/realtime from 600ef310.
+- 2026-12-10: L1 written (events/publish.go, sse.go, permissions.go; db.WithTenantTx AfterCommit; auth live routes
+  carry permissions; worker events.Use; wasend template sync on WithTenantTx; live.ts Last-Event-ID, reset, hello,
+  Retry-After, jitter; use-meta-return navigates after the connect); draft PR, CI pending.
+- 2026-12-10: L1 CI: build fix (syncTemplates pool), staticcheck S1033. L2 on feat/realtime-l2 (stacked on #150):
+  AnnounceWrites; carts (sweep, recovery send), subscription (webhook, AddDays, EndSubscription), design requests,
+  meta needs_reconnect (ads, coexist, send), ad spend, domain checks; `store.status` ends streams. Not announced: daily
+  customer tiers (once a night), WhatsApp outbox delivery marks (L5 adds them if a page shows them).

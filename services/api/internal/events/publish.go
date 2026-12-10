@@ -1,0 +1,103 @@
+// Package events is the live stream of the dashboard (GET /api/v1/events): every change appears
+// without a reload. A change is written to the store's Redis stream after its transaction commits
+// (so a rolled-back change is never announced) and published to the API servers that have one of
+// the store's dashboards connected; the stream keeps about a day, so a dashboard that reconnects
+// gets what it missed (Last-Event-ID) instead of reading everything again.
+package events
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"sync/atomic"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+)
+
+// Event is one message to a store's dashboards.
+type Event struct {
+	Event     string `json:"event"` // order.created | order.updated | ... | reset
+	Timestamp string `json:"timestamp"`
+	Data      any    `json:"data,omitempty"`
+}
+
+const (
+	// keep is about how many changes a store's stream holds (trimmed roughly, which is cheap).
+	keep = 2000
+	// ttl drops the stream of a store that has been quiet for a day.
+	ttl = 24 * time.Hour
+	// publishWait bounds what a save can wait for Redis; the save never fails because of it.
+	publishWait = 300 * time.Millisecond
+)
+
+// key is the store's stream and its publish channel; the braces keep both on one Redis Cluster slot.
+func key(tid string) string { return "ev:{" + tid + "}" }
+
+// addScript appends to the stream and publishes "<id> <json>" in one atomic step.
+var addScript = redis.NewScript(`
+local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[1], '*', 'd', ARGV[2])
+redis.call('PEXPIRE', KEYS[1], ARGV[3])
+redis.call('PUBLISH', KEYS[1], id .. ' ' .. ARGV[2])
+return id`)
+
+var rdb *redis.Client
+
+// Use sets the Redis client of this program (API and worker). Without it events are dropped,
+// which is what tests that do not watch the stream want.
+func Use(c *redis.Client) { rdb = c }
+
+// afterCommitter is the transaction db.WithTenantTx hands out.
+type afterCommitter interface{ AfterCommit(func()) }
+
+// Notify announces an event of the caller's transaction; it goes out once the transaction commits.
+// Keep data small (ids, labels, one line of text). It never fails the caller's save.
+func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data any) error {
+	b, err := json.Marshal(Event{Event: event, Timestamp: time.Now().UTC().Format(time.RFC3339), Data: data})
+	if err != nil {
+		return err
+	}
+	send := func() { publishFn(tid.String(), b) }
+	if a, ok := tx.(afterCommitter); ok {
+		a.AfterCommit(send)
+		return nil
+	}
+	// A savepoint or a transaction opened outside db.WithTenantTx: announced now; at worst a
+	// dashboard reads a record that did not change.
+	slog.Warn("events: announced before commit", "event", event)
+	send()
+	return nil
+}
+
+// publishFn is publish; tests replace it.
+var publishFn = publish
+
+// downUntil (unix ms) skips publishing for a while after Redis failed, so an outage costs one
+// wait, not one per event (a bulk step of 500 orders would wait 500 times).
+var downUntil atomic.Int64
+
+const downFor = 5 * time.Second
+
+func publish(tid string, b []byte) {
+	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
+	defer cancel()
+	if err := addScript.Run(ctx, rdb, []string{key(tid)}, keep, string(b), ttl.Milliseconds()).Err(); err != nil {
+		// The change is saved; dashboards see it on their next read or reconnect.
+		slog.Error("events publish", "error", err)
+		downUntil.Store(time.Now().Add(downFor).UnixMilli())
+	}
+}
+
+// Publish announces an event that is already saved (outside a transaction: after a write
+// answered, or work the worker finished). It never fails the caller.
+func Publish(tid uuid.UUID, event string, data any) {
+	b, err := json.Marshal(Event{Event: event, Timestamp: time.Now().UTC().Format(time.RFC3339), Data: data})
+	if err == nil {
+		publishFn(tid.String(), b)
+	}
+}

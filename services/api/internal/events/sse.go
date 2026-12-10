@@ -1,112 +1,246 @@
-// Package events is the live stream of the dashboard (GET /api/v1/events): new orders and order
-// changes appear without a reload. Changes are announced with PostgreSQL NOTIFY inside the same
-// transaction, so an event goes out only when the change is really saved, and every API server
-// receives it (each one LISTENs and fans the events out to its own connected dashboards).
 package events
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
 
-// Channel is the PostgreSQL NOTIFY channel.
-const Channel = "coco_events"
+const (
+	// heartbeat keeps proxies from closing a quiet stream (Cloudflare closes after 100 s, nginx 1 h).
+	heartbeat = 25 * time.Second
+	// MaxPerUser is how many streams one user may hold on one server (the dashboard opens one per browser).
+	MaxPerUser = 5
+	// catchUpMax is the most missed changes sent on reconnect; beyond it the dashboard reads its page again.
+	catchUpMax = 500
+)
 
-// Event is one message to a store's dashboards.
-type Event struct {
-	Event     string `json:"event"` // order.created | order.updated
-	Timestamp string `json:"timestamp"`
-	Data      any    `json:"data"`
+// StoreStatus is announced when the platform stops or restarts a store; its streams end.
+const StoreStatus = "store.status"
+
+// MaxStreams is how many streams one server holds; past it a new one is asked to come back later.
+var MaxStreams = 20000
+
+type message struct {
+	id   string
+	body string // the Event as JSON
+	name string // its event name, for the permission filter
 }
 
-type envelope struct {
-	Tenant string          `json:"tenant"`
-	Event  string          `json:"event"`
-	Data   json.RawMessage `json:"data"`
+type client struct {
+	ch  chan message
+	can func(event, body string) bool
 }
 
-// Notify announces an event inside the caller's transaction; it is delivered on commit only.
-// Keep data small (PostgreSQL limits a notification to 8000 bytes): ids, labels, one line of text.
-func Notify(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, data any) error {
-	raw, err := json.Marshal(data)
-	if err != nil {
-		return err
-	}
-	b, err := json.Marshal(envelope{Tenant: tid.String(), Event: event, Data: raw})
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `SELECT pg_notify($1, $2)`, Channel, string(b))
-	return err
-}
-
-// Hub fans out events to the dashboards connected to this server, per store.
+// Hub fans the stores' events out to the dashboards connected to this server. It subscribes in
+// Redis only to the stores that have a dashboard here, so each server carries only its own share.
 type Hub struct {
-	mu      sync.RWMutex
-	clients map[string]map[chan []byte]struct{}
+	rdb     *redis.Client
+	ps      *redis.PubSub
+	mu      sync.Mutex
+	clients map[string]map[*client]struct{} // per store
+	users   map[string]int                  // streams per user
+	total   int
+	last    map[string]string // newest id delivered per store, to fill a gap after Redis reconnects
+
+	// subMu orders the Redis subscribe calls, outside mu, so a slow Redis never stops deliveries.
+	subMu      sync.Mutex
+	subscribed map[string]bool
 }
 
-// NewHub returns an empty hub.
-func NewHub() *Hub {
-	return &Hub{clients: map[string]map[chan []byte]struct{}{}}
+// NewHub returns a hub reading from rdb; call Run.
+func NewHub(rdb *redis.Client) *Hub {
+	return &Hub{rdb: rdb, ps: rdb.Subscribe(context.Background()), clients: map[string]map[*client]struct{}{},
+		users: map[string]int{}, last: map[string]string{}, subscribed: map[string]bool{}}
 }
 
-// Publish sends an event to every dashboard of the store connected here. A dashboard that cannot
-// keep up misses the event instead of slowing the others (it reloads on reconnect).
-func (h *Hub) Publish(tenantID, eventName string, data any) {
-	b, _ := json.Marshal(Event{Event: eventName, Timestamp: time.Now().UTC().Format(time.RFC3339), Data: data})
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	for ch := range h.clients[tenantID] {
+// Run delivers what Redis publishes until ctx ends. After a Redis reconnect the subscriptions come
+// back by themselves, and what was published meanwhile is read from each store's stream.
+func (h *Hub) Run(ctx context.Context, log *slog.Logger) {
+	ch := h.ps.ChannelWithSubscriptions(redis.WithChannelSize(1000))
+	for {
 		select {
-		case ch <- b:
-		default:
+		case <-ctx.Done():
+			_ = h.ps.Close()
+			return
+		case m, open := <-ch:
+			if !open {
+				return
+			}
+			switch m := m.(type) {
+			case *redis.Subscription:
+				if m.Kind == "subscribe" {
+					h.fillGap(ctx, tenantOf(m.Channel), log)
+				}
+			case *redis.Message:
+				id, body, ok := strings.Cut(m.Payload, " ")
+				if ok {
+					h.deliver(tenantOf(m.Channel), message{id: id, body: body, name: eventName(body)})
+				}
+			}
 		}
 	}
 }
 
-// heartbeat keeps proxies from closing a quiet stream (nginx allows one hour).
-const heartbeat = 25 * time.Second
+func tenantOf(channel string) string {
+	return strings.TrimSuffix(strings.TrimPrefix(channel, "ev:{"), "}")
+}
 
-// ServeSSE streams the store's events to one dashboard until it disconnects.
-func (h *Hub) ServeSSE(tenantID string, w http.ResponseWriter, r *http.Request) {
+// eventName reads "event" from the JSON without decoding the rest.
+func eventName(body string) string {
+	_, rest, _ := strings.Cut(body, `"event":"`)
+	name, _, _ := strings.Cut(rest, `"`)
+	return name
+}
+
+// fillGap sends what a store's stream got after the newest id this server delivered (a resubscribe).
+func (h *Hub) fillGap(ctx context.Context, tid string, log *slog.Logger) {
+	h.mu.Lock()
+	from := h.last[tid]
+	h.mu.Unlock()
+	if from == "" {
+		return
+	}
+	xs, err := h.rdb.XRangeN(ctx, key(tid), "("+from, "+", catchUpMax).Result()
+	if err != nil {
+		log.Error("events fill gap", "error", err)
+		return
+	}
+	for _, x := range xs {
+		body, _ := x.Values["d"].(string)
+		h.deliver(tid, message{id: x.ID, body: body, name: eventName(body)})
+	}
+}
+
+// deliver hands a message to every stream of the store here. A stream that cannot keep up is
+// closed instead of slowing the others; its dashboard reconnects and catches up from its last id.
+func (h *Hub) deliver(tid string, m message) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, ok := h.clients[tid]; !ok {
+		return
+	}
+	h.last[tid] = m.id
+	for c := range h.clients[tid] {
+		select {
+		case c.ch <- m:
+		default:
+			close(c.ch)
+			delete(h.clients[tid], c)
+		}
+	}
+}
+
+// busy reports whether a new stream would pass the server's or the user's limit.
+func (h *Hub) busy(user string) (server, perUser bool) {
+	return h.total >= MaxStreams, h.users[user] >= MaxPerUser
+}
+
+func (h *Hub) add(tid, user string, c *client) (ok, server bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s, u := h.busy(user); s || u {
+		return false, s
+	}
+	if h.clients[tid] == nil {
+		h.clients[tid] = map[*client]struct{}{}
+	}
+	h.clients[tid][c] = struct{}{}
+	h.users[user]++
+	h.total++
+	return true, false
+}
+
+// follow subscribes to or leaves a store's channel so it matches whether a stream of it is here.
+func (h *Hub) follow(tid string) {
+	h.subMu.Lock()
+	defer h.subMu.Unlock()
+	h.mu.Lock()
+	want := len(h.clients[tid]) > 0
+	h.mu.Unlock()
+	if want == h.subscribed[tid] {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if want {
+		_ = h.ps.Subscribe(ctx, key(tid))
+		h.subscribed[tid] = true
+	} else {
+		_ = h.ps.Unsubscribe(ctx, key(tid))
+		delete(h.subscribed, tid)
+	}
+}
+
+// startedAt records where a new store stream began, so the subscribe confirmation fills what was
+// published between that read and the subscription taking effect.
+func (h *Hub) startedAt(tid, id string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, ok := h.clients[tid]; ok && h.last[tid] == "" && id != "" {
+		h.last[tid] = id
+	}
+}
+
+func (h *Hub) remove(tid, user string, c *client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.clients[tid], c)
+	if h.users[user]--; h.users[user] <= 0 {
+		delete(h.users, user)
+	}
+	h.total--
+	if len(h.clients[tid]) == 0 {
+		delete(h.clients, tid)
+		delete(h.last, tid)
+	}
+}
+
+// ServeSSE streams the store's events to one dashboard until it disconnects. can says whether the
+// signed-in member may see an event; Last-Event-ID resumes after the last event the dashboard got.
+func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
+	c := &client{ch: make(chan message, 64), can: can}
+	if ok, server := h.add(tid, user, c); !ok {
+		// Spread the retries so a full server is not hit again by everyone at once.
+		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25)))
+		if server {
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+		} else {
+			http.Error(w, "too many streams", http.StatusTooManyRequests)
+		}
+		return
+	}
+	h.follow(tid)
+	defer h.follow(tid)
+	defer h.remove(tid, user, c)
+
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
-	ch := make(chan []byte, 64)
-	h.mu.Lock()
-	if h.clients[tenantID] == nil {
-		h.clients[tenantID] = map[chan []byte]struct{}{}
+	write := func(m message) {
+		_, _ = fmt.Fprintf(w, "id: %s\ndata: %s\n\n", m.id, m.body)
 	}
-	h.clients[tenantID][ch] = struct{}{}
-	h.mu.Unlock()
-	defer func() {
-		h.mu.Lock()
-		delete(h.clients[tenantID], ch)
-		if len(h.clients[tenantID]) == 0 {
-			delete(h.clients, tenantID)
-		}
-		h.mu.Unlock()
-	}()
-
+	// Subscribed above, so nothing published from here on is lost; the catch-up may overlap it.
+	sent := h.start(r.Context(), tid, r.Header.Get("Last-Event-ID"), c, write)
+	h.startedAt(tid, sent)
 	_, _ = fmt.Fprintf(w, ": connected\n\n")
 	flusher.Flush()
+
 	tick := time.NewTicker(heartbeat)
 	defer tick.Stop()
 	for {
@@ -116,45 +250,81 @@ func (h *Hub) ServeSSE(tenantID string, w http.ResponseWriter, r *http.Request) 
 		case <-tick.C:
 			_, _ = fmt.Fprintf(w, ": ping\n\n")
 			flusher.Flush()
-		case msg := <-ch:
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", msg)
-			flusher.Flush()
-		}
-	}
-}
-
-// Listen receives the notifications of every API server's transactions and publishes them to
-// this server's dashboards, reconnecting after a failure until ctx ends.
-func (h *Hub) Listen(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) {
-	for ctx.Err() == nil {
-		if err := h.listenOnce(ctx, pool); err != nil && ctx.Err() == nil {
-			log.Error("events listen", "error", err)
-			select {
-			case <-ctx.Done():
-			case <-time.After(2 * time.Second):
+		case m, open := <-c.ch:
+			if !open {
+				return // too slow: the dashboard reconnects and catches up
+			}
+			if !after(m.id, sent) {
+				continue
+			}
+			sent = m.id
+			if m.name == StoreStatus {
+				// Stopped or restarted by the platform: the reconnect checks the sign-in again.
+				return
+			}
+			if c.can(m.name, m.body) {
+				write(m)
+				flusher.Flush()
 			}
 		}
 	}
 }
 
-func (h *Hub) listenOnce(ctx context.Context, pool *pgxpool.Pool) error {
-	conn, err := pool.Acquire(ctx)
-	if err != nil {
-		return err
-	}
-	defer conn.Release()
-	if _, err := conn.Exec(ctx, "LISTEN "+Channel); err != nil {
-		return err
-	}
-	for {
-		n, err := conn.Conn().WaitForNotification(ctx)
-		if err != nil {
-			return err
+// start sends what the dashboard missed since lastID, or where the stream stands now; it returns
+// the newest id written. A gap the stream no longer holds (or too long) is a reset: the dashboard
+// reads its open page again.
+func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write func(message)) string {
+	newest := func() string {
+		xs, err := h.rdb.XRevRangeN(ctx, key(tid), "+", "-", 1).Result()
+		if err != nil || len(xs) == 0 {
+			return ""
 		}
-		var e envelope
-		if err := json.Unmarshal([]byte(n.Payload), &e); err != nil {
-			continue
-		}
-		h.Publish(e.Tenant, e.Event, e.Data)
+		return xs[0].ID
 	}
+	reset := func() string {
+		id := newest()
+		write(message{id: id, body: `{"event":"reset"}`})
+		return id
+	}
+	if lastID == "" {
+		id := newest()
+		if id != "" {
+			write(message{id: id, body: `{"event":"hello"}`})
+		}
+		return id
+	}
+	xs, err := h.rdb.XRangeN(ctx, key(tid), lastID, "+", catchUpMax+1).Result()
+	if err != nil || len(xs) == 0 || xs[0].ID != lastID || len(xs) > catchUpMax {
+		// Gone from the stream (a day passed, or trimmed), unreadable, or too much to replay.
+		if err == nil && len(xs) == 0 && h.rdb.Exists(ctx, key(tid)).Val() == 1 {
+			return lastID // nothing newer
+		}
+		return reset()
+	}
+	sent := lastID
+	for _, x := range xs[1:] {
+		body, _ := x.Values["d"].(string)
+		if c.can(eventName(body), body) {
+			write(message{id: x.ID, body: body})
+		}
+		sent = x.ID
+	}
+	return sent
+}
+
+// after compares two stream ids ("ms-seq"): whether a comes after b.
+func after(a, b string) bool {
+	if b == "" {
+		return true
+	}
+	am, as := splitID(a)
+	bm, bs := splitID(b)
+	return am > bm || (am == bm && as > bs)
+}
+
+func splitID(id string) (uint64, uint64) {
+	ms, seq, _ := strings.Cut(id, "-")
+	m, _ := strconv.ParseUint(ms, 10, 64)
+	s, _ := strconv.ParseUint(seq, 10, 64)
+	return m, s
 }

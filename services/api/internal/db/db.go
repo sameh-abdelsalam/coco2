@@ -49,8 +49,24 @@ func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, f
 	if _, err := tx.Exec(ctx, "SELECT set_config('app.current_tenant_id', $1, true)", tenantID.String()); err != nil {
 		return err
 	}
-	if err := fn(tx); err != nil {
+	t := &tenantTx{Tx: tx}
+	if err := fn(t); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	for _, f := range t.after {
+		f()
+	}
+	return nil
 }
+
+// tenantTx runs work registered with AfterCommit (live events) only once the transaction commits.
+type tenantTx struct {
+	pgx.Tx
+	after []func()
+}
+
+// AfterCommit registers f to run after a successful commit; a rollback drops it.
+func (t *tenantTx) AfterCommit(f func()) { t.after = append(t.after, f) }
