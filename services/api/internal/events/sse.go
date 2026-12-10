@@ -156,9 +156,7 @@ func (h *Hub) add(tid, user string, c *client) (ok, server bool) {
 func (h *Hub) remove(tid, user string, c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if _, ok := h.clients[tid][c]; ok {
-		delete(h.clients[tid], c)
-	}
+	delete(h.clients[tid], c)
 	if h.users[user]--; h.users[user] <= 0 {
 		delete(h.users, user)
 	}
