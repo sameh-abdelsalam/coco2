@@ -39,7 +39,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 ## 2. Language and copy
 
-- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The CoCo Pay intro screens are short Egyptian colloquial lines.
+- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The CoCo Pay intro screens are short Egyptian colloquial lines. Exception (owner, 2026-12-10): the founder's note at the top of the official WhatsApp pages (`NoMarkupBanner`) is Egyptian colloquial in the first person, signed مؤسس كوكو أوردرز.
 - Never the word فلوس: say المبلغ / المبالغ, حساب الطلب.
 - No copy may promise that a customer can stop the store's WhatsApp messages.
 - Brand icons (WhatsApp, Meta, Facebook, Instagram, Messenger, TikTok, Google, Snapchat) only from `src/components/common/BrandIcons.tsx`: official full-color logos (Iconify «logos», owner 2026-12-10); as a card icon through `BrandTile`.

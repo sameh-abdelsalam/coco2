@@ -1,6 +1,6 @@
 import React from 'react';
 import { BadgePercent } from 'lucide-react';
-import { NO_MARKUP } from '@/lib/meta-prices';
+import { NO_MARKUP, NO_MARKUP_SIGN } from '@/lib/meta-prices';
 
 /** At the top of the official WhatsApp pages, cut like a coupon (owner 2026-12-10): no amount is added to Meta's price. */
 export const NoMarkupBanner: React.FC = () => (
@@ -8,6 +8,9 @@ export const NoMarkupBanner: React.FC = () => (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-icon bg-[#0F9D58] text-white">
       <BadgePercent className="h-5 w-5" />
     </span>
-    <p className="text-sm font-medium leading-relaxed text-[#0B5E3B]">{NO_MARKUP}</p>
+    <div className="space-y-1">
+      <p className="text-sm font-medium leading-relaxed text-[#0B5E3B]">{NO_MARKUP}</p>
+      <p className="text-xs text-[#0F9D58]">{NO_MARKUP_SIGN}</p>
+    </div>
   </div>
 );

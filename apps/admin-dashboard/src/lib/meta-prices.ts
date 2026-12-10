@@ -37,11 +37,8 @@ export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).d
 /** The price on two lines (owner 2026-12-10): pounds, then dollars; dollars alone with no rate. */
 export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
 
-/** One line on every templates page (owner 2026-12-10). */
+/** The founder's note at the top of the official WhatsApp pages, in Egyptian colloquial and the first
+ * person (owner 2026-12-10, an exception to the UI copy rule). */
 export const NO_MARKUP =
-  'اطمئن، سعر كل رسالة هنا هو سعر Meta الرسمي كما هو. بعض المنصات تضيف زيادة على سعر الرسالة فوق اشتراكها، أما كوكو أوردرز فلا تضيف أي مبلغ، وتدفع ثمن الرسائل إلى Meta مباشرة من حساب واتساب للأعمال.';
-
-export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
-  UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
-  MARKETING: { title: 'رسالة تسويق', hint: 'العروض والخصومات وتذكير السلة المتروكة.' },
-};
+  'منعًا للجشع، سعر رسايل واتساب هنا هو سعر Meta الرسمي زي ما هو، من غير ولا قرش زيادة. مبلغ الرسايل بيروح لشركة Meta على طول، مش لينا. إحنا هنا عشان نكبر معاك، مش عشان نكسب من رسايلك.';
+export const NO_MARKUP_SIGN = 'مؤسس كوكو أوردرز';
