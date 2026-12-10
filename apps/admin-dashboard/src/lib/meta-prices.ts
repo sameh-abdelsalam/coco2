@@ -21,7 +21,16 @@ export interface MetaPrices {
   rateDate: string;
 }
 
-const fetchMetaPrices = () => api<MetaPrices>('GET', '/admin/meta/whatsapp/prices');
+// Every template tile asks; one read a minute serves them all.
+let shared: { at: number; p: Promise<MetaPrices> } | null = null;
+const fetchMetaPrices = () => {
+  if (!shared || Date.now() - shared.at > 60_000) {
+    const p = api<MetaPrices>('GET', '/admin/meta/whatsapp/prices');
+    shared = { at: Date.now(), p };
+    p.catch(() => (shared = null));
+  }
+  return shared.p;
+};
 
 export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
 
