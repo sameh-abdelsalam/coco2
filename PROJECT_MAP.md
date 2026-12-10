@@ -81,7 +81,7 @@ Done's events all the time.
 | `uploads` | 128 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
 | `attention` | 77 | "تحتاج تدخّلك" counters for every list and the sidebar |
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
-| `notify` | 109 | Notifications behind the bell: `AddInTx` inside each event's transaction, list and mark-read routes |
+| `notify` | 109 | Notifications: `AddInTx` inside each event's transaction, list and mark-read routes by page (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
 | `paypage` | 127 | Customer payment page |
 | `billing` | 1062 | Yearly subscription to CoCo through EasyKash: pay link, HMAC-signed callback adds a year to `tenants.paid_until`; `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | 125 | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |

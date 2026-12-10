@@ -98,7 +98,7 @@ export const OwnWording: React.FC<Props> = ({ t, connected, title, onChanged }) 
       {t.own && (
         <div className="rounded-container border border-[#C8C8C8] p-2 space-y-2">
           <StatusNote tone={OWN_REVIEW[t.own.status].tone} text={OWN_REVIEW[t.own.status].text + (t.own.reason ? `. السبب: ${t.own.reason}` : '')} />
-          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.own.preview}</p>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.own.preview.replaceAll('*', '')}</p>
         </div>
       )}
       {connected && !open && (

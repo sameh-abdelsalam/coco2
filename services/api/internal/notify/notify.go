@@ -70,6 +70,10 @@ type Notification struct {
 	ReadAt    *time.Time `json:"readAt,omitempty"`
 }
 
+// pageOf is the dashboard page a notification belongs to: the first part of its link ("/orders/x?y" is
+// orders; no link is home).
+const pageOf = `COALESCE(NULLIF(split_part(split_part(link, '?', 1), '/', 2), ''), 'home')`
+
 // Handler serves GET /admin/notifications and POST /admin/notifications/read.
 type Handler struct{ pool *pgxpool.Pool }
 
@@ -82,14 +86,31 @@ func (h *Handler) Routes(r chi.Router) {
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
+	page := r.URL.Query().Get("page")
 	out := []Notification{}
 	var unread int
+	byPage := map[string]int{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND read_at IS NULL`, tid).Scan(&unread); err != nil {
+		// Unread per page, for the side menu and each page's «الإشعارات» tab.
+		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications WHERE tenant_id = $1 AND read_at IS NULL GROUP BY 1`, tid)
+		if err != nil {
+			return err
+		}
+		for counts.Next() {
+			var p string
+			var n int
+			if err := counts.Scan(&p, &n); err != nil {
+				counts.Close()
+				return err
+			}
+			byPage[p] = n
+			unread += n
+		}
+		if err := counts.Err(); err != nil {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `SELECT id, kind, title, body, link, created_at, read_at FROM notifications
-			WHERE tenant_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`, tid)
+			WHERE tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) ORDER BY created_at DESC, id DESC LIMIT 50`, tid, page)
 		if err != nil {
 			return err
 		}
@@ -107,13 +128,15 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread})
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread, "byPage": byPage})
 }
 
 // read marks the given notifications as read, or all of them when ids is empty.
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		IDs []int64 `json:"ids"`
+		// With no ids: only this page's notifications (empty: all of them).
+		Page string `json:"page"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 16<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات غير صالحة.", nil)
@@ -122,7 +145,7 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		if len(req.IDs) == 0 {
-			_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND read_at IS NULL`, tid)
+			_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND read_at IS NULL AND ($2 = '' OR `+pageOf+` = $2)`, tid, req.Page)
 			return err
 		}
 		_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND read_at IS NULL`, tid, req.IDs)

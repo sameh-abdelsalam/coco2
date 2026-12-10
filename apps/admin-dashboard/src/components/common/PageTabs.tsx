@@ -1,7 +1,10 @@
 import { startTransition } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { LucideIcon } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { NoticesList } from './NoticesList';
+import { useRegisterOwnTabs } from './page-notices';
+import { noticePage, useNotices } from '@/lib/notices';
 
 export interface PageTab {
   id: string;
@@ -11,34 +14,69 @@ export interface PageTab {
   to: string;
 }
 
+/** The address flag that opens the page's «الإشعارات» tab. */
+const NOTICES = 'notices';
+
 /**
  * The parts of one page as browser tabs (owner, 2026-12-09: messages, store design, abandoned carts):
  * the open tab is white and joins the line under the row, the others sit behind it in brand green with white text (owner, 2026-12-09).
+ * The last tab is always «الإشعارات» (owner, 2026-12-10): only this page's notifications, their unread
+ * count beside the name. While it is open the page's own content (the siblings after the row) is hidden.
+ * `shell` marks the row the app shell adds to a page that has no tabs of its own.
  */
-export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; active: string; label: string }) {
+export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonly PageTab[]; active: string; label: string; shell?: boolean }) {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  useRegisterOwnTabs(shell);
+  const page = noticePage(pathname);
+  const notices = useNotices(page);
+  const open = new URLSearchParams(search).has(NOTICES);
+  // Home holds every notification, so its count is all the unread ones.
+  const count = page === 'home' ? notices.unread : (notices.byPage[page] ?? 0);
+  const go = (to: string) => startTransition(() => void navigate(to, { state: { tab: true } }));
+  const noticesTo = () => {
+    const q = new URLSearchParams(search);
+    q.set(NOTICES, '1');
+    return `${pathname}?${q}`;
+  };
+  const all = [...tabs.map((t) => ({ ...t, sel: !open && t.id === active, to: t.to })), { id: NOTICES, label: 'الإشعارات', icon: Bell, to: noticesTo(), sel: open }];
   return (
-    <nav aria-label={label} className="flex items-end gap-1 border-b border-[#A8A8A8] overflow-x-auto px-1">
-      {tabs.map((t) => {
-        const sel = t.id === active;
-        const Icon = t.icon;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            // A tab keeps the page where it is (no jump to the top) and swaps as a transition, without a blank frame.
-            onClick={() => !sel && startTransition(() => void navigate(t.to, { state: { tab: true } }))}
-            aria-current={sel ? 'page' : undefined}
-            className={cn(
-              'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
-              sel ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white' : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
-            )}
-          >
-            <Icon className={cn('w-4 h-4', sel ? 'text-[#0F9D58]' : 'text-white')} />
-            {t.label}
-          </button>
-        );
-      })}
-    </nav>
+    <>
+      <nav aria-label={label} data-notices-open={open || undefined} className="flex items-end gap-1 border-b border-[#A8A8A8] overflow-x-auto px-1">
+        {all.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              // A tab keeps the page where it is (no jump to the top) and swaps as a transition, without a blank frame.
+              onClick={() => !t.sel && go(t.to)}
+              aria-current={t.sel ? 'page' : undefined}
+              className={cn(
+                'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
+                t.sel ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white' : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
+              )}
+            >
+              <Icon className={cn('w-4 h-4', t.sel ? 'text-[#0F9D58]' : 'text-white')} />
+              {t.label}
+              {t.id === NOTICES && count > 0 && (
+                <span className="min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">{count > 99 ? '99+' : count}</span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+      {open && (
+        <div className="notices-panel">
+          <NoticesList
+            list={notices.data}
+            unread={count}
+            page={page}
+            onChanged={() => void notices.reload()}
+            empty="لا توجد إشعارات لهذه الصفحة. تظهر هنا أحداثها ومشكلاتها فور حدوثها."
+          />
+        </div>
+      )}
+    </>
   );
 }

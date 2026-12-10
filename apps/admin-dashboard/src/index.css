@@ -576,3 +576,8 @@ tr[data-leaving] {
 .motion-backdrop[data-state='closed'] {
   pointer-events: none;
 }
+
+/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row. */
+[data-notices-open] ~ :not(.notices-panel) {
+  display: none !important;
+}

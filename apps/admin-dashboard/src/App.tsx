@@ -5,6 +5,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContent, PageLoading } from '@/components/layout/PageContent';
+import { PageNoticesHost } from '@/components/common/page-notices';
 import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
@@ -52,13 +53,15 @@ export function App() {
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
           <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
-            <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+            <PageNoticesHost title={currentMeta.title}>
+              <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+            </PageNoticesHost>
           </div>
         </Suspense>
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
       </SidebarInset>
-      {/* Every notification of the dashboard (saves, errors, deletes, automatic events), bottom left. */}
+      {/* The results of the merchant's own actions (saves, errors, deletes), bottom left; events live in the pages' «الإشعارات» tabs. */}
       <Toaster />
       {/* Asks for the owner's PIN or a manager's code whenever the server needs approval. */}
       <ApprovalPrompt />

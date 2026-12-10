@@ -58,3 +58,15 @@ test('connections open in one page and old addresses land there', async ({ page 
   await page.getByRole('button', { name: ar('الذهاب إلى ربط القنوات') }).first().click();
   await expect(page).toHaveURL(/\/channels$/);
 });
+
+// Every page has a «الإشعارات» tab with only its own notifications (owner, 2026-12-10): a page without
+// tabs gets a row of its own, a page with tabs gets it as its last tab; it hides the page's content.
+test('every page has its notifications tab', async ({ page }) => {
+  await ready(page);
+  for (const path of ['/orders', '/abandoned-carts']) {
+    await page.goto(path);
+    await page.locator('nav').getByRole('button', { name: ar('الإشعارات') }).first().click();
+    await expect(page).toHaveURL(/notices=1/);
+    await expect(page.getByText(ar('لا توجد إشعارات لهذه الصفحة'), { exact: false })).toBeVisible({ timeout: 20_000 });
+  }
+});
