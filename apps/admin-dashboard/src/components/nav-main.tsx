@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { usePendingCounts } from '@/hooks/use-pending-counts';
+import { noticePage, useNotices } from '@/lib/notices';
 import { preloadPage } from '@/components/layout/page-files';
 import type { LucideIcon } from 'lucide-react';
 
@@ -21,6 +22,7 @@ export type NavSection = {
 
 export function NavMain({ sections, activeId, onSelect }: { sections: NavSection[]; activeId: string; onSelect: (id: string) => void }) {
   const pendingCounts = usePendingCounts();
+  const notices = useNotices('');
   const navigate = useNavigate();
   return (
     <>
@@ -32,7 +34,10 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
               // A sub-page (orders/new, ads/links) or a page shown as its tab (categories) lights its menu item.
               const isActive = [item.id, ...(item.also ?? [])].some((id) => id === activeId || activeId.startsWith(id + '/'));
               const counter = pendingCounts[item.id];
-              const pending = counter?.count ?? 0;
+              // What waits for the merchant plus the page's unread notifications (owner, 2026-12-10).
+              const waiting = counter?.count ?? 0;
+              const unseen = notices.byPage[noticePage(item.url)] ?? 0;
+              const pending = waiting + unseen;
               return (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton
@@ -62,9 +67,9 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                             // under each order). No hover window (owner, 2026-11-28).
                             e.preventDefault();
                             e.stopPropagation();
-                            navigate(counter?.to ?? item.url);
+                            navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
                           }}
-                          aria-label={`${pending} تحتاج تدخّلك`}
+                          aria-label={`${pending} تحتاج انتباهك`}
                           className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
                         >
                           {pending > 99 ? '99+' : pending}

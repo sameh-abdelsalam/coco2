@@ -2,7 +2,7 @@ import { SectionActions } from '@/components/common/form';
 import type { Section } from '@/lib/section-save';
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Lightbulb, MessageCircle, ShieldCheck, Unlink, XCircle } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { formatMoney } from '@/lib/money';
 import { whatsappLink } from '@/lib/phone';
@@ -75,7 +75,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
       disabled={!c.numberAge || locked}
       className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#0F9D58] text-white text-sm font-bold hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
-      <SiWhatsapp className="w-4 h-4" />
+      <WhatsAppIcon className="w-4 h-4" />
       {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
     </button>
     {!c.numberAge && <p className="text-[11px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
@@ -148,7 +148,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
                 rel="noreferrer"
                 className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] font-bold hover:bg-[#D9F2E4]"
               >
-                <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
                 تأكيد عبر واتساب
               </a>
             </div>

@@ -1,6 +1,6 @@
 import type { Section } from '@/lib/section-save';
 import React from 'react';
-import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
+import { GoogleIcon, MetaIcon, SnapchatIcon, TikTokIcon, type BrandIcon } from '@/components/common/BrandIcons';
 import { type AdPlatform, type PixelSetting, type PurchaseMoment, type StoreSettings } from '@/lib/settings-store';
 
 export type Tracking = StoreSettings['tracking'];
@@ -24,6 +24,8 @@ export interface PlatformDef {
   name: string;
   hint: string;
   icon: React.ReactNode;
+  /** The official logo as a component, for the platform's own card (BrandTile). */
+  logo: BrandIcon;
   /** Order `source` value whose orders count for this platform. */
   source: string;
 }
@@ -34,12 +36,13 @@ export const PLATFORMS: PlatformDef[] = [
     key: 'meta',
     name: 'ميتا (فيسبوك وإنستجرام)',
     hint: `يُضاف البكسل إلى المتجر تلقائيًا، ورمز الوصول (Token) يجعل الشراء يُرسل من ${PLATFORM_NAME} أيضًا، وهذا أدق ويتجاوز مانعات الإعلانات.`,
-    icon: <SiMeta className="w-5 h-5 text-[#0866FF]" />,
+    icon: <MetaIcon className="w-5 h-5" />,
+    logo: MetaIcon,
     source: 'meta',
   },
-  { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <SiTiktok className="w-5 h-5 text-[#333333]" />, source: 'tiktok' },
-  { key: 'google', name: 'جوجل', hint: 'Analytics 4 وإعلانات جوجل وTag Manager.', icon: <SiGoogle className="w-5 h-5 text-[#4285F4]" />, source: 'google' },
-  { key: 'snapchat', name: 'سناب شات', hint: 'البكسل وواجهة التحويلات (Conversions API).', icon: <SiSnapchat className="w-5 h-5 text-[#FFCC00]" />, source: 'snapchat' },
+  { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <TikTokIcon className="w-5 h-5" />, logo: TikTokIcon, source: 'tiktok' },
+  { key: 'google', name: 'جوجل', hint: 'Analytics 4 وإعلانات جوجل وTag Manager.', icon: <GoogleIcon className="w-5 h-5" />, logo: GoogleIcon, source: 'google' },
+  { key: 'snapchat', name: 'سناب شات', hint: 'البكسل وواجهة التحويلات (Conversions API).', icon: <SnapchatIcon className="w-5 h-5" />, logo: SnapchatIcon, source: 'snapchat' },
 ];
 
 /** A platform counts as connected when it is switched on and has a pixel or measurement ID. */

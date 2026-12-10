@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Contact, Pencil, Phone, ShoppingBag, Star, Trash2, UserRound } from 'lucide-react';
-import { SiWhatsapp } from 'react-icons/si';
+import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { AccordionFields, ConfirmDialog, DetailsTable, StatusNote } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { RecordNotFound } from '@/components/common/form';
@@ -59,7 +59,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               تعديل العميل
             </button>
             <a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" className={detailsSecondaryBtn}>
-              <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
+              <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
               واتساب
             </a>
             <a href={telLink(c.phone)} className={detailsSecondaryBtn}>

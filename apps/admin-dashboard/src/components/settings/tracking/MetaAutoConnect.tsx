@@ -82,10 +82,10 @@ export function MetaAutoConnect() {
       ) : !data.connected ? (
         <div className="space-y-3">
           <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
-            <span className="block text-sm font-bold text-[#333333]">الربط التلقائي من Meta</span>
+            <span className="block text-sm font-bold text-[#333333]">ربط حساب الإعلانات من Meta</span>
             <Bullets
               items={[
-                'تسجيل دخول واحد بحساب فيسبوك، ويُضبط البكسل ومفتاح الأحداث تلقائيًا دون نسخ أي معرّف.',
+                'تسجيل دخول واحد بحساب فيسبوك، ويُضبط البكسل ومفتاح الأحداث دون نسخ أي معرّف.',
                 'يُقرأ مصروف الحملات من Meta، فيظهر العائد الحقيقي لكل حملة في أداء الإعلانات.',
                 'تُرسل الجماهير (العملاء والمشترون) والكتالوج إلى Meta لإعلانات أدق.',
                 'يُطلب فيه إذن الإعلانات فقط.',
@@ -94,9 +94,9 @@ export function MetaAutoConnect() {
           </div>
           <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
             {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
-            الربط التلقائي
+            ربط حساب الإعلانات
           </button>
-          <StatusNote tone="info" text={data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط التلقائي غير متاح حاليًا.'} />
+          <StatusNote tone="info" text={data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط غير متاح حاليًا.'} />
         </div>
       ) : (
         <div className="space-y-4">

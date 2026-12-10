@@ -8,7 +8,8 @@ import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
-import { WAOptionsCards, WATemplatesCard } from './confirmation/WAMessagesCards';
+import { WAOptionsCards } from './confirmation/WAMessagesCards';
+import { WATemplatesCards } from './confirmation/WATemplatesCards';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -73,7 +74,7 @@ export const ConfirmationSettings: React.FC<{
       {tab === 'connect' && way && live && live !== way && (
         <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />
       )}
-      {tab === 'connect' && way && live === way && (
+      {tab === 'connect' && way === 'quick' && live === way && (
         <div className="flex justify-end">
           <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
             فصل وتغيير الطريقة
@@ -93,9 +94,11 @@ export const ConfirmationSettings: React.FC<{
           section={section('number', ['numberAge'])}
         />
       )}
-      {tab === 'connect' && way === 'official' && live !== 'quick' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
+      {tab === 'connect' && way === 'official' && live !== 'quick' && (
+        <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} onDisconnect={live === way ? () => setConfirmChange(true) : undefined} />
+      )}
       {tab !== 'connect' && official && live !== way && <ConnectFirst text="اختر رقم واتساب لتأكيد الطلبات من تبويب «الربط»، أو اربط رقمًا من «ربط القنوات»." />}
-      {tab === 'templates' && live === 'official' && <WATemplatesCard m={waMsgs} set={setWa} section={waSection} />}
+      {tab === 'templates' && live === 'official' && <WATemplatesCards m={waMsgs} set={setWa} section={waSection} />}
       {tab === 'settings' && live && live === way && (
         <>
           <ConfirmationMessagesCard

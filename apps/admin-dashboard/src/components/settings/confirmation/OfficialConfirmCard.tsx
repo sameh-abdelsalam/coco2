@@ -22,7 +22,7 @@ const btn = 'motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.
  * Meta approves. The number is connected in «ربط القنوات» (one WhatsApp connect, owner 2026-12-10)
  * and chosen here or there.
  */
-export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: () => void }> = ({ data, onChange }) => {
+export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: () => void; onDisconnect?: () => void }> = ({ data, onChange, onDisconnect }) => {
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
   const chosen = pick || data?.channels[0]?.id || '';
@@ -73,6 +73,14 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
         </>
       )}
       <MetaPricesBox />
+      {/* The card's last row, at its left end in red (owner, 2026-12-10). */}
+      {onDisconnect && (
+        <div className="flex justify-end">
+          <button type="button" className={`${btn} bg-rose-600 text-white hover:bg-rose-700`} onClick={onDisconnect}>
+            فصل وتغيير الطريقة
+          </button>
+        </div>
+      )}
     </Card>
   );
 };

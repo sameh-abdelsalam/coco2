@@ -1,0 +1,168 @@
+import React, { useState } from 'react';
+import { MessageSquareCheck, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { StatusNote } from '@/components/data-table';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { SectionActions } from '@/components/common/form';
+import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
+import { OwnWording, primaryBtn } from './OwnWording';
+import { useLastSeen } from '@/lib/last-seen';
+import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
+import type { SectionOf } from '@/lib/section-save';
+import type { WAMessages } from '@/lib/settings-store';
+
+/** Messages the merchant may turn off (orders.SwitchableMessages); the others follow the order. */
+const SWITCHABLE = new Set(['order_confirmed', 'payment_received', 'order_cancelled', 'order_shipped', 'order_delivered']);
+
+const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'danger'; text: string }> = {
+  APPROVED: { tone: 'success', text: 'معتمدة من Meta' },
+  PENDING: { tone: 'waiting', text: 'تنتظر موافقة Meta' },
+  MISSING: { tone: 'waiting', text: 'لم تصل إلى Meta بعد' },
+  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ويمكن كتابتها بأسلوب آخر' },
+  PAUSED: { tone: 'danger', text: 'أوقفتها Meta بسبب تقييم العملاء' },
+  '': { tone: 'waiting', text: 'تُعتمد بعد ربط الرقم' },
+};
+
+type GroupId = 'confirm' | 'payment' | 'status' | 'carts';
+
+/** One card per part of the order (owner, 2026-12-10); a message the list does not name falls in «حالة الطلب». */
+const GROUPS: { id: GroupId; icon: LucideIcon; title: string; description: string }[] = [
+  { id: 'confirm', icon: MessageSquareCheck, title: 'قوالب تأكيد الطلب', description: 'طلب التأكيد من العميل وتذكيره إذا لم يرد.' },
+  { id: 'payment', icon: Wallet, title: 'قوالب الدفع المقدم', description: 'تذكير العميل بدفع الطلب المدفوع مقدمًا.' },
+  { id: 'status', icon: Truck, title: 'قوالب حالة الطلب', description: 'إبلاغ العميل بكل تغير في طلبه، ويمكن إيقاف أي رسالة منها.' },
+  { id: 'carts', icon: ShoppingCart, title: 'قوالب السلات المتروكة', description: 'تذكير العميل الذي ترك منتجات في السلة دون إكمال الطلب.' },
+];
+
+const CONFIRM = new Set(['order_confirm', 'order_confirm_pay']);
+const groupOf = (key: string): GroupId =>
+  key.startsWith('cart_') ? 'carts' : key.startsWith('payment_reminder') ? 'payment' : CONFIRM.has(key) || key.startsWith('confirm_') ? 'confirm' : 'status';
+
+const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
+
+/** What the customer gets now: the custom template once approved, else the base one once approved. */
+function sendingNow(t: WATemplate, stopped: boolean): string {
+  if (stopped) return 'لا شيء، الرسالة متوقفة';
+  if (t.own?.status === 'APPROVED') return 'القالب المخصص';
+  return t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
+}
+
+/** One line on Meta's review of the card's messages, so a refused one is seen without scrolling. */
+const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
+  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد اختيار رقم التأكيد." />;
+  const count = (...s: WATemplate['status'][]) => templates.filter((t) => s.includes(t.status)).length;
+  const stopped = count('REJECTED', 'PAUSED');
+  const approved = count('APPROVED');
+  if (stopped) return <StatusNote tone="danger" text={`${stopped} من ${templates.length} رسائل رفضتها Meta أو أوقفتها ولن تُرسل، وسبب كل منها تحتها.`} />;
+  if (approved === templates.length) return <StatusNote tone="success" text="كل رسائل هذا القسم معتمدة من Meta." />;
+  return <StatusNote tone="waiting" text={`معتمدة ${approved} من ${templates.length}، والباقي ينتظر موافقة Meta.`} />;
+};
+
+// WhatsApp's bold marks (*) are for the customer's phone; the merchant reads the plain words.
+const plain = (text: string) => text.replaceAll('*', '');
+
+type TileProps = {
+  t: WATemplate;
+  connected: boolean;
+  off: Set<string>;
+  toggle: (key: string, on: boolean) => void;
+  sending: string;
+  submit: (t: WATemplate) => void;
+  changed: () => void;
+};
+
+/** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
+const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit, changed }) => {
+  const review = REVIEW[t.status];
+  return (
+    <div className="h-full flex flex-col gap-2 rounded-container border border-[#C8C8C8] p-2.5 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
+        {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
+      </div>
+      <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
+      <p className="text-[11px] text-[#555555]">
+        يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
+      </p>
+      {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
+      <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
+        <div className="max-w-[92%] space-y-1">
+          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#D9F2E4] rounded-container px-2.5 py-2 shadow-2xs">{plain(t.preview)}</p>
+          {t.buttons.map((b) => (
+            <span key={b} className="block text-center text-xs text-[#0B5E3B] bg-white rounded-container px-2 py-1.5 shadow-2xs">
+              {b}
+            </span>
+          ))}
+        </div>
+      </div>
+      {connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
+        <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
+          إرسال إلى Meta للمراجعة
+        </button>
+      )}
+      <OwnWording t={t} connected={connected} title={t.title} onChanged={changed} />
+    </div>
+  );
+};
+
+type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
+
+/**
+ * Every message the customer gets, one card per part of the order: its text, Meta's review, and
+ * on/off for the optional ones (only in «حالة الطلب», which saves them). The carts card holds the
+ * free-text choice, which concerns its marketing messages and the codes.
+ */
+export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
+  const [again, setAgain] = useState(0);
+  const [sending, setSending] = useState('');
+  const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
+  const off = new Set(m.off ?? []);
+  const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
+  const changed = () => setAgain((n) => n + 1);
+  // Every message is sent to Meta by itself once the number is chosen; this is for one that did not arrive.
+  const submit = (t: WATemplate) => {
+    setSending(t.key);
+    void submitWATemplate(t.key).then((error) => {
+      setSending('');
+      if (error) return reportFailure(error);
+      notify.success(`أُرسلت «${t.title}» إلى Meta للمراجعة`);
+      changed();
+    });
+  };
+  if (!state)
+    return (
+      <div className="flex justify-center py-6">
+        <DotsSpinner />
+      </div>
+    );
+  return (
+    <>
+      {GROUPS.map((g) => {
+        const list = state.templates.filter((t) => groupOf(t.key) === g.id);
+        if (!list.length) return null;
+        return (
+          <Card key={g.id} icon={g.icon} title={g.title} description={g.description}>
+            {g.id === 'carts' && (
+              <Switch
+                checked={m.freeText ?? true}
+                onChange={(v) => set({ freeText: v })}
+                label="إرسال رسائل التسويق نصًا مجانيًا داخل 24 ساعة"
+                description="إذا راسل العميل المتجر خلال آخر 24 ساعة، تُرسل رسائل السلة والأكواد نصًا عاديًا بنفس الكلام دون تكلفة رسالة تسويق."
+                className={boxCls}
+              />
+            )}
+            <ReviewSummary templates={list} connected={state.connected} />
+            <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-stretch">
+              {list.map((t) => (
+                <TemplateTile key={t.key} t={t} connected={state.connected} off={off} toggle={toggle} sending={sending} submit={submit} changed={changed} />
+              ))}
+            </div>
+            {g.id === 'status' && <SectionActions saveLabel="حفظ رسائل حالة الطلب" section={section('messages', ['off'])} />}
+            {g.id === 'carts' && <SectionActions saveLabel="حفظ" section={section('freeText', ['freeText'])} />}
+          </Card>
+        );
+      })}
+    </>
+  );
+};
