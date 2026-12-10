@@ -29,9 +29,6 @@ type WAMessages struct {
 	// order_shipped, order_delivered).
 	Off      []string `json:"off,omitempty"`
 	FreeText *bool    `json:"freeText,omitempty"` // read by the sender (metachannels/wasend.go)
-	// Own lists the keys sent in the merchant own wording once Meta approved it (wa_own_templates,
-	// read by the sender); until then the fixed text goes.
-	Own []string `json:"own,omitempty"`
 
 	ConfirmReminder ConfirmReminder `json:"confirmReminder"`
 	// PaymentDiscountID: a code offered in the transfer reminder ("" sends the plain reminder).
@@ -89,9 +86,6 @@ func (m WAMessages) Validate() string {
 		if !SwitchableMessages[k] {
 			return "رسالة غير معروفة في الرسائل المتوقفة."
 		}
-	}
-	if len(m.Own) > 40 {
-		return "عدد الرسائل المختارة أكبر من المسموح."
 	}
 	r := m.ConfirmReminder
 	switch {

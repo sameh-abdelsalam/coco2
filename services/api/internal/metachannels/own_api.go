@@ -20,7 +20,7 @@ import (
 
 // The merchant writes a message in their own words (WhatsApp messages page): saving sends it to Meta
 // for review as new templates and removes the older wording's templates; deleting goes back to the
-// fixed text. Which messages use the merchant's wording is a setting (wa_messages.own).
+// fixed text once Meta approves it; deleting it goes back to the fixed text.
 
 type ownWording struct {
 	Key, Body string
@@ -110,7 +110,7 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The previous wording: an unchanged one is not sent again (Meta allows about 100 new templates an
-	// hour per account, and a message with products is 10 of them).
+	// hour per account).
 	var prevBody string
 	var prevVersion, version int
 	if err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
@@ -127,8 +127,8 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	// Meta allows about 100 new templates an hour per account and a message with products is 10 of
-	// them, so a store sends at most ownSavesPerHour wordings an hour and the fixed set still fits.
+	// Meta allows about 100 new templates an hour per account, so a store sends at most
+	// ownSavesPerHour wordings an hour and the fixed set still fits.
 	if !h.ownSaveAllowed(ctx, tid) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "عُدّلت رسائل كثيرة خلال الساعة الأخيرة. حاول مرة أخرى بعد ساعة.", nil)
 		return
@@ -142,7 +142,7 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	copies := ownCopies(key, in.Body, version)
-	_ = h.dropOwnOnMeta(ctx, tid, waba, key, strings.TrimSuffix(copies[0].Name, "_1"), ownNames(key, prevBody, prevVersion))
+	_ = h.dropOwnOnMeta(ctx, tid, waba, key, copies[0].Name, ownNames(key, prevBody, prevVersion))
 	var failed error
 	for _, c := range copies {
 		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/message_templates", url.Values{"access_token": {h.cfg.SystemToken}}, c.CreateBody(h.cfg.LinkBase), nil); err != nil && failed == nil {
@@ -151,7 +151,7 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = syncTemplates(ctx, h.pool, h.cfg.SystemToken, tid, waba)
 	if failed != nil {
-		httpx.Error(w, http.StatusBadGateway, "meta_error", "حُفظت الرسالة، لكن تعذّر إرسالها كاملة إلى Meta. استخدم «إرسال الرسائل الناقصة» بعد قليل.", nil)
+		httpx.Error(w, http.StatusBadGateway, "meta_error", "حُفظت الرسالة، لكن تعذّر إرسالها إلى Meta. استخدم «إرسال إلى Meta للمراجعة» تحت الرسالة بعد قليل.", nil)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

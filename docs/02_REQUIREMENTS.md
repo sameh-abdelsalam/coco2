@@ -432,7 +432,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»
   `/confirmation/templates` (`WAMessagesCards.tsx` `WATemplatesCard`): one line on Meta's review of
   all messages, the messages three per row with previews, review and reason, which optional ones go,
-  own wording, free text inside 24 hours, and a send button under one that did not reach Meta; template
+  «يُرسل للعميل الآن» (base, custom or nothing yet), the custom template («قالب مخصص», used once approved), free text inside 24 hours, and a green send button under one that did not reach Meta; template
   notices open this tab. Settings and templates ask to connect first.
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
   the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer

@@ -51,8 +51,6 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
   const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
-  const own = new Set(m.own ?? []);
-  const choose = (key: string, on: boolean) => set({ own: on ? [...own, key] : [...own].filter((k) => k !== key) });
   // Every message is sent to Meta by itself once the number is chosen; this is for one that did not arrive.
   const submit = (t: WATemplate) => {
     setSending(t.key);
@@ -64,7 +62,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
     });
   };
   return (
-    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بنص ثابت أو بأسلوبك بعد موافقة Meta. الأزرار تفتح صفحات المتجر.">
+    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بقالب أساسي أو بقالب مخصص بعد موافقة Meta. الأزرار تفتح صفحات المتجر.">
       <Switch
         checked={m.freeText ?? true}
         onChange={(v) => set({ freeText: v })}
@@ -80,12 +78,17 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
           <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
             {state.templates.map((t) => {
               const review = REVIEW[t.status];
+              // What the customer gets now: the merchant's wording once approved, else the fixed text once approved.
+              const now = off.has(t.key) ? 'لا شيء، الرسالة متوقفة' : t.own?.status === 'APPROVED' ? 'القالب المخصص' : t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
               return (
                 <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
                   <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
                     <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
                     {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
                   </div>
+                  <p className="text-[11px] text-[#555555]">
+                    يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{now}</span>
+                  </p>
                   <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
                   <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
                   {t.buttons.length > 0 && (
@@ -97,26 +100,19 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
                       ))}
                     </div>
                   )}
-                  {state.connected && t.status === 'MISSING' && (
-                    <button type="button" className={btn} disabled={!!sending} onClick={() => submit(t)}>
+                  {state.connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
+                    <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
                       إرسال إلى Meta للمراجعة
                     </button>
                   )}
-                  <OwnWording
-                    t={t}
-                    connected={state.connected}
-                    title={t.title}
-                    chosen={own.has(t.key)}
-                    onChoose={(on) => choose(t.key, on)}
-                    onChanged={() => setAgain((n) => n + 1)}
-                  />
+                  <OwnWording t={t} connected={state.connected} title={t.title} onChanged={() => setAgain((n) => n + 1)} />
                 </div>
               );
             })}
           </div>
         </>
       )}
-      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />
+      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText'])} />
     </Card>
   );
 };

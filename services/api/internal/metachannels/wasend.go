@@ -66,11 +66,10 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		if err != nil {
 			return err
 		}
-		// The merchant's own wording, when chosen (wa_messages.own), and Meta's review of it.
+		// The merchant's own wording, sent instead of the fixed text once Meta approves it (owner 2026-12-10).
 		var text string
 		var version int
-		err = tx.QueryRow(ctx, `SELECT o.body, o.version FROM wa_own_templates o JOIN store_settings s ON s.tenant_id = o.tenant_id
-				WHERE o.tenant_id = $1 AND o.key = $2 AND o.body <> '' AND COALESCE(s.wa_messages->'own', '[]') ? $2`, tid, d.Key).Scan(&text, &version)
+		err = tx.QueryRow(ctx, `SELECT body, version FROM wa_own_templates WHERE tenant_id = $1 AND key = $2 AND body <> ''`, tid, d.Key).Scan(&text, &version)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -88,7 +87,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		return err
 	}
 	body := map[string]any{"messaging_product": "whatsapp", "to": phone}
-	text := c // free text needs no review: the merchant's wording goes as soon as it is chosen
+	text := c // free text needs no review: the merchant's wording goes as soon as it is written
 	if own.Name != "" {
 		text = own
 	}
@@ -222,7 +221,7 @@ func syncTemplates(ctx context.Context, pool interface {
 			}
 			body := "لن تُرسل هذه الرسالة حتى تُعتمد."
 			if strings.HasPrefix(t.Name, "coco_m_") {
-				body = "هذه صياغة المتجر، ويُرسل النص الثابت بدلًا منها."
+				body = "هذا القالب المخصص للمتجر، ويُرسل القالب الأساسي بدلًا منه."
 			}
 			if why := reasonText(r); why != "" {
 				body = "السبب: " + why + ". " + body
