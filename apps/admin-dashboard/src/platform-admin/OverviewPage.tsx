@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type Overview } from './api';
+import { usePlatformLive } from './use-list';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -28,9 +29,10 @@ const Tile: React.FC<{ icon: LucideIcon; label: string; value: string; onClick?:
 export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments') => void }) {
   const [o, setO] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
+  const live = usePlatformLive();
   useEffect(() => {
     platformApi.overview().then(setO, () => setFailed(true));
-  }, []);
+  }, [live]);
 
   if (!o)
     return <div className="flex justify-center py-16 text-sm text-[#555555]">{failed ? 'تعذر تحميل البيانات. أعد المحاولة.' : <DotsSpinner className="text-[#0F9D58]" />}</div>;

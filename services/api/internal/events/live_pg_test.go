@@ -169,3 +169,23 @@ func TestQuietStoreReconnectsWithoutReset(t *testing.T) {
 		t.Fatalf("the change after the hello id must be replayed: %s", r)
 	}
 }
+
+// The platform panel's stream gets the store changes it shows, as its own areas.
+func TestPlatformStreamGetsStoreChanges(t *testing.T) {
+	rdb := testRedis(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
+	got := make(chan string)
+	go func() { got <- stream(hub, events.Platform.String(), "admin", "", all, 1200*time.Millisecond) }()
+	time.Sleep(300 * time.Millisecond) // subscribed
+	tid := uuid.New()
+	events.Publish(tid, "subscription.changed", nil)
+	events.Publish(tid, events.StoreStatus, nil)
+	events.Publish(tid, "products.changed", nil)
+	body := <-got
+	if !strings.Contains(body, "payments.changed") || !strings.Contains(body, "stores.changed") || strings.Contains(body, "products.changed") {
+		t.Fatalf("platform stream wrong: %s", body)
+	}
+}

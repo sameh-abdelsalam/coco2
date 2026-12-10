@@ -2,7 +2,7 @@
  * The platform admin panel's only way to the API (/api/v1/platform, services/api internal/platformadmin).
  * The session is the API's HttpOnly cookie for that path alone; no token is kept in the page.
  */
-const BASE = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '') + '/platform';
+export const BASE = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '') + '/platform';
 
 export class PlatformError extends Error {
   readonly status: number;

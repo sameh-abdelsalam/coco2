@@ -90,7 +90,22 @@ func publish(tid string, b []byte) {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())
+		return
 	}
+	if name, ok := toPlatform[eventName(string(b))]; ok && tid != Platform.String() {
+		publish(Platform.String(), []byte(`{"event":"`+name+`"}`))
+	}
+}
+
+// Platform is the stream of the platform panel (no store has the zero id).
+var Platform = uuid.Nil
+
+// toPlatform names the store events the platform panel follows and the area its stream gets for
+// them (never StoreStatus itself: on a stream it ends the stream).
+var toPlatform = map[string]string{
+	"subscription.changed":    "payments.changed",
+	"design-requests.changed": "design-requests.changed",
+	StoreStatus:               "stores.changed",
 }
 
 // Publish announces an event that is already saved (outside a transaction: after a write

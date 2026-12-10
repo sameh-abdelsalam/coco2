@@ -235,6 +235,7 @@ func main() {
 	adminMail := adminnotify.New(mailer, cfg.PlatformAdmins, log)
 	authHandler.OnNewStore(func(store, slug, owner, phone string) {
 		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+phone)
+		events.Publish(events.Platform, "stores.changed", nil)
 	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
 	cairo := egypt.Cairo
@@ -258,6 +259,7 @@ func main() {
 		WithDesign(cfg.Images.PublicURL, adminMail)
 	platformAdmin := platformadmin.NewHandler(platformadmin.NewAuth(pool, rdb, limiter,
 		mailer, cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
+	platformAdmin.Live(hub)
 
 	hookSealer, err := webhooks.NewSealer(cfg.AppSecret)
 	if err != nil {
