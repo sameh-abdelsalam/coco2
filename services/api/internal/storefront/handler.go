@@ -96,7 +96,7 @@ func (h *Handler) config(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, c)
+	writePublic(w, r, 10, c)
 }
 
 func (h *Handler) categories(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +105,7 @@ func (h *Handler) categories(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	writePublic(w, r, 10, map[string]any{"data": list})
 }
 
 func (h *Handler) products(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +117,7 @@ func (h *Handler) products(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, res)
+	writePublic(w, r, 10, res)
 }
 
 func (h *Handler) product(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +126,7 @@ func (h *Handler) product(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, p)
+	writePublic(w, r, 10, p)
 }
 
 func cartID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
