@@ -17,6 +17,8 @@ import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
 import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { ExportColumnsPrompt } from '@/components/common/ExportColumnsPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
+import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
+import { SubscriptionLock } from '@/components/layout/SubscriptionLock';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
@@ -40,6 +42,9 @@ export function App() {
   // A transition: the page on screen stays until the next one is ready, never a loading screen between pages.
   const handleNavigate = (pageId: string) => startTransition(() => void navigate(pageId === 'home' ? '/' : `/${pageId}`));
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
+  // Ended unpaid (owner 2026-12-11): only the subscription page opens until a payment.
+  const sub = useSubscription();
+  const locked = sub.ended && location.pathname !== '/settings/subscription';
   useDocumentTitle(currentMeta.title);
 
   return (
@@ -49,12 +54,17 @@ export function App() {
       <AppSidebar activeId={activePage} onNavigateTab={handleNavigate} />
 
       <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
+        <SubscriptionBar view={sub} />
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
           <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
             <PageNoticesHost title={currentMeta.title}>
-              <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+              {locked ? (
+                <SubscriptionLock trial={sub.trial} />
+              ) : (
+                <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+              )}
             </PageNoticesHost>
           </div>
         </Suspense>

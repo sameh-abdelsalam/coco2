@@ -15,7 +15,7 @@ export const SETTINGS_TABS: SideTab[] = [
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مدة المرتجع وتنبيه المخزون', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
-  { id: 'subscription', label: 'اشتراك المنصة', hint: 'الاشتراك السنوي ودفعه إلكترونيًا', icon: CreditCard },
+  { id: 'subscription', label: 'اشتراك المنصة', hint: 'خطط الاشتراك ودفعه إلكترونيًا', icon: CreditCard },
   { id: 'profile', label: 'البيانات الشخصية', hint: 'بيانات الحساب المسجل به الدخول', icon: UserRound },
 ];
 

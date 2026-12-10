@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { api, ApiError, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
+import { api, ApiError, setPaymentRequiredHandler, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
 import { normalizePhone } from '@/lib/phone';
 
 /** The signed-in user, as the API returns it. */
@@ -12,6 +12,8 @@ export interface SessionUser {
   role: 'owner' | 'employee';
   /** What this team member may do (auth.Permissions on the API); the owner has every key. */
   permissions?: string[];
+  /** When the free week or the paid period ends, and whether the store never paid (owner 2026-12-11). */
+  subscription?: { paidUntil: string | null; trial: boolean };
 }
 
 /** signedOut: show the sign-in screen; checking: a saved token is being verified; signedIn: ready. */
@@ -64,6 +66,21 @@ export function signOut() {
 }
 
 setUnauthorizedHandler(signOut);
+
+async function readMe() {
+  const res = await api<{ user: SessionUser; permissions?: string[]; subscription?: SessionUser['subscription'] }>('GET', '/auth/me');
+  setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [], subscription: res.subscription } });
+}
+
+/**
+ * Reads the subscription again (a 402 from the API, a payment confirmed live): the banner and the
+ * lock screen follow at once, so a payment reopens the dashboard without a reload.
+ */
+export async function refreshSubscription() {
+  if (state.status === 'signedIn') await readMe().catch(() => undefined);
+}
+
+setPaymentRequiredHandler(() => void refreshSubscription());
 
 /**
  * The user's own sign-out: the API clears the session cookie first, then the dashboard opens fresh
@@ -124,8 +141,7 @@ export async function restoreSession() {
       const fresh = await api<{ token: string }>('POST', '/auth/refresh');
       tokenStore.set(fresh.token);
     }
-    const res = await api<{ user: SessionUser; permissions?: string[] }>('GET', '/auth/me');
-    setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [] } });
+    await readMe();
     void refreshToken();
   } catch (e) {
     // Only an ended session (401) signs out on the API. A network drop or a server restart shows

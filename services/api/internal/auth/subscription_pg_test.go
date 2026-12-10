@@ -35,6 +35,9 @@ func TestSubscriptionEndedLocksTheDashboard(t *testing.T) {
 	if _, err := s.PermissionsOf(ctx, u.TenantID, u.ID); err != nil {
 		t.Fatalf("in the free week: %v", err)
 	}
+	if got, trial, err := s.SubscriptionOf(ctx, u.TenantID); err != nil || !trial || got == nil || !got.Equal(until) {
+		t.Fatalf("SubscriptionOf: %v %v %v", got, trial, err)
+	}
 	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() - INTERVAL '1 minute' WHERE id = $1`, u.TenantID); err != nil {
 		t.Fatal(err)
 	}
