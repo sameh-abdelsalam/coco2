@@ -44,6 +44,7 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 | `coco-api-b.service` | The same binary on 127.0.0.1:8081 (2026-12-09, `deploy/ops/add-api-b.sh`); nginx upstream `coco_api` holds both, a release restarts one at a time, so a deploy never takes the site down |
 | Automatic updates | `unattended-upgrades` daily; reboots by itself at 04:15 Cairo only when an update needs it (`/etc/apt/apt.conf.d/52coco-reboot`) |
 | `coco-worker.service` | `/opt/coco/bin/coco-worker` (timers, WhatsApp outbox, transfer matching) |
+| `coco-worker-b.service` | A second copy of the worker (C8); every job runs in one copy at a time (`db.Exclusive`) |
 | `coco-done.service` | `/opt/coco/bin/coco-done`, WhatsApp, internal only on 127.0.0.1:8090 with `WA_TOKEN`; sessions in the `coco` database (`whatsmeow_*`, `wa_sessions`) |
 | PostgreSQL 18 | Database `coco`, role `coco` (password, localhost only); extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-coco.conf` |
 | Redis 8 | `/etc/redis/coco.conf`: localhost only, password, 1 GB, `noeviction`, append-only |

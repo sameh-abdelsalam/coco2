@@ -187,6 +187,12 @@ jobs:
           sudo -n systemctl restart coco-worker
           sleep 2
           systemctl is-active --quiet coco-worker || { echo 'coco-worker did not start'; sudo -n journalctl -u coco-worker -n 40 --no-pager; exit 1; }
+          # The second worker (C8) after the first is up, so one copy always runs the jobs.
+          if systemctl cat coco-worker-b >/dev/null 2>&1; then
+            sudo -n systemctl restart coco-worker-b
+            sleep 2
+            systemctl is-active --quiet coco-worker-b || { echo 'coco-worker-b did not start'; sudo -n journalctl -u coco-worker-b -n 40 --no-pager; exit 1; }
+          fi
           echo "Release $SHA is live"
           REMOTE
 
