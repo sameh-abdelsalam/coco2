@@ -36,7 +36,12 @@ export function NotificationsBell() {
       </button>
       {presence.mounted && (
         <ModalOverlay onClose={close}>
-          <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-3 sm:p-6 z-[100] backdrop-blur-sm" onClick={close} role="presentation">
+          <div
+            data-state={presence.state}
+            className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-3 sm:p-6 z-[100] backdrop-blur-sm"
+            onClick={close}
+            role="presentation"
+          >
             <div
               role="dialog"
               aria-modal="true"

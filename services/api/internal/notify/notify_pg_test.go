@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/auth"
-	"coco/services/api/internal/platform/db"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 

@@ -15,7 +15,21 @@ const noticeTime = (iso: string) => {
  * One list of notifications, for the bell's window (every page) and a page's «الإشعارات» tab (that
  * page only). Opening one marks it read and opens its record; «تعليم الكل كمقروء» clears the list's count.
  */
-export function NoticesList({ list, unread, page, onChanged, onOpen, empty }: { list: Notice[]; unread: number; page: string; onChanged: () => void; onOpen?: () => void; empty: string }) {
+export function NoticesList({
+  list,
+  unread,
+  page,
+  onChanged,
+  onOpen,
+  empty,
+}: {
+  list: Notice[];
+  unread: number;
+  page: string;
+  onChanged: () => void;
+  onOpen?: () => void;
+  empty: string;
+}) {
   const markRead = (ids: number[]) =>
     markNoticesRead(ids, page)
       .then(onChanged)

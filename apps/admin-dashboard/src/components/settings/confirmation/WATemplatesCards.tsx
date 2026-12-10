@@ -62,7 +62,15 @@ const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> =
 // WhatsApp's bold marks (*) are for the customer's phone; the merchant reads the plain words.
 const plain = (text: string) => text.replaceAll('*', '');
 
-type TileProps = { t: WATemplate; connected: boolean; off: Set<string>; toggle: (key: string, on: boolean) => void; sending: string; submit: (t: WATemplate) => void; changed: () => void };
+type TileProps = {
+  t: WATemplate;
+  connected: boolean;
+  off: Set<string>;
+  toggle: (key: string, on: boolean) => void;
+  sending: string;
+  submit: (t: WATemplate) => void;
+  changed: () => void;
+};
 
 /** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
 const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit, changed }) => {
