@@ -35,11 +35,21 @@ test('every dashboard page opens without an error', async ({ page }) => {
     const moves = await page.evaluate(async () => {
       const se = document.scrollingElement!;
       window.scrollTo(0, se.scrollHeight);
-      await new Promise((r) => setTimeout(r, 400));
+      // Data that arrives late grows its card once (SmoothHeight) and stops; a shake never stops.
+      // So wait up to 3 s for 30 still frames, then watch 60 frames: any move there is a shake.
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const at = () => `${Math.round(se.scrollTop)}/${se.scrollHeight}`;
+      for (let still = 0, prev = at(), t = Date.now(); still < 30 && Date.now() - t < 3000;) {
+        await frame();
+        window.scrollTo(0, se.scrollHeight);
+        const now = at();
+        still = now === prev ? still + 1 : 0;
+        prev = now;
+      }
       const seen = new Set<string>();
       for (let i = 0; i < 60; i++) {
-        seen.add(`${Math.round(se.scrollTop)}/${se.scrollHeight}`);
-        await new Promise((r) => requestAnimationFrame(r));
+        seen.add(at());
+        await frame();
       }
       return [...seen];
     });

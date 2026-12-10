@@ -39,7 +39,7 @@ var ActionDone = map[string]string{
 	"lost":              "تم تسجيل الشحنة المفقودة أو التالفة",
 	"reopen":            "أُعيد فتح الطلب",
 	"confirm_transfer":  "تم تأكيد التحويل",
-	"remind_transfer":   "أُرسل تذكير التحويل للعميل",
+	"remind_transfer":   "تذكير التحويل في طريقه للعميل",
 	"switch_cod":        "أصبح الدفع عند الاستلام",
 	"request_prepay":    "سُجّل العربون",
 	"refund":            "تم رد المبلغ للعميل",
@@ -77,6 +77,8 @@ func (c ReturnCaseMoney) CustomerBalance() money.Piasters {
 type RuleContext struct {
 	// WhatsAppReady is true when the store's WhatsApp is linked and confirmation by WhatsApp is on.
 	WhatsAppReady bool
+	// ConfirmReady adds that Meta approved the confirmation request template (see whatsappReady).
+	ConfirmReady bool
 	// ReturnCases holds the open cases of the orders being judged only (audit A24); each order
 	// reads its own.
 	ReturnCases []ReturnCaseMoney
@@ -146,7 +148,7 @@ var ActionRules = []ActionRule{
 	{ID: "confirm", Label: "تأكيد الطلب", Group: "delivery", Tone: "primary", From: []string{"new"}, Blocked: waitingTransfer},
 	{ID: "send_confirmation", Label: "إرسال رسالة التأكيد عبر واتساب", Group: "delivery", Tone: "normal", From: []string{"new"},
 		When: func(o FullOrder, ctx RuleContext) bool {
-			return ctx.WhatsAppReady && hasWhatsApp(o) && MoneySummary(o).PrepaidMissing == 0 &&
+			return ctx.ConfirmReady && hasWhatsApp(o) && MoneySummary(o).PrepaidMissing == 0 &&
 				(o.Confirmation == nil || o.Confirmation.State != "waiting_reply")
 		}},
 	{ID: "process", Label: "بدء التجهيز", Group: "delivery", Tone: "primary", From: []string{"confirmed"}, Blocked: depositBeforeProcess},

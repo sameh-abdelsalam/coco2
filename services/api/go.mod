@@ -1,6 +1,6 @@
 module coco/services/api
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/go-chi/chi/v5 v5.5.0
@@ -10,9 +10,9 @@ require (
 	github.com/osteele/liquid v1.6.0
 	github.com/pquerna/otp v1.5.0
 	github.com/redis/go-redis/v9 v9.24.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
 )
 

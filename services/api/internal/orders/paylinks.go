@@ -119,7 +119,7 @@ func sendPaymentLink(s *step) error {
 	if err := s.payMessage("payment_link", "order_confirm_pay"); err != nil {
 		return err
 	}
-	s.note("message", "أُرسل للعميل رابط صفحة الدفع عبر واتساب")
+	s.note("message", "رابط صفحة الدفع في طريقه للعميل عبر واتساب")
 	return nil
 }
 

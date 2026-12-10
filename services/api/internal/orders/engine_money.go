@@ -99,7 +99,7 @@ func stepRemindTransfer(s *step, _ ActionInput) error {
 			return err
 		}
 	}
-	s.log("message", fmt.Sprintf("أُرسل تذكير بالتحويل للعميل، ومهلة جديدة %d دقيقة", minutes))
+	s.log("message", fmt.Sprintf("تذكير بالتحويل في طريقه للعميل، ومهلة جديدة %d دقيقة", minutes))
 	return nil
 }
 
@@ -199,7 +199,7 @@ func startConfirmation(s *step) error {
 		}
 		// Not enough stock: the trusted confirmation does not happen; the merchant decides.
 	}
-	canWA := s.rules.WhatsAppReady && hasWhatsApp(*o)
+	canWA := s.rules.ConfirmReady && hasWhatsApp(*o)
 	if canWA && cs.AutoSend {
 		return stepSendConfirmation(s, ActionInput{})
 	}

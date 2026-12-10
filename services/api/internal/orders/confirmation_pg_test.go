@@ -261,3 +261,46 @@ func markOutboxSent(t *testing.T, pool *pgxpool.Pool, tid uuid.UUID) {
 		t.Fatal(err)
 	}
 }
+
+// On the official number the order waits for the customer's reply only once Meta approved the
+// confirmation template; before that (pending or never sent) it stays with the merchant.
+func TestOfficialNumberNeedsApprovedTemplate(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	ctx := context.Background()
+	for _, status := range []string{"", "PENDING", "APPROVED"} {
+		tid := newTenant(t, pool)
+		addProduct(t, s, tid, "قلم", 10)
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2)`, "PH-"+tid.String()[:8], tid); err != nil {
+			t.Fatal(err)
+		}
+		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token, confirmations, waba_id, status)
+				VALUES ($1, 'whatsapp', $2, '\x00', true, 'WABA', 'connected')`, tid, "PH-"+tid.String()[:8]); err != nil {
+				return err
+			}
+			if status != "" {
+				if _, err := tx.Exec(ctx, `INSERT INTO wa_templates (tenant_id, waba_id, name, status) VALUES ($1, 'WABA', 'coco_order_confirm', $2)`, tid, status); err != nil {
+					return err
+				}
+			}
+			_, err := tx.Exec(ctx, `UPDATE store_settings SET confirmation = $2::jsonb WHERE tenant_id = $1`, tid,
+				`{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 1000}`)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := newCodOrder(t, s, tid, "قلم", 1)
+		sent := outboxCount(t, s, tid, "confirmation")
+		if status == "APPROVED" {
+			if o.Confirmation.State != "waiting_reply" || sent != 1 {
+				t.Fatalf("approved: %+v sent %d", o.Confirmation, sent)
+			}
+			continue
+		}
+		if o.Confirmation.State != "manual" || sent != 0 || hasAction(o.Actions, "send_confirmation") {
+			t.Fatalf("template %q: %+v sent %d", status, o.Confirmation, sent)
+		}
+	}
+}

@@ -98,7 +98,7 @@ export const ACTION_DONE: Record<OrderActionId, string> = {
   lost: 'تم تسجيل الشحنة المفقودة أو التالفة',
   reopen: 'أُعيد فتح الطلب',
   confirm_transfer: 'تم تأكيد التحويل',
-  remind_transfer: 'أُرسل تذكير التحويل للعميل',
+  remind_transfer: 'تذكير التحويل في طريقه للعميل',
   switch_cod: 'أصبح الدفع عند الاستلام',
   request_prepay: 'سُجّل العربون',
   refund: 'تم رد المبلغ للعميل',
