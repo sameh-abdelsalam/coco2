@@ -40,16 +40,16 @@ func TestValidateOwn(t *testing.T) {
 
 func TestOwnCopies(t *testing.T) {
 	cs := ownCopies("order_confirm", "أهلًا {name}:\n{items}\nالإجمالي {total} تمام.", 3)
-	if len(cs) != MaxLines || cs[0].Name != "coco_m_order_confirm_v3_1" || cs[0].Category != CatUtility || len(cs[0].Buttons) != 2 {
-		t.Fatalf("copies: %d %+v", len(cs), cs[0])
+	if len(cs) != 1 || cs[0].Name != "coco_m_order_confirm_v3" || cs[0].Category != CatUtility || len(cs[0].Buttons) != 2 {
+		t.Fatalf("copies: %d %+v", len(cs), cs)
 	}
-	if got := strings.Join(cs[1].Slots, ","); got != "name,item1,item2,total" {
-		t.Fatalf("slots %s", got)
+	if got := strings.Join(cs[0].Slots, ","); got != "name,items,total" || cs[0].Body != "أهلًا {{1}}:\n{{2}}\nالإجمالي {{3}} تمام." {
+		t.Fatalf("slots %s body %q", got, cs[0].Body)
 	}
 	if !strings.HasPrefix(cs[0].Name, ownPrefix("order_confirm")) || strings.HasPrefix(cs[0].Name, ownPrefix("order_confirm_pay")) {
 		t.Fatal("prefix")
 	}
-	one, ok := ownCopy("order_shipped", "طلبك {order} اتشحن تمام.", 1, 5)
+	one, ok := ownCopy("order_shipped", "طلبك {order} اتشحن تمام.", 1)
 	if !ok || one.Name != "coco_m_order_shipped_v1" || one.Body != "طلبك {{1}} اتشحن تمام." {
 		t.Fatalf("%+v", one)
 	}

@@ -24,7 +24,6 @@ import (
 // OutboxData is what the order engine writes on a queued message (whatsapp_outbox.data).
 type OutboxData struct {
 	Key    string            `json:"key"`
-	Lines  int               `json:"lines,omitempty"`
 	Values map[string]string `json:"values"`
 }
 
@@ -39,7 +38,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 	if err := json.Unmarshal(raw, &d); err != nil {
 		return err
 	}
-	c, ok := FindCopy(d.Key, d.Lines)
+	c, ok := FindCopy(d.Key)
 	if !ok {
 		return &sendError{reason: "رسالة واتساب غير معروفة: " + d.Key}
 	}
@@ -78,7 +77,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		if err != nil {
 			return err
 		}
-		own, _ = ownCopy(d.Key, text, version, d.Lines)
+		own, _ = ownCopy(d.Key, text, version)
 		return tx.QueryRow(ctx, `SELECT COALESCE((SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3), '')`,
 			tid, waba, own.Name).Scan(&ownStatus)
 	})
@@ -217,11 +216,18 @@ func syncTemplates(ctx context.Context, pool interface {
 		}
 		// A template Meta just refused or paused stops those messages: the merchant hears it once.
 		if old != t.Status && (t.Status == "REJECTED" || t.Status == "PAUSED" || t.Status == "DISABLED") {
-			title := "أوقفت Meta إحدى رسائل واتساب"
-			if strings.HasPrefix(t.Name, "coco_m_") {
-				title = "لم تعتمد Meta رسالة كتبها المتجر، ويُرسل النص الثابت بدلًا منها"
+			title := "أوقفت Meta رسالة «" + messageTitle(t.Name) + "»"
+			if t.Status == "REJECTED" {
+				title = "رفضت Meta رسالة «" + messageTitle(t.Name) + "»"
 			}
-			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, strings.TrimSpace(t.Name+" "+r), "/messages/channels", ""); err != nil {
+			body := "لن تُرسل هذه الرسالة حتى تُعتمد."
+			if strings.HasPrefix(t.Name, "coco_m_") {
+				body = "هذه صياغة المتجر، ويُرسل النص الثابت بدلًا منها."
+			}
+			if why := reasonText(r); why != "" {
+				body = "السبب: " + why + ". " + body
+			}
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/official", ""); err != nil {
 				return err
 			}
 		}
@@ -229,9 +235,42 @@ func syncTemplates(ctx context.Context, pool interface {
 	return tx.Commit(ctx)
 }
 
-// ensureTemplates creates on the account every fixed template it does not have yet, then reads
-// their reviews. Meta allows 100 new templates an hour per account; the set is about 50.
-func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string) error {
+// messageTitle is the Arabic name of the message a template belongs to (coco_<key> or the
+// merchant's coco_m_<key>_v<n>); the template name when unknown.
+func messageTitle(name string) string {
+	key := strings.TrimPrefix(name, "coco_")
+	if own, ok := strings.CutPrefix(key, "m_"); ok {
+		if i := strings.LastIndex(own, "_v"); i > 0 {
+			key = own[:i]
+		}
+	}
+	if d, ok := baseDef(key); ok {
+		return d.Title
+	}
+	return name
+}
+
+// reasonText says Meta's refusal reason in Arabic; an unknown code is shown as Meta sent it.
+func reasonText(code string) string {
+	switch code {
+	case "":
+		return ""
+	case "INVALID_FORMAT":
+		return "صيغة الرسالة غير مقبولة"
+	case "TAG_CONTENT_MISMATCH", "INCORRECT_CATEGORY":
+		return "نص الرسالة لا يناسب نوعها"
+	case "PROMOTIONAL":
+		return "تعدّها Meta رسالة تسويق"
+	case "ABUSIVE_CONTENT", "SCAM":
+		return "تعدّ Meta النص مخالفًا لسياساتها"
+	}
+	return code
+}
+
+// ensureTemplates creates on the account every fixed template it does not have yet (only the copies
+// of one message when only names its key), then reads their reviews. Meta allows 100 new templates
+// an hour per account.
+func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba, only string) error {
 	token, base := h.cfg.SystemToken, h.cfg.LinkBase
 	if token == "" || base == "" {
 		return nil
@@ -258,8 +297,8 @@ func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string
 		return err
 	}
 	var firstErr error
-	create := func(name string, body map[string]any) {
-		if have[name] {
+	create := func(key, name string, body map[string]any) {
+		if have[name] || (only != "" && key != only) {
 			return
 		}
 		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/message_templates", url.Values{"access_token": {token}}, body, nil); err != nil && firstErr == nil {
@@ -267,7 +306,7 @@ func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string
 		}
 	}
 	for _, c := range Copies() {
-		create(c.Name, c.CreateBody(base))
+		create(c.Key, c.Name, c.CreateBody(base))
 	}
 	owns, err := loadOwn(ctx, h.pool, tid)
 	if err != nil {
@@ -275,7 +314,7 @@ func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string
 	}
 	for _, o := range owns {
 		for _, c := range ownCopies(o.Key, o.Body, o.Version) {
-			create(c.Name, c.CreateBody(base))
+			create(o.Key, c.Name, c.CreateBody(base))
 		}
 	}
 	if err := syncTemplates(ctx, h.pool, token, tid, waba); err != nil && firstErr == nil {

@@ -3,6 +3,7 @@ package metachannels
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -16,14 +17,15 @@ import (
 )
 
 // The WhatsApp messages page (Settings > رسائل واتساب): every fixed message with a preview and
-// Meta's review of it on the store's number, and a button that sends the missing ones for review
-// again. Meta is asked only while a message is not approved, at most once every two minutes.
+// Meta's review of it on the store's number, and a button under each missing or refused one that sends it
+// for review. Meta is asked only while a message is not approved, at most once every two minutes.
 
-// templateView is one message: its review across its copies (one per number of product lines).
+// templateView is one message and Meta's review of its template.
 type templateView struct {
 	Key      string   `json:"key"`
+	Title    string   `json:"title"`
 	Category string   `json:"category"`
-	Preview  string   `json:"preview"` // the message with example values (three product lines)
+	Preview  string   `json:"preview"` // the message with example values
 	Buttons  []string `json:"buttons"`
 	Status   string   `json:"status"` // APPROVED | PENDING | REJECTED | PAUSED | MISSING ("" without a number)
 	Reason   string   `json:"reason,omitempty"`
@@ -50,18 +52,11 @@ func previewOf(c TplCopy) string {
 
 const recheckEvery = 2 * time.Minute
 
-// previewLines is how many product lines the page's preview shows.
-const previewLines = 3
-
 // templateViews lists the messages with their previews and no review yet.
 func templateViews() []templateView {
 	out := []templateView{}
 	for _, d := range Templates {
-		lines := 0
-		if d.Lines {
-			lines = previewLines
-		}
-		v := templateView{Key: d.Key, Category: d.Category, Preview: previewOf(build(d, lines)), Buttons: []string{}, Slots: OwnSlots(d.Key)}
+		v := templateView{Key: d.Key, Title: d.Title, Category: d.Category, Preview: previewOf(build(d)), Buttons: []string{}, Slots: OwnSlots(d.Key)}
 		for _, b := range d.Buttons {
 			v.Buttons = append(v.Buttons, b.Text)
 		}
@@ -77,7 +72,7 @@ func reviewOf(statuses, reasons []string) (string, string) {
 	for i, s := range statuses {
 		switch s {
 		case "REJECTED":
-			return "REJECTED", reasons[i]
+			return "REJECTED", reasonText(reasons[i])
 		case "PAUSED", "DISABLED":
 			return "PAUSED", ""
 		case "":
@@ -120,7 +115,7 @@ func (h *Handler) templatesState(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		ownCopiesOf[o.Key] = cs
-		p, _ := ownCopy(o.Key, o.Body, o.Version, previewLines)
+		p, _ := ownCopy(o.Key, o.Body, o.Version)
 		for i := range views {
 			if views[i].Key == o.Key {
 				views[i].Own = &ownView{Body: o.Body, Preview: previewOf(p)}
@@ -200,7 +195,8 @@ func (h *Handler) templatesEnsure(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "not_connected", "اربط رقم واتساب للتأكيد أولًا.", nil)
 		return
 	}
-	if err := ensureTemplates(ctx, h, tid, waba); err != nil {
+	if err := ensureTemplates(ctx, h, tid, waba, r.URL.Query().Get("key")); err != nil {
+		slog.Error("whatsapp templates", "tenant", tid, "error", err)
 		httpx.Error(w, http.StatusBadGateway, "meta_error", "تعذّر إرسال بعض الرسائل إلى Meta للمراجعة. حاول مرة أخرى بعد قليل.", nil)
 		return
 	}

@@ -152,7 +152,7 @@ func (h *Handler) useForConfirmations(w http.ResponseWriter, r *http.Request) {
 	// Every message template is created on the account in the background (about 50 Graph calls);
 	// the page reads their review with confirmState.
 	go func(ctx context.Context) {
-		if err := ensureTemplates(ctx, h, tid, waba); err != nil {
+		if err := ensureTemplates(ctx, h, tid, waba, ""); err != nil {
 			slog.Error("whatsapp templates", "tenant", tid, "error", err)
 		}
 	}(context.WithoutCancel(ctx))
@@ -178,7 +178,7 @@ func mainTemplate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, waba string) (s
 	if waba == "" {
 		return "", "", nil
 	}
-	c, _ := FindCopy("order_confirm", 1)
+	c, _ := FindCopy("order_confirm")
 	err = tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "PENDING", "", nil

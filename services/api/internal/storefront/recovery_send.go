@@ -32,7 +32,7 @@ func cartTemplate(i int, withCode bool) string {
 	return "cart_reminder_2"
 }
 
-// cartItems writes the cart's products one per line, as the order messages do.
+// cartItems names the cart's products, as the order messages do.
 func cartItems(raw []byte, products []catalog.Product, categories []catalog.Category) []string {
 	var items []CartItem
 	if json.Unmarshal(raw, &items) != nil {
@@ -41,7 +41,7 @@ func cartItems(raw []byte, products []catalog.Product, categories []catalog.Cate
 	_, view, _ := resolve(items, products, categories)
 	out := make([]string, 0, len(view))
 	for _, l := range view {
-		out = append(out, orders.ItemText(l.Name, l.VariantName, l.Quantity, l.LineTotal))
+		out = append(out, orders.ItemText(l.Name, l.VariantName, l.Quantity))
 	}
 	return out
 }

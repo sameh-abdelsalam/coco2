@@ -7,13 +7,15 @@ import (
 )
 
 // The fixed WhatsApp templates every store gets on its official number (plan PLAN_wa_messages,
-// owner 2026-12-08): light Egyptian copy, the waving hand next to the name in greetings, products one
-// per line (a copy of the template for 1 to MaxLines lines). Slots are named here ({name}) and become
-// Meta's {{n}} in order of first use. Every link button opens CoCo's message link
-// https://<base>/m/<token> (orders.MessageLink), which sends the customer wherever the store uses.
+// owner 2026-12-08): light Egyptian copy, the waving hand next to the name in greetings. One template
+// per message (owner 2026-12-10): the products sit in one {items} slot on one line (Meta allows no
+// line break inside a value, and refuses a template with many values for its length: subcode
+// 2388293). Slots are named here ({name}) and become Meta's {{n}} in order of first use. Every link
+// button opens CoCo's message link https://<base>/m/<token> (orders.MessageLink), which sends the
+// customer wherever the store uses.
 
-// MaxLines is the most product lines a template shows; more items end with "و N منتجات أخرى".
-const MaxLines = 10
+// ItemsShown is how many products a message names; more end with "و N منتجات أخرى".
+const ItemsShown = 3
 
 const wave = "\U0001F44B"
 
@@ -36,13 +38,14 @@ type TplButton struct {
 	Kind, Text, Payload string
 }
 
-// TplDef is one template before its line copies are made.
+// TplDef is one template as written here.
 type TplDef struct {
-	Key      string // coco_<Key>[_<lines>]
+	Key      string // coco_<Key>
+	Title    string // the message's name on the dashboard and in notices
 	Category string
-	Head     string // before the product lines
-	Lines    bool   // has product lines ({item1}..)
-	Tail     string // after the product lines
+	Head     string // before the products (they follow on the same line)
+	Lines    bool   // has the products ({items})
+	Tail     string // after the products
 	Buttons  []TplButton
 }
 
@@ -60,57 +63,57 @@ const hello = "أهلًا يا {name} " + wave + "\n"
 
 // Templates is the fixed set, in the order of an order's life (template keys are also outbox kinds).
 var Templates = []TplDef{
-	{Key: "order_confirm", Category: CatUtility, Lines: true,
+	{Key: "order_confirm", Title: "طلب التأكيد (الدفع عند الاستلام)", Category: CatUtility, Lines: true,
 		Head:    hello + "طلبك من {store} وصلنا.\nرقم الطلب: *{order}*\n\n*المنتجات:*",
 		Tail:    "الشحن: {shipping}\nالإجمالي: *{total}*\nالدفع: عند الاستلام\nالعنوان: {address}\n\nأكّد الطلب من الزرار تحت علشان نبدأ نجهّزه.",
 		Buttons: []TplButton{btnConfirm, btnCancel}},
-	{Key: "order_confirm_pay", Category: CatUtility, Lines: true,
+	{Key: "order_confirm_pay", Title: "طلب التأكيد مع الدفع المقدم", Category: CatUtility, Lines: true,
 		Head:    hello + "طلبك من {store} وصلنا.\nرقم الطلب: *{order}*\n\n*المنتجات:*",
 		Tail:    "الشحن: {shipping}\nالإجمالي: *{total}*\nالمطلوب دلوقتي: *{due}*، والباقي عند الاستلام\nآخر ميعاد للدفع: {deadline}\nالعنوان: {address}\n\nأول ما المبلغ يوصل، طلبك هيتأكد لوحده.",
 		Buttons: []TplButton{btnPay, btnCancel}},
-	{Key: "confirm_reminder", Category: CatUtility,
+	{Key: "confirm_reminder", Title: "تذكير التأكيد", Category: CatUtility,
 		Head:    hello + "طلبك رقم *{order}* من {store} لسه مستني تأكيدك.\n\nالإجمالي: *{total}*\nآخر ميعاد للتأكيد: {deadline}\n\nأكّد من الزرار تحت علشان نبدأ نجهّزه.",
 		Buttons: []TplButton{btnConfirm, btnCancel}},
-	{Key: "confirm_reminder_code", Category: CatMarketing,
+	{Key: "confirm_reminder_code", Title: "تذكير التأكيد مع كود خصم", Category: CatMarketing,
 		Head:    hello + "طلبك رقم *{order}* من {store} لسه مستني تأكيدك.\n\nالإجمالي: *{total}*\nآخر ميعاد للتأكيد: {deadline}\n\nأكّد دلوقتي وخد *{discount}* بالكود *{code}* على طلبك الجاي.",
 		Buttons: []TplButton{btnConfirm, btnCopy, btnCancel}},
 	// The same two without the deadline line (the merchant's choice).
-	{Key: "confirm_reminder_short", Category: CatUtility,
+	{Key: "confirm_reminder_short", Title: "تذكير التأكيد بدون الموعد", Category: CatUtility,
 		Head:    hello + "طلبك رقم *{order}* من {store} لسه مستني تأكيدك.\n\nالإجمالي: *{total}*\n\nأكّد من الزرار تحت علشان نبدأ نجهّزه.",
 		Buttons: []TplButton{btnConfirm, btnCancel}},
-	{Key: "confirm_reminder_code_short", Category: CatMarketing,
+	{Key: "confirm_reminder_code_short", Title: "تذكير التأكيد مع كود بدون الموعد", Category: CatMarketing,
 		Head:    hello + "طلبك رقم *{order}* من {store} لسه مستني تأكيدك.\n\nالإجمالي: *{total}*\n\nأكّد دلوقتي وخد *{discount}* بالكود *{code}* على طلبك الجاي.",
 		Buttons: []TplButton{btnConfirm, btnCopy, btnCancel}},
-	{Key: "payment_reminder", Category: CatUtility,
+	{Key: "payment_reminder", Title: "تذكير الدفع", Category: CatUtility,
 		Head:    hello + "بنفكّرك بطلبك رقم *{order}* من {store}.\n\nالمطلوب: *{due}*\nآخر ميعاد: {deadline}\n\nأول ما المبلغ يوصل، طلبك هيتأكد لوحده.",
 		Buttons: []TplButton{btnPay, btnCancel}},
-	{Key: "payment_reminder_code", Category: CatMarketing,
+	{Key: "payment_reminder_code", Title: "تذكير الدفع مع كود خصم", Category: CatMarketing,
 		Head:    hello + "بنفكّرك بطلبك رقم *{order}* من {store}.\n\nالمطلوب: *{due}*\nآخر ميعاد: {deadline}\n\nادفع دلوقتي وخد *{discount}* بالكود *{code}*.",
 		Buttons: []TplButton{btnPay, btnCopy, btnCancel}},
-	{Key: "order_confirmed", Category: CatUtility,
+	{Key: "order_confirmed", Title: "تأكيد الطلب للعميل", Category: CatUtility,
 		Head:    "تمام، طلبك رقم *{order}* من {store} اتأكد.\n\nالإجمالي: *{total}*\n\nهنبعتلك أول ما يتشحن، وتقدر تتابعه من الزرار تحت.",
 		Buttons: []TplButton{btnTrack}},
-	{Key: "payment_received", Category: CatUtility,
+	{Key: "payment_received", Title: "وصول المبلغ", Category: CatUtility,
 		Head:    "وصلنا *{paid}*، وطلبك رقم *{order}* من {store} اتأكد.\n\nالباقي عند الاستلام: *{rest}*\n\nهنبعتلك أول ما يتشحن.",
 		Buttons: []TplButton{btnTrack}},
-	{Key: "order_cancelled", Category: CatUtility,
+	{Key: "order_cancelled", Title: "إلغاء الطلب", Category: CatUtility,
 		Head:    "طلبك رقم *{order}* من {store} اتلغى.\n\nلو لغيته بالغلط، تقدر تطلب تاني في أي وقت.",
 		Buttons: []TplButton{btnStore}},
-	{Key: "order_shipped", Category: CatUtility,
+	{Key: "order_shipped", Title: "شحن الطلب", Category: CatUtility,
 		Head:    hello + "طلبك رقم *{order}* من {store} اتشحن.\n\nشركة الشحن: {carrier}\nرقم الشحنة: *{tracking}*\nالمطلوب عند الاستلام: *{rest}*\n\nالمندوب هيكلمك قبل ما يوصل.",
 		Buttons: []TplButton{btnTrack}},
-	{Key: "order_delivered", Category: CatUtility,
+	{Key: "order_delivered", Title: "تسليم الطلب", Category: CatUtility,
 		Head:    "طلبك رقم *{order}* من {store} وصلك.\n\nشكرًا إنك اشتريت مننا، ويارب يعجبك.",
 		Buttons: []TplButton{btnStore}},
-	{Key: "cart_reminder_1", Category: CatMarketing, Lines: true,
+	{Key: "cart_reminder_1", Title: "تذكير السلة", Category: CatMarketing, Lines: true,
 		Head:    hello + "اخترت منتجات من {store} وما كمّلتش الطلب.\n\n*في السلة:*",
 		Tail:    "السلة محفوظة، وتقدر تكمّل من الزرار تحت.",
 		Buttons: []TplButton{btnCart}},
-	{Key: "cart_reminder_2", Category: CatMarketing, Lines: true,
+	{Key: "cart_reminder_2", Title: "تذكير السلة مع كود خصم", Category: CatMarketing, Lines: true,
 		Head:    hello + "سلتك في {store} لسه محفوظة.\n\n*في السلة:*",
 		Tail:    "كمّل طلبك وخد *{discount}* بالكود *{code}*.",
 		Buttons: []TplButton{btnCart, btnCopy}},
-	{Key: "cart_reminder_3", Category: CatMarketing, Lines: true,
+	{Key: "cart_reminder_3", Title: "آخر تذكير بالسلة", Category: CatMarketing, Lines: true,
 		Head:    hello + "آخر تذكير بسلتك في {store}.\n\n*في السلة:*",
 		Tail:    "الكميات ممكن تخلص، وكود *{discount}* (*{code}*) لسه شغال.",
 		Buttons: []TplButton{btnCart, btnCopy}},
@@ -122,6 +125,7 @@ var slotExamples = map[string]string{
 	"address": "12 شارع التحرير، الدقي، الجيزة", "due": "150 ج.م", "paid": "150 ج.م", "rest": "550 ج.م",
 	"deadline": "الخميس 10 ديسمبر، 8 مساءً", "carrier": "بوسطة", "tracking": "BS-558201",
 	"discount": "خصم 10%", "code": "NOOR10", "link": "k7Qm2x",
+	ItemsSlot: "تيشيرت أبيض × 2 • بنطلون جينز × 1 • شنطة جلد × 1 و 2 منتجات أخرى",
 }
 
 var slotRe = regexp.MustCompile(`\{([a-z0-9]+)\}`)
@@ -132,41 +136,31 @@ type TplCopy struct {
 	Slots                []string
 	Buttons              []TplButton
 	Key                  string
-	Lines                int
+	Items                bool // has the {items} slot
 }
 
-// Copies expands the definitions into every template created on a number (line copies included).
+// Copies is every template created on a number, one per message.
 func Copies() []TplCopy {
-	out := []TplCopy{}
+	out := make([]TplCopy, 0, len(Templates))
 	for _, d := range Templates {
-		if !d.Lines {
-			out = append(out, build(d, 0))
-			continue
-		}
-		for n := 1; n <= MaxLines; n++ {
-			out = append(out, build(d, n))
-		}
+		out = append(out, build(d))
 	}
 	return out
 }
 
-// TemplateName is the Meta name of a key with n product lines (0: none).
-func TemplateName(key string, lines int) string {
-	if lines == 0 {
-		return "coco_" + key
-	}
-	return fmt.Sprintf("coco_%s_%d", key, lines)
-}
-
-func build(d TplDef, lines int) TplCopy {
+// build writes a definition as Meta's body. A fixed message gets " {items}" after its head; the
+// merchant's own wording already holds {items} where it wants it.
+func build(d TplDef) TplCopy {
 	text := d.Head
 	if d.Lines {
-		for i := 1; i <= lines; i++ {
-			text += fmt.Sprintf("\n{item%d}", i)
+		if !strings.Contains(text, "{"+ItemsSlot+"}") {
+			text += " {" + ItemsSlot + "}"
 		}
-		text += "\n\n" + d.Tail
+		if d.Tail != "" {
+			text += "\n\n" + d.Tail
+		}
 	}
-	c := TplCopy{Name: TemplateName(d.Key, lines), Category: d.Category, Buttons: d.Buttons, Key: d.Key, Lines: lines}
+	c := TplCopy{Name: "coco_" + d.Key, Category: d.Category, Buttons: d.Buttons, Key: d.Key, Items: d.Lines}
 	index := map[string]int{}
 	c.Body = slotRe.ReplaceAllStringFunc(text, func(m string) string {
 		slot := m[1 : len(m)-1]
@@ -179,12 +173,7 @@ func build(d TplDef, lines int) TplCopy {
 	return c
 }
 
-func example(slot string) string {
-	if strings.HasPrefix(slot, "item") {
-		return "منتج " + strings.TrimPrefix(slot, "item") + " × 1 — 100 ج.م"
-	}
-	return slotExamples[slot]
-}
+func example(slot string) string { return slotExamples[slot] }
 
 // CreateBody is the Graph body that creates the template on a WhatsApp Business Account; base is
 // CoCo's address (https://cocoorders.com) for link buttons.
@@ -245,29 +234,28 @@ func (c TplCopy) SendComponents(values map[string]string) ([]map[string]any, err
 	return comps, nil
 }
 
-// FindCopy returns the copy for a key and a number of product lines (clamped to 1..MaxLines).
-func FindCopy(key string, lines int) (TplCopy, bool) {
+// FindCopy returns the template of a key.
+func FindCopy(key string) (TplCopy, bool) {
 	for _, d := range Templates {
-		if d.Key != key {
-			continue
+		if d.Key == key {
+			return build(d), true
 		}
-		if !d.Lines {
-			return build(d, 0), true
-		}
-		lines = max(1, min(lines, MaxLines))
-		return build(d, lines), true
 	}
 	return TplCopy{}, false
 }
 
-// ItemLines writes the product lines for a message: one per item up to MaxLines; with more, the last
-// line counts the rest.
-func ItemLines(items []string) []string {
-	if len(items) <= MaxLines {
-		return items
+// ItemsText is the {items} value: the first ItemsShown products joined by " • ", then how many more.
+// Meta refuses line breaks, tabs and more than four spaces in a row inside a value.
+func ItemsText(items []string) string {
+	shown := items[:min(len(items), ItemsShown)]
+	text := strings.Join(shown, " • ")
+	switch rest := len(items) - len(shown); {
+	case rest == 1:
+		text += " ومنتج آخر"
+	case rest > 1:
+		text += fmt.Sprintf(" و %d منتجات أخرى", rest)
 	}
-	out := append([]string{}, items[:MaxLines-1]...)
-	return append(out, fmt.Sprintf("و %d منتجات أخرى", len(items)-(MaxLines-1)))
+	return text
 }
 
 // FillText is the message as the customer reads it (the dashboard's message log, and the free text

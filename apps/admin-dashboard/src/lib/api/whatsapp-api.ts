@@ -95,12 +95,14 @@ export async function setOfficialConfirm(channelId: string | null): Promise<stri
 /** One fixed WhatsApp message on the official number, with Meta's review of it. */
 export interface WATemplate {
   key: string;
+  /** The message's name (metachannels/templates.go Title). */
+  title: string;
   category: string;
   preview: string;
   buttons: string[];
   status: '' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED' | 'MISSING';
   reason?: string;
-  /** Values the merchant may use in their own wording ({items}: the product lines). */
+  /** Values the merchant may use in their own wording ({items}: the products line). */
   slots: string[];
   /** The merchant own wording, sent instead of the fixed text once Meta approves it and it is chosen. */
   own?: { body: string; preview: string; status: WATemplate['status']; reason?: string };
@@ -108,10 +110,10 @@ export interface WATemplate {
 
 export const fetchWATemplates = () => api<{ connected: boolean; templates: WATemplate[] }>('GET', '/admin/meta/whatsapp/templates');
 
-/** Sends the messages missing on the number to Meta for review again; returns the error message, or undefined. */
-export async function resubmitWATemplates(): Promise<string | undefined> {
+/** Sends one message missing on the number to Meta for review; returns the error message, or undefined. */
+export async function submitWATemplate(key: string): Promise<string | undefined> {
   try {
-    await api('POST', '/admin/meta/whatsapp/templates');
+    await api('POST', `/admin/meta/whatsapp/templates?key=${encodeURIComponent(key)}`);
     return undefined;
   } catch (e) {
     return errorMessage(e);

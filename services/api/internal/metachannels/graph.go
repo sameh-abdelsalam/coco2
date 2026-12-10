@@ -23,9 +23,13 @@ type graphError struct {
 	Code    int    `json:"code"`
 	Subcode int    `json:"error_subcode"`
 	Message string `json:"message"`
+	UserMsg string `json:"error_user_msg"` // Meta's own explanation ("Invalid parameter" says little)
 }
 
 func (e *graphError) Error() string {
+	if e.UserMsg != "" {
+		return fmt.Sprintf("meta %d/%d/%d: %s: %s", e.Status, e.Code, e.Subcode, e.Message, e.UserMsg)
+	}
 	return fmt.Sprintf("meta %d/%d: %s", e.Status, e.Code, e.Message)
 }
 

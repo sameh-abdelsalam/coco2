@@ -77,7 +77,7 @@ func TestWhatsAppConfirmationReplies(t *testing.T) {
 	var withData int
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'confirmation'
-			AND data->>'key' = 'order_confirm' AND data->'values'->>'item1' LIKE 'حقيبة × 1 — %'`, tid).Scan(&withData)
+			AND data->>'key' = 'order_confirm' AND data->'values'->>'items' = 'حقيبة × 1'`, tid).Scan(&withData)
 	})
 	if withData != 2 {
 		t.Fatalf("requests with template data: %d, want 2", withData)

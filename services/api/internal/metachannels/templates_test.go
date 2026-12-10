@@ -41,26 +41,40 @@ func TestTemplateCopies(t *testing.T) {
 			t.Fatalf("%s: %d components", c.Name, len(comps))
 		}
 	}
-	if len(copies) > 240 {
-		t.Fatalf("%d templates: too close to Meta's 250", len(copies))
+	if len(copies) != len(Templates) {
+		t.Fatalf("%d templates for %d messages", len(copies), len(Templates))
 	}
-	c, _ := FindCopy("order_confirm", 3)
-	if c.Name != "coco_order_confirm_3" || !strings.Contains(c.Body, "{{4}}") {
-		t.Fatalf("order_confirm_3: %s %s", c.Name, c.Body)
+	c, _ := FindCopy("order_confirm")
+	if c.Name != "coco_order_confirm" || !c.Items || !strings.Contains(c.Body, "*المنتجات:* {{4}}\n\n") {
+		t.Fatalf("order_confirm: %s %s", c.Name, c.Body)
 	}
 	if _, err := c.SendComponents(map[string]string{"name": "x"}); err == nil {
 		t.Fatal("missing values must fail")
 	}
 }
 
-func TestItemLines(t *testing.T) {
-	items := make([]string, 13)
-	for i := range items {
-		items[i] = "x"
+func TestItemsText(t *testing.T) {
+	cases := []struct {
+		n    int
+		want string
+	}{
+		{1, "a1"},
+		{3, "a1 • a2 • a3"},
+		{4, "a1 • a2 • a3 ومنتج آخر"},
+		{13, "a1 • a2 • a3 و 10 منتجات أخرى"},
 	}
-	got := ItemLines(items)
-	if len(got) != MaxLines || got[MaxLines-1] != "و 4 منتجات أخرى" {
-		t.Fatalf("%v", got)
+	for _, c := range cases {
+		items := make([]string, c.n)
+		for i := range items {
+			items[i] = "a" + itoa(i+1)
+		}
+		if got := ItemsText(items); got != c.want {
+			t.Fatalf("%d items: %q", c.n, got)
+		}
+		// Meta refuses line breaks, tabs and long runs of spaces inside a value.
+		if strings.ContainsAny(ItemsText(items), "\n\t") {
+			t.Fatal("break in value")
+		}
 	}
 }
 
@@ -100,6 +114,19 @@ func TestTemplateNotReadyRetry(t *testing.T) {
 		var se *sendError
 		if err := templateNotReady("coco_x", status, ""); !errors.As(err, &se) || se.Temporary() != retry {
 			t.Errorf("%q: retry %v, want %v", status, se != nil && se.Temporary(), retry)
+		}
+	}
+}
+
+func TestMessageTitle(t *testing.T) {
+	if messageTitle("coco_order_confirm") != "طلب التأكيد (الدفع عند الاستلام)" ||
+		messageTitle("coco_m_order_confirm_pay_v3") != "طلب التأكيد مع الدفع المقدم" ||
+		messageTitle("coco_other") != "coco_other" || reasonText("INVALID_FORMAT") == "INVALID_FORMAT" {
+		t.Fatal("titles")
+	}
+	for _, d := range Templates {
+		if d.Title == "" {
+			t.Fatalf("%s has no title", d.Key)
 		}
 	}
 }
