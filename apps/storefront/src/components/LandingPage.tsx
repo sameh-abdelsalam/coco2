@@ -10,7 +10,7 @@ import { coco } from '../coco/client';
 import { withPagePreview } from '../coco/preview';
 import { useThemeActions } from '../coco/theme-actions';
 import { applyLandingSeo } from '../coco/seo';
-import { LandingOrderForm } from './LandingOrderForm';
+import { LandingOrderForm, formLabels } from './LandingOrderForm';
 import { NotFoundPage } from './NotFoundPage';
 
 interface Page {
@@ -65,7 +65,9 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
   return (
     <>
       <div ref={ref} className="coco-page" data-coco-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
-      {forms.map((node, i) => createPortal(<LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={onOrderCompleted} />, node, String(i)))}
+      {forms.map((node, i) =>
+        createPortal(<LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={onOrderCompleted} {...formLabels(node)} />, node, String(i)),
+      )}
       {page.preview === 'draft' && (
         <div
           dir="rtl"

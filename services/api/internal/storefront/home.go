@@ -54,7 +54,8 @@ func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData ma
 		}
 	}
 	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
-		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: themeData}
+		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp, Email: cfg.Store.Email, Address: cfg.Store.Address,
+		ShippingPolicy: cfg.Store.ShippingPolicy, ReturnPolicy: cfg.Store.ReturnPolicy, Social: cfg.Store.Social}, ThemeData: themeData}
 	for _, pr := range page.Data {
 		p.Products = append(p.Products, toThemeProduct(pr))
 	}

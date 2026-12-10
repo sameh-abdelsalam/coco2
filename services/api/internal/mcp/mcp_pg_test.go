@@ -67,7 +67,7 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
-	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 20 {
+	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 24 {
 		t.Fatalf("tools: %v", out)
 	}
 	section := "home"
@@ -111,6 +111,28 @@ func TestMCP(t *testing.T) {
 		t.Fatalf("publish without a draft: %v", out)
 	}
 
+	// edit_design changes exact parts of the live design into a new draft, all or nothing.
+	edit := func(edits ...map[string]any) map[string]any {
+		_, out := rpc(token, "tools/call", map[string]any{"name": "edit_design", "arguments": map[string]any{"edits": edits}})
+		return out["result"].(map[string]any)
+	}
+	if res := edit(map[string]any{"in": section, "old": "<h1>", "new": "<h2 class=\"t\">"}, map[string]any{"in": section, "old": "</h1>", "new": "</h2>"}); res["isError"] != false {
+		t.Fatalf("edit_design: %v", res)
+	}
+	if dr, err := designs.GetDraft(ctx, u.TenantID); err != nil || dr.Sections[section] != `<h2 class="t">{{ store.name }}</h2>` || dr.Style != "h1{color:#000}" {
+		t.Fatalf("edited draft: %+v %v", dr, err)
+	}
+	if res := edit(map[string]any{"in": "style", "old": "#000", "new": "#222"}, map[string]any{"in": section, "old": "not there", "new": "x"}); res["isError"] != true {
+		t.Fatalf("a failing edit must refuse all: %v", res)
+	}
+	if dr, _ := designs.GetDraft(ctx, u.TenantID); dr.Style != "h1{color:#000}" {
+		t.Fatalf("a refused edit changed the style: %q", dr.Style)
+	}
+	_, out = rpc(token, "tools/call", map[string]any{"name": "get_starter_theme", "arguments": map[string]any{}})
+	if text := out["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string); !strings.Contains(text, "content_for_page") {
+		t.Fatalf("starter theme: %s", text)
+	}
+
 	// The same tools over plain HTTP.
 	rest := func(tok, method, path, body string) (int, map[string]any) {
 		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
@@ -129,7 +151,7 @@ func TestMCP(t *testing.T) {
 	if code, _ := rest("", http.MethodGet, "/ai/tools", ""); code != http.StatusUnauthorized {
 		t.Fatalf("rest without token: %d", code)
 	}
-	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 20 {
+	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 24 {
 		t.Fatalf("rest list: %d %v", code, out)
 	}
 	if code, _ := rest(token, http.MethodPost, "/ai/tools/nope", "{}"); code != http.StatusNotFound {

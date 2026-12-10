@@ -34,6 +34,7 @@ type Server struct {
 	storeHost string
 	limiter   ratelimit.Limiter // nil: no limit (tests)
 	assets    *uploads.Assets   // nil: upload_asset answers that uploads are off
+	renderer  Renderer          // nil: render_page answers that it is off
 }
 
 // WithAssets lets the AI tools keep images and fonts by link.
@@ -212,7 +213,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			"protocolVersion": protocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "coco-store-design", "version": "1.0.0"},
-			"instructions":    "You edit the look of one CoCo Orders store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. To show the merchant which pages exist (to pick one to change), call list_all_pages. The store also has landing pages (its own pages at <store>/<slug>, each with an order form): list_pages, get_page, save_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
+			"instructions":    "You are the senior front-end engineer and designer of one CoCo Orders store. Call get_started first, then get_theme_contract and get_design. A new theme starts from get_starter_theme (a complete working theme) and is rewritten for this store; a change to an existing theme uses edit_design (exact find and replace) or save_design (whole templates). Verify every change with render_page (the real HTML customers get) before you send the merchant the preview link. The store also has landing pages and own pages (<store>/<slug>, each may hold the order form): list_pages, get_page, save_page, edit_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic), short and without technical words. The full guide: GET /api/v1/ai/llms.txt.",
 		}
 	case "ping":
 		res.Result = map[string]any{}
@@ -230,6 +231,48 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		res.Error = &rpcError{-32601, "method not found: " + req.Method}
 	}
 	writeRPC(w, res)
+}
+
+// currentDesign is what a change starts from: a copy of the draft, or of the live design when
+// there is no draft (a save CHANGES the design, owner 2026-12-08).
+func (s *Server) currentDesign(ctx context.Context, tid uuid.UUID) (themes.Design, error) {
+	d, err := s.designs.GetDraft(ctx, tid)
+	base := d.Design
+	if errors.Is(err, themes.ErrNoDraft) {
+		base, err = s.designs.Get(ctx, tid)
+	}
+	if err != nil {
+		return themes.Design{}, err
+	}
+	next := themes.Design{Slug: "ai", Sections: map[string]string{}, ThemeData: map[string]any{}, Style: base.Style}
+	for k, v := range base.Sections {
+		next.Sections[k] = v
+	}
+	for k, v := range base.ThemeData {
+		next.ThemeData[k] = v
+	}
+	return next, nil
+}
+
+// saveDraft checks next as untrusted, saves it as the draft and answers with the preview link and
+// every problem that would block publishing (a full theme is test-rendered with the store's data).
+func (s *Server) saveDraft(ctx context.Context, tid uuid.UUID, next themes.Design) (string, bool) {
+	if f := next.Validate(themes.Untrusted); len(f) > 0 {
+		return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
+	}
+	dr, err := s.designs.SaveDraft(ctx, tid, next)
+	if err != nil {
+		return "تعذّر الحفظ، حاول مرة أخرى.", true
+	}
+	link := s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken)
+	out := map[string]any{"saved": "draft", "previewUrl": link, "sayToMerchant": askMerchant(link)}
+	if f, err := s.designs.Check(ctx, tid, next); err == nil && len(f) > 0 {
+		out["problems"] = f
+		out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
+	} else if err == nil {
+		out["next"] = "افحص الصفحات التي غيرتها بـ render_page قبل إرسال الرابط."
+	}
+	return asJSON(out), false
 }
 
 func writeRPC(w http.ResponseWriter, res rpcResponse) {
@@ -253,7 +296,7 @@ func asJSON(v any) string {
 // writes names the tools that change the store and the live area their pages follow.
 var writes = map[string]string{
 	"save_design": "theme", "publish_design": "theme", "discard_draft": "theme", "rollback_design": "theme", "upload_asset": "theme",
-	"save_page": "pages", "publish_page": "pages", "discard_page_draft": "pages", "delete_page": "pages", "rollback_page": "pages",
+	"edit_design": "theme", "save_page": "pages", "edit_page": "pages", "publish_page": "pages", "discard_page_draft": "pages", "delete_page": "pages", "rollback_page": "pages",
 }
 
 // call runs one tool and, when it changed the store, tells the open dashboard pages (the same
@@ -272,6 +315,9 @@ func (s *Server) run(ctx context.Context, tid uuid.UUID, name string, args json.
 		return text, isErr
 	}
 	if text, isErr, ok := s.callTheme(ctx, tid, name, args); ok {
+		return text, isErr
+	}
+	if text, isErr, ok := s.callEngineer(ctx, tid, name, args); ok {
 		return text, isErr
 	}
 	switch name {
@@ -327,17 +373,9 @@ func (s *Server) run(ctx context.Context, tid uuid.UUID, name string, args json.
 		if err := json.Unmarshal(args, &a); err != nil || (len(a.Sections) == 0 && a.Style == nil && len(a.ThemeData) == 0) {
 			return "أرسل sections أو style أو themeData على الأقل.", true
 		}
-		d, err := s.designs.GetDraft(ctx, tid)
-		base := d.Design
-		if errors.Is(err, themes.ErrNoDraft) {
-			base, err = s.designs.Get(ctx, tid)
-		}
+		next, err := s.currentDesign(ctx, tid)
 		if err != nil {
 			return "تعذّر قراءة التصميم الحالي، حاول مرة أخرى.", true
-		}
-		next := themes.Design{Slug: "ai", Sections: map[string]string{}, ThemeData: map[string]any{}, Style: base.Style}
-		for k, v := range base.Sections {
-			next.Sections[k] = v
 		}
 		for k, v := range a.Sections {
 			if strings.TrimSpace(v) == "" {
@@ -349,28 +387,10 @@ func (s *Server) run(ctx context.Context, tid uuid.UUID, name string, args json.
 		if a.Style != nil {
 			next.Style = *a.Style
 		}
-		for k, v := range base.ThemeData {
-			next.ThemeData[k] = v
-		}
 		for k, v := range a.ThemeData {
 			next.ThemeData[k] = v
 		}
-		// The whole result is checked as untrusted (sections kept from a platform theme included).
-		if f := next.Validate(themes.Untrusted); len(f) > 0 {
-			return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
-		}
-		dr, err := s.designs.SaveDraft(ctx, tid, next)
-		if err != nil {
-			return "تعذّر الحفظ، حاول مرة أخرى.", true
-		}
-		link := s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken)
-		out := map[string]any{"saved": "draft", "previewUrl": link, "sayToMerchant": askMerchant(link)}
-		// A full theme is test-rendered with the store's data: any problem blocks publishing.
-		if f, err := s.designs.Check(ctx, tid, next); err == nil && len(f) > 0 {
-			out["problems"] = f
-			out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
-		}
-		return asJSON(out), false
+		return s.saveDraft(ctx, tid, next)
 	case "list_products":
 		var a struct {
 			Search string `json:"search"`

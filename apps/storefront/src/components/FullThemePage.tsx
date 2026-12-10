@@ -13,7 +13,7 @@ import { appPath } from '../coco/paths';
 import { useThemeActions } from '../coco/theme-actions';
 import { CartPage } from './cart/CartPage';
 import { OrderPage } from './order/OrderPage';
-import { LandingOrderForm } from './LandingOrderForm';
+import { LandingOrderForm, formLabels } from './LandingOrderForm';
 
 export type ThemePage = 'home' | 'product' | 'category' | 'products' | 'search' | 'cart' | 'checkout' | 'track' | 'not_found';
 
@@ -88,7 +88,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
     return () => el.removeEventListener('click', onClick);
   }, [res, navigateTo]);
 
-  useThemeActions(ref, res, { onSelectProduct: p.onSelectProduct, onOpenCart: p.onOpenCart });
+  useThemeActions(ref, res, { onSelectProduct: p.onSelectProduct, onOpenCart: p.onOpenCart, onNavigate: navigateTo });
 
   if (!res) return null;
   if (!res.themed)
@@ -104,7 +104,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
       return <CartPage initialStep={2} onOrderCompleted={p.onOrderCompleted} onContinueShopping={() => navigateTo('/products')} onSelectProduct={p.onSelectProduct} />;
     if (node.hasAttribute('data-coco-track'))
       return <OrderPage orderNumber={p.orderNumber || ''} onNavigateHome={() => navigateTo('/')} onNavigateProducts={() => navigateTo('/products')} />;
-    return <LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={p.onOrderCompleted} />;
+    return <LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={p.onOrderCompleted} {...formLabels(node)} />;
   };
   return (
     <>

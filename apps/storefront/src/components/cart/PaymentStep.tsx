@@ -29,29 +29,31 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
 
   const optionCls = (selected: boolean) =>
     `p-4 rounded-2xl border text-right transition-all flex items-center justify-between cursor-pointer ${
-      selected ? 'bg-[#d8f946]/10 border-[#d8f946] text-white shadow-md' : 'bg-[#121214] border-white/10 text-neutral-300 hover:border-white/20'
+      selected
+        ? 'bg-(--coco-accent)/10 border-(--coco-accent) text-(--coco-text) shadow-md'
+        : 'bg-(--coco-surface-2) border-(--coco-line) text-(--coco-text-2) hover:border-(--coco-line-strong)'
     }`;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between pb-3 border-b border-white/5">
-        <h2 className="text-base sm:text-lg font-bold text-white">طريقة الدفع وتأكيد الطلب</h2>
-        <span className="text-xs text-neutral-400">اختر طريقة الدفع وتطبيق الكوبون</span>
+      <div className="flex items-center justify-between pb-3 border-b border-(--coco-line-soft)">
+        <h2 className="text-base sm:text-lg font-bold text-(--coco-text)">طريقة الدفع وتأكيد الطلب</h2>
+        <span className="text-xs text-(--coco-muted)">اختر طريقة الدفع وتطبيق الكوبون</span>
       </div>
 
       {/* Coupon Code Section */}
-      <div className="p-4 rounded-2xl bg-[#121214] border border-white/10 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#d8f946]">
+      <div className="p-4 rounded-2xl bg-(--coco-surface-2) border border-(--coco-line) space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-(--coco-accent)">
           <TicketPercent className="w-4 h-4" />
           <span>هل لديك كود خصم؟</span>
         </div>
 
         {couponApplied ? (
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#d8f946]/10 border border-[#d8f946]/30 text-xs">
-            <div className="flex items-center gap-2 text-white">
-              <Tag className="w-4 h-4 text-[#d8f946]" />
+          <div className="flex items-center justify-between p-3 rounded-(--coco-radius) bg-(--coco-accent)/10 border border-(--coco-accent)/30 text-xs">
+            <div className="flex items-center gap-2 text-(--coco-text)">
+              <Tag className="w-4 h-4 text-(--coco-accent)" />
               <span>
-                كود الخصم المطبق: <strong className="text-[#d8f946] font-bold">{cart.coupon}</strong> (-{formatEGP(cart.totals.codeDiscount)})
+                كود الخصم المطبق: <strong className="text-(--coco-accent) font-bold">{cart.coupon}</strong> (-{formatEGP(cart.totals.codeDiscount)})
               </span>
             </div>
             <button
@@ -80,12 +82,12 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value)}
               placeholder="أدخل كود الخصم"
-              className="flex-1 px-3 py-2 rounded-xl bg-[#171719] border border-white/10 text-white text-xs uppercase placeholder:normal-case placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
+              className="flex-1 px-3 py-2 rounded-(--coco-radius) bg-(--coco-surface) border border-(--coco-line) text-(--coco-text) text-xs uppercase placeholder:normal-case placeholder:text-(--coco-faint) focus:outline-none focus:border-(--coco-accent)"
             />
             <button
               type="submit"
               disabled={busy}
-              className="px-4 py-2 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-bold text-xs transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-(--coco-radius) bg-(--coco-accent) hover:bg-(--coco-accent-hover) text-(--coco-accent-ink) font-bold text-xs transition-colors shrink-0 cursor-pointer disabled:opacity-50"
             >
               تطبيق الكود
             </button>
@@ -93,13 +95,13 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
         )}
 
         {couponApplied && (
-          <div className="p-2.5 rounded-xl text-xs flex items-center gap-2 bg-green-500/10 text-green-400 border border-green-500/20">
+          <div className="p-2.5 rounded-(--coco-radius) text-xs flex items-center gap-2 bg-green-500/10 text-green-400 border border-green-500/20">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>تم تطبيق كود الخصم</span>
           </div>
         )}
         {couponProblem && cart.coupon !== '' && (
-          <div className="p-2.5 rounded-xl text-xs flex items-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20">
+          <div className="p-2.5 rounded-(--coco-radius) text-xs flex items-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{couponProblem}</span>
           </div>
@@ -114,12 +116,12 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
           return (
             <button key={method.id} type="button" onClick={() => checkout.choosePayment(method.id)} disabled={busy} className={optionCls(selected)}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#d8f946]/20 text-[#d8f946] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-(--coco-radius) bg-(--coco-accent)/20 text-(--coco-accent) flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white">{method.payOnDelivery ? 'الدفع عند الاستلام' : `الدفع عن طريق ${method.name}`}</h4>
-                  <span className="text-[11px] text-neutral-400">
+                  <h4 className="text-xs sm:text-sm font-bold text-(--coco-text)">{method.payOnDelivery ? 'الدفع عند الاستلام' : `الدفع عن طريق ${method.name}`}</h4>
+                  <span className="text-[11px] text-(--coco-muted)">
                     {method.payOnDelivery
                       ? 'الدفع للمندوب عند استلام الطلب'
                       : method.prepaidDiscount
@@ -128,7 +130,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
                   </span>
                 </div>
               </div>
-              {selected && <CheckCircle2 className="w-5 h-5 text-[#d8f946]" />}
+              {selected && <CheckCircle2 className="w-5 h-5 text-(--coco-accent)" />}
             </button>
           );
         })}
@@ -136,25 +138,25 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
 
       {/* Wallet transfer: full amount or a partial payment, then the account to transfer to */}
       {isWallet && (
-        <div className="p-5 rounded-2xl bg-[#121214] border border-[#d8f946]/30 space-y-4">
+        <div className="p-5 rounded-2xl bg-(--coco-surface-2) border border-(--coco-accent)/30 space-y-4">
           {checkout.depositEnabled && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button type="button" onClick={() => checkout.choosePlan('wallet')} disabled={busy} className={optionCls(checkout.plan === 'wallet')}>
-                <span className="text-xs sm:text-sm font-bold text-white">تحويل المبلغ كاملًا</span>
-                {checkout.plan === 'wallet' && <CheckCircle2 className="w-5 h-5 text-[#d8f946]" />}
+                <span className="text-xs sm:text-sm font-bold text-(--coco-text)">تحويل المبلغ كاملًا</span>
+                {checkout.plan === 'wallet' && <CheckCircle2 className="w-5 h-5 text-(--coco-accent)" />}
               </button>
               <button type="button" onClick={() => checkout.choosePlan('deposit')} disabled={busy} className={optionCls(checkout.plan === 'deposit')}>
-                <span className="text-xs sm:text-sm font-bold text-white">الدفع الجزئي والباقي عند الاستلام</span>
-                {checkout.plan === 'deposit' && <CheckCircle2 className="w-5 h-5 text-[#d8f946]" />}
+                <span className="text-xs sm:text-sm font-bold text-(--coco-text)">الدفع الجزئي والباقي عند الاستلام</span>
+                {checkout.plan === 'deposit' && <CheckCircle2 className="w-5 h-5 text-(--coco-accent)" />}
               </button>
             </div>
           )}
 
           {account && (
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#d8f946]/10 border border-[#d8f946]/20">
+            <div className="flex items-center justify-between p-3.5 rounded-(--coco-radius) bg-(--coco-accent)/10 border border-(--coco-accent)/20">
               <div>
-                <span className="text-[11px] text-neutral-400 block">رقم {paymentMethod!.name} للتحويل إليه:</span>
-                <strong className="text-base font-mono text-[#d8f946] tracking-wider">{account}</strong>
+                <span className="text-[11px] text-(--coco-muted) block">رقم {paymentMethod!.name} للتحويل إليه:</span>
+                <strong className="text-base font-mono text-(--coco-accent) tracking-wider">{account}</strong>
               </div>
               <button
                 type="button"
@@ -162,14 +164,14 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
                   const ok = await copyToClipboard(account);
                   showToast(ok ? 'تم نسخ الرقم' : 'تعذر النسخ، انسخ الرقم يدويًا', ok ? 'success' : 'warning');
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#d8f946] text-black font-bold text-xs cursor-pointer hover:bg-[#c2e438]"
+                className="px-3 py-1.5 rounded-lg bg-(--coco-accent) text-(--coco-accent-ink) font-bold text-xs cursor-pointer hover:bg-(--coco-accent-hover)"
               >
                 نسخ الرقم
               </button>
             </div>
           )}
 
-          <p className="text-[11px] text-neutral-400 leading-relaxed">بعد تأكيد الطلب يظهر المبلغ المطلوب تحويله وآخر موعد للتحويل، ثم تكتب رقم عملية التحويل في صفحة الطلب.</p>
+          <p className="text-[11px] text-(--coco-muted) leading-relaxed">بعد تأكيد الطلب يظهر المبلغ المطلوب تحويله وآخر موعد للتحويل، ثم تكتب رقم عملية التحويل في صفحة الطلب.</p>
         </div>
       )}
 
@@ -182,18 +184,22 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
             <span>{checkout.submitError || stepProblem}</span>
           </div>
           {checkout.submitError && (
-            <button type="button" onClick={checkout.clearSubmitError} className="px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20">
+            <button
+              type="button"
+              onClick={checkout.clearSubmitError}
+              className="px-2.5 py-1 rounded-lg bg-(--coco-soft-2) text-(--coco-text) text-xs font-semibold hover:bg-(--coco-soft-3)"
+            >
               تجاهل
             </button>
           )}
         </div>
       )}
 
-      <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="pt-3 border-t border-(--coco-line) flex flex-col sm:flex-row items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => checkout.setStep(2)}
-          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-(--coco-radius) bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text-2) text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
         >
           <ArrowRight className="w-4 h-4" />
           <span>الرجوع لتعديل بيانات التوصيل</span>
@@ -203,7 +209,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
           type="button"
           onClick={checkout.submitOrder}
           disabled={submitting || busy}
-          className="w-full sm:w-auto px-9 py-4 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-sm sm:text-base shadow-xl shadow-[#d8f946]/20 transition-all cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto px-9 py-4 rounded-(--coco-radius) bg-(--coco-accent) hover:bg-(--coco-accent-hover) text-(--coco-accent-ink) font-extrabold text-sm sm:text-base shadow-xl shadow-(color:--coco-accent)/20 transition-all cursor-pointer disabled:opacity-50"
         >
           {submitting ? 'جاري إرسال الطلب...' : 'تأكيد وإتمام الطلب الآن'}
         </button>

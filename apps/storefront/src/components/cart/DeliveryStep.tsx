@@ -4,7 +4,7 @@ import { SearchSelect } from './SearchSelect';
 import type { Checkout } from './use-checkout';
 
 const inputCls =
-  'w-full py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]';
+  'w-full py-2.5 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line) text-(--coco-text) text-xs sm:text-sm placeholder:text-(--coco-faint) focus:outline-none focus:border-(--coco-accent)';
 
 const FieldError: React.FC<{ message?: string }> = ({ message }) => (message ? <p className="text-[11px] text-red-400 mt-1">{message}</p> : null);
 
@@ -21,18 +21,18 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
       noValidate
       className="flex flex-col gap-5"
     >
-      <div className="flex items-center justify-between pb-3 border-b border-white/5">
-        <h2 className="text-base sm:text-lg font-bold text-white">بيانات التوصيل والشحن</h2>
-        <span className="text-xs text-neutral-400">حقول التوصيل المطلوبة</span>
+      <div className="flex items-center justify-between pb-3 border-b border-(--coco-line-soft)">
+        <h2 className="text-base sm:text-lg font-bold text-(--coco-text)">بيانات التوصيل والشحن</h2>
+        <span className="text-xs text-(--coco-muted)">حقول التوصيل المطلوبة</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="checkout-name" className="text-xs font-semibold text-neutral-300 block mb-1.5">
+          <label htmlFor="checkout-name" className="text-xs font-semibold text-(--coco-text-2) block mb-1.5">
             الاسم بالكامل <span className="text-red-400">*</span>
           </label>
           <div className="relative">
-            <User className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2" />
+            <User className="w-4 h-4 text-(--coco-muted) absolute right-3 top-1/2 -translate-y-1/2" />
             <input
               id="checkout-name"
               type="text"
@@ -46,11 +46,11 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
         </div>
 
         <div>
-          <label htmlFor="checkout-phone" className="text-xs font-semibold text-neutral-300 block mb-1.5">
+          <label htmlFor="checkout-phone" className="text-xs font-semibold text-(--coco-text-2) block mb-1.5">
             رقم الهاتف (الواتساب لتأكيد الشحن) <span className="text-red-400">*</span>
           </label>
           <div className="relative">
-            <Phone className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2" />
+            <Phone className="w-4 h-4 text-(--coco-muted) absolute right-3 top-1/2 -translate-y-1/2" />
             <input
               id="checkout-phone"
               type="tel"
@@ -66,7 +66,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="checkout-governorate" className="text-xs font-semibold text-neutral-300 block mb-1.5">
+          <label htmlFor="checkout-governorate" className="text-xs font-semibold text-(--coco-text-2) block mb-1.5">
             المحافظة <span className="text-red-400">*</span>
           </label>
           <SearchSelect
@@ -82,7 +82,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
 
         {checkout.governorateAreas.length > 0 && (
           <div>
-            <label htmlFor="checkout-area" className="text-xs font-semibold text-neutral-300 block mb-1.5">
+            <label htmlFor="checkout-area" className="text-xs font-semibold text-(--coco-text-2) block mb-1.5">
               المنطقة <span className="text-red-400">*</span>
             </label>
             <SearchSelect
@@ -98,7 +98,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
         )}
 
         <div className={checkout.governorateAreas.length > 0 ? 'sm:col-span-2' : ''}>
-          <label htmlFor="checkout-address" className="text-xs font-semibold text-neutral-300 block mb-1.5">
+          <label htmlFor="checkout-address" className="text-xs font-semibold text-(--coco-text-2) block mb-1.5">
             العنوان بالتفصيل (المنطقة، الشارع، رقم المبنى) <span className="text-red-400">*</span>
           </label>
           <input
@@ -113,11 +113,11 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
         </div>
       </div>
 
-      <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="pt-3 border-t border-(--coco-line) flex flex-col sm:flex-row items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => checkout.setStep(1)}
-          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-(--coco-radius) bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text-2) text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
         >
           <ArrowRight className="w-4 h-4" />
           <span>الرجوع لمراجعة السلة</span>
@@ -125,7 +125,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
 
         <button
           type="submit"
-          className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-xs sm:text-sm transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
+          className="w-full sm:w-auto px-8 py-3.5 rounded-(--coco-radius) bg-(--coco-accent) hover:bg-(--coco-accent-hover) text-(--coco-accent-ink) font-extrabold text-xs sm:text-sm transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
         >
           <span>متابعة إلى طريقة الدفع</span>
           <ArrowLeft className="w-4 h-4" />

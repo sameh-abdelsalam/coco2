@@ -70,7 +70,7 @@ Done's events all the time.
 | `reports` | 1207 | Home page and report figures |
 | `carts` | 478 | Abandoned carts and recovery messages |
 | `damaged` | 573 | Damaged goods, paged list |
-| `mcp` | 386 | MCP server for the merchant's AI tool |
+| `mcp` | 900 | MCP server for the merchant's AI tool: 24 tools (theme, pages, assets; `engineer_tools.go` starter theme, exact edits, `render_page`), the guide `/ai/llms.txt` |
 | `db` | 205 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
 | `team` | 318 | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
 | `seo` | 250 | robots.txt and sitemap.xml per store |
