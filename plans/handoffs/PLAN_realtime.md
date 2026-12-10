@@ -130,3 +130,4 @@ before the first big merchant.
 - 2026-12-10 handoff: session ended on owner's limit; state and next steps in NOW.md lane.
 - 2026-12-10: M1 added (Meta prices automatic, EGP + USD under each template), after the whole plan.
 - 2026-12-10 M1 research: USD->EGP rate: open.er-api.com/v6/latest/USD (free, daily, keyless per guides; official docs say key + attribution, verify) or exchangerate-api.com free key; read once a day by the worker, cache in Redis/DB, keep last good rate. Meta per-message rates: by template category + recipient country, published as Meta's rate card (CSV), can change quarterly; no public price-list API found, pricing_analytics gives the store's own spend, not the list. So: rate card table refreshed by hand per Meta notice, or pricing_analytics cost per message.
+- 2026-12-10: reviews 155/156/154 done (155: 5 fixed). L4 rest on feat/realtime-l4b: reports and home every 10 s by area (useLiveTickEvery), order page shipments follow orders.

@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/data-table';
 import { api, errorMessage } from '@/lib/api/client';
 import { printCarrierLabel } from '@/lib/api/carriers-api';
 import { notify } from '@/lib/notify';
+import { useLiveTick } from '@/lib/live-areas';
 
 interface Shipment {
   carrier: string;
@@ -47,15 +48,18 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
 
   // Answers that arrive after the panel closed or moved to another order are dropped.
   const alive = useRef(true);
-  const reload = useCallback(async () => {
-    try {
-      const data = (await api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`)).data ?? [];
-      if (alive.current) setList(data);
-    } catch (e) {
-      // A failed read is said, never shown as "no shipments".
-      if (alive.current) notify.error('تعذّر تحميل شحنات الطلب', { description: errorMessage(e) });
-    }
-  }, [orderId]);
+  const reload = useCallback(
+    async (quiet = false) => {
+      try {
+        const data = (await api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`)).data ?? [];
+        if (alive.current) setList(data);
+      } catch (e) {
+        // A failed read is said, never shown as "no shipments"; a live re-read that fails keeps the list quietly.
+        if (alive.current && !quiet) notify.error('تعذّر تحميل شحنات الطلب', { description: errorMessage(e) });
+      }
+    },
+    [orderId],
+  );
   useEffect(() => {
     alive.current = true;
     setList([]);
@@ -64,6 +68,11 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
       alive.current = false;
     };
   }, [reload]);
+  // A carrier update or a shipping step on any order: this order's shipments are read again, quietly.
+  const tick = useLiveTick('orders');
+  useEffect(() => {
+    if (tick) void reload(true);
+  }, [tick, reload]);
 
   if (list.length === 0) return null;
 
@@ -119,8 +128,9 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
           const s = cancelling;
           setCancelling(null);
           if (s)
-            void api('POST', `/admin/carriers/${s.carrier}/shipments/${encodeURIComponent(s.trackingNumber)}/cancel`).then(reload, (e) =>
-              notify.error('تعذّر إلغاء الشحنة', { description: errorMessage(e) }),
+            void api('POST', `/admin/carriers/${s.carrier}/shipments/${encodeURIComponent(s.trackingNumber)}/cancel`).then(
+              () => reload(),
+              (e) => notify.error('تعذّر إلغاء الشحنة', { description: errorMessage(e) }),
             );
         }}
         onCancel={() => setCancelling(null)}

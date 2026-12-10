@@ -37,14 +37,14 @@ export const LIVE_GATHER_MS = 800;
  * Calls onChange once for a burst of changes in any of the areas: the first change starts a short
  * wait, the ones inside it join that read (a bulk step of 500 orders reads the page once).
  */
-export function followAreas(areas: string[], onChange: () => void): () => void {
+export function followAreas(areas: string[], onChange: () => void, wait = LIVE_GATHER_MS): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const bump = () => {
     if (timer) return;
     timer = setTimeout(() => {
       timer = undefined;
       onChange();
-    }, LIVE_GATHER_MS);
+    }, wait);
   };
   const offs = areas.map((a) => signalOf(a).subscribe(bump));
   return () => {
@@ -55,8 +55,13 @@ export function followAreas(areas: string[], onChange: () => void): () => void {
 
 /** A number that grows when one of the areas changes: pass it as useLastSeen's `again`. */
 export function useLiveTick(...areas: string[]): number {
+  return useLiveTickEvery(LIVE_GATHER_MS, areas);
+}
+
+/** useLiveTick for a heavy read (the reports): changes are gathered for `wait` ms before it reads again. */
+export function useLiveTickEvery(wait: number, areas: string[]): number {
   const [tick, setTick] = useState(0);
   const key = areas.join(',');
-  useEffect(() => followAreas(key.split(','), () => setTick((n) => n + 1)), [key]);
+  useEffect(() => followAreas(key.split(','), () => setTick((n) => n + 1), wait), [key, wait]);
   return tick;
 }
