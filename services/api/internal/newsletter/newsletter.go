@@ -4,7 +4,6 @@
 package newsletter
 
 import (
-	"context"
 	"net"
 	"net/http"
 	"regexp"
