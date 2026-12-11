@@ -280,10 +280,11 @@ func (s *Store) Block(ctx context.Context, tid uuid.UUID) error {
 	return err
 }
 
-// Unblock opens a blocked store again (its subscription decides the rest) and lifts its bans.
+// Unblock opens a blocked store again (its subscription decides the rest) and lifts its bans. An
+// ended subscription counts from now, so the store is stopped, not closed or deleted at once.
 func (s *Store) Unblock(ctx context.Context, tid uuid.UUID) error {
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'active', blocked_at = NULL WHERE id = $1 AND status = 'blocked'`, tid)
+		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'active', blocked_at = NULL, paid_until = GREATEST(paid_until, NOW()) WHERE id = $1 AND status = 'blocked'`, tid)
 		if err != nil {
 			return err
 		}

@@ -90,7 +90,8 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		return Status{}, err
 	}
 	st := Status{Price: prices["9m"]}
-	if err = s.pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil); err != nil {
+	var inFreeWeek bool // no plan turned on from the platform panel either
+	if err = s.pool.QueryRow(ctx, `SELECT paid_until, COALESCE(paid_until <= created_at + INTERVAL '8 days', TRUE) FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
 		return st, err
 	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
@@ -103,7 +104,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM subscription_payments WHERE tenant_id = $1 AND status = 'paid')`, tid).Scan(&paid); err != nil {
 			return err
 		}
-		st.Trial = st.Active && !paid
+		st.Trial = st.Active && !paid && inFreeWeek
 		var w Waiting
 		var status string
 		// The newest payment still open in its own window, opened after the last paid one.
