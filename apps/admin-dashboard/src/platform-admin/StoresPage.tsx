@@ -7,7 +7,6 @@ import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { TABLE_CARD } from '@/components/data-table/table-card';
 import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
-import { inputCls, integerDigits } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
@@ -22,19 +21,27 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'suspended', label: 'موقوفة' },
 ];
 
-type Action = { kind: 'activate' | 'days' | 'end'; store: StoreRow };
+type Action = { kind: 'activate' | 'subscribe' | 'end'; store: StoreRow };
+type PlanId = '3m' | '6m' | '9m';
+
+// The plans the platform can turn on for a store (billing plans: paid months plus gift months).
+const PLANS: { id: PlanId; label: string }[] = [
+  { id: '3m', label: '3 شهور' },
+  { id: '6m', label: '6 شهور + شهر هدية' },
+  { id: '9m', label: '9 شهور + 3 شهور هدية' },
+];
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
 const actionBtn = 'motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border text-[11px] cursor-pointer whitespace-nowrap';
 
-/** Every store: its owner, subscription and last payment; stop, restart, add days, end the subscription. */
+/** Every store: its owner, subscription and last payment; turn a plan on, or stop it (ends the subscription). */
 export function StoresPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const { data, failed, reload } = useList(platformApi.stores, tab, q, page);
   const [action, setAction] = useState<Action | null>(null);
-  const [days, setDays] = useState('365');
+  const [plan, setPlan] = useState<PlanId>('9m');
 
   const run = async () => {
     if (!action) return;
@@ -44,12 +51,8 @@ export function StoresPage() {
       // Only a store stopped the old way (status suspended) is restarted; stopping now ends the subscription.
       if (kind === 'activate') await platformApi.setStatus(store.id, 'active');
       if (kind === 'end') await platformApi.endSubscription(store.id);
-      if (kind === 'days') {
-        const n = Number(days);
-        if (!(n >= 1 && n <= 3660)) return void notify.error('عدد أيام غير صحيح', { description: 'اكتب عدد أيام من 1 إلى 3660.' });
-        await platformApi.addDays(store.id, n);
-      }
-      notify.success({ activate: 'تم تشغيل المتجر', days: 'تمت إضافة الأيام إلى الاشتراك', end: 'تم إيقاف المتجر' }[kind], {
+      if (kind === 'subscribe') await platformApi.activate(store.id, plan);
+      notify.success({ activate: 'تم تشغيل المتجر', subscribe: 'تم تفعيل الاشتراك', end: 'تم إيقاف المتجر' }[kind], {
         description: store.name,
       });
       reload();
@@ -159,11 +162,11 @@ export function StoresPage() {
                       )}
                       <button
                         type="button"
-                        onClick={() => (setDays('365'), setAction({ kind: 'days', store: s }))}
+                        onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
                         className={cn(actionBtn, 'border-[#C8C8C8] bg-white text-[#333333]')}
                       >
                         <CalendarPlus className="w-3.5 h-3.5" />
-                        إضافة أيام
+                        تفعيل اشتراك
                       </button>
                     </div>
                   </td>
@@ -187,20 +190,26 @@ export function StoresPage() {
         open={action !== null}
         doneMessage={false}
         destructive={action?.kind === 'end'}
-        title={action ? { activate: 'تشغيل المتجر', days: 'إضافة أيام إلى الاشتراك', end: 'إيقاف المتجر' }[action.kind] + `: ${action.store.name}` : ''}
-        confirmLabel={action ? { activate: 'تشغيل', days: 'إضافة', end: 'إيقاف' }[action.kind] : ''}
+        title={action ? { activate: 'تشغيل المتجر', subscribe: 'تفعيل اشتراك', end: 'إيقاف المتجر' }[action.kind] + `: ${action.store.name}` : ''}
+        confirmLabel={action ? { activate: 'تشغيل', subscribe: 'تفعيل', end: 'إيقاف' }[action.kind] : ''}
         description={
-          action?.kind === 'days' ? (
+          action?.kind === 'subscribe' ? (
             <div className="space-y-2">
-              <p>تُضاف الأيام بعد نهاية الاشتراك الحالي، أو من اليوم إذا لم يكن ساريًا.</p>
-              <input
-                inputMode="numeric"
-                dir="ltr"
-                aria-label="عدد الأيام"
-                value={days}
-                onChange={(e) => setDays(integerDigits(e.target.value).slice(0, 4))}
-                className={cn(inputCls, 'max-w-40 tabular-nums')}
-              />
+              <p>تبدأ المدة بعد نهاية الاشتراك الحالي، أو من اليوم إذا كان المتجر متوقفًا، ويعود المتجر للعمل فورًا.</p>
+              <div role="radiogroup" aria-label="خطة الاشتراك" className="space-y-1.5">
+                {PLANS.map((p) => (
+                  <label
+                    key={p.id}
+                    className={cn(
+                      'motion-micro flex items-center gap-2 px-3 py-2 rounded-control border cursor-pointer text-sm',
+                      plan === p.id ? 'border-[#0F9D58] bg-[#EAF7F0] text-[#0B5E3B]' : 'border-[#C8C8C8] text-[#333333]',
+                    )}
+                  >
+                    <input type="radio" name="plan" checked={plan === p.id} onChange={() => setPlan(p.id)} className="accent-[#0F9D58]" />
+                    {p.label}
+                  </label>
+                ))}
+              </div>
             </div>
           ) : action?.kind === 'activate' ? (
             'يعود صاحب المتجر وفريقه إلى لوحة التحكم، ويعود المتجر إلى استقبال الطلبات.'
