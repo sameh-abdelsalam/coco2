@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus, CalendarX, Play, Ban, ExternalLink } from 'lucide-react';
+import { CalendarPlus, Play, Ban, ExternalLink } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -22,7 +22,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'suspended', label: 'موقوفة' },
 ];
 
-type Action = { kind: 'suspend' | 'activate' | 'days' | 'end'; store: StoreRow };
+type Action = { kind: 'activate' | 'days' | 'end'; store: StoreRow };
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
 const actionBtn = 'motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border text-[11px] cursor-pointer whitespace-nowrap';
@@ -41,14 +41,15 @@ export function StoresPage() {
     const { kind, store } = action;
     setAction(null);
     try {
-      if (kind === 'suspend' || kind === 'activate') await platformApi.setStatus(store.id, kind === 'suspend' ? 'suspended' : 'active');
+      // Only a store stopped the old way (status suspended) is restarted; stopping now ends the subscription.
+      if (kind === 'activate') await platformApi.setStatus(store.id, 'active');
       if (kind === 'end') await platformApi.endSubscription(store.id);
       if (kind === 'days') {
         const n = Number(days);
         if (!(n >= 1 && n <= 3660)) return void notify.error('عدد أيام غير صحيح', { description: 'اكتب عدد أيام من 1 إلى 3660.' });
         await platformApi.addDays(store.id, n);
       }
-      notify.success({ suspend: 'تم إيقاف المتجر', activate: 'تم تشغيل المتجر', days: 'تمت إضافة الأيام إلى الاشتراك', end: 'تم إنهاء الاشتراك' }[kind], {
+      notify.success({ activate: 'تم تشغيل المتجر', days: 'تمت إضافة الأيام إلى الاشتراك', end: 'تم إيقاف المتجر' }[kind], {
         description: store.name,
       });
       reload();
@@ -130,10 +131,10 @@ export function StoresPage() {
                     <span
                       className={cn(
                         'inline-block px-2 py-0.5 rounded-control text-[11px] font-medium',
-                        s.status === 'suspended' ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
+                        s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
                       )}
                     >
-                      {s.status === 'suspended' ? 'موقوف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
+                      {s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
                     </span>
                   </td>
                   <td className="py-2.5 px-1.5">
@@ -148,10 +149,13 @@ export function StoresPage() {
                           تشغيل
                         </button>
                       ) : (
-                        <button type="button" onClick={() => setAction({ kind: 'suspend', store: s })} className={cn(actionBtn, 'border-rose-300 bg-rose-50 text-rose-700')}>
-                          <Ban className="w-3.5 h-3.5" />
-                          إيقاف
-                        </button>
+                        // Stopping is ending the subscription now (owner 2026-12-11): the same lock, close and delete.
+                        s.subscribed && (
+                          <button type="button" onClick={() => setAction({ kind: 'end', store: s })} className={cn(actionBtn, 'border-rose-300 bg-rose-50 text-rose-700')}>
+                            <Ban className="w-3.5 h-3.5" />
+                            إيقاف
+                          </button>
+                        )
                       )}
                       <button
                         type="button"
@@ -161,12 +165,6 @@ export function StoresPage() {
                         <CalendarPlus className="w-3.5 h-3.5" />
                         إضافة أيام
                       </button>
-                      {s.subscribed && (
-                        <button type="button" onClick={() => setAction({ kind: 'end', store: s })} className={cn(actionBtn, 'border-[#C8C8C8] bg-white text-[#333333]')}>
-                          <CalendarX className="w-3.5 h-3.5" />
-                          إنهاء الاشتراك
-                        </button>
-                      )}
                     </div>
                   </td>
                 </tr>
@@ -188,9 +186,9 @@ export function StoresPage() {
       <ConfirmDialog
         open={action !== null}
         doneMessage={false}
-        destructive={action?.kind === 'suspend' || action?.kind === 'end'}
-        title={action ? { suspend: 'إيقاف المتجر', activate: 'تشغيل المتجر', days: 'إضافة أيام إلى الاشتراك', end: 'إنهاء الاشتراك' }[action.kind] + `: ${action.store.name}` : ''}
-        confirmLabel={action ? { suspend: 'إيقاف', activate: 'تشغيل', days: 'إضافة', end: 'إنهاء الاشتراك' }[action.kind] : ''}
+        destructive={action?.kind === 'end'}
+        title={action ? { activate: 'تشغيل المتجر', days: 'إضافة أيام إلى الاشتراك', end: 'إيقاف المتجر' }[action.kind] + `: ${action.store.name}` : ''}
+        confirmLabel={action ? { activate: 'تشغيل', days: 'إضافة', end: 'إيقاف' }[action.kind] : ''}
         description={
           action?.kind === 'days' ? (
             <div className="space-y-2">
@@ -204,12 +202,10 @@ export function StoresPage() {
                 className={cn(inputCls, 'max-w-40 tabular-nums')}
               />
             </div>
-          ) : action?.kind === 'suspend' ? (
-            'لن يستطيع صاحب المتجر وفريقه تسجيل الدخول، ويتوقف المتجر عن استقبال الزوار والطلبات حتى يُشغَّل مرة أخرى. لا تُحذف أي بيانات.'
           ) : action?.kind === 'activate' ? (
             'يعود صاحب المتجر وفريقه إلى لوحة التحكم، ويعود المتجر إلى استقبال الطلبات.'
           ) : (
-            'ينتهي الاشتراك الآن دون أي استرداد للمبلغ.'
+            'يتوقف المتجر الآن كما عند انتهاء الاشتراك، دون استرداد للمبلغ: تُقفل لوحة التحكم عدا صفحة الاشتراك ويتوقف استقبال الطلبات، ويُغلق المتجر بعد 3 أيام، وتُحذف بياناته بعد 30 يومًا من الإغلاق (90 يومًا إذا دفع من قبل). يعود المتجر بدفع الاشتراك أو بإضافة أيام.'
           )
         }
         onConfirm={run}
