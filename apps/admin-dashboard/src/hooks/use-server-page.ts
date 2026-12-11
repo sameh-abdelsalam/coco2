@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCollection, type Collection } from '@/lib/collection';
 import type { Signal } from '@/lib/signal';
 import { notify } from '@/lib/notify';
-import { errorMessage } from '@/lib/api/client';
+import { errorMessage, storeStopped } from '@/lib/api/client';
 
 /** Wait after the last key typed in the search, or after a change signal, before asking the server. */
 const DELAY_MS = 300;
@@ -54,7 +54,7 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
     } catch (e) {
       if (ticket === latest.current) {
         setFailed(true);
-        notify.error(list.errorTitle, { description: errorMessage(e) });
+        if (!storeStopped(e)) notify.error(list.errorTitle, { description: errorMessage(e) });
       }
     } finally {
       if (ticket === latest.current) setLoading(false);

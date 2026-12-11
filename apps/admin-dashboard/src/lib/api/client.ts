@@ -47,7 +47,7 @@ export const setUnauthorizedHandler = (fn: () => void) => {
   onUnauthorized = fn;
 };
 
-/** Called when the API answers 402 subscription_ended: the dashboard shows its lock screen. */
+/** Called when the API answers 402 subscription_ended or 403 store_suspended: the dashboard shows its stop screen. */
 let onPaymentRequired: () => void = () => {};
 export const setPaymentRequiredHandler = (fn: () => void) => {
   onPaymentRequired = fn;
@@ -144,7 +144,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.
     if (res.status === 401 && code === 'unauthorized' && path !== '/auth/login') onUnauthorized();
-    if (res.status === 402) onPaymentRequired();
+    if (res.status === 402 || code === 'store_suspended') onPaymentRequired();
     const message = typeof data?.error === 'string' ? data.error : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
     throw new ApiError(res.status, code, message, data?.fields ?? {});
   }
@@ -183,4 +183,10 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
 }
 
 /** The message to show for any error thrown by `api`. */
+/** The store is stopped (subscription ended or stopped by the platform): the stop screen says it, no error toast. */
+export const storeStopped = (e: unknown) => e instanceof ApiError && (e.status === 402 || e.code === 'store_suspended');
+
+/** For the live stream, which reads no answer body: a refused stream may mean the store was stopped. */
+export const checkStopped = () => onPaymentRequired();
+
 export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');

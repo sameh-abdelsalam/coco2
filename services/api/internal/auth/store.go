@@ -284,11 +284,11 @@ func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]stri
 }
 
 // SubscriptionOf reads when the store's free week or paid period ends and whether it is still in
-// the free week (never paid), for the dashboard's banner and lock screen.
-func (s *PGStore) SubscriptionOf(ctx context.Context, tid uuid.UUID) (until *time.Time, trial bool, err error) {
+// the free week (never paid), and whether the platform stopped it, for the dashboard's bar and stop screens.
+func (s *PGStore) SubscriptionOf(ctx context.Context, tid uuid.UUID) (until *time.Time, trial, suspended bool, err error) {
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
-			FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial)
+		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid'),
+			t.status = 'suspended' FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial, &suspended)
 	})
-	return until, trial, err
+	return until, trial, suspended, err
 }

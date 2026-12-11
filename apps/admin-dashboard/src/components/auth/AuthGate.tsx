@@ -26,6 +26,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
   const signedOut = session.status === 'signedOut';
+  // Whether the store is stopped: the data is read again the moment it opens (a payment, a restart).
+  const sub = session.status === 'signedIn' ? session.user.subscription : undefined;
+  const stopped = !!sub && (!!sub.suspended || !sub.paidUntil || new Date(sub.paidUntil).getTime() <= Date.now());
   // Inside the dashboard the browser fills no field by itself; sign-in and sign-up keep it (owner 2026-12-10).
   useNoAutofill(signedIn);
   // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.
@@ -60,7 +63,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       stop();
       setReady(false);
     };
-  }, [signedIn, attempt]);
+  }, [signedIn, attempt, stopped]);
 
   if (signedOut)
     return (

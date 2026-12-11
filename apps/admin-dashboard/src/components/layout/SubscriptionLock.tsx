@@ -5,9 +5,15 @@ import { Card } from '@/components/ui/card';
 import { currentUser } from '@/lib/api/session';
 
 /** In place of every page while the subscription ended unpaid (owner 2026-12-11); data is kept. */
-export const SubscriptionLock: React.FC<{ trial: boolean }> = ({ trial }) => {
+export const SubscriptionLock: React.FC<{ trial: boolean; suspended?: boolean }> = ({ trial, suspended }) => {
   const navigate = useNavigate();
   const owner = currentUser()?.role === 'owner';
+  if (suspended)
+    return (
+      <Card icon={Lock} title="المتجر موقوف" description="أوقفت إدارة المنصة هذا المتجر، وكل البيانات محفوظة.">
+        <p className="text-sm text-[#555555]">المتجر لا يستقبل طلبات جديدة الآن. للاستفسار تواصل مع دعم كوكو أوردرز، ويعود المتجر للعمل فور إعادة تشغيله.</p>
+      </Card>
+    );
   return (
     <Card icon={Lock} title={trial ? 'انتهت الفترة التجريبية' : 'انتهى الاشتراك'} description="المتجر متوقف حتى دفع الاشتراك، وكل البيانات محفوظة.">
       <div className="space-y-3 text-sm text-[#555555]">

@@ -144,17 +144,11 @@ func sendNotice(ctx context.Context, n Notices, x notice) error {
 		return n.Mail.Send(ctx, m)
 	case "trial_started":
 		return n.WA.Trial(ctx, "started", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
-	case "trial3":
-		return n.WA.Trial(ctx, "ending", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+	// Meta made cocoorders_trial_ending and _ended MARKETING (2026-12-11): the free week ends with the
+	// approved plan notices, which read the same for it.
 	case "ended":
-		if !x.paid {
-			return n.WA.Trial(ctx, "ended", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
-		}
 		return n.WA.Ended(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	default:
-		if !x.paid {
-			return n.WA.Trial(ctx, "ending", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
-		}
 		return n.WA.Ending(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	}
 }

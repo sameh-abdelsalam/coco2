@@ -29,7 +29,8 @@ import { cartsChanged } from '@/lib/abandoned-carts-store';
  */
 const allowed = (p: Promise<unknown>) =>
   p.catch((e) => {
-    if (e instanceof ApiError && e.status === 403) return;
+    // Not allowed for this member, or the store is stopped (the stop screen shows; nothing to load).
+    if (e instanceof ApiError && (e.status === 403 || e.status === 402)) return;
     throw e;
   });
 
@@ -44,10 +45,10 @@ export async function loadAllData() {
     allowed(loadOrders(FIRST_ORDERS_PAGE_QUERY)),
     fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined),
     allowed(loadAttention()),
-    loadSettings(),
+    allowed(loadSettings()),
     allowed(loadRecords(remoteCategories)),
     sideData(),
-    refreshWhatsApp(),
+    allowed(refreshWhatsApp()),
   ]);
 }
 

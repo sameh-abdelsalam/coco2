@@ -218,17 +218,17 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 	// The banner and lock screen of every member (owner 2026-12-11): when the free week or the
 	// paid period ends, and whether the store ever paid.
-	sub := map[string]any{"paidUntil": nil, "trial": false}
+	sub := map[string]any{"paidUntil": nil, "trial": false, "suspended": false}
 	if ss, ok := h.store.(subscriptionReader); ok {
-		if until, trial, err := ss.SubscriptionOf(r.Context(), tid); err == nil {
-			sub["paidUntil"], sub["trial"] = until, trial
+		if until, trial, suspended, err := ss.SubscriptionOf(r.Context(), tid); err == nil {
+			sub["paidUntil"], sub["trial"], sub["suspended"] = until, trial, suspended
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"user": u, "permissions": perms, "subscription": sub})
 }
 
 type subscriptionReader interface {
-	SubscriptionOf(ctx context.Context, tid uuid.UUID) (*time.Time, bool, error)
+	SubscriptionOf(ctx context.Context, tid uuid.UUID) (*time.Time, bool, bool, error)
 }
 
 type createEmployeeReq struct {
