@@ -37,7 +37,7 @@ type StoreDetails struct {
 	} `json:"counts"`
 	Team     []TeamMember  `json:"team"`
 	Devices  []Device      `json:"devices"`
-	Payments []PaymentRow  `json:"payments"`
+	Payments []StorePayment  `json:"payments"`
 	Log      []ActionEntry `json:"log"`
 }
 
@@ -57,7 +57,7 @@ type Device struct {
 	Banned bool      `json:"banned"`
 }
 
-type PaymentRow struct {
+type StorePayment struct {
 	Amount    int        `json:"amount"`
 	Plan      string     `json:"plan"`
 	Method    string     `json:"method"`
@@ -77,7 +77,7 @@ type ActionEntry struct {
 
 // Details reads one store for the platform panel.
 func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error) {
-	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []PaymentRow{}, Log: []ActionEntry{}}
+	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}}
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `SELECT t.id, t.name, t.slug::text, t.status, `+db.StoreState+`, t.created_at, t.paid_until, t.blocked_at,
 				NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
@@ -106,8 +106,8 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 		if err != nil {
 			return err
 		}
-		d.Payments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (PaymentRow, error) {
-			var p PaymentRow
+		d.Payments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (StorePayment, error) {
+			var p StorePayment
 			return p, r.Scan(&p.Amount, &p.Plan, &p.Method, &p.Status, &p.Mobile, &p.CreatedAt, &p.PaidAt, &p.Ref)
 		})
 		return err
