@@ -207,7 +207,12 @@ export const storeStopped = (e: unknown) => e instanceof ApiError && (e.status =
 /** For the live stream, which reads no answer body: a refused stream may mean the store was stopped. */
 export const checkStopped = () => onPaymentRequired();
 
-/** For the live stream: a refused stream (401) means this sign-in ended (another device signed in). */
-export const sessionEnded = () => onUnauthorized();
+/**
+ * For the live stream: a refused stream (401) means this sign-in ended. The page opens again and
+ * reads the session cookie: a newer sign-in in another tab of this browser keeps it signed in; a sign-in
+ * on another device shows the sign-in screen. Never /auth/logout here: it would clear the cookie the
+ * newer tab shares.
+ */
+export const sessionEnded = () => window.location.reload();
 
 export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');
