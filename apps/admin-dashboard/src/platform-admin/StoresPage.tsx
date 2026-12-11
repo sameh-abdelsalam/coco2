@@ -120,7 +120,10 @@ export function StoresPage() {
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
-                          <span className="text-[#15803D]">ساري حتى {day(s.paidUntil!)}</span>
+                          <span className="text-[#15803D]">
+                            ساري حتى {day(s.paidUntil!)}
+                            <span className="block text-[11px]">{s.trial ? 'الأسبوع المجاني' : (PLANS.find((p) => p.id === s.lastPlan)?.label ?? 'تفعيل من المنصة')}</span>
+                          </span>
                         ) : s.paidUntil ? (
                           <span className="text-amber-800">
                             انتهى في {day(s.paidUntil)}

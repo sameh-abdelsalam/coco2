@@ -49,6 +49,8 @@ type StoreRow struct {
 	LastPaidAt *time.Time      `json:"lastPaidAt"`
 	LastAmount *money.Piasters `json:"lastAmount"`
 	LastMethod string          `json:"lastMethod"`
+	LastPlan   string          `json:"lastPlan"` // the plan of the last paid payment: 3m, 6m, 9m
+	Trial      bool            `json:"trial"`
 }
 
 // storeFilters are the panel's store tabs.
@@ -69,10 +71,10 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.slug::text, t.status, t.created_at, t.paid_until,
-				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COUNT(*) OVER ()
+				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COALESCE(p.plan, ''), p.paid_at IS NULL AND COALESCE(t.paid_until <= t.created_at + INTERVAL '8 days', TRUE), COUNT(*) OVER ()
 			FROM tenants t
 			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
-			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method FROM subscription_payments
+			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method, plan FROM subscription_payments
 				WHERE tenant_id = t.id AND status = 'paid' ORDER BY paid_at DESC LIMIT 1) p ON TRUE
 			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%' OR o.email::text ILIKE '%' || $1 || '%')
 			ORDER BY t.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
@@ -83,7 +85,7 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 		for rows.Next() {
 			var r StoreRow
 			if err := rows.Scan(&r.ID, &r.Name, &r.Slug, &r.Status, &r.CreatedAt, &r.PaidUntil, &r.OwnerName, &r.OwnerEmail,
-				&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &total); err != nil {
+				&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &r.LastPlan, &r.Trial, &total); err != nil {
 				return err
 			}
 			r.Subscribed = r.PaidUntil != nil && r.PaidUntil.After(time.Now())

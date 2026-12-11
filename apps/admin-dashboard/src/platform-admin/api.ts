@@ -67,6 +67,8 @@ export interface StoreRow {
   lastPaidAt: string | null;
   lastAmount: number | null;
   lastMethod: string;
+  lastPlan: '' | '3m' | '6m' | '9m';
+  trial: boolean;
 }
 
 /** Everything about one store, for support (GET /platform/stores/{id}). */
