@@ -58,7 +58,7 @@ export interface StoreRow {
   id: string;
   name: string;
   slug: string;
-  status: 'active' | 'maintenance' | 'suspended';
+  status: 'active' | 'maintenance' | 'suspended' | 'blocked';
   ownerName: string;
   ownerEmail: string;
   createdAt: string;
@@ -103,6 +103,8 @@ export const platformApi = {
   overview: () => call<Overview>('GET', '/overview'),
   stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
   setStatus: (id: string, status: 'active' | 'suspended') => call<{ status: string }>('POST', `/stores/${id}/status`, { status }),
+  block: (id: string) => call<{ status: string }>('POST', `/stores/${id}/block`),
+  unblock: (id: string) => call<{ status: string }>('POST', `/stores/${id}/unblock`),
   activate: (id: string, plan: '3m' | '6m' | '9m') => call<{ paidUntil: string }>('POST', `/stores/${id}/activate`, { plan }),
   endSubscription: (id: string) => call<void>('POST', `/stores/${id}/end`),
   payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),

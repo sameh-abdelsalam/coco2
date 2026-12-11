@@ -53,6 +53,24 @@ export const setPaymentRequiredHandler = (fn: () => void) => {
   onPaymentRequired = fn;
 };
 
+/**
+ * This browser's id, kept for good (owner 2026-12-11): a new sign-in ends the account's sign-in on
+ * any other device, and a blocked store's devices cannot open a new store.
+ */
+const DEVICE_KEY = 'coco-device';
+function deviceId(): string {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 interface RequestOptions {
   /** The authenticator code a team member typed for a protected step. */
   pin?: string;
@@ -108,7 +126,7 @@ const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code
 
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal, readOnly = false): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
-  const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard', 'X-Device': deviceId() };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   // Files go as multipart form data; the browser sets that content type with its boundary.
@@ -188,5 +206,13 @@ export const storeStopped = (e: unknown) => e instanceof ApiError && (e.status =
 
 /** For the live stream, which reads no answer body: a refused stream may mean the store was stopped. */
 export const checkStopped = () => onPaymentRequired();
+
+/**
+ * For the live stream: a refused stream (401) means this sign-in ended. The page opens again and
+ * reads the session cookie: a newer sign-in in another tab of this browser keeps it signed in; a sign-in
+ * on another device shows the sign-in screen. Never /auth/logout here: it would clear the cookie the
+ * newer tab shares.
+ */
+export const sessionEnded = () => window.location.reload();
 
 export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');

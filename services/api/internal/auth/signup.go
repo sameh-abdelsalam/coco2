@@ -208,6 +208,15 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	if bs, ok := h.store.(banStore); ok {
+		if banned, err := bs.Banned(ctx, req.Phone, req.Email, devicesOf(r)); err != nil {
+			httpx.Internal(w)
+			return
+		} else if banned {
+			httpx.Error(w, http.StatusForbidden, "signup_banned", BannedMsg, nil)
+			return
+		}
+	}
 	if _, err := h.store.FindUserByPhone(ctx, req.Phone); err == nil {
 		httpx.Error(w, http.StatusConflict, "phone_exists", ErrPhoneExists.Error(), map[string]string{"phone": ErrPhoneExists.Error()})
 		return
@@ -301,6 +310,7 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 
 	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Phone, p.Email, p.PasswordHash)
 	_ = h.signups.Delete(ctx, phone)
+
 	switch {
 	case errors.Is(err, ErrPhoneExists):
 		httpx.Error(w, http.StatusConflict, "phone_exists", err.Error(), map[string]string{"phone": err.Error()})
@@ -318,7 +328,12 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 	if h.onNewStore != nil {
 		h.onNewStore(p.StoreName, p.StoreSlug, p.Name, p.Phone)
 	}
-	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, h.jwtTTL, time.Now())
+	now := time.Now()
+	if err := h.signedIn(w, r, u.TenantID, u.ID, now); err != nil {
+		httpx.Internal(w)
+		return
+	}
+	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name, Web: len(devicesOf(r)) > 0}, h.jwtTTL, now)
 	if err != nil {
 		httpx.Internal(w)
 		return

@@ -51,3 +51,28 @@ func TestSubscriptionEndedLocksTheDashboard(t *testing.T) {
 		}
 	}
 }
+
+// One device per account: a newer sign-in makes an older token stale (owner 2026-12-11).
+func TestNewSignInEndsTheOlder(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	s := NewPGStore(pool)
+	suffix := uuid.NewString()[:8]
+	u, err := s.RegisterTenantAndOwner(ctx, "متجر "+suffix, "one-"+suffix, "المالك", "", "one-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := time.Now().Add(-time.Minute)
+	if err := s.MarkSignedIn(ctx, u.TenantID, u.ID, first); err != nil {
+		t.Fatal(err)
+	}
+	if old, err := s.SignedInElsewhere(ctx, u.TenantID, u.ID, first.Unix()); err != nil || old {
+		t.Fatalf("first device: %v %v", old, err)
+	}
+	if err := s.MarkSignedIn(ctx, u.TenantID, u.ID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if old, err := s.SignedInElsewhere(ctx, u.TenantID, u.ID, first.Unix()); err != nil || !old {
+		t.Fatalf("first device after the second sign-in: %v %v", old, err)
+	}
+}

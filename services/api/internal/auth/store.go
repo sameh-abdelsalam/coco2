@@ -287,8 +287,35 @@ func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]stri
 // the free week (never paid), and whether the platform stopped it, for the dashboard's bar and stop screens.
 func (s *PGStore) SubscriptionOf(ctx context.Context, tid uuid.UUID) (until *time.Time, trial, suspended bool, err error) {
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid'),
-			t.status = 'suspended' FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial, &suspended)
+		// The free week: never paid, and no plan turned on from the platform panel (an end past it).
+		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
+				AND COALESCE(t.paid_until <= t.created_at + INTERVAL '8 days', TRUE),
+			t.status <> 'active' FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial, &suspended)
 	})
 	return until, trial, suspended, err
+}
+
+// MarkSignedIn saves a new sign-in's time (its token's issue second): every sign-in made before it,
+// on any other device, ends (owner 2026-12-11: one device per account).
+func (s *PGStore) MarkSignedIn(ctx context.Context, tid, uid uuid.UUID, at time.Time) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE users SET signed_in_at = to_timestamp($3) WHERE tenant_id = $1 AND id = $2`, tid, uid, at.Unix())
+		return err
+	})
+}
+
+// SignedInElsewhere reports whether a dashboard sign-in issued at iat predates the account's latest
+// dashboard sign-in, on this or another device (one device per account).
+func (s *PGStore) SignedInElsewhere(ctx context.Context, tid, uid uuid.UUID, iat int64) (bool, error) {
+	var at *time.Time
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT signed_in_at FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&at)
+	})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && at == nil) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return iat < at.Unix(), nil
 }

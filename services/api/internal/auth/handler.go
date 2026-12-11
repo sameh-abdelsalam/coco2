@@ -124,18 +124,24 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	now := time.Now()
 	token, err := SignJWT(h.secret, Claims{
 		UserID:   u.ID.String(),
 		TenantID: u.TenantID.String(),
 		Role:     u.Role,
 		Name:     u.Name,
-	}, h.jwtTTL, time.Now())
+		Web:      len(devicesOf(r)) > 0,
+	}, h.jwtTTL, now)
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return
 	}
 
 	h.loginClear(r, req.Phone)
+	if err := h.signedIn(w, r, u.TenantID, u.ID, now); err != nil {
+		httpx.Internal(w)
+		return
+	}
 	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"token": token,
@@ -173,7 +179,7 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
 		return
 	}
-	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, h.jwtTTL, time.Now())
+	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name, Web: c.Web}, h.jwtTTL, time.Now())
 	if err != nil {
 		httpx.Internal(w)
 		return

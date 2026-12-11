@@ -255,3 +255,47 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 	o.Price, err = s.Price(ctx)
 	return o, err
 }
+
+// Block closes a store for good (owner 2026-12-11): no payment opens it, its shop is gone, it is
+// deleted 30 days later (purge.go), and its owner's phone and email and its devices cannot open a new store.
+func (s *Store) Block(ctx context.Context, tid uuid.UUID) error {
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'blocked', blocked_at = NOW() WHERE id = $1`, tid)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNoStore
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO platform_bans (kind, value, tenant_id)
+			SELECT 'phone', u.phone, $1 FROM users u WHERE u.tenant_id = $1 AND u.role = 'owner' AND u.phone IS NOT NULL
+			UNION SELECT 'email', lower(u.email::text), $1 FROM users u WHERE u.tenant_id = $1 AND u.role = 'owner' AND u.email IS NOT NULL
+			UNION SELECT 'device', d.device_id, $1 FROM tenant_devices d WHERE d.tenant_id = $1
+			ON CONFLICT DO NOTHING`, tid)
+		return err
+	})
+	if err == nil {
+		events.Publish(tid, events.StoreStatus, nil) // open dashboards close their live stream
+	}
+	return err
+}
+
+// Unblock opens a blocked store again (its subscription decides the rest) and lifts its bans. An
+// ended subscription counts from now, so the store is stopped, not closed or deleted at once.
+func (s *Store) Unblock(ctx context.Context, tid uuid.UUID) error {
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'active', blocked_at = NULL, paid_until = GREATEST(paid_until, NOW()) WHERE id = $1 AND status = 'blocked'`, tid)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNoStore
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM platform_bans WHERE tenant_id = $1`, tid)
+		return err
+	})
+	if err == nil {
+		events.Publish(tid, events.StoreStatus, nil)
+	}
+	return err
+}

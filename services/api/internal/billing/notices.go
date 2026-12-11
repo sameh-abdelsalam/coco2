@@ -59,8 +59,8 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.ema
 		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days' AND p.paid),
 		('ending1', t.paid_until > NOW() AND t.paid_until <= NOW() + INTERVAL '1 day'),
 		('ended', t.paid_until <= NOW() AND t.paid_until > NOW() - INTERVAL '7 days'),
-		('trial_started', NOT p.paid AND t.paid_until > NOW() AND t.created_at > NOW() - INTERVAL '1 day'),
-		('trial3', NOT p.paid AND t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '3 days'),
+		('trial_started', NOT p.paid AND t.paid_until > NOW() AND t.paid_until <= t.created_at + INTERVAL '8 days' AND t.created_at > NOW() - INTERVAL '1 day'),
+		('trial3', NOT p.paid AND t.paid_until <= t.created_at + INTERVAL '8 days' AND t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '3 days'),
 		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day'),
 		('closing', t.paid_until <= NOW() - INTERVAL '2 days' AND t.paid_until > NOW() - INTERVAL '3 days'),
 		('deleting', t.paid_until <= NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END + INTERVAL '7 days'
