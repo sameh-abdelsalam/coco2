@@ -69,6 +69,25 @@ export interface StoreRow {
   lastMethod: string;
 }
 
+/** Everything about one store, for support (GET /platform/stores/{id}). */
+export interface StoreDetails {
+  id: string;
+  name: string;
+  slug: string;
+  status: StoreRow['status'];
+  state: 'open' | 'paused' | 'closed';
+  createdAt: string;
+  paidUntil: string | null;
+  blockedAt: string | null;
+  trial: boolean;
+  domains: string[];
+  counts: { orders: number; products: number; customers: number };
+  team: { name: string; phone: string; email: string; role: string; active: boolean; createdAt: string; signedInAt: string | null }[];
+  devices: { id: string; seenAt: string; banned: boolean }[];
+  payments: { amount: number; plan: string; method: string; status: string; mobile: string; createdAt: string; paidAt: string | null; ref: string }[];
+  log: { action: string; detail: string; by: string; at: string }[];
+}
+
 export interface PaymentRow {
   id: string;
   storeId: string;
@@ -102,6 +121,7 @@ export const platformApi = {
   logout: () => call<void>('POST', '/auth/logout'),
   overview: () => call<Overview>('GET', '/overview'),
   stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
+  store: (id: string) => call<StoreDetails>('GET', `/stores/${id}`),
   setStatus: (id: string, status: 'active' | 'suspended') => call<{ status: string }>('POST', `/stores/${id}/status`, { status }),
   block: (id: string) => call<{ status: string }>('POST', `/stores/${id}/block`),
   unblock: (id: string) => call<{ status: string }>('POST', `/stores/${id}/unblock`),

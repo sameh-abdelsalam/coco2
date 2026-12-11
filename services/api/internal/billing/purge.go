@@ -84,6 +84,9 @@ func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDele
 		if !deleted {
 			return nil
 		}
+		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, by_who) VALUES ($1, 'deleted', 'system')`, tid); err != nil {
+			return err
+		}
 		// The platform-wide phone rating keeps no store id link: its rows of this store go too.
 		if _, err := tx.Exec(ctx, `DELETE FROM phone_outcomes WHERE tenant_id = $1`, tid); err != nil {
 			return err
