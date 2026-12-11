@@ -261,6 +261,8 @@ func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore)
 	uid, _ := uuid.Parse(c.UserID)
 	perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
 	switch {
+	case errors.Is(err, ErrStoreSuspended) && strings.HasSuffix(req.URL.Path, "/auth/me"):
+		return nil, true // the dashboard reads why it is stopped and shows the stop screen
 	case errors.Is(err, ErrStoreSuspended):
 		httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
 	case errors.Is(err, ErrSubscriptionEnded) && openRoute(req.URL.Path):

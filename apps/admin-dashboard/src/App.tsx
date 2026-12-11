@@ -44,7 +44,7 @@ export function App() {
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
   // Ended unpaid (owner 2026-12-11): only the subscription page opens until a payment.
   const sub = useSubscription();
-  const locked = sub.ended && location.pathname !== '/settings/subscription';
+  const locked = sub.suspended || (sub.ended && location.pathname !== '/settings/subscription');
   useDocumentTitle(currentMeta.title);
 
   return (
@@ -61,7 +61,7 @@ export function App() {
           <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
             <PageNoticesHost title={currentMeta.title}>
               {locked ? (
-                <SubscriptionLock trial={sub.trial} />
+                <SubscriptionLock trial={sub.trial} suspended={sub.suspended} />
               ) : (
                 <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
               )}

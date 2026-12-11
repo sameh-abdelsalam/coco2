@@ -67,7 +67,7 @@ func TestSendNoticesOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The free week, just signed up and ending in 3 days: the welcome and the free-week reminder.
-	if got := strings.Join(trial.to(phone), ","); got != "trial-started:"+phone+",trial-ending:"+phone && got != "trial-ending:"+phone+",trial-started:"+phone {
+	if got := strings.Join(trial.to(phone), ","); got != "trial-started:"+phone+",ending:"+phone && got != "ending:"+phone+",trial-started:"+phone {
 		t.Fatalf("free week got: %v", got)
 	}
 	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {

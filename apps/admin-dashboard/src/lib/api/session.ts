@@ -13,7 +13,7 @@ export interface SessionUser {
   /** What this team member may do (auth.Permissions on the API); the owner has every key. */
   permissions?: string[];
   /** When the free week or the paid period ends, and whether the store never paid (owner 2026-12-11). */
-  subscription?: { paidUntil: string | null; trial: boolean };
+  subscription?: { paidUntil: string | null; trial: boolean; suspended?: boolean };
 }
 
 /** signedOut: show the sign-in screen; checking: a saved token is being verified; signedIn: ready. */
@@ -82,8 +82,9 @@ export async function refreshSubscription() {
 
 // Once the session already shows the end, more 402s (every page read while locked) read nothing again.
 setPaymentRequiredHandler(() => {
-  const until = state.status === 'signedIn' ? state.user.subscription?.paidUntil : undefined;
-  if (until === undefined || (until !== null && new Date(until).getTime() > Date.now())) void refreshSubscription();
+  const sub = state.status === 'signedIn' ? state.user.subscription : undefined;
+  const known = sub && (sub.suspended || !sub.paidUntil || new Date(sub.paidUntil).getTime() <= Date.now());
+  if (!known) void refreshSubscription();
 });
 
 /**

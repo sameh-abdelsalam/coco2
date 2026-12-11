@@ -107,8 +107,8 @@ CoCo's own number sends to store owners only (never to customers). Messaging acc
 | `cocoorders_plan_ending` | UTILITY | owner name, store, date | 7 days and 1 day before the end |
 | `cocoorders_plan_expired` | UTILITY | owner name, store, date | at the end (within a week); a plain notice |
 | `cocoorders_trial_started` | UTILITY | owner name, store, free week end | the day of sign-up (notice `trial_started`; created 2026-12-11, in review) |
-| `cocoorders_trial_ending` | UTILITY | owner name, store, date | 3 days and 1 day before the free week ends (`trial3`, `ending1` of a never-paid store) |
-| `cocoorders_trial_ended` | UTILITY | owner name, store, date | when the free week ends unpaid (`ended` of a never-paid store); says the store is stopped and data kept |
+
+Meta made `cocoorders_trial_ending` and `cocoorders_trial_ended` MARKETING (2026-12-11); they are not used: the free week's 3-day, 1-day and end messages use `cocoorders_plan_ending` and `cocoorders_plan_expired`. Delete both in WhatsApp Manager.
 
 Meta moved `cocoorders_plan_reminder` and `cocoorders_plan_ended` to MARKETING ("renew" or "pay now" wording); the owner deleted both (2026-12-08). Marketing goes by email: the pay reminder (a day after sign-up, never paid) is an email (`billing/pay_email.go`). Keep WhatsApp texts as plain notices of the merchant's own subscription.
 
