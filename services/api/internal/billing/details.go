@@ -35,10 +35,10 @@ type StoreDetails struct {
 		Products  int `json:"products"`
 		Customers int `json:"customers"`
 	} `json:"counts"`
-	Team     []TeamMember  `json:"team"`
-	Devices  []Device      `json:"devices"`
-	Payments []StorePayment  `json:"payments"`
-	Log      []ActionEntry `json:"log"`
+	Team     []TeamMember   `json:"team"`
+	Devices  []Device       `json:"devices"`
+	Payments []StorePayment `json:"payments"`
+	Log      []ActionEntry  `json:"log"`
 }
 
 type TeamMember struct {
