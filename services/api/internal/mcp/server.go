@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"context"
 	"encoding/json"
@@ -170,6 +171,10 @@ func (s *Server) tenantOf(w http.ResponseWriter, r *http.Request) (uuid.UUID, bo
 	}
 	if errors.Is(err, ErrNotSubscribed) {
 		httpx.Error(w, http.StatusForbidden, "not_subscribed", notSubscribedMsg, nil)
+		return uuid.Nil, false
+	}
+	if errors.Is(err, ErrServiceOff) {
+		httpx.Error(w, http.StatusForbidden, "service_off", db.ServiceOffMsg, nil)
 		return uuid.Nil, false
 	}
 	if err != nil {

@@ -117,6 +117,10 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	if o.kind == "whatsapp" && db.ServiceOff(ctx, s.pool, tid, db.ServiceWhatsApp) {
+		s.fail(ctx, tid, msgID, errors.New("خدمة واتساب موقوفة لهذا المتجر من إدارة المنصة"))
+		return nil
+	}
 	if o.kind == "whatsapp" {
 		if s.systemToken == "" {
 			return errors.New("metachannels: META_SYSTEM_TOKEN is not set")

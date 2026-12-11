@@ -39,6 +39,8 @@ type StoreDetails struct {
 	Devices  []Device       `json:"devices"`
 	Payments []StorePayment `json:"payments"`
 	Log      []ActionEntry  `json:"log"`
+	// ServicesOff: the services the platform turned off for this store.
+	ServicesOff []string `json:"servicesOff"`
 }
 
 type TeamMember struct {
@@ -58,6 +60,8 @@ type Device struct {
 }
 
 type StorePayment struct {
+	ID        uuid.UUID  `json:"id"`
+	Refunded  int        `json:"refunded"`
 	Amount    int        `json:"amount"`
 	Plan      string     `json:"plan"`
 	Method    string     `json:"method"`
@@ -77,7 +81,7 @@ type ActionEntry struct {
 
 // Details reads one store for the platform panel.
 func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error) {
-	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}}
+	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}, ServicesOff: []string{}}
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `SELECT t.id, t.name, t.slug::text, t.status, `+db.StoreState+`, t.created_at, t.paid_until, t.blocked_at,
 				NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
@@ -101,14 +105,14 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 			return err
 		}
 		rows, err = tx.Query(ctx, `SELECT p.amount_piasters / 100, COALESCE(p.plan, ''), COALESCE(p.method, ''), p.status, COALESCE(p.mobile, ''),
-				p.created_at, p.paid_at, COALESCE(p.easykash_ref, '')
+				p.created_at, p.paid_at, COALESCE(p.easykash_ref, ''), p.id, p.refunded_piasters / 100
 			FROM subscription_payments p WHERE p.tenant_id = $1 ORDER BY p.created_at DESC LIMIT 100`, tid)
 		if err != nil {
 			return err
 		}
 		d.Payments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (StorePayment, error) {
 			var p StorePayment
-			return p, r.Scan(&p.Amount, &p.Plan, &p.Method, &p.Status, &p.Mobile, &p.CreatedAt, &p.PaidAt, &p.Ref)
+			return p, r.Scan(&p.Amount, &p.Plan, &p.Method, &p.Status, &p.Mobile, &p.CreatedAt, &p.PaidAt, &p.Ref, &p.ID, &p.Refunded)
 		})
 		return err
 	})
@@ -125,6 +129,13 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 		var x Device
 		return x, r.Scan(&x.ID, &x.SeenAt, &x.Banned)
 	}); err != nil {
+		return d, err
+	}
+	rows, err = s.pool.Query(ctx, `SELECT service FROM store_services_off WHERE tenant_id = $1 ORDER BY service`, tid)
+	if err != nil {
+		return d, err
+	}
+	if d.ServicesOff, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
 		return d, err
 	}
 	rows, err = s.pool.Query(ctx, `SELECT action, detail, by_who, created_at FROM platform_actions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 200`, tid)

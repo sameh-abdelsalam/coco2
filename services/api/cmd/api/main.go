@@ -384,8 +384,8 @@ func main() {
 				ordersHandler.Routes(r)
 				quoteHandler.Routes(r)
 				integrationsHandler.Routes(r)
-				carriersHandler.ShipRoutes(r)              // shipments at a connected company (orders.fulfil)
-				importtemplates.NewHandler(pool).Routes(r) // saved column mappings for import files
+				carriersHandler.ShipRoutes(r.With(db.ServiceGuard(pool, db.ServiceShipping, auth.TenantID))) // shipments at a connected company (orders.fulfil)
+				importtemplates.NewHandler(pool).Routes(r)                                                   // saved column mappings for import files
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)

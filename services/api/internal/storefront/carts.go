@@ -174,7 +174,7 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 	if err != nil {
 		return Cart{}, nil, nil, nil, err
 	}
-	apps, err := s.integrations.List(ctx, tid, "")
+	apps, err := s.storeApps(ctx, tid)
 	if err != nil {
 		return Cart{}, nil, nil, nil, err
 	}

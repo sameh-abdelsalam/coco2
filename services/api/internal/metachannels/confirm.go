@@ -202,6 +202,9 @@ func (s *Sender) SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, p
 }
 
 func (s *Sender) sendOutbox(ctx context.Context, tid uuid.UUID, phone, text string, data []byte) error {
+	if db.ServiceOff(ctx, s.pool, tid, db.ServiceWhatsApp) {
+		return &sendError{reason: "خدمة واتساب موقوفة لهذا المتجر من إدارة المنصة"}
+	}
 	if len(data) > 0 {
 		return s.sendTemplate(ctx, tid, phone, data)
 	}
