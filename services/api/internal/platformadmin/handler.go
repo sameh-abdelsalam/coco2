@@ -53,6 +53,7 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Get("/events", h.events)
 		r.Get("/overview", h.overview)
 		r.Get("/stores", h.stores)
+		r.Get("/stores/{id}", h.storeDetails)
 		r.Post("/stores/{id}/status", h.setStatus)
 		r.Post("/stores/{id}/activate", h.activate)
 		r.Post("/stores/{id}/block", h.block)
@@ -168,6 +169,7 @@ func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.log.Info("platform store status", "store", id, "status", req.Status, "by", r.Context().Value(emailKey{}))
+	h.logAction(r, id, "status_"+req.Status, "")
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": req.Status})
 }
 
@@ -182,6 +184,7 @@ func (h *Handler) block(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.log.Info("platform store blocked", "store", id, "by", r.Context().Value(emailKey{}))
+	h.logAction(r, id, "blocked", "")
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "blocked"})
 }
 
@@ -196,7 +199,30 @@ func (h *Handler) unblock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.log.Info("platform store unblocked", "store", id, "by", r.Context().Value(emailKey{}))
+	h.logAction(r, id, "unblocked", "")
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "active"})
+}
+
+// logAction writes the platform log; the action is already done, so a failed write is only logged.
+func (h *Handler) logAction(r *http.Request, id uuid.UUID, action, detail string) {
+	by, _ := r.Context().Value(emailKey{}).(string)
+	if err := h.store.LogAction(r.Context(), id, action, detail, by); err != nil {
+		h.log.Error("platform action log", "store", id, "action", action, "err", err)
+	}
+}
+
+// storeDetails is everything about one store, for support (owner 2026-12-11).
+func (h *Handler) storeDetails(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	d, err := h.store.Details(r.Context(), id)
+	if err != nil {
+		h.fail(w, "store details", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, d)
 }
 
 func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {
@@ -218,6 +244,7 @@ func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.log.Info("platform store activated", "store", id, "plan", req.Plan, "by", r.Context().Value(emailKey{}))
+	h.logAction(r, id, "activated", req.Plan)
 	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
 }
 
@@ -231,6 +258,7 @@ func (h *Handler) end(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.log.Info("platform store end", "store", id, "by", r.Context().Value(emailKey{}))
+	h.logAction(r, id, "stopped", "")
 	w.WriteHeader(http.StatusNoContent)
 }
 

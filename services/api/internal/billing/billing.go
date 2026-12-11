@@ -7,6 +7,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -216,6 +217,10 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 		}
 		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2) WHERE id = $1
 			RETURNING name, paid_until`, tid, months).Scan(&name, &until); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, detail, by_who) VALUES ($1, 'paid', $2, 'EasyKash')`,
+			tid, fmt.Sprintf("%d ج.م، %d شهور", int64(amount)/100, months)); err != nil {
 			return err
 		}
 		// The subscription page shows the payment at once.
