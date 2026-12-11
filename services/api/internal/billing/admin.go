@@ -118,12 +118,16 @@ func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string
 	return err
 }
 
-// AddDays extends a store's subscription by days from the later of now and its current end (a
-// gift or a payment taken outside EasyKash).
-func (s *Store) AddDays(ctx context.Context, tid uuid.UUID, days int) (*time.Time, error) {
+// Activate gives a store one plan's months (paid plus gift) from the later of now and its current end,
+// from the platform panel (owner 2026-12-11: a payment taken outside EasyKash, or a gift).
+func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*time.Time, error) {
+	p, ok := planByID(planID)
+	if !ok {
+		return nil, errNoPlan
+	}
 	var until *time.Time
-	err := s.pool.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(days => $2)
-		WHERE id = $1 RETURNING paid_until`, tid, days).Scan(&until)
+	err := s.pool.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
+		WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoStore
 	}

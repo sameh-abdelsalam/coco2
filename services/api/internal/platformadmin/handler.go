@@ -54,7 +54,7 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Get("/overview", h.overview)
 		r.Get("/stores", h.stores)
 		r.Post("/stores/{id}/status", h.setStatus)
-		r.Post("/stores/{id}/days", h.addDays)
+		r.Post("/stores/{id}/activate", h.activate)
 		r.Post("/stores/{id}/end", h.end)
 		r.Get("/payments", h.payments)
 		r.Get("/design-requests", h.designRequests)
@@ -169,25 +169,25 @@ func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": req.Status})
 }
 
-func (h *Handler) addDays(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {
 	id, ok := storeID(w, r)
 	if !ok {
 		return
 	}
 	var req struct {
-		Days int `json:"days"`
+		Plan string `json:"plan"`
 	}
-	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || req.Days < 1 || req.Days > 3660 {
-		msg := "اكتب عدد أيام من 1 إلى 3660."
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"days": msg})
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || (req.Plan != "3m" && req.Plan != "6m" && req.Plan != "9m") {
+		msg := "اختر خطة الاشتراك."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"plan": msg})
 		return
 	}
-	until, err := h.store.AddDays(r.Context(), id, req.Days)
+	until, err := h.store.Activate(r.Context(), id, req.Plan)
 	if err != nil {
-		h.fail(w, "add days", err)
+		h.fail(w, "activate", err)
 		return
 	}
-	h.log.Info("platform store days", "store", id, "days", req.Days, "by", r.Context().Value(emailKey{}))
+	h.log.Info("platform store activated", "store", id, "plan", req.Plan, "by", r.Context().Value(emailKey{}))
 	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
 }
 
