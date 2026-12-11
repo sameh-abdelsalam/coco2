@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/money"
 )
@@ -133,6 +134,16 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoStore
 	}
+	if err != nil {
+		return nil, err
+	}
+	// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
+	// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
+			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3)`, tid, p.ID, p.Paid+p.Gift)
+		return err
+	})
 	if err == nil {
 		events.Publish(tid, "subscription.changed", nil)
 	}
