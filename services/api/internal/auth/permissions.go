@@ -226,6 +226,10 @@ type PermissionStore interface {
 }
 
 // passwordClock knows when a user last changed the password (PGStore.SignedInBefore).
+type webClock interface {
+	SignedInElsewhere(ctx context.Context, tid, uid uuid.UUID, iat int64) (bool, error)
+}
+
 type passwordClock interface {
 	SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat int64) (bool, error)
 }
@@ -244,11 +248,18 @@ func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool 
 	}
 	old, err := pc.SignedInBefore(ctx, tid, uid, c.IssuedAt)
 	// A failed check refuses the session: a password change must never be skipped.
-	return err != nil || old
+	if err != nil || old {
+		return true
+	}
+	if web, ok := store.(webClock); ok && c.Web {
+		elsewhere, err := web.SignedInElsewhere(ctx, tid, uid, c.IssuedAt)
+		return err != nil || elsewhere
+	}
+	return false
 }
 
-// passwordChangedMsg is the answer to a sign-in made before the last password change.
-const passwordChangedMsg = "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."
+// passwordChangedMsg is the answer to a sign-in older than the account's last sign-in elsewhere or password change.
+const passwordChangedMsg = "انتهت الجلسة: تم تسجيل الدخول بهذا الحساب من جهاز آخر، أو تغيّرت كلمة المرور. سجّل الدخول مرة أخرى."
 
 // liveSignIn refuses a sign-in older than the last password change, of a stopped member or of a
 // suspended store, and returns the member's permissions; false means the answer was written.

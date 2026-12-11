@@ -19,9 +19,11 @@ const (
 )
 
 // purgeDue: closed stores past their keeping time. A store the platform suspended is left to the platform.
-const purgeCond = `t.status <> 'suspended' AND t.paid_until IS NOT NULL
+// A blocked store goes 30 days after it was blocked, whatever its subscription.
+const purgeCond = `((t.status NOT IN ('suspended', 'blocked') AND t.paid_until IS NOT NULL
 	AND t.paid_until <= NOW() - CASE WHEN EXISTS (SELECT 1 FROM subscription_payments sp WHERE sp.tenant_id = t.id AND sp.status = 'paid')
-		THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END`
+		THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END)
+	OR (t.status = 'blocked' AND t.blocked_at <= NOW() - INTERVAL '30 days'))`
 
 const purgeDue = `SELECT t.id FROM tenants t WHERE ` + purgeCond + ` LIMIT 50`
 

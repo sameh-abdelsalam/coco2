@@ -7,4 +7,5 @@ const StoreState = `CASE WHEN t.paid_until > NOW() THEN 'open'
 	WHEN t.paid_until > NOW() - INTERVAL '3 days' THEN 'paused' ELSE 'closed' END`
 
 // StoreOpen is the SQL condition of a store whose subscription runs (alias t): workers skip the rest.
-const StoreOpen = `COALESCE(t.paid_until > NOW(), FALSE)`
+// A store the platform stopped or blocked runs nothing either.
+const StoreOpen = `(t.status = 'active' AND COALESCE(t.paid_until > NOW(), FALSE))`

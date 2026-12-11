@@ -23,8 +23,10 @@ type Claims struct {
 	Name     string `json:"name"`
 	// DeviceID is set when the request came with a CoCo Pay device key instead of a sign-in token.
 	DeviceID string `json:"-"`
-	IssuedAt int64  `json:"iat"`
-	Expires  int64  `json:"exp"`
+	// Web marks a dashboard sign-in from a browser: only one may be open per account (owner 2026-12-11).
+	Web      bool  `json:"web,omitempty"`
+	IssuedAt int64 `json:"iat"`
+	Expires  int64 `json:"exp"`
 }
 
 // SignJWT creates an HS256-signed JWT for the given claims.

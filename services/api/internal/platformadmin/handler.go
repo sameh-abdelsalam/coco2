@@ -55,6 +55,8 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Get("/stores", h.stores)
 		r.Post("/stores/{id}/status", h.setStatus)
 		r.Post("/stores/{id}/activate", h.activate)
+		r.Post("/stores/{id}/block", h.block)
+		r.Post("/stores/{id}/unblock", h.unblock)
 		r.Post("/stores/{id}/end", h.end)
 		r.Get("/payments", h.payments)
 		r.Get("/design-requests", h.designRequests)
@@ -167,6 +169,34 @@ func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	h.log.Info("platform store status", "store", id, "status", req.Status, "by", r.Context().Value(emailKey{}))
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": req.Status})
+}
+
+// block closes a store for good and bans its owner's phone, email and devices (owner 2026-12-11).
+func (h *Handler) block(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.store.Block(r.Context(), id); err != nil {
+		h.fail(w, "block", err)
+		return
+	}
+	h.log.Info("platform store blocked", "store", id, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]string{"status": "blocked"})
+}
+
+// unblock opens a blocked store again and lifts its bans.
+func (h *Handler) unblock(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.store.Unblock(r.Context(), id); err != nil {
+		h.fail(w, "unblock", err)
+		return
+	}
+	h.log.Info("platform store unblocked", "store", id, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]string{"status": "active"})
 }
 
 func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {

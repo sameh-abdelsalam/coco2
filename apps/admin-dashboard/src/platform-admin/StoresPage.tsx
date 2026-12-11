@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus, Play, Ban, ExternalLink } from 'lucide-react';
+import { CalendarPlus, Play, Ban, ExternalLink, ShieldBan, ShieldCheck } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -21,7 +21,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'suspended', label: 'موقوفة' },
 ];
 
-type Action = { kind: 'activate' | 'subscribe' | 'end'; store: StoreRow };
+type Action = { kind: 'activate' | 'subscribe' | 'end' | 'block' | 'unblock'; store: StoreRow };
 type PlanId = '3m' | '6m' | '9m';
 
 // The plans the platform can turn on for a store (billing plans: paid months plus gift months).
@@ -52,7 +52,9 @@ export function StoresPage() {
       if (kind === 'activate') await platformApi.setStatus(store.id, 'active');
       if (kind === 'end') await platformApi.endSubscription(store.id);
       if (kind === 'subscribe') await platformApi.activate(store.id, plan);
-      notify.success({ activate: 'تم تشغيل المتجر', subscribe: 'تم تفعيل الاشتراك', end: 'تم إيقاف المتجر' }[kind], {
+      if (kind === 'block') await platformApi.block(store.id);
+      if (kind === 'unblock') await platformApi.unblock(store.id);
+      notify.success({ activate: 'تم تشغيل المتجر', subscribe: 'تم تفعيل الاشتراك', block: 'تم حظر المتجر', unblock: 'تم فك حظر المتجر', end: 'تم إيقاف المتجر' }[kind], {
         description: store.name,
       });
       reload();
@@ -137,7 +139,7 @@ export function StoresPage() {
                         s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
                       )}
                     >
-                      {s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
+                      {s.status === 'blocked' ? 'محظور' : s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
                     </span>
                   </td>
                   <td className="py-2.5 px-1.5">
@@ -153,7 +155,8 @@ export function StoresPage() {
                         </button>
                       ) : (
                         // Stopping is ending the subscription now (owner 2026-12-11): the same lock, close and delete.
-                        s.subscribed && (
+                        s.subscribed &&
+                        s.status !== 'blocked' && (
                           <button type="button" onClick={() => setAction({ kind: 'end', store: s })} className={cn(actionBtn, 'border-rose-300 bg-rose-50 text-rose-700')}>
                             <Ban className="w-3.5 h-3.5" />
                             إيقاف
@@ -168,6 +171,17 @@ export function StoresPage() {
                         <CalendarPlus className="w-3.5 h-3.5" />
                         تفعيل اشتراك
                       </button>
+                      {s.status === 'blocked' ? (
+                        <button type="button" onClick={() => setAction({ kind: 'unblock', store: s })} className={cn(actionBtn, 'border-[#0F9D58]/40 bg-[#EAF7F0] text-[#0B5E3B]')}>
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          فك الحظر
+                        </button>
+                      ) : (
+                        <button type="button" onClick={() => setAction({ kind: 'block', store: s })} className={cn(actionBtn, 'border-rose-300 bg-white text-rose-700')}>
+                          <ShieldBan className="w-3.5 h-3.5" />
+                          حظر
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -189,9 +203,14 @@ export function StoresPage() {
       <ConfirmDialog
         open={action !== null}
         doneMessage={false}
-        destructive={action?.kind === 'end'}
-        title={action ? { activate: 'تشغيل المتجر', subscribe: 'تفعيل اشتراك', end: 'إيقاف المتجر' }[action.kind] + `: ${action.store.name}` : ''}
-        confirmLabel={action ? { activate: 'تشغيل', subscribe: 'تفعيل', end: 'إيقاف' }[action.kind] : ''}
+        destructive={action?.kind === 'end' || action?.kind === 'block'}
+        title={
+          action
+            ? { activate: 'تشغيل المتجر', subscribe: 'تفعيل اشتراك', block: 'حظر المتجر نهائيًا', unblock: 'فك حظر المتجر', end: 'إيقاف المتجر' }[action.kind] +
+              `: ${action.store.name}`
+            : ''
+        }
+        confirmLabel={action ? { activate: 'تشغيل', subscribe: 'تفعيل', block: 'حظر', unblock: 'فك الحظر', end: 'إيقاف' }[action.kind] : ''}
         description={
           action?.kind === 'subscribe' ? (
             <div className="space-y-2">
@@ -211,6 +230,10 @@ export function StoresPage() {
                 ))}
               </div>
             </div>
+          ) : action?.kind === 'block' ? (
+            'يُغلق المتجر نهائيًا ولا يعود بالدفع، ويخرج فريقه من لوحة التحكم، ولا يستطيع رقم صاحبه أو بريده أو أي جهاز فُتح عليه الحساب إنشاء متجر جديد. تُحذف بيانات المتجر بعد 30 يومًا ما لم يُفك الحظر.'
+          ) : action?.kind === 'unblock' ? (
+            'يعود المتجر كما كان حسب اشتراكه، ويُرفع المنع عن رقم صاحبه وبريده وأجهزته.'
           ) : action?.kind === 'activate' ? (
             'يعود صاحب المتجر وفريقه إلى لوحة التحكم، ويعود المتجر إلى استقبال الطلبات.'
           ) : (

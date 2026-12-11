@@ -1,4 +1,4 @@
-import { API_URL, checkStopped, tokenStore } from '@/lib/api/client';
+import { API_URL, checkStopped, sessionEnded, tokenStore } from '@/lib/api/client';
 
 /**
  * One connection to the live stream (GET /api/v1/events), kept open until `stop`: read with fetch
@@ -80,7 +80,7 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
       if (last) headers['Last-Event-ID'] = last;
       const res = await fetch(`${API_URL}/events`, { headers, signal: conn.signal });
       // Signed out or member stopped: the other requests sign the user out; no retry.
-      if (res.status === 401) return;
+      if (res.status === 401) return sessionEnded();
       // Store suspended: ask again in a minute, so a renewed store gets its live view back without a reload.
       if (res.status === 403 || res.status === 402) {
         delay = 60000;
