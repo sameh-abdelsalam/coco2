@@ -21,6 +21,7 @@ const NoticesEvery = time.Hour
 type Notifier interface {
 	Ending(ctx context.Context, phone, name, store, date string) error
 	Ended(ctx context.Context, phone, name, store, date string) error
+	Trial(ctx context.Context, kind, phone, name, store, date string) error
 }
 
 // Mailer sends the pay reminder by email (mail.Sender).
@@ -41,6 +42,7 @@ type notice struct {
 	kind, store, owner string
 	phone, email       string
 	periodEnd          time.Time
+	paid               bool // ever paid; a never-paid store gets the free-week wording
 }
 
 // dueNotices: 7 days and 1 day before the end, the end (within a week, so an old end is not sent
@@ -48,7 +50,7 @@ type notice struct {
 // The free week (paid_until set at sign-up) gets no "7 days left" on its first day: only the store
 // that paid before gets ending7.
 const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.email::text, ''),
-		COALESCE(t.paid_until, 'epoch'::timestamptz)
+		COALESCE(t.paid_until, 'epoch'::timestamptz), p.paid
 	FROM tenants t
 	JOIN LATERAL (SELECT name, phone, email FROM users WHERE tenant_id = t.id AND role = 'owner' AND phone IS NOT NULL
 		ORDER BY created_at LIMIT 1) o ON TRUE
@@ -57,6 +59,8 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.ema
 		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days' AND p.paid),
 		('ending1', t.paid_until > NOW() AND t.paid_until <= NOW() + INTERVAL '1 day'),
 		('ended', t.paid_until <= NOW() AND t.paid_until > NOW() - INTERVAL '7 days'),
+		('trial_started', NOT p.paid AND t.paid_until > NOW() AND t.created_at > NOW() - INTERVAL '1 day'),
+		('trial3', NOT p.paid AND t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '3 days'),
 		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day'),
 		('closing', t.paid_until <= NOW() - INTERVAL '2 days' AND t.paid_until > NOW() - INTERVAL '3 days'),
 		('deleting', t.paid_until <= NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END + INTERVAL '7 days'
@@ -78,7 +82,7 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 		}
 		due, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (notice, error) {
 			var x notice
-			err := r.Scan(&x.tid, &x.kind, &x.store, &x.owner, &x.phone, &x.email, &x.periodEnd)
+			err := r.Scan(&x.tid, &x.kind, &x.store, &x.owner, &x.phone, &x.email, &x.periodEnd, &x.paid)
 			return x, err
 		})
 		return err
@@ -99,9 +103,10 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 		if err := db.WithTenantTx(ctx, s.pool, x.tid, func(tx pgx.Tx) error {
 			title := map[string]string{"ending7": "ينتهي الاشتراك خلال 7 أيام", "ending1": "ينتهي الاشتراك غدًا",
 				"ended": "انتهى الاشتراك", "pay": "لم يُفعّل الاشتراك بعد",
+				"trial_started": "بدأت الفترة التجريبية", "trial3": "تنتهي الفترة التجريبية خلال 3 أيام",
 				"closing": "يُغلق المتجر غدًا إذا لم يُدفع الاشتراك", "deleting": "تُحذف بيانات المتجر خلال 7 أيام"}[x.kind]
 			body := ""
-			if x.kind == "ended" || x.kind == "ending1" || x.kind == "ending7" {
+			if x.kind == "ended" || x.kind == "ending1" || x.kind == "ending7" || x.kind == "trial_started" || x.kind == "trial3" {
 				body = "تاريخ نهاية الفترة " + platformwa.Day(x.periodEnd)
 			}
 			return notify.AddInTx(ctx, tx, x.tid, notify.KindBilling, title, body, "/settings/subscription",
@@ -137,9 +142,19 @@ func sendNotice(ctx context.Context, n Notices, x notice) error {
 			return err
 		}
 		return n.Mail.Send(ctx, m)
+	case "trial_started":
+		return n.WA.Trial(ctx, "started", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+	case "trial3":
+		return n.WA.Trial(ctx, "ending", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	case "ended":
+		if !x.paid {
+			return n.WA.Trial(ctx, "ended", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+		}
 		return n.WA.Ended(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	default:
+		if !x.paid {
+			return n.WA.Trial(ctx, "ending", x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+		}
 		return n.WA.Ending(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	}
 }

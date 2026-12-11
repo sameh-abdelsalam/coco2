@@ -28,6 +28,11 @@ func (m *memNotifier) Ended(_ context.Context, phone, _, _, _ string) error {
 	return nil
 }
 
+func (m *memNotifier) Trial(_ context.Context, kind, phone, _, _, _ string) error {
+	m.sent = append(m.sent, "trial-"+kind+":"+phone)
+	return nil
+}
+
 func (m *memNotifier) to(phone string) []string {
 	var out []string
 	for _, x := range m.sent {
@@ -39,7 +44,7 @@ func (m *memNotifier) to(phone string) []string {
 }
 
 // A store that paid before and ends in 3 days gets the 7-day message once; the next run sends nothing
-// to it. The same store in its free week (never paid) gets none.
+// to it. The same store in its free week (never paid) gets the free-week messages instead.
 func TestSendNoticesOnce(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -61,7 +66,8 @@ func TestSendNoticesOnce(t *testing.T) {
 	if err := s.SendNotices(ctx, Notices{WA: trial}, log); err != nil {
 		t.Fatal(err)
 	}
-	if got := trial.to(phone); len(got) != 0 {
+	// The free week, just signed up and ending in 3 days: the welcome and the free-week reminder.
+	if got := strings.Join(trial.to(phone), ","); got != "trial-started:"+phone+",trial-ending:"+phone && got != "trial-ending:"+phone+",trial-started:"+phone {
 		t.Fatalf("free week got: %v", got)
 	}
 	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {

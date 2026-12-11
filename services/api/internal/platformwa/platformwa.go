@@ -74,6 +74,12 @@ func (s *Sender) Ending(ctx context.Context, phone, name, store, date string) er
 	return s.send(ctx, phone, "cocoorders_plan_ending", body(name, store, date))
 }
 
+// Trial sends a free-week message (owner 2026-12-11): kind started, ending or ended, template
+// cocoorders_trial_<kind> with the owner's name, the store and the free week's end.
+func (s *Sender) Trial(ctx context.Context, kind, phone, name, store, date string) error {
+	return s.send(ctx, phone, "cocoorders_trial_"+kind, body(name, store, date))
+}
+
 // Ended: the subscription ended on the date (a plain notice: Meta counts "renew now" wording as marketing).
 func (s *Sender) Ended(ctx context.Context, phone, name, store, date string) error {
 	return s.send(ctx, phone, "cocoorders_plan_expired", body(name, store, date))
