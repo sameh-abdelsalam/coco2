@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/billing"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 )
@@ -54,6 +55,8 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Get("/overview", h.overview)
 		r.Get("/stores", h.stores)
 		r.Get("/stores/{id}", h.storeDetails)
+		r.Post("/stores/{id}/services", h.setService)
+		r.Post("/stores/{id}/payments/{pid}/refund", h.refund)
 		r.Post("/stores/{id}/status", h.setStatus)
 		r.Post("/stores/{id}/activate", h.activate)
 		r.Post("/stores/{id}/block", h.block)
@@ -209,6 +212,60 @@ func (h *Handler) logAction(r *http.Request, id uuid.UUID, action, detail string
 	if err := h.store.LogAction(r.Context(), id, action, detail, by); err != nil {
 		h.log.Error("platform action log", "store", id, "action", action, "err", err)
 	}
+}
+
+// setService turns one service on or off for a store (owner 2026-12-11).
+func (h *Handler) setService(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Service string `json:"service"`
+		On      bool   `json:"on"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || (req.Service != db.ServiceWhatsApp && req.Service != db.ServicePayments && req.Service != db.ServiceAI && req.Service != db.ServiceShipping) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اختر خدمة صحيحة.", nil)
+		return
+	}
+	by, _ := r.Context().Value(emailKey{}).(string)
+	if err := h.store.SetService(r.Context(), id, req.Service, req.On, by); err != nil {
+		h.fail(w, "set service", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"service": req.Service, "on": req.On})
+}
+
+// refund records a refund of a paid subscription payment made in EasyKash.
+func (h *Handler) refund(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	pid, err := uuid.Parse(chi.URLParam(r, "pid"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الدفعة غير موجودة.", nil)
+		return
+	}
+	var req struct {
+		Amount int `json:"amount"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	by, _ := r.Context().Value(emailKey{}).(string)
+	full, err := h.store.Refund(r.Context(), id, pid, req.Amount, by)
+	if errors.Is(err, billing.ErrRefund) {
+		msg := "المبلغ أكبر من المتبقي للاسترداد، أو الدفعة غير مدفوعة."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"amount": msg})
+		return
+	}
+	if err != nil {
+		h.fail(w, "refund", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]bool{"full": full})
 }
 
 // storeDetails is everything about one store, for support (owner 2026-12-11).

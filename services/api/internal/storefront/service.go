@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/orders"
@@ -69,11 +70,27 @@ func (s *Service) Config(ctx context.Context, tid uuid.UUID) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	apps, err := s.integrations.List(ctx, tid, "")
+	apps, err := s.storeApps(ctx, tid)
 	if err != nil {
 		return Config{}, err
 	}
 	return buildConfig(st, slug, name, apps), nil
+}
+
+// storeApps are the store's apps; with online payment turned off by the platform (owner
+// 2026-12-11), its payment apps other than cash on delivery are left out.
+func (s *Service) storeApps(ctx context.Context, tid uuid.UUID) ([]integrations.Integration, error) {
+	apps, err := s.integrations.List(ctx, tid, "")
+	if err != nil || !db.ServiceOff(ctx, s.pool, tid, db.ServicePayments) {
+		return apps, err
+	}
+	out := apps[:0:0]
+	for _, a := range apps {
+		if a.Kind != "payment" || a.ID == CODMethod {
+			out = append(out, a)
+		}
+	}
+	return out, nil
 }
 
 // Categories returns the published categories.

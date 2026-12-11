@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -48,6 +49,9 @@ var ErrUnknownToken = errors.New("unknown token")
 // without an active one cannot connect a tool or use one it connected before.
 var ErrNotSubscribed = errors.New("store not subscribed")
 
+// ErrServiceOff: the platform turned the AI tools off for this store (owner 2026-12-11).
+var ErrServiceOff = errors.New("ai tools turned off by the platform")
+
 const notSubscribedMsg = "ربط أداة الذكاء الاصطناعي متاح للمتاجر المشتركة فقط. اشترك أولًا من «اشتراك المنصة»."
 
 // Tenant is the store a token opens (and marks it used).
@@ -61,6 +65,9 @@ func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
 	}
 	if err == nil && !active {
 		return uuid.Nil, ErrNotSubscribed
+	}
+	if err == nil && db.ServiceOff(ctx, s.pool, tid, db.ServiceAI) {
+		return uuid.Nil, ErrServiceOff
 	}
 	return tid, err
 }
