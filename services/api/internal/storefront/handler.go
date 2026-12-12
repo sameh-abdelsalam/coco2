@@ -51,7 +51,7 @@ func (h *Handler) limit(name string, n int, window time.Duration) func(http.Hand
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if h.limiter != nil {
-				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + r.RemoteAddr
+				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + clientIP(r) // address only: the port changes every connection
 				if ok, _, retry, err := h.limiter.Allow(r.Context(), key, n, window); err == nil && !ok {
 					w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
 					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
