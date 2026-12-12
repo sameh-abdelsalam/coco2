@@ -76,35 +76,7 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 		return err
 	}
 	for _, o := range list {
-		want := map[string][]string{} // signal -> events to queue
-		want["placed"] = nil
-		if cfg.PurchaseAt == "ordered" {
-			want["placed"] = append(want["placed"], Purchase)
-		}
-		if confirmedStatuses[o.status] {
-			want["confirmed"] = nil
-			if cfg.ConfirmedOrders {
-				want["confirmed"] = append(want["confirmed"], OrderConfirmed)
-			}
-			if cfg.PurchaseAt == "confirmed" {
-				want["confirmed"] = append(want["confirmed"], Purchase)
-			}
-		}
-		if deliveredStatuses[o.status] {
-			want["delivered"] = nil
-			if cfg.DeliveredOrders {
-				want["delivered"] = append(want["delivered"], OrderDelivered)
-			}
-			if cfg.PurchaseAt == "delivered" {
-				want["delivered"] = append(want["delivered"], Purchase)
-			}
-		}
-		if o.plan == "wallet" && o.paymentStatus == "paid" && cfg.OnlinePaidOrders {
-			want["paid"] = []string{OrderPaid}
-		}
-		if failedStatuses[o.status] && cfg.PurchaseAt == "ordered" {
-			want["refund"] = []string{OrderRefund}
-		}
+		want := wantedSignals(o, cfg)
 		for signal, events := range want {
 			tag, err := tx.Exec(ctx, `INSERT INTO ad_signals (tenant_id, order_id, signal) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tid, o.id, signal)
 			if err != nil {
@@ -125,6 +97,41 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 		}
 	}
 	return nil
+}
+
+
+// wantedSignals is the signals of one order that queue an event under the store's current
+// switches. A signal whose event is switched off is NOT recorded: recording it consumed it for
+// ever, so turning the switch on later (while the order still moved) never sent anything.
+func wantedSignals(o orderRow, cfg Config) map[string][]string {
+	want := map[string][]string{}
+	add := func(signal, event string) { want[signal] = append(want[signal], event) }
+	if cfg.PurchaseAt == "ordered" {
+		add("placed", Purchase)
+	}
+	if confirmedStatuses[o.status] {
+		if cfg.ConfirmedOrders {
+			add("confirmed", OrderConfirmed)
+		}
+		if cfg.PurchaseAt == "confirmed" {
+			add("confirmed", Purchase)
+		}
+	}
+	if deliveredStatuses[o.status] {
+		if cfg.DeliveredOrders {
+			add("delivered", OrderDelivered)
+		}
+		if cfg.PurchaseAt == "delivered" {
+			add("delivered", Purchase)
+		}
+	}
+	if o.plan == "wallet" && o.paymentStatus == "paid" && cfg.OnlinePaidOrders {
+		add("paid", OrderPaid)
+	}
+	if failedStatuses[o.status] && cfg.PurchaseAt == "ordered" {
+		add("refund", OrderRefund)
+	}
+	return want
 }
 
 // orderEvent builds the event of an order. The purchase uses the id the store's browser pixel uses
