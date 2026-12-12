@@ -60,7 +60,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           <button
             type="button"
             onClick={onReset}
-            className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-control border border-rose-300 transition flex items-center gap-1 font-bold cursor-pointer"
+            className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-control border border-rose-300 motion-micro flex items-center gap-1 font-bold cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>إعادة ضبط</span>
@@ -79,7 +79,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? null : f.id)}
               className={cn(
-                'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
+                'p-2 rounded-control border text-xs font-bold motion-micro flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
                 isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
               )}
@@ -90,7 +90,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                   {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}</span>
                 </span>
               </div>
-              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
+              <ChevronDown className={cn('w-3.5 h-3.5 motion-micro shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
             </button>
           );
         })}
@@ -109,7 +109,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                     type="button"
                     onClick={() => current.onChange(o.id)}
                     className={cn(
-                      'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
+                      'px-3 py-1 text-xs font-bold rounded-control motion-micro cursor-pointer',
                       current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
                     )}
                   >

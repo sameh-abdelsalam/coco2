@@ -14,7 +14,7 @@ export function ScrollToTop() {
     if ((state as { tab?: boolean } | null)?.tab) return;
     // If there is an intentional hash anchor, scroll to that anchor if it exists
     if (hash) {
-      const element = document.getElementById(hash.replace('#', ''));
+      const element = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (element) {
         element.scrollIntoView();
         return;
@@ -40,7 +40,7 @@ export function ScrollToTop() {
     pageScrollContainers.forEach((el) => {
       el.scrollTop = 0;
     });
-  }, [pathname, search]);
+  }, [pathname, search, hash, state]);
 
   return null;
 }

@@ -81,8 +81,22 @@ export function PageContent({
   const { activePage: page, editId, detailsId, appId, tab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
-  // A page the member has no permission for never opens, even from a typed address: home instead.
-  if (!pageAllowed(page)) return <HomePage homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />;
+  // A page the member has no permission for never opens, even from a typed address; it says so
+  // instead of silently showing home under the forbidden page's address and title.
+  if (!pageAllowed(page))
+    return (
+      <div className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-8 text-center space-y-3" role="alert">
+        <h2 className="text-base font-bold text-[#333333]">لا توجد صلاحية لفتح هذه الصفحة</h2>
+        <p className="text-sm text-[#555555]">اطلب من مالك المتجر منح الصلاحية من صفحة فريق العمل.</p>
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+        >
+          العودة للرئيسية
+        </button>
+      </div>
+    );
 
   switch (page) {
     case 'home':
@@ -202,12 +216,12 @@ export function PageContent({
     case 'payments':
       return <PaymentAppsPage />;
     case 'payments/app':
-      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : null;
+      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/payments" replace />;
     case 'shipping':
       return <ShippingAppsPage />;
     case 'shipping/app':
-      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : null;
+      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/shipping" replace />;
     default:
-      return null;
+      return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
   }
 }

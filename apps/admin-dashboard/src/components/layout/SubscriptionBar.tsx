@@ -50,7 +50,7 @@ export function useSubscription(): SubscriptionView {
   return { ended, suspended: false, trial: sub.trial, daysLeft, show: ended || sub.trial || daysLeft <= 7 };
 }
 
-const daysText = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`);
+const daysText = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`);
 
 /** The bar above every page: days left in the free week or the period, or that it ended, with the pay button. */
 export const SubscriptionBar: React.FC<{ view: SubscriptionView }> = ({ view }) => {

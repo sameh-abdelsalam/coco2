@@ -25,8 +25,15 @@ export const BottomBar: React.FC<{ spacer: string; children: React.ReactNode }> 
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const [height, setHeight] = useState<number | null>(null);
-  // The host is drawn after the page in the same commit, so it is looked up once mounted.
-  useEffect(() => setHost(document.getElementById(HOST_ID)), []);
+  // The host is drawn after the page in the same commit; if it mounts later (or is remounted),
+  // the bar follows it instead of disappearing for the rest of the page.
+  useEffect(() => {
+    const find = () => setHost(document.getElementById(HOST_ID));
+    find();
+    const observer = new MutationObserver(find);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   // On a narrow screen the bar wraps to more lines; the spacer follows its real height so the last
   // content (the pagination) is never under it (third live review, G-7).
   useEffect(() => {
