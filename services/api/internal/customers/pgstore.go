@@ -93,9 +93,14 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 			)
 			SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, ''), %s
 			FROM picked JOIN customers c ON c.id = picked.id %s LEFT JOIN LATERAL (
-				SELECT COUNT(*) AS n, SUM(o.total_piasters) AS total, (array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
+				-- Purchases are what was delivered and kept; a cancelled or refused order is
+				-- not money the customer spent. Orders under the extra number are theirs too.
+				SELECT COUNT(*) AS n,
+					SUM(o.total_piasters) FILTER (WHERE o.delivery_status IN ('delivered', 'partial_return')) AS total,
+					(array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
 				FROM orders o WHERE o.tenant_id = c.tenant_id
-				  AND o.customer_phone_digits = c.phone_digits
+				  AND (o.customer_phone_digits = c.phone_digits
+				       OR (c.alt_phone_digits <> '' AND o.customer_phone_digits = c.alt_phone_digits))
 			) s ON true
 			ORDER BY picked.created_at DESC, picked.id`, where, len(args)-1, len(args), prefixed(columns), RatingColumns, RatingSQL), args...)
 		if err != nil {
