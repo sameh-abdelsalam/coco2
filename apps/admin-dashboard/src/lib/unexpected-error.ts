@@ -7,12 +7,12 @@
  * code "network" or status 401.
  */
 export function isAppFailure(e: { message?: string; filename?: string; reason?: unknown }, origin = window.location.origin): boolean {
-  const reason = e.reason as { name?: string; code?: string; status?: number } | undefined;
+  const reason = e.reason as { name?: string; code?: string; status?: number; message?: string } | undefined;
   if (reason?.name === 'AbortError' || reason?.name === 'TimeoutError') return false;
   if (reason?.code === 'network' || reason?.status === 401) return false;
-  const message = e.message ?? '';
+  const message = e.message ?? reason?.message ?? '';
   if (message.includes('ResizeObserver loop')) return false;
   if (message === 'Script error.' && !e.filename) return false;
-  if (e.filename && !e.filename.startsWith(origin)) return false;
+  if (e.filename && e.filename !== origin && !e.filename.startsWith(`${origin}/`)) return false;
   return true;
 }

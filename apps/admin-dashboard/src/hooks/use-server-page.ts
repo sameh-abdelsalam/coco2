@@ -39,14 +39,18 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const latest = useRef(0);
+  // Callers may build the list object inline: its identity must not restart the read every render.
+  const listRef = useRef(list);
+  listRef.current = list;
 
   const load = useCallback(async () => {
     const ticket = ++latest.current;
-    const cached = list.cached?.(query);
+    const current = listRef.current;
+    const cached = current.cached?.(query);
     if (cached) setPage(cached);
     setLoading(true);
     try {
-      const res = await list.fetchPage(query);
+      const res = await current.fetchPage(query);
       if (ticket === latest.current) {
         setPage(res);
         setFailed(false);
@@ -54,12 +58,12 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
     } catch (e) {
       if (ticket === latest.current) {
         setFailed(true);
-        if (!storeStopped(e)) notify.error(list.errorTitle, { description: errorMessage(e) });
+        if (!storeStopped(e)) notify.error(current.errorTitle, { description: errorMessage(e), group: `server-page:${current.errorTitle}` });
       }
     } finally {
       if (ticket === latest.current) setLoading(false);
     }
-  }, [list, query]);
+  }, [query]);
 
   // Typing waits a moment; any other filter or page change reads at once.
   const lastSearch = useRef(searchKey);
@@ -76,7 +80,7 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
 
   useEffect(() => {
     let timer: number | undefined;
-    const unsubscribe = list.changed.subscribe(() => {
+    const unsubscribe = listRef.current.changed.subscribe(() => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => void load(), DELAY_MS);
     });
@@ -84,7 +88,7 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
       window.clearTimeout(timer);
       unsubscribe();
     };
-  }, [list, load]);
+  }, [list.changed, load]);
 
   const rows = useMemo(() => {
     const byId = new Map(items.map((x) => [x.id, x]));

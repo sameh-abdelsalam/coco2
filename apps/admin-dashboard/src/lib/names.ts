@@ -1,5 +1,5 @@
 /** Prefixes that form one name with the word after them ("عبد الرحمن", "أبو بكر"). */
-const COMPOUND_PREFIXES = new Set(['عبد', 'أبو', 'ابو']);
+const COMPOUND_PREFIXES = new Set(['عبد', 'أبو', 'ابو', 'أم', 'ام', 'آل', 'بن', 'ابن']);
 
 /** Splits a name into its parts, keeping compound names such as "عبد الرحمن" as one part. */
 const nameParts = (name: string): string[] => {
