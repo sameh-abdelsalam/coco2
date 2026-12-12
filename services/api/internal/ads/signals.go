@@ -99,7 +99,6 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 	return nil
 }
 
-
 // wantedSignals is the signals of one order that queue an event under the store's current
 // switches. A signal whose event is switched off is NOT recorded: recording it consumed it for
 // ever, so turning the switch on later (while the order still moved) never sent anything.
