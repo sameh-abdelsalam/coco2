@@ -95,7 +95,7 @@ export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; 
           data-state={presence.state}
           className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body spec={presence.value as ImportSpec<T>} closing={closing} onClose={onClose} titleId={titleId} onBusy={setBusy} />
+          <Body key={(presence.value as ImportSpec<T>).templateName} spec={presence.value as ImportSpec<T>} closing={closing} onClose={onClose} titleId={titleId} onBusy={setBusy} />
         </div>
       </div>
     </ModalOverlay>
@@ -106,8 +106,12 @@ const btn = 'motion-micro motion-press px-4 py-2 rounded-control text-xs cursor-
 
 function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec<T>; closing: boolean; onClose: () => void; titleId: string; onBusy: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
+  const [opening, setOpening] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const saving = phase.kind === 'saving';
+  const openingRef = useRef(false);
+  const runningRef = useRef(false);
+  const confirmingRef = useRef<object | null>(null);
+  const saving = phase.kind === 'saving' || opening;
   useEffect(() => {
     onBusy(saving);
     return () => onBusy(false);
@@ -122,22 +126,35 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
   // Any CSV, Excel or Google Sheet: a saved mapping for this file shape first, then matching by
   // column names; the mapping step only when a required column is still unknown.
   const open = async (name: string, load: () => Promise<SheetRows>) => {
-    let sheet: SheetRows;
+    if (openingRef.current) return;
+    openingRef.current = true;
+    setOpening(true);
     try {
-      sheet = await load();
-    } catch (e) {
-      return void notify.error('تعذّر قراءة الملف', { description: e instanceof Error ? e.message : 'تأكد أن الملف CSV أو Excel (xlsx).' });
+      let sheet: SheetRows;
+      try {
+        sheet = await load();
+      } catch (e) {
+        return void notify.error('تعذّر قراءة الملف', { description: e instanceof Error ? e.message : 'تأكد أن الملف CSV أو Excel (xlsx).' });
+      }
+      if (!sheet.records.length) return void notify.error('الملف فارغ');
+      const mapping = (await loadSaved(spec.templateName, sheet.headers)) ?? autoMap(fields, sheet.headers);
+      if (missingFields(fields, mapping).length) return setPhase({ kind: 'map', file: name, headers: sheet.headers, records: sheet.records, mapping, save: true });
+      review(name, sheet.headers, sheet.records, mapping);
+    } finally {
+      openingRef.current = false;
+      setOpening(false);
     }
-    if (!sheet.records.length) return void notify.error('الملف فارغ');
-    const mapping = (await loadSaved(spec.templateName, sheet.headers)) ?? autoMap(fields, sheet.headers);
-    if (missingFields(fields, mapping).length) return setPhase({ kind: 'map', file: name, headers: sheet.headers, records: sheet.records, mapping, save: true });
-    review(name, sheet.headers, sheet.records, mapping);
   };
   const pick = (file: File | undefined) => (file ? open(file.name, () => readSheetFile(file)) : Promise.resolve());
 
   const confirmMap = (p: Extract<Phase, { kind: 'map' }>) => {
+    if (confirmingRef.current === p) return;
+    confirmingRef.current = p;
     const missing = missingFields(fields, p.mapping);
-    if (missing.length) return void notify.warning('اختر عمود كل حقل مطلوب', { description: missing.map((f) => f.label).join('، ') });
+    if (missing.length) {
+      confirmingRef.current = null;
+      return void notify.warning('اختر عمود كل حقل مطلوب', { description: missing.map((f) => f.label).join('، ') });
+    }
     if (p.save) {
       // Success is said only once the server kept the mapping (never both messages for one save).
       void saveMapping(spec.templateName, p.headers, p.mapping)
@@ -147,8 +164,12 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
     review(p.file, p.headers, p.records, p.mapping);
   };
 
+  const ready = (r: ImportRow<unknown>) => r.value !== undefined && !r.error;
   const run = async (rows: ImportRow<unknown>[]) => {
-    const valid = rows.filter((r) => r.value !== undefined && !r.error);
+    if (runningRef.current) return;
+    runningRef.current = true;
+    try {
+    const valid = rows.filter(ready);
     const failed: ImportRow<unknown>[] = [];
     // A save that throws (network loss, unexpected answer) counts as that item's error, so the
     // window never stays on "saving" with its close button disabled.
@@ -175,8 +196,13 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       return;
     }
     const save = spec.save;
+    if (!save) {
+      const failed = valid.map((r) => ({ ...r, error: 'لا توجد طريقة لحفظ هذه الصفوف.' }));
+      setPhase({ kind: 'done', saved: 0, failed });
+      notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+      return;
+    }
     for (let i = 0; i < valid.length; i++) {
-      if (!save) break;
       setPhase({ kind: 'saving', done: i, total: valid.length });
       const error = await attempt(() => save(valid[i].value as T));
       if (error) failed.push({ ...valid[i], error });
@@ -185,22 +211,25 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
     setPhase({ kind: 'done', saved, failed });
     if (saved) notify.success(`تم استيراد ${saved} ${spec.noun}`);
     if (failed.length) notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+    } finally {
+      runningRef.current = false;
+    }
   };
 
   const rowsList = (rows: ImportRow<unknown>[]) => (
     <ul className="max-h-64 overflow-y-auto divide-y divide-[#C8C8C8] border border-[#C8C8C8] rounded-container">
-      {rows.map((r) => (
-        <li key={`${r.line}-${r.label}`} className="px-3 py-2 text-xs flex items-start justify-between gap-3">
+      {rows.map((r, i) => (
+        <li key={`${r.line}-${r.label}-${i}`} className="px-3 py-2 text-xs flex items-start justify-between gap-3">
           <span className="text-[#333333]">
             <span className="text-[#737373] font-mono">سطر {r.line}</span> {r.label}
           </span>
-          {r.error ? <span className="text-rose-700 text-left">{r.error}</span> : <span className="text-[#15803D] shrink-0">جاهز</span>}
+          {r.error ? <span className="text-rose-700 text-left">{r.error}</span> : ready(r) ? <span className="text-[#15803D] shrink-0">جاهز</span> : <span className="text-rose-700 shrink-0">لن يُحفظ</span>}
         </li>
       ))}
     </ul>
   );
 
-  const busy = phase.kind === 'saving';
+  const busy = phase.kind === 'saving' || opening;
   return (
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
@@ -226,13 +255,14 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                disabled={closing || opening}
                 onClick={() => downloadCsvTemplate(spec.templateName, spec.headers, spec.example)}
                 className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
               >
                 <Download className="w-4 h-4" />
                 تحميل ملف القالب
               </button>
-              <button type="button" onClick={() => input.current?.click()} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+              <button type="button" disabled={closing || opening} onClick={() => input.current?.click()} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
                 <FileUp className="w-4 h-4" />
                 اختيار ملف Excel أو CSV
               </button>
@@ -256,13 +286,20 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
                 dir="ltr"
+                aria-label="رابط Google Sheets"
+                disabled={closing || opening}
                 placeholder="أو الصق رابط Google Sheets"
                 className="flex-1 h-9 px-3 rounded-control border border-[#C8C8C8] text-xs"
               />
-              <button type="submit" disabled={!link.trim()} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+              <button type="submit" disabled={closing || opening || !link.trim()} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
                 فتح الرابط
               </button>
             </form>
+            {opening && (
+              <p className="flex items-center gap-2 text-xs text-[#555555]" role="status">
+                <DotsSpinner className="text-[#0F9D58]" /> جارٍ قراءة الملف
+              </p>
+            )}
           </>
         )}
 
@@ -297,8 +334,8 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
         {phase.kind === 'review' && (
           <>
             <p className="text-xs text-[#555555]">
-              {phase.file}: {phase.rows.filter((r) => !r.error).length} جاهز للحفظ
-              {phase.rows.some((r) => r.error) && `، و${phase.rows.filter((r) => r.error).length} به مشكلة لن يُحفظ`}.
+              {phase.file}: {phase.rows.filter(ready).length} جاهز للحفظ
+              {phase.rows.some((r) => !ready(r)) && `، و${phase.rows.filter((r) => !ready(r)).length} به مشكلة لن يُحفظ`}.
             </p>
             {rowsList(phase.rows)}
           </>
@@ -362,10 +399,10 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
           <button
             type="button"
             onClick={() => void run(phase.rows)}
-            disabled={closing || !phase.rows.some((r) => !r.error)}
+            disabled={closing || !phase.rows.some(ready)}
             className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}
           >
-            حفظ {phase.rows.filter((r) => !r.error).length} {spec.noun}
+            حفظ {phase.rows.filter(ready).length} {spec.noun}
           </button>
         )}
         {phase.kind === 'done' && (
