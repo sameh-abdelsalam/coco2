@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
 import { searchText } from '../utils/search-text';
-import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../utils/validation';
+import { deliveryDetailErrors, normalizeEgyptianPhone, normalizeOrderNumber, validateEgyptianPhone } from '../utils/validation';
+import { safeHttpUrl, safePayUrl } from '../utils/safe-url';
 
 describe('store money', () => {
   it('formats pounds with a comma and at most two decimals', () => {
@@ -47,5 +48,22 @@ describe('Arabic search text', () => {
     expect(searchText('مدرسه')).toBe(searchText('مدرسة'));
     expect(searchText('إكسسوار')).toBe(searchText('اكسسوار'));
     expect(searchText('مقاس ٤٢')).toBe('مقاس 42');
+  });
+});
+
+describe('merchant-supplied links', () => {
+  it('renders only plain web addresses', () => {
+    expect(safeHttpUrl('https://instagram.com/shop')).toBe('https://instagram.com/shop');
+    expect(safeHttpUrl('javascript:alert(1)')).toBe('');
+    expect(safeHttpUrl('data:text/html;base64,x')).toBe('');
+    expect(safePayUrl('/pay/abc')).toBe('/pay/abc');
+    expect(safePayUrl('//evil.example/pay')).toBe('');
+    expect(safePayUrl('javascript:alert(1)')).toBe('');
+  });
+});
+
+describe('order number as copied by the customer', () => {
+  it('accepts the shapes people paste from WhatsApp', () => {
+    for (const typed of ['OR-10401', '10401', '#OR-10401', 'or 10401', 'OR10401', '١٠٤٠١']) expect(normalizeOrderNumber(typed)).toBe('OR-10401');
   });
 });

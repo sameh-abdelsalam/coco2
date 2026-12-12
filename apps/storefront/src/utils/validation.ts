@@ -41,3 +41,15 @@ export function deliveryDetailErrors(fullName: string, address: string): { name?
   if (a.length < 10 || a.split(/\s+/).filter(Boolean).length < 2) errors.address = 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم المبنى.';
   return errors;
 }
+
+/** An order number as the customer copies it: 10401, #OR-10401 and OR 10401 all mean OR-10401. */
+export function normalizeOrderNumber(raw: string): string {
+  const v = latinDigits(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^[#\s]+/, '')
+    .replace(/[\s_]+/g, '-');
+  if (/^\d+$/.test(v)) return `OR-${v}`;
+  if (/^OR-?\d+$/.test(v)) return `OR-${v.replace(/^OR-?/, '')}`;
+  return v;
+}
