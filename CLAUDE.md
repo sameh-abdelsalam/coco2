@@ -37,7 +37,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Look and approach (owner, 2026-12-07): the current dashboard and front-end look are approved; new work follows the same design and the same shared pieces.
 - Short writing (owner, 2026-12-04): notes, `NOW.md`, plans, logs and docs as short as possible, keeping every number, name, path and term; UI copy follows section 2.
 - Formatting is automatic (`.claude/hooks/auto-format.mjs`: gofmt, Prettier with the root `.prettierrc.json` in the dashboard, store and intro site; CI runs `npm run format:check`); every pull request gets a `/code-review` run, real findings fixed, before it is merged.
-- Code search when `PROJECT_MAP.md` is not enough: `python tools/graphify.py query "<question>"` (never a user-level graphify), then read only the files it names; it refreshes itself after each turn.
+- Code search when `PROJECT_MAP.md` is not enough: `"C:/Users/Hp/AppData/Local/Programs/Python/Python312/python.exe" tools/graphify.py query "<question>"` (bare `python` opens the Microsoft Store stub on this computer) (never a user-level graphify), then read only the files it names; it refreshes itself after each turn.
 
 ## 2. Language and copy
 
