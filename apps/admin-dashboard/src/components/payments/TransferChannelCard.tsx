@@ -9,7 +9,7 @@ import { saveAppSettings } from '@/lib/api/integrations-api';
 import { AppTile } from '@/components/payments/PaymentAppsPage';
 import { PrepaySettingsFields } from '@/components/payments/PrepaySettingsFields';
 import { PrepaySummaryCard } from '@/components/payments/PrepaySummaryCard';
-import { prepayFromSettings, validatePrepay } from '@/lib/payment-prepay';
+import { prepayFromSettings, validatePrepay, validateTransferChannel } from '@/lib/payment-prepay';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, UnitInput, addRowBtnCls, inputCls, FieldError } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
@@ -25,8 +25,9 @@ const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف
  */
 export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolean }> = ({ app, canTurnOn }) => {
   const isWallet = app.id === 'vodafone_cash';
-  // A channel the server installed turned on stays off here until a phone is ready.
-  const [enabled, setEnabled] = useState(app.enabled && canTurnOn);
+  // Keep the server's on/off as it is: saving an unrelated edit must never turn a live channel
+  // off just because no phone is ready right now. Turning it on from off still needs a phone.
+  const [enabled, setEnabled] = useState(app.enabled);
   const [accounts, setAccounts] = useState<string[]>(app.settings.accounts?.length ? app.settings.accounts : ['']);
   const [prepaidDiscount, setPrepaidDiscount] = useState(toStr(app.settings.prepaidDiscount));
   const [extraFee, setExtraFee] = useState(toStr(app.settings.extraFee));
@@ -47,14 +48,14 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
   const handleSave = async () => {
     const list: FieldErrors = {};
     const filled = accounts.map((a) => a.trim()).filter(Boolean);
-    if (enabled && !canTurnOn) list.enabled = NO_PHONE;
+    if (enabled && !canTurnOn && !app.enabled) list.enabled = NO_PHONE;
     if (enabled && filled.length === 0) list.accounts = `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`;
     if (isWallet)
       accounts.forEach((a, i) => {
         if (a.trim() && !isEgyptMobile(a)) list['account-' + i] = PHONE_ERROR;
       });
     if (prepaidDiscount !== '' && !(Number(prepaidDiscount) > 0 && Number(prepaidDiscount) <= 100)) list.prepaidDiscount = 'خصم الدفع المقدم يجب أن يكون بين 1% و100%.';
-    Object.assign(list, validatePrepay(prepay));
+    Object.assign(list, validatePrepay(prepay), validateTransferChannel({ accounts, extraFee, maxOrderValue }));
     setErrors(list);
     if (Object.keys(list).length) return scrollToFirstError();
     setSaving(true);
@@ -82,6 +83,13 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
       }
     >
       <PrepaySummaryCard prepay={prepay} discount={toNum(prepaidDiscount)} extraFee={toNum(extraFee)} maxOrderValue={toNum(maxOrderValue)} />
+
+      {enabled && !canTurnOn && (
+        <p className="flex items-start gap-2 p-3 rounded-container border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
+          <TriangleAlert className="w-4 h-4 shrink-0" />
+          هذه الطريقة مفعّلة، لكن لا يوجد هاتف جاهز لتأكيد التحويلات الآن. تبقى مفعّلة كما هي عند الحفظ، ولن تُوقَف إلا إذا أوقفتها بنفسك.
+        </p>
+      )}
 
       {app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
         <p className="flex items-start gap-2 p-3 rounded-container border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
@@ -129,10 +137,10 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         <Field error={errors.prepaidDiscount} label="خصم الدفع المقدم (اختياري)" hint="حافز ليدفع العميل مقدمًا. اتركه فارغًا إذا لم يكن هناك خصم.">
           <UnitInput value={prepaidDiscount} onChange={setPrepaidDiscount} unit="%" />
         </Field>
-        <Field label="أقصى قيمة للطلب (اختياري)" hint="لا تظهر هذه الطريقة للطلبات الأعلى من هذه القيمة.">
+        <Field error={errors.maxOrderValue} label="أقصى قيمة للطلب (اختياري)" hint="لا تظهر هذه الطريقة للطلبات الأعلى من هذه القيمة.">
           <UnitInput value={maxOrderValue} onChange={setMaxOrderValue} unit="ج.م" />
         </Field>
-        <Field label="رسوم إضافية (اختياري)" hint="تُضاف إلى الطلب عند اختيار هذه الطريقة. الأفضل تركها فارغة.">
+        <Field error={errors.extraFee} label="رسوم إضافية (اختياري)" hint="تُضاف إلى الطلب عند اختيار هذه الطريقة. الأفضل تركها فارغة.">
           <UnitInput value={extraFee} onChange={setExtraFee} unit="ج.م" />
         </Field>
       </div>
