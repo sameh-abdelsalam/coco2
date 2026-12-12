@@ -164,6 +164,12 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 			orderOf[o.TrackingNumber] = o.OrderID
 		}
 		for _, m := range matched {
+			if m.Status == "discrepancy" {
+				// Sent to the merchant for review (see MatchStatement): no money is recorded
+				// and the receivable stays open, so a corrected statement can still settle
+				// the full amount instead of the remainder being lost from tracking.
+				continue
+			}
 			// The remittance also reaches the collections page and the order's money record
 			// (A51); RemitOrderTx leaves an order with no open line to itself. The receivable
 			// is settled by the update below, which a re-imported line never reaches: the open
@@ -185,13 +191,19 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
+	if matched == nil {
+		matched = []Match{}
+	}
+	if unknown == nil {
+		unknown = []StatementLine{}
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"matched": matched, "unknown": unknown})
 }
 
 func openReceivables(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string) ([]Receivable, map[string]uuid.UUID, error) {
 	rows, err := tx.Query(ctx, `SELECT s.id, s.tracking_number, c.expected_cod_piasters, c.order_id::text FROM cod_receivables c
 		JOIN carrier_shipments s ON s.id = c.shipment_id
-		WHERE c.tenant_id = $1 AND s.carrier = $2 AND c.status IN ('expected', 'collected')`, tid, carrier)
+		WHERE c.tenant_id = $1 AND s.carrier = $2 AND c.status IN ('expected', 'collected') ORDER BY s.id FOR UPDATE OF c, s`, tid, carrier)
 	if err != nil {
 		return nil, nil, err
 	}

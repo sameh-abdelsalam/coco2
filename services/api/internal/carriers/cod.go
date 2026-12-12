@@ -65,7 +65,7 @@ func MatchStatement(open []Receivable, lines []StatementLine) (matched []Match, 
 		if gap < 0 {
 			gap = -gap
 		}
-		if r.Expected > 0 && gap*10000 > int64(r.Expected)*DiscrepancyBps {
+		if (r.Expected == 0 && got != 0) || (r.Expected > 0 && gap*10000 > int64(r.Expected)*DiscrepancyBps) {
 			status = "discrepancy"
 		}
 		matched = append(matched, Match{TrackingNumber: r.TrackingNumber, Expected: r.Expected, Remitted: l.Amount, Fees: l.Fees, Ref: l.Ref, Status: status})
@@ -109,8 +109,11 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 		}
 		return strings.TrimSpace(row[i])
 	}
-	pounds := func(s string) (money.Piasters, error) {
+	pounds := func(s string, required bool) (money.Piasters, error) {
 		if s == "" {
+			if required {
+				return 0, strconv.ErrSyntax
+			}
 			return 0, nil
 		}
 		f, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
@@ -120,7 +123,7 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 		// A value whose piasters do not fit int64 would wrap through the float conversion and
 		// corrupt every amount written from the statement, so it is refused like a bad number.
 		p := math.Round(f * 100)
-		if math.IsNaN(p) || math.Abs(p) >= float64(1<<63) {
+		if math.IsNaN(p) || p < 0 || math.Abs(p) >= float64(1<<63) {
 			return 0, strconv.ErrRange
 		}
 		return money.Piasters(p), nil
@@ -138,11 +141,11 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 		if t == "" {
 			continue
 		}
-		amount, err := pounds(cell(row, "amount"))
+		amount, err := pounds(cell(row, "amount"), true)
 		if err != nil {
 			return nil, errors.New("مبلغ غير صحيح في السطر " + strconv.Itoa(line))
 		}
-		fees, err := pounds(cell(row, "fees"))
+		fees, err := pounds(cell(row, "fees"), false)
 		if err != nil {
 			return nil, errors.New("رسوم غير صحيحة في السطر " + strconv.Itoa(line))
 		}
