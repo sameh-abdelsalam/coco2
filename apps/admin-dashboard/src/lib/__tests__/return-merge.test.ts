@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { mergeLines, type LineDraft } from '@/components/returns/wizard/return-wizard-logic';
+import { canRecordCaseRefund } from '@/lib/returns-store';
 
 const line = (name: string, ordered: number, quantity: number, include = false): LineDraft => ({
   name,
@@ -18,4 +19,11 @@ it('keeps the merchant choice when the other cases arrive', () => {
   const prev = [line('قميص', 3, 2, true), line('بنطلون', 1, 1, true)];
   const fresh = [line('قميص', 1, 1)];
   expect(mergeLines(fresh, prev)).toEqual([{ ...line('قميص', 1, 1, true) }]);
+});
+
+// A refund lives in the linked order's ledger; an unlinked case must never report one as recorded.
+it('records a case refund only when the case is linked to an order', () => {
+  expect(canRecordCaseRefund({ orderId: 'order-1' })).toBe(true);
+  expect(canRecordCaseRefund({ orderId: undefined })).toBe(false);
+  expect(canRecordCaseRefund({})).toBe(false);
 });

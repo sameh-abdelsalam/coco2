@@ -116,6 +116,12 @@ export const itemsValue = (items: ReturnItem[]) => items.reduce((s, i) => s + i.
 export const customerBalance = (c: Pick<ReturnCase, 'balance'>) => c.balance;
 
 /**
+ * A refund is recorded in the linked order's ledger. A case with no order has nowhere for the
+ * server to record it, so the window must say so instead of reporting a refund that never happened.
+ */
+export const canRecordCaseRefund = (c: Pick<ReturnCase, 'orderId'>) => !!c.orderId;
+
+/**
  * The return cases the dashboard has read: the returns page asks the server for its page
  * (`fetchReturnsPage`, plan PLAN_server_calculations phase 4), and the return window for the cases
  * of one order (`loadCasesOfOrder`). It is a cache of what screens show, never the whole list.
