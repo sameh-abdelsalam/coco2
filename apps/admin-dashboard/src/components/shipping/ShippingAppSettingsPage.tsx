@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
@@ -44,24 +44,25 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   const [draft, setDraft] = useState<Draft>(() => start(false));
   const [saved, setSaved] = useState<Draft>(() => start(true));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const available = Boolean(app?.installed && app.kind === 'shipping');
+  const wasAvailable = useRef(available);
+  useEffect(() => {
+    if (available && !wasAvailable.current) {
+      setDraft(start(false));
+      setSaved(start(true));
+    }
+    wasAvailable.current = available;
+    // `start` reads the app that just arrived; the availability flip is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available]);
   const { enabled, s } = draft;
   // Nothing here saves by itself (owner, 2026-12-04). Every container on this page saves itself,
   // and sends the saved settings with only its own fields from the draft, so an edit left open in
   // another container is neither written by mistake nor lost from the screen.
 
-  if (!app || !app.installed || app.kind !== 'shipping') {
-    return (
-      <RecordNotFound
-        message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الشحن هذه غير موجودة.'}
-        backLabel="العودة إلى طرق الشحن"
-        onBack={() => navigate('/shipping')}
-      />
-    );
-  }
-
-  const isOwn = app.id === 'own_couriers';
-  const isPrivate = isCompany(app.id);
-  const takenBy = servedElsewhere(apps, app.id);
+  const isOwn = app?.id === 'own_couriers';
+  const isPrivate = app ? isCompany(app.id) : false;
+  const takenBy = app ? servedElsewhere(apps, app.id) : {};
   const set = (patch: Partial<IntegrationSettings>) => setDraft((prev) => ({ ...prev, s: { ...prev.s, ...patch } }));
   const setEnabled = (on: boolean) => setDraft((prev) => ({ ...prev, enabled: on }));
   const couriers = s.couriers ?? [];
@@ -83,19 +84,29 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     setDraft,
     send: async (p) => {
       const { isDefault: _old, ...rest } = p.s as IntegrationSettings & { isDefault?: boolean };
-      const error = await saveAppSettings(app, p.enabled, rest);
+      const error = app ? await saveAppSettings(app, p.enabled, rest) : { error: 'طريقة الشحن هذه غير موجودة.', fields: {} };
       if (error) {
         setErrors(error.fields);
         if (Object.keys(error.fields).length) scrollToFirstError();
-        notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
+        notify.error(`تعذّر حفظ إعدادات ${app?.name ?? ''}`, { description: error.error });
         return error.error || 'تعذّر الحفظ';
       }
       setSaved(p);
       setErrors({});
-      notify.success(`تم حفظ إعدادات ${app.name}`);
+      notify.success(`تم حفظ إعدادات ${app?.name ?? ''}`);
       return undefined;
     },
   });
+
+  if (!app || !app.installed || app.kind !== 'shipping') {
+    return (
+      <RecordNotFound
+        message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الشحن هذه غير موجودة.'}
+        backLabel="العودة إلى طرق الشحن"
+        onBack={() => navigate('/shipping')}
+      />
+    );
+  }
 
   /** The method itself: its couriers or company, delivery days, cash on delivery and whether it is on. */
   const mainSection = section(
@@ -142,7 +153,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     (from, onto) => ({ ...onto, s: { ...onto.s, rates: from.s.rates } }),
     () => {
       const list: FieldErrors = {};
-      if (saved.enabled) {
+      if (enabled || saved.enabled) {
         for (const [gov, r] of Object.entries(s.rates ?? {})) {
           // Same rule as servesGovernorate and the server: a price is set (a cleared one may come back as null).
           if (r.ships && r.price != null && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
@@ -165,8 +176,8 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                 {app.number}
               </span>
             )}
-            <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
-              {enabled ? 'مفعّلة' : 'موقوفة'}
+            <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', saved.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              {saved.enabled ? 'مفعّلة' : 'موقوفة'}
             </span>
           </div>
         }
