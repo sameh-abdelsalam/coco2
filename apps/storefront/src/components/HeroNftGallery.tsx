@@ -40,7 +40,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
   // ── MOBILE BACKGROUND MODE: 4 صور، animation شغالة ─────────────────
   if (isBackgroundMode) {
     return (
-      <div className="relative w-full h-full min-h-full overflow-hidden select-none opacity-40 scale-105 sm:scale-100" style={maskStyle}>
+      <div aria-hidden="true" className="relative w-full h-full min-h-full overflow-hidden select-none opacity-40 scale-105 sm:scale-100" style={maskStyle}>
         <div
           className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
           aria-hidden="true"
@@ -57,7 +57,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-up-col1">
               {dup3(MOBILE_ITEMS).map((item, idx) => (
-                <NftCard key={`ma-${idx}`} item={item} priority={true} />
+                <NftCard key={`ma-${idx}`} item={item} priority={idx < 2} />
               ))}
             </div>
           </div>
@@ -65,7 +65,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-down-col2" style={{ animationDelay: '-8s' }}>
               {dup3([...MOBILE_ITEMS].reverse()).map((item, idx) => (
-                <NftCard key={`mb-${idx}`} item={item} priority={true} />
+                <NftCard key={`mb-${idx}`} item={item} priority={idx < 2} />
               ))}
             </div>
           </div>
@@ -73,7 +73,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-up-col3" style={{ animationDelay: '-5s' }}>
               {dup3(MOBILE_ITEMS).map((item, idx) => (
-                <NftCard key={`mc-${idx}`} item={item} priority={true} />
+                <NftCard key={`mc-${idx}`} item={item} priority={idx < 2} />
               ))}
             </div>
           </div>
@@ -81,7 +81,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-down-col4" style={{ animationDelay: '-12s' }}>
               {dup3([...MOBILE_ITEMS].reverse()).map((item, idx) => (
-                <NftCard key={`md-${idx}`} item={item} priority={false} />
+                <NftCard key={`md-${idx}`} item={item} priority={idx < 2} />
               ))}
             </div>
           </div>
@@ -92,7 +92,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
 
   // ── DESKTOP MODE: 5 صور كاملة، animation شغالة ──────────────────────
   return (
-    <div className="relative w-full h-full min-h-full max-h-none overflow-hidden select-none opacity-100" style={maskStyle}>
+    <div aria-hidden="true" className="relative w-full h-full min-h-full max-h-none overflow-hidden select-none opacity-100" style={maskStyle}>
       <div
         className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
         aria-hidden="true"
