@@ -41,6 +41,9 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        // A hung connection must end as an error the customer can retry, never as a
+        // checkout button that spins forever.
+        signal: AbortSignal.timeout(30000),
       });
     } catch {
       if (i === tries - 1 || method === 'POST') throw new CocoError(0, 'network', NETWORK_ERROR);
@@ -70,7 +73,7 @@ export const hasStoreKey = () => storeKey !== '';
 export async function findStore(slug: string, byHost = false): Promise<{ name: string; slug: string; publicKey: string }> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}/stores/${byHost ? 'by-host/' : ''}${encodeURIComponent(slug)}`);
+    res = await fetch(`${BASE_URL}/stores/${byHost ? 'by-host/' : ''}${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(30000) });
   } catch {
     throw new CocoError(0, 'network', NETWORK_ERROR);
   }
