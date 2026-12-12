@@ -286,7 +286,7 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 // deleted 30 days later (purge.go), and its owner's phone and email and its devices cannot open a new store.
 func (s *Store) Block(ctx context.Context, tid uuid.UUID) error {
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'blocked', blocked_at = NOW() WHERE id = $1`, tid)
+		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'blocked', blocked_at = COALESCE(blocked_at, NOW()) WHERE id = $1`, tid)
 		if err != nil {
 			return err
 		}

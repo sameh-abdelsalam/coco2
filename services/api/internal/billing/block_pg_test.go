@@ -44,6 +44,17 @@ func TestBlockAndUnblock(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1`, u.TenantID).Scan(&status); err != nil || status != "blocked" {
 		t.Fatalf("blocked store changed by the switch: %q %v", status, err)
 	}
+	// Blocking again must not restart the 30 days to deletion.
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET blocked_at = NOW() - INTERVAL '10 days' WHERE id = $1`, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Block(ctx, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	var days float64
+	if err := pool.QueryRow(ctx, `SELECT EXTRACT(EPOCH FROM NOW() - blocked_at) / 86400 FROM tenants WHERE id = $1`, u.TenantID).Scan(&days); err != nil || days < 9 {
+		t.Fatalf("re-block moved blocked_at: %.1f days %v", days, err)
+	}
 	if err := s.Unblock(ctx, u.TenantID); err != nil {
 		t.Fatal(err)
 	}
