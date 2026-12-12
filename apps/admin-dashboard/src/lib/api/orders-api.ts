@@ -74,10 +74,14 @@ export function putOrder(o: FullOrder) {
  * Reads one order again (after a live event) and puts it in the store. Only a 404 (the order was
  * deleted) removes it; a network or server error keeps the last copy on screen.
  */
+export async function loadOrderRecord(id: string) {
+  const res = await api<{ data: FullOrder }>('GET', `/admin/orders/${id}`);
+  putOrder(res.data);
+}
+
 export async function refreshOrder(id: string) {
   try {
-    const res = await api<{ data: FullOrder }>('GET', `/admin/orders/${id}`);
-    putOrder(res.data);
+    await loadOrderRecord(id);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) ordersStore.remove([id]);
   }

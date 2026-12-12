@@ -9,13 +9,13 @@ const ProductDetailsPage = lazy(() => import('@/components/products/ProductDetai
 const CustomerDetailsPage = lazy(() => import('@/components/customers/CustomerDetailsPage').then((m) => ({ default: m.CustomerDetailsPage })));
 import { RecordGate } from '@/components/common/RecordGate';
 import { ordersStore } from '@/lib/orders-store';
-import { refreshOrder } from '@/lib/api/orders-api';
+import { loadOrderRecord } from '@/lib/api/orders-api';
 import { customersStore, remoteCustomers } from '@/lib/customers-store';
 import { damagedStore, remoteDamaged } from '@/lib/damaged-store';
 import { loadRecord } from '@/lib/api/records';
 
 /** How each record page reads a record the dashboard has not read yet. */
-const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: refreshOrder };
+const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: loadOrderRecord };
 const CUSTOMER_GATE = { has: (id: string) => !!customersStore.get(id), load: (id: string) => loadRecord(remoteCustomers, id) };
 const DAMAGED_GATE = { has: (id: string) => !!damagedStore.get(id), load: (id: string) => loadRecord(remoteDamaged, id) };
 const ProductsManagementPage = lazy(() => import('@/components/products/ProductsManagementPage').then((m) => ({ default: m.ProductsManagementPage })));
