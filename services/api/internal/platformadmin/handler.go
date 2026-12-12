@@ -87,6 +87,10 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "المتجر غير موجود.", nil)
 		return
 	}
+	if errors.Is(err, billing.ErrStoreBlocked) {
+		httpx.Error(w, http.StatusConflict, "store_blocked", "المتجر محظور، وفك الحظر هو الطريق لفتحه.", nil)
+		return
+	}
 	h.log.Error("platform admin "+what, "err", err)
 	httpx.Internal(w)
 }

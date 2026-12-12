@@ -107,11 +107,19 @@ func (s *Store) StoreCounts(ctx context.Context) (map[string]int, error) {
 
 var ErrNoStore = errors.New("billing: no such store")
 
+// ErrStoreBlocked: a blocked store only opens through Unblock, which also lifts its bans.
+var ErrStoreBlocked = errors.New("billing: store is blocked")
+
 // SetStoreStatus stops (suspended) or restarts (active) a store; a stopped store's team cannot
-// sign in and its shop stops answering.
+// sign in and its shop stops answering. A blocked store is refused here: restarting it this way
+// would leave its bans and blocked_at behind and could make it deletable at once.
 func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1`, tid, status)
+	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1 AND status <> 'blocked'`, tid, status)
 	if err == nil && tag.RowsAffected() == 0 {
+		var current string
+		if qerr := s.pool.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1`, tid).Scan(&current); qerr == nil && current == "blocked" {
+			return ErrStoreBlocked
+		}
 		return ErrNoStore
 	}
 	if err == nil {

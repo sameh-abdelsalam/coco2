@@ -36,6 +36,14 @@ func TestBlockAndUnblock(t *testing.T) {
 			t.Fatalf("not banned %+v: %v", c, err)
 		}
 	}
+	// The plain stop/restart switch must not revive a blocked store behind its bans.
+	if err := s.SetStoreStatus(ctx, u.TenantID, "active"); !errors.Is(err, ErrStoreBlocked) {
+		t.Fatalf("restarting a blocked store: %v", err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1`, u.TenantID).Scan(&status); err != nil || status != "blocked" {
+		t.Fatalf("blocked store changed by the switch: %q %v", status, err)
+	}
 	if err := s.Unblock(ctx, u.TenantID); err != nil {
 		t.Fatal(err)
 	}
