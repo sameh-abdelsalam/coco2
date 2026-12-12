@@ -3,7 +3,7 @@
 // dashboard's (apps/admin-dashboard/src/lib/attention.ts, and needs_action_reason for orders), so
 // the numbers match on both sides:
 //   - orders: an order with a needs-action reason (orders.needs_action_reason, kept by the engine)
-//   - returns: a case that is not closed
+//   - returns: a case that is not closed, or closed with money still pending
 //   - abandoned carts: a cart whose customer has not ordered
 //   - collections: cash collected and not remitted, or remitted short
 //   - damaged goods: a piece waiting for a decision
@@ -29,7 +29,7 @@ type Counts map[string]int
 // pages: page id, the permission that may see it, and the SQL that counts it.
 var pages = []struct{ id, perm, sql string }{
 	{"orders", "orders.view", `SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND needs_action_reason <> ''`},
-	{"returns", "returns.view", `SELECT COUNT(*) FROM return_cases WHERE tenant_id = $1 AND status <> 'closed'`},
+	{"returns", "returns.view", `SELECT COUNT(*) FROM return_cases WHERE tenant_id = $1 AND (status <> 'closed' OR money_status IN ('refund_pending', 'collect_pending'))`},
 	{"abandoned-carts", "carts.view", `SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'abandoned'`},
 	{"collections", "money.collections", `SELECT COUNT(*) FROM collections WHERE tenant_id = $1 AND status IN ('held', 'short')`},
 	{"damaged", "returns.view", `SELECT COUNT(*) FROM damaged_items WHERE tenant_id = $1 AND status = 'pending'`},
