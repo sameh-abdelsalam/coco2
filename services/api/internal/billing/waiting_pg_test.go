@@ -12,8 +12,9 @@ import (
 	"coco/services/api/internal/platform/testdb"
 )
 
-// Only the newest payment keeps the page waiting; EasyKash is asked about it once a minute at most;
-// an older unpaid payment never keeps anything waiting, and the log names it.
+// Only the newest payment keeps the page waiting, and an older unpaid payment never keeps anything
+// waiting; but EasyKash is asked about every open payment once a minute at most, so paying an older
+// code after opening a newer one still counts when its callback never arrived.
 func TestWaitingNewestOnly(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -35,8 +36,9 @@ func TestWaitingNewestOnly(t *testing.T) {
 	if err != nil || st.Waiting == nil || st.Waiting.Method != "fawry" || st.Waiting.ExpiresAt.Sub(st.Waiting.CreatedAt) != CashWindow {
 		t.Fatalf("waiting: %v %+v", err, st.Waiting)
 	}
-	if ids, err := s.Pending(ctx, u.TenantID); err != nil || len(ids) != 1 || ids[0] != newest {
-		t.Fatalf("first check: %v %v", err, ids)
+	if ids, err := s.Pending(ctx, u.TenantID); err != nil || len(ids) != 2 ||
+		!((ids[0] == old && ids[1] == newest) || (ids[0] == newest && ids[1] == old)) {
+		t.Fatalf("first check must ask about the older payment too: %v %v", err, ids)
 	}
 	if ids, _ := s.Pending(ctx, u.TenantID); len(ids) != 0 {
 		t.Fatalf("checked again within a minute: %v", ids)

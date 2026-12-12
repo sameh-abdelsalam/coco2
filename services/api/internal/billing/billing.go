@@ -171,22 +171,31 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 	return
 }
 
-// Pending returns the payment to ask EasyKash about, if any: the store's newest payment while it is
-// unpaid and inside its window, at most once a minute (checked_at, shared by every server and tab).
-// EasyKash's callback is the main path; this only catches a callback that never arrived.
+// Pending returns the payments to ask EasyKash about: every payment still unpaid and inside its
+// window, each at most once a minute (checked_at, shared by every server and tab). Not only the
+// newest: a merchant may pay an older Fawry code after opening a newer one, or pay two codes, and
+// a callback that never arrived must not leave that money uncounted. EasyKash's callback is the
+// main path; this only catches a callback that never arrived.
 func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var id uuid.UUID
-		err := tx.QueryRow(ctx, `UPDATE subscription_payments SET checked_at = NOW()
-			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1)
+		rows, err := tx.Query(ctx, `UPDATE subscription_payments SET checked_at = NOW()
+			WHERE id IN (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+`
 				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
-			RETURNING id`, tid).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+				ORDER BY created_at LIMIT 20)
+			RETURNING id`, tid)
+		if err != nil {
+			return err
 		}
-		ids = append(ids, id)
-		return err
+		defer rows.Close()
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			ids = append(ids, id)
+		}
+		return rows.Err()
 	})
 	return ids, err
 }
