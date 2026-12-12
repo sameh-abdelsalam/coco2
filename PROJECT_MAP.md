@@ -1,6 +1,6 @@
 # CoCo Orders project map
 
-Read from the code on 2026-12-07 (`main` at `9769d39`). This is the one map of the whole project:
+Read from the code on 2026-12-12 (`main` at `ad5f460e`). This is the one map of the whole project:
 read it instead of exploring the tree. When a part changes shape (a new package, folder, service or
 migration range), the same pull request updates this file. Live work and the next step are in
 `D:/koko/NOW.md`, rules in `CLAUDE.md`, the product's state in `docs/07_CURRENT_STATE.md`.
@@ -9,7 +9,7 @@ migration range), the same pull request updates this file. Live work and the nex
 
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
-| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 41 packages in `internal/`, 88 migrations | `deploy/deploy-api.sh` (with the dashboard) |
+| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 44 packages in `internal/`, 102 migrations | `deploy/deploy-api.sh` (with the dashboard) |
 | `services/coco-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `COCO_DONE=on` to use) | `deploy/deploy-coco-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
@@ -29,19 +29,24 @@ Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
   RealIP -> RequestID -> Recoverer -> RequestLogger (id in every log line)
   /healthz, /health              database and Redis check
   /pay/<code>                    customer payment page (internal/paypage)
+  /api/v1 (all)                  BusyGuard: 503 + Retry-After when no database connection is free (C7)
   /api/v1 public                 signup, login, logout, password reset, store lookup, ad links and
                                  feed, carrier pushes, MCP, theme spec
+  /api/v1/platform/*             platform admin panel (own sign-in, internal/platformadmin)
   /api/v1/storefront/*           store key (X-Store-Key) + rate limit -> internal/storefront
   /api/v1 signed in              "Bearer <JWT>" or "Device <key>" (CoCo Pay)
      /auth/me, /auth/refresh, /events (live stream)
-     /admin/*                    idempotency -> manager approval -> team permission -> handler
+     /admin/*                    subscription lock (402) -> idempotency -> manager approval -> team permission -> handler;
+                                 heavy routes capped per store (fairshare, C6)
   handler (internal/<area>) -> store (pgx SQL, row security per store) -> PostgreSQL
 ```
 
-Worker (`cmd/worker/main.go`), every `orders.SweepEvery` (15 s): order timers (transfers,
-reminders, confirmation), ad events, webhooks; on their own loops: WhatsApp delivery, carrier
-polling; once a minute: abandoned carts, custom domains; once a day: customer tiers. It reads CoCo
-Done's events all the time.
+Worker (`cmd/worker/main.go`, two copies `coco-worker` and `coco-worker-b`): every job runs under
+`db.Exclusive`, so one copy runs it and the other takes over if it stops (C8). Jobs: `orders-sweep`
+(every `orders.SweepEvery`, 15 s: order timers), `ads`, `webhooks`, `wa-deliver`, `carriers`, `carts`,
+`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`,
+`meta-inbound`, `meta-send`, `meta-spend`, `meta-audiences`, `meta-cleanup`. Stores whose
+subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also reads CoCo Done's events.
 
 ## 3. API packages (`services/api/internal`, Go lines)
 
@@ -49,17 +54,17 @@ Done's events all the time.
 | --- | --- | --- |
 | `orders` | 5632 | The order engine, the only code that moves an order (`engine.go` runs each step in one locked tenant tx: `RunAction` re-checks `rules.go` under the row lock, then `finishStep` saves order + money + history, derives status/payment flags, live event, webhooks). Money: `ledger.go` is the one summary (`Net = transferred + collected - refunded`, Piasters only), entries appended through `step.addMoney`; `engine_money.go` (manual transfer with store-wide reference uniqueness, audit A19; reminder; switch to cod; refund; compensation; prepay deposit) and `engine_delivery.go` (confirm holds stock, deliver collects with a Cairo day, cancel, lost, reopen). Transfers `transfers.go`: receipts drive the match (A23), reference must agree on the wallet (A25) or the sender/customer phone matches, exact missing amount, receipt claimed once; deadline expiry per method. Confirmation `confirmation.go`: WhatsApp outbox (Meta templates, `wamessages.go`), reminders `reminders.go`, reply time starts at delivery (A47), customer reply re-checked under the lock (never confirms twice), timers select only due rows (A20). `sweep.go`: reads only stores in `orders_sweep_due` (trigger, 0082) plus the next 2000 stores after a cursor each pass, one advisory lock per store, idle stores cost one EXISTS, one store's error never stops the next (A22). Refund rules read only the listed orders' return cases (`SetReturnCases`, A24). `GetInTx` locks (returns' check-then-write), `ViewInTx` does not (storefront tracking, A29). Delete closes what the order opened (stock, collection line, customer count). `handler.go` mounts the routes: steps that need approval are gated twice (the managerauth middleware plus `stepActor`/`approvedOrOwner`), bulk takes at most 500 orders and only simple steps (never refund or reopen), `ListIncomingTransfers` is capped at 500 rows. `create.go` is the one validation gate every saved order passes (dashboard create, store checkout, exchange, resend, dashboard edit): `Validate` refuses amounts that do not fit in `money.Piasters` (an int64 wrap would corrupt the total, the code discount and the ledger). `list.go` mirrors `orderListQuery` (an empty filter value means "all"); every list request also runs `tabCountsQuery`, four aggregates over the store's orders (P01 watch). Settings `settings.go`: `loadFlowSettings` reads store_settings once per step (callAbove nil = the owner's 1000 EGP default, 0 = off; trustedRate, numberAge and sendResultHours are NOT read in Go: `customer_rating()` (migration 0034) and the WhatsApp worker read them from the JSON). `prepay.go`: a transfer method's own rules (integrations.settings.prepay, amounts in pounds through `money.Piasters`), `LoadPrepay` returns the defaults only for no row or empty JSON and propagates read errors, `startTransfer` snapshots timeout and reminder on the order so later setting changes never move a waiting order. Traps: sweep/match queries filter `transfer`/`confirmation` JSON without indexes (D06/P01: partial indexes would help); transfer references are unique per store in the database (`uq_ledger_transfer_reference`, migration 0051; the violation answered with the existing 422); `whatsapp_outbox (tenant_id, order_id)` indexed (0094); `whatsapp_outbox` sends at most 30/hour per number so queue waits are normal |
 | `storefront` | 2855 | The stores' door: store, catalog, cart, checkout, orders from a store |
-| `auth` | 1926 | Sign-in by mobile (owner 2026-12-08); sign-up (mobile + required email) and password reset by 6-digit code (email; WhatsApp from `platformwa` once `PLATFORM_WA_CODES=on`) (Redis, code HMAC-hashed with APP_SECRET, 10 minutes, 5 tries), login (bcrypt; a missing number burns a dummy hash so timing never tells which numbers exist), JWT HS256 + HttpOnly cookie (`cookie.go`; a cookie write needs `X-Coco-Client`), refresh and `/auth/me` re-read the user so a stopped member is signed out at once, password reset (same answer with or without an account), employee routes; `permissions.go` is the one permission list: every admin route needs a rule, an unlisted route is the owner's only; `PGStore.FindUserByPhone` runs under the one-shot `app.login_lookup` RLS policy |
+| `auth` | 2347 | Sign-in by mobile (owner 2026-12-08); sign-up (mobile + required email) and password reset by 6-digit code (email; WhatsApp from `platformwa` once `PLATFORM_WA_CODES=on`) (Redis, code HMAC-hashed with APP_SECRET, 10 minutes, 5 tries), login (bcrypt; a missing number burns a dummy hash so timing never tells which numbers exist), JWT HS256 + HttpOnly cookie (`cookie.go`; a cookie write needs `X-Coco-Client`), refresh and `/auth/me` re-read the user so a stopped member is signed out at once, password reset (same answer with or without an account), employee routes; `permissions.go` is the one permission list: every admin route needs a rule, an unlisted route is the owner's only; `PGStore.FindUserByPhone` runs under the one-shot `app.login_lookup` RLS policy |
 | `managerauth` | 942 | Manager approval with authenticator codes: TOTP secrets sealed AES-256-GCM per store and manager (`totp.go`); the gate on `/admin` matches the one `Protected` list (`actions.go`, order steps mirror `orders.NeedsPin`), writes every code attempt to the audit log in the same transaction; one code approves one action for one employee while valid (batch deletes), 5 wrong codes lock 10 minutes; with no manager linked only the owner may act (no PIN since 2026-11-26); `settings.security` is defined but wires no route (the owner's call) |
 | `returns` | 1615 | Refusals, returns, exchanges, their money (`money.go`), inspection, paged list |
 | `ads` | 1707 | Ad tracking to Meta, TikTok, Snap, GA4 from the server; short links; feed |
-| `carriers` | 2693 | Shipping company accounts, one adapter per company (Bosta) |
+| `carriers` | 1270 | Shipping company accounts and orders sent to them, status poller and hooks, COD; adapters (1842 lines, one folder each): Bosta, ShipBlu, Mylerz, Aramex, Turbo, listed in `carriers/all` |
 | `integrations` | 1239 | Payment and shipping apps (install, settings), carrier billing and account movements |
 | `catalog` | 1219 | Products, categories, variants, stock and the stock log |
 | `domains` | 1021 | Merchant custom domains: DNS checks, Let's Encrypt |
 | `storekeys` | 695 | Store keys for any website: public `pk_live_` (browser, allowed addresses or the platform host, CORS), secret `sk_live_` shown once, SHA-256 stored, rotate and revoke; `RequireStore` verifies, limits (600/min per visitor address, 300,000/min per store) and caches the verified key 30 s; a key works only while the store is active; `/stores/{slug}`, `/stores/by-host/{host}` lookups |
 | `customers` | 688 | Customers, phone normalizing, tier on the row (`customer_rating`), paged list; platform rating across stores (`rating.go`: `PlatformRatingOf`, `RateWithPlatform` applies the store's `platformRisky` rule; migration 0089) |
-| `themes` | 710 | Theme contract and Liquid rendering (bounded: `limits.go`) |
+| `themes` | 2596 | Theme contract and Liquid rendering (bounded: `limits.go`); full themes from a blank page (`full.go`), drafts with preview links, history and rollback, starter theme, landing pages and their admin API (`pages*.go`), HTML and CSS cleaning |
 | `pricing` | 483 | One price calculation for the store checkout and the dashboard |
 | `collections` | 563 | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | 800 | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; CoCo Done link parked), message log |
@@ -71,18 +76,18 @@ Done's events all the time.
 | `reports` | 1207 | Home page and report figures |
 | `carts` | 478 | Abandoned carts and recovery messages |
 | `damaged` | 573 | Damaged goods, paged list |
-| `mcp` | 900 | MCP server for the merchant's AI tool: 24 tools (theme, pages, assets; `engineer_tools.go` starter theme, exact edits, `render_page`), the guide `/ai/llms.txt` |
-| `db` | 205 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
+| `mcp` | 1349 | MCP server for the merchant's AI tool: 24 tools (theme, pages, assets; `engineer_tools.go` starter theme, exact edits, `render_page`), the guide `/ai/llms.txt` |
+| `db` | 367 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); `BusyGuard` 503 + Retry-After when no connection is free (C7); `Exclusive` one worker copy per job (C8); `StoreState`/`StoreOpen` SQL of a store's subscription state; tests force row security on every tenant table |
 | `team` | 318 | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
-| `seo` | 250 | robots.txt and sitemap.xml per store |
+| `seo` | 530 | robots.txt and sitemap.xml per store; `page.go`: every store page's head (title, description, canonical, Open Graph, JSON-LD) written by the server into `STORE_INDEX_FILE` |
 | `paydevices` | 472 | CoCo Pay phone keys; each phone's setup (SIMs, senders, templates), health report and receipt status (`me.go`, `/admin/pay-devices/me/*`) |
-| `events` | 386 | Live stream: `Notify` registers the event on the tx, `db.WithTenantTx` publishes after commit (Lua: XADD to the store's stream `ev:{tid}` ~2000 entries, 24 h, + PUBLISH); `Hub` subscribes only to stores connected to this server, fills a gap after a Redis reconnect, `ServeSSE` replays from `Last-Event-ID` (or `reset`), filters by permission (`permissions.go`), caps 5 per user and 20000 per server, closes a slow stream, 25 s heartbeat; `AnnounceWrites` (`announce.go`, on `/admin`) sends `<area>.changed` for every 2xx write, `Publish` for work outside a tx; `store.status` ends a store's streams |
-| `settings` | 191 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
+| `events` | 608 | Live stream: `Notify` registers the event on the tx, `db.WithTenantTx` publishes after commit (Lua: XADD to the store's stream `ev:{tid}` ~2000 entries, 24 h, + PUBLISH); `Hub` subscribes only to stores connected to this server, fills a gap after a Redis reconnect, `ServeSSE` replays from `Last-Event-ID` (or `reset`), filters by permission (`permissions.go`), caps 5 per user and 20000 per server, closes a slow stream, 25 s heartbeat; `AnnounceWrites` (`announce.go`, on `/admin`) sends `<area>.changed` for every 2xx write, `Publish` for work outside a tx; `store.status` ends a store's streams |
+| `settings` | 297 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | 191 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
-| `uploads` | 128 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
+| `uploads` | 423 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
 | `attention` | 77 | "تحتاج تدخّلك" counters for every list and the sidebar |
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
-| `notify` | 109 | Notifications: `AddInTx` inside each event's transaction, list and mark-read routes by page (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
+| `notify` | 175 | Notifications: `AddInTx` inside each event's transaction, list and mark-read routes by page (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
 | `paypage` | 127 | Customer payment page |
 | `billing` | 1871 | Subscription to CoCo through EasyKash: plans 3m/6m/9m with gift months and a 7-day free week (`plans.go`), pay link, HMAC-signed callback adds the plan months to `tenants.paid_until`; lock, close and purge of unpaid stores (`purge.go`, worker `store-purge`); refunds (`refund.go`); store details for the panel (`details.go`); `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | 130 | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |
@@ -92,7 +97,7 @@ Done's events all the time.
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0076` (embedded, one server migrates at a time).
+Migrations: `services/api/migrations/0001` to `0102` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)
@@ -100,29 +105,29 @@ Record numbers come from the database trigger `assign_number`.
 | Folder | Files | What it holds |
 | --- | --- | --- |
 | `App.tsx`, `main.tsx` | | Shell, routes, content wrapper; pages render through `components/layout/PageContent.tsx` |
-| `components/orders` | 37 | Orders list, create and edit page, order details page, action windows, money panel |
-| `components/settings` | 41 | Settings tabs (store, order flow, WhatsApp, team approval, domains); also the cards of the ads pages (`tracking/`, Meta automatic connect in Meta's pixel row: `MetaAutoConnect`) and of the confirmation page (`confirmation/`: choose a way, quick link, official Meta number, fixed message previews, Meta USD prices) |
+| `components/orders` | 39 | Orders list, create and edit page, order details page, action windows, money panel |
+| `components/settings` | 55 | Settings tabs (store, order flow, WhatsApp, team approval, domains); also the cards of the ads pages (`tracking/`, Meta automatic connect in Meta's pixel row: `MetaAutoConnect`) and of the confirmation page (`confirmation/`: choose a way, quick link, official Meta number, fixed message previews, Meta USD prices) |
 | `components/ads`, `components/confirmation` | 2 | Side-menu sections (owner 2026-12-06): «الإعلانات» (`/ads/events|audiences|links|performance`, `AdsPage`; `/ads/platforms` lands in «ربط القنوات») and «تأكيد الطلبات التلقائي» (`/confirmation`); both save through `lib/settings-draft.ts` |
 | `components/channels` | 3 | «ربط القنوات» `/channels` (owner 2026-12-10): `ChannelsPage` (summary, WhatsApp, Facebook and Instagram, ad platforms), `MetaChannelsCards`, `use-meta-return` (Meta returns to `/messages/channels`); `common/NeedsConnection.tsx` `ConnectFirst` sends unconnected pages here |
 | `components/returns` | 14 | Returns list and `wizard/` (`ReturnWizardModal`), case money window |
-| `components/products` | 18 | Products list, create and edit page steps, import |
-| `components/shipping` | 11 | Shipping methods (app-store cards), carrier billing windows |
-| `components/common` | 16 | `ModulePage` pieces, `form.tsx` (`SectionActions`), `StatusPill`, `CopyField` |
-| `components/data-table` | 20 | The smart table system: selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
-| `components/ui` | 17 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
-| `components/layout` | 5 | Header, sidebar, `PageContent`, `BottomBars` |
-| `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `marketing`, `payments`, `team` |
-| `lib/api` | 24 | API client, sync after sign-in (`sync.ts`), one file per area |
+| `components/products` | 19 | Products list, create and edit page steps, import |
+| `components/shipping` | 10 | Shipping methods (app-store cards), carrier billing windows |
+| `components/common` | 29 | `ModulePage` pieces, `form.tsx` (`SectionActions`), `StatusPill`, `CopyField` |
+| `components/data-table` | 21 | The smart table system: selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
+| `components/ui` | 19 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
+| `components/layout` | 8 | Header, sidebar, `PageContent`, `BottomBars` |
+| `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `messages` (customer chats, comment and post replies), `payments`, `team` |
+| `platform-admin` | 11 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings |
+| `lib/api` | 31 | API client, sync after sign-in (`sync.ts`), one file per area |
 | `lib/order-flow` | 7 | Order steps sent to the server, labels and checks only (the server decides) |
-| `lib/print` | 4 | Waybills and courier sheet, every paper size |
-| `lib/sheets` | 4 | Excel and CSV reading and writing |
-| `lib/*.ts` | 33 | One store per module (`*-store.ts` on `createCollection`), `money`, `phone`, `attention`, `notify`, `page-metadata`, `record-numbers`, `payment-status`, `customer-tier` |
+| `lib/print` | 5 | Waybills and courier sheet, every paper size |
+| `lib/sheets` | 3 | Excel and CSV reading and writing |
+| `lib/*.ts` | 45 | One store per module (`*-store.ts` on `createCollection`), `money`, `phone`, `attention`, `notify`, `page-metadata`, `record-numbers`, `payment-status`, `customer-tier` |
 | `hooks` | 10 | `use-server-page` (paged lists), `use-server-quote`, `use-presence`, `use-pin-gate` |
 | `index.css` | | Theme tokens, radius, the MOTION SYSTEM |
 
 Read page by page from the server: orders, customers, abandoned carts, returns, collections, damaged
-goods. Still loaded whole at sign-in: products, categories, discount codes (plan
-`PLAN_server_calculations_2026-11-30.md` phase 4 part 3, paused).
+goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, discount codes.
 
 ## 5. Store (`apps/storefront/src`)
 
