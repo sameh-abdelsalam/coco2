@@ -15,6 +15,7 @@ const PAGES = [
   'components/abandoned-carts/AbandonedCartsPage.tsx',
   'components/customers/CustomerDetailsPage.tsx',
   'components/customers/CustomersManagementPage.tsx',
+  'components/orders/OrderDetailsPage.tsx',
   'components/orders/OrdersManagementPage.tsx',
   'components/products/ProductDetailsPage.tsx',
   'components/products/ProductsManagementPage.tsx',
