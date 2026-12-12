@@ -150,14 +150,32 @@ class SetupStore extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     await p.reload(); // the background reader and the screens run apart
+    // A damaged entry is dropped, never fatal: the reader must keep working.
+    List<T> entries<T>(String? raw, T Function(Map) read) {
+      if (raw == null) return const [];
+      try {
+        final decoded = jsonDecode(raw);
+        final list = decoded is List ? decoded : [decoded];
+        return List.unmodifiable([
+          for (final m in list)
+            if (m is Map)
+              ...() {
+                try {
+                  return [read(m)];
+                } catch (_) {
+                  return <T>[];
+                }
+              }(),
+        ]);
+      } catch (_) {
+        return const [];
+      }
+    }
+
     final list = p.getString(_simsKey);
-    final old = p.getString(_simKey);
-    sims = list != null
-        ? List.unmodifiable((jsonDecode(list) as List).map((m) => ChosenSim.fromJson(m as Map)))
-        : (old == null ? const [] : [ChosenSim.fromJson(jsonDecode(old) as Map)]);
+    sims = list != null ? entries(list, ChosenSim.fromJson) : entries(p.getString(_simKey), ChosenSim.fromJson);
     senders = p.getStringList(_sendersKey) ?? const [];
-    final tj = p.getString(_templatesKey);
-    templates = tj == null ? const [] : List.unmodifiable((jsonDecode(tj) as List).map((m) => ReceiptTemplate.fromJson(m as Map)));
+    templates = entries(p.getString(_templatesKey), ReceiptTemplate.fromJson);
     notifyListeners();
   }
 

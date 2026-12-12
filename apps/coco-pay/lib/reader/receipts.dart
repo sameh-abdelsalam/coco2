@@ -155,10 +155,29 @@ class ReceiptLog {
     final p = await SharedPreferences.getInstance();
     await p.reload();
     final log = ReceiptLog();
-    final r = p.getString(_receiptsKey);
-    final u = p.getString(_unreadKey);
-    if (r != null) log.receipts = (jsonDecode(r) as List).map((m) => Receipt.fromJson(m as Map)).toList();
-    if (u != null) log.unread = (jsonDecode(u) as List).map((m) => Unread.fromJson(m as Map)).toList();
+    // One damaged entry (an interrupted write, a shape from another version) is dropped;
+    // it must never stop the reader from reading every later receipt.
+    List<T> entries<T>(String? raw, T Function(Map) read) {
+      if (raw == null) return [];
+      try {
+        return [
+          for (final m in jsonDecode(raw) as List)
+            if (m is Map)
+              ...() {
+                try {
+                  return [read(m)];
+                } catch (_) {
+                  return <T>[];
+                }
+              }(),
+        ];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    log.receipts = entries(p.getString(_receiptsKey), Receipt.fromJson);
+    log.unread = entries(p.getString(_unreadKey), Unread.fromJson);
     return log;
   }
 

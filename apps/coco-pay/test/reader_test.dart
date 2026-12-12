@@ -4,6 +4,7 @@ import 'package:coco_pay/reader/background.dart';
 import 'package:coco_pay/reader/receipts.dart';
 import 'package:coco_pay/setup/setup_store.dart';
 import 'package:coco_pay/templates/receipt_template.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FailingApi extends ApiClient {
   _FailingApi(this.error);
@@ -96,5 +97,16 @@ void main() {
     );
     expect(log.receipts.last.channel, 'instapay');
     expect(log.receipts.last.suspect, isFalse);
+  });
+
+  test('one damaged saved entry does not stop the log loading', () async {
+    SharedPreferences.setMockInitialValues({
+      'coco_receipts': '[{"sender":"VF-Cash","channel":"vodafone_cash","amountPiasters":45000,"reference":"111",'
+          '"receivedAt":"2026-12-12T10:00:00Z","state":"waiting"},{"sender":1},"junk"]',
+      'coco_unread': 'not json',
+    });
+    final log = await ReceiptLog.load();
+    expect(log.receipts.single.reference, '111');
+    expect(log.unread, isEmpty);
   });
 }
