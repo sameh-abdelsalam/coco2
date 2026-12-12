@@ -27,7 +27,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('transition-colors cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
+        className={cn('motion-micro cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
@@ -48,7 +48,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
             <span className="font-bold text-[#333333]">{money(cartValue(c))}</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] motion-micro', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
         <td className="py-3 px-1.5 align-middle text-[#555555]">{c.step ? CART_STEPS[c.step] : '-'}</td>

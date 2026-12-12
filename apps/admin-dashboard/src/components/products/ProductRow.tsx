@@ -26,7 +26,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
     <React.Fragment>
       <tr
         aria-selected={selected}
-        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
+        className={cn('motion-micro group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${p.name}`} />
@@ -59,7 +59,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
             <span className="font-bold text-[#333333]">{p.variants.length} متغيرات</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 motion-micro', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">

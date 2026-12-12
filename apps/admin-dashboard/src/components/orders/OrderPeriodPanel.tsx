@@ -6,7 +6,7 @@ import { PERIOD_PRESETS } from './orders-list-config';
 
 const chipClass = (active: boolean) =>
   cn(
-    'px-2.5 py-1 text-xs font-bold rounded-control transition cursor-pointer',
+    'motion-micro px-2.5 py-1 text-xs font-bold rounded-control cursor-pointer',
     active ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
   );
 

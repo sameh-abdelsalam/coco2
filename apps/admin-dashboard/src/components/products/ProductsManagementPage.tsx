@@ -4,7 +4,7 @@ import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { PRODUCT_IMPORT } from './product-import';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Layers, Plus, Tag, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { deleteProducts, productsStore } from '@/lib/products-store';
@@ -61,6 +61,9 @@ export const ProductsManagementPage: React.FC = () => {
     setStockFilter('all');
     setActiveTab('all');
   };
+
+  // A new search or filter starts from the first page, like every other list.
+  useEffect(() => setCurrentPage(1), [searchQuery, categoryFilter, stockFilter, activeTab]);
 
   const filteredProducts = useMemo(
     () => products.filter((p) => matchesProduct(p, { tab: activeTab, stock: stockFilter, category: categoryFilter, search: searchQuery })),

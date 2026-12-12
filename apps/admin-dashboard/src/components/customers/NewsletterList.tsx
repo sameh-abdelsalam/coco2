@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
-import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, exportToCsv } from '@/components/data-table';
+import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, exportToCsv } from '@/components/data-table';
 import { TablePagination } from '@/components/common/table-pagination';
 import { useLastSeen } from '@/lib/last-seen';
 import { useLiveTick } from '@/lib/live-areas';
@@ -8,7 +8,7 @@ import { deleteSubscriber, fetchSubscribers, type Subscriber } from '@/lib/api/n
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = TABLE_PAGE_SIZE;
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
 const btn = 'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer';
 const COLUMNS = [
@@ -41,7 +41,7 @@ export function NewsletterList() {
         search={search}
         onSearchChange={(v) => (setSearch(v), setPage(1))}
         searchPlaceholder="ابحث بالبريد أو الموبايل..."
-        primaryAction={{ label: 'تصدير', icon: Download, onClick: () => void exportToCsv(all, COLUMNS, 'newsletter') }}
+        primaryAction={{ label: q ? `تصدير نتائج البحث (${all.length})` : 'تصدير الكل', icon: Download, onClick: () => void exportToCsv(all, COLUMNS, 'newsletter') }}
       />
 
       <div className={TABLE_CARD}>
@@ -79,7 +79,7 @@ export function NewsletterList() {
                   </td>
                   <td className="py-2 px-1.5">{dateFmt.format(new Date(s.createdAt))}</td>
                   <td className="py-2 px-1.5">
-                    <button type="button" className={btn} title="حذف" aria-label="حذف" onClick={() => setDeleting(s)}>
+                    <button type="button" className={btn} title="حذف" aria-label={`حذف ${s.email}`} onClick={() => setDeleting(s)}>
                       <Trash2 className="w-3.5 h-3.5 text-rose-700" />
                     </button>
                   </td>
