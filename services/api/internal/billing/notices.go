@@ -65,7 +65,7 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.ema
 		('closing', t.paid_until <= NOW() - INTERVAL '2 days' AND t.paid_until > NOW() - INTERVAL '3 days'),
 		('deleting', t.paid_until <= NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END + INTERVAL '7 days'
 			AND t.paid_until > NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END)) k(kind, due)
-	WHERE k.due AND t.status <> 'suspended'
+	WHERE k.due AND t.status NOT IN ('suspended', 'blocked')
 		AND NOT EXISTS (SELECT 1 FROM subscription_notices n
 			WHERE n.tenant_id = t.id AND n.kind = k.kind AND n.period_end = COALESCE(t.paid_until, 'epoch'::timestamptz))
 	LIMIT 500`
@@ -94,7 +94,9 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 		tag, err := s.pool.Exec(ctx, `INSERT INTO subscription_notices (tenant_id, kind, period_end) VALUES ($1, $2, $3)
 			ON CONFLICT DO NOTHING`, x.tid, x.kind, x.periodEnd)
 		if err != nil {
-			return err
+			// One store's failed claim must not stop every other store's message this run.
+			log.Error("subscription notice claim", "tenant", x.tid, "kind", x.kind, "err", err)
+			continue
 		}
 		if tag.RowsAffected() == 0 {
 			continue

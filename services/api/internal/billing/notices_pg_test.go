@@ -92,3 +92,28 @@ func TestSendNoticesOnce(t *testing.T) {
 		t.Fatalf("sent twice: %v", got)
 	}
 }
+
+// A blocked store gets no subscription messages: its dates run from the block, not paid_until,
+// and paying cannot open it.
+func TestBlockedStoreGetsNoNotices(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	phone := fmt.Sprintf("011%08d", time.Now().UnixNano()%1e8)
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "blk-"+suffix, "المالك", phone, "blk-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, DefaultPrice)
+	if err := s.Block(ctx, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	wa := &memNotifier{}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := s.SendNotices(ctx, Notices{WA: wa}, log); err != nil {
+		t.Fatal(err)
+	}
+	if got := wa.to(phone); len(got) != 0 {
+		t.Fatalf("blocked store was messaged: %v", got)
+	}
+}
