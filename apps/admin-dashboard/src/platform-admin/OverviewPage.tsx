@@ -29,13 +29,27 @@ const Tile: React.FC<{ icon: LucideIcon; label: string; value: string; onClick?:
 export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments') => void }) {
   const [o, setO] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const live = usePlatformLive();
   useEffect(() => {
     platformApi.overview().then(setO, () => setFailed(true));
-  }, [live]);
+  }, [live, again]);
 
   if (!o)
-    return <div className="flex justify-center py-16 text-sm text-[#555555]">{failed ? 'تعذر تحميل البيانات. أعد المحاولة.' : <DotsSpinner className="text-[#0F9D58]" />}</div>;
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-2 py-16 text-sm text-[#555555]">
+        {failed ? (
+          <>
+            <span>تعذر تحميل البيانات.</span>
+            <button type="button" onClick={() => (setFailed(false), setAgain((n) => n + 1))} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+              حاول مرة أخرى
+            </button>
+          </>
+        ) : (
+          <DotsSpinner className="text-[#0F9D58]" />
+        )}
+      </div>
+    );
 
   return (
     <div className="motion-stagger space-y-3">
