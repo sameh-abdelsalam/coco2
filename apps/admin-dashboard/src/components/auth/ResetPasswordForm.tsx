@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Field, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
-import { normalizePhone } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 
 /**
  * Forgot password (owner's review F-18): the mobile number gets a 6-digit code on WhatsApp (POST /auth/password/start),
@@ -16,6 +16,13 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
 
   const fail = (title: string, err: unknown) => {
     const message = errorMessage(err);
@@ -24,15 +31,32 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     notify.error(title, { description: message });
   };
 
+  const sendCode = async () => {
+    const res = await api<{ message: string }>('POST', '/auth/password/start', { phone: normalizePhone(phone) });
+    setSent(true);
+    setCode('');
+    setErrors({});
+    setWait(60);
+    notify.success('تم طلب كود الاستعادة', { description: res.message });
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    if (!isEgyptMobile(normalizePhone(phone))) {
+      setErrors({ phone: PHONE_ERROR });
+      reshowFieldErrors();
+      return;
+    }
+    if (sent && password.length < 8) {
+      setErrors({ password: 'كلمة المرور 8 أحرف على الأقل.' });
+      reshowFieldErrors();
+      return;
+    }
     setBusy(true);
     try {
       if (!sent) {
-        const res = await api<{ message: string }>('POST', '/auth/password/start', { phone: normalizePhone(phone) });
-        setSent(true);
-        setErrors({});
-        notify.success('تم طلب كود الاستعادة', { description: res.message });
+        await sendCode();
       } else {
         const res = await api<{ message: string }>('POST', '/auth/password/reset', { phone: normalizePhone(phone), code: code.trim(), password });
         notify.success('تم تغيير كلمة المرور', { description: res.message });
@@ -79,6 +103,31 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
       >
         {busy ? <DotsSpinner /> : sent ? 'تغيير كلمة المرور' : 'إرسال الكود'}
       </button>
+      {sent && (
+        <p className="flex items-center justify-center gap-4 text-center text-xs">
+          <button
+            type="button"
+            disabled={busy || wait > 0}
+            onClick={() => {
+              setBusy(true);
+              void sendCode()
+                .catch((err) => fail('تعذّر إرسال الكود', err))
+                .finally(() => setBusy(false));
+            }}
+            className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] disabled:text-[#737373] cursor-pointer"
+          >
+            {wait > 0 ? `إعادة إرسال الكود بعد ${wait} ثانية` : 'إعادة إرسال الكود'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => (setSent(false), setCode(''), setErrors({}))}
+            className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] disabled:text-[#737373] cursor-pointer"
+          >
+            تغيير رقم الموبايل
+          </button>
+        </p>
+      )}
       <p className="text-center text-xs">
         <button type="button" onClick={onDone} className="motion-micro text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
           العودة لتسجيل الدخول
