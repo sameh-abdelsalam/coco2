@@ -13,7 +13,9 @@ func TestIsEgyptMobileAndDeliveryRate(t *testing.T) {
 		{"01512345678", true},
 		{"010 1234-5678", true},
 		{"٠١٠١٢٣٤٥٦٧٨", true},
-		{"+201012345678", false},
+		{"+201012345678", true},
+		{"00201012345678", true},
+		{"+20 10 1234 5678", true},
 		{"01312345678", false},
 		{"0101234567", false},
 	}
@@ -37,6 +39,15 @@ func TestEscapeLike(t *testing.T) {
 	for _, tc := range cases {
 		if got := escapeLike(tc.in); got != tc.want {
 			t.Errorf("escapeLike(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+// The forms of one Egyptian number are stored as one number.
+func TestNormalizePhoneDropsCountryPrefix(t *testing.T) {
+	for _, in := range []string{"01012345678", "+201012345678", "00201012345678", "٠١٠١٢٣٤٥٦٧٨"} {
+		if got := NormalizePhone(in); got != "01012345678" {
+			t.Errorf("NormalizePhone(%q) = %q", in, got)
 		}
 	}
 }

@@ -17,11 +17,13 @@ var (
 	ErrPhoneExists = errors.New("رقم الموبايل مسجّل لعميل آخر بالفعل.")
 )
 
-// NormalizePhone and IsEgyptMobile live in platform/egypt (auth needs them too).
-var (
-	NormalizePhone = egypt.NormalizePhone
-	IsEgyptMobile  = egypt.IsMobile
-)
+// NormalizePhone is the one stored form of a customer's mobile: English digits, with a +20 or
+// 0020 prefix dropped, so the same number typed either way is one customer (a customer who writes
+// +2010... was refused before, and a number saved with the prefix never matched its local form).
+// IsEgyptMobile accepts that same typed form.
+func NormalizePhone(p string) string { return egypt.SignInPhone(p) }
+
+func IsEgyptMobile(p string) bool { return egypt.IsMobile(egypt.SignInPhone(p)) }
 
 // Customer mirrors the dashboard Customer type field by field.
 type Customer struct {
