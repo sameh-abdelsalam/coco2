@@ -95,7 +95,12 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
 
   /** The server's problems for the payment and shipping fields (a new order only). */
   const validate = (e: FieldErrors) => {
-    if (existing || !quote) return;
+    // Clearing the shipping price on an edit is not free shipping: 0 must be typed on purpose.
+    if (existing) {
+      if (shipping.trim() === '') e.shipping = 'اكتب سعر الشحن، أو اكتب 0 إذا كان الشحن مجانيًا.';
+      return;
+    }
+    if (!quote) return;
     for (const [k, msg] of Object.entries(quote.errors)) if (k !== 'products' || !e.products) e[k] = msg;
   };
 

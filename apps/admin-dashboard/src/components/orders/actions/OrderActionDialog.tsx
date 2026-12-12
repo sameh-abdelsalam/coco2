@@ -36,7 +36,7 @@ export interface ActionRequest {
   action: OrderActionId;
 }
 
-function Body({ request, closing, onClose }: { request: ActionRequest; closing: boolean; onClose: () => void }) {
+function Body({ request, closing, busyRef, onClose }: { request: ActionRequest; closing: boolean; busyRef: { current: boolean }; onClose: () => void }) {
   const [orders] = useCollection(ordersStore);
   const order = orders.find((o) => o.id === request.orderId);
   // The server's copy of the step (its label and whether it needs a manager's code), else the local table.
@@ -54,6 +54,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
       const run = runRef.current;
       if (!run || running.current) return;
       running.current = true;
+      busyRef.current = true;
       setBusy(true);
       let out: ActionOutcome;
       try {
@@ -62,6 +63,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
         out = e instanceof Error ? e.message : 'تعذّر تنفيذ الإجراء.';
       } finally {
         running.current = false;
+        busyRef.current = false;
         setBusy(false);
       }
       if (!out) {
@@ -76,13 +78,13 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#333333]">{rule.label}</h3>
+          <h3 id="order-action-title" className="text-sm font-bold text-[#333333]">{rule.label}</h3>
           {order && <p className="text-[11px] text-[#555555] font-mono">{order.orderNumber}</p>}
         </div>
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           aria-label="إغلاق"
           className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
         >
@@ -96,7 +98,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
         >
           إلغاء
@@ -122,18 +124,20 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
 /** One floating window for every order action; the form inside depends on the action. */
 export function OrderActionDialog({ request, onClose }: { request: ActionRequest | null; onClose: () => void }) {
   const presence = usePresence(request);
+  const busyRef = useRef(false);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={() => !busyRef.current && onClose()}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="order-action-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body key={`${presence.value.orderId}-${presence.value.action}`} request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
+          <Body key={`${presence.value.orderId}-${presence.value.action}`} request={presence.value} closing={presence.state === 'closed'} busyRef={busyRef} onClose={onClose} />
         </div>
       </div>
     </ModalOverlay>

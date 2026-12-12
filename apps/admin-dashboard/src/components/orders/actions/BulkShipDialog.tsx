@@ -21,7 +21,7 @@ interface BulkShipDialogProps {
   onDone: (result: ActionResult) => void;
 }
 
-function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closing: boolean } & Omit<BulkShipDialogProps, 'orders'>) {
+function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder[]; closing: boolean; busyRef: { current: boolean } } & Omit<BulkShipDialogProps, 'orders'>) {
   const options = useCarrierOptions();
   const [carrier, setCarrier] = useState('');
   const [error, setError] = useState<string>();
@@ -37,6 +37,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
     const picked = options.find((o) => o.id === carrier);
     if (!picked) return setError('اختر شركة الشحن.');
     running.current = true;
+    busyRef.current = true;
     setBusy(true);
     const actor = currentActor();
     const result: ActionResult = { title: `تسليم الطلبات إلى ${picked.label}`, succeeded: [], failed: [] };
@@ -57,6 +58,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
       }
     } finally {
       running.current = false;
+      busyRef.current = false;
       setBusy(false);
     }
     onDone(result);
@@ -66,7 +68,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#333333]">تسليم لشركة الشحن</h3>
+          <h3 id="bulk-ship-title" className="text-sm font-bold text-[#333333]">تسليم لشركة الشحن</h3>
           <p className="text-[11px] text-[#555555]">
             {ready.length} من {orders.length} طلب جاهز للشحن
           </p>
@@ -74,7 +76,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           aria-label="إغلاق"
           className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
         >
@@ -95,7 +97,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
         >
           إلغاء
@@ -116,18 +118,20 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
 /** Hands many selected orders to one carrier at once (from the floating action bar). */
 export function BulkShipDialog({ orders, onClose, onDone }: BulkShipDialogProps) {
   const presence = usePresence(orders);
+  const busyRef = useRef(false);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={() => !busyRef.current && onClose()}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="bulk-ship-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body orders={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
+          <Body orders={presence.value} closing={presence.state === 'closed'} busyRef={busyRef} onClose={onClose} onDone={onDone} />
         </div>
       </div>
     </ModalOverlay>

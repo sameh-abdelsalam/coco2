@@ -40,7 +40,7 @@ export function OrderPricingPanel({ order: o }: { order: FullOrder }) {
   ]);
   rows.push([<span className="text-[#0B5E3B]">إجمالي الطلب</span>, <span className="text-[#0B5E3B]">{formatMoney(o.total)}</span>, <span className="text-[#555555]">-</span>]);
   if (m.prepaidRequired) rows.push(['يُدفع مقدمًا بالتحويل', formatMoney(m.prepaidRequired), <span className="text-[#555555]">{o.paymentChannel || '-'}</span>]);
-  rows.push(['يُحصَّل عند الاستلام', formatMoney(Math.max(o.total - m.prepaidRequired, 0)), <span className="text-[#555555]">{o.carrierLabel || '-'}</span>]);
+  rows.push(['يُحصَّل عند الاستلام', formatMoney(m.dueOnDelivery), <span className="text-[#555555]">{o.carrierLabel || '-'}</span>]);
 
   return <DetailsTable headers={['البند', 'المبلغ', 'تفاصيل']} rows={rows} />;
 }
