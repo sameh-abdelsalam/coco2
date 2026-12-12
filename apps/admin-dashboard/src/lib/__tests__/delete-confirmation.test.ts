@@ -24,7 +24,7 @@ describe('delete success waits for the server', () => {
   it('every delete confirm on these pages turns the instant toast off', () => {
     for (const f of PAGES) {
       const s = read(f);
-      const confirms = s.match(/confirmLabel=\{?`?حذف/g) ?? [];
+      const confirms = s.match(/confirmLabel=(?:\{`|\")حذف/g) ?? [];
       const silenced = s.match(/doneMessage=\{false\}/g) ?? [];
       expect(confirms.length, f).toBeGreaterThan(0);
       expect(silenced.length, f).toBeGreaterThanOrEqual(confirms.length);
