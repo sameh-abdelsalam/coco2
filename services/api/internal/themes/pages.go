@@ -29,7 +29,7 @@ var (
 	pageSlugRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 	// reservedPageSlugs are the store's own pages and platform paths: a landing page lives at
 	// <store>/<slug>, so it cannot take one of these names.
-	reservedPageSlugs = map[string]bool{"cart": true, "checkout": true, "products": true, "categories": true, "category": true,
+	reservedPageSlugs = map[string]bool{"cart": true, "checkout": true, "search": true, "products": true, "categories": true, "category": true,
 		"product": true, "track": true, "order-success": true, "fonts": true, "store": true, "assets": true, "api": true,
 		"pay": true, "m": true, "seo": true, "healthz": true, "p": true}
 )
