@@ -12,7 +12,7 @@
 # shipped; the previous upload is kept as web.old. The font (Thmanyah Sans) comes from the npm package
 # @dawod/thmanyah-font-web inside the build, so no font file is copied.
 set -euo pipefail
-SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
+SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 REF="${1:-HEAD}"
 SHA="$(git rev-parse --short "$REF")"
 SRC=".build/store-$SHA"

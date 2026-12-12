@@ -1,7 +1,7 @@
 # Puts CoCo's permanent Meta system-user token on the server (owner runs this by hand; the token
 # never passes through chat). Every WhatsApp call uses it (docs/17). Writes META_SYSTEM_TOKEN to
 # /etc/coco/coco.env (backup first) and restarts the API and worker.
-$ssh = @('-F', 'D:/koko/.access/ssh_config', 'koko-vps')
+$ssh = @('-F', 'D:/koko/.access/ssh_config', 'coco-vps')
 $secure = Read-Host "Paste the system user token" -AsSecureString
 $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)).Trim()
 if ($token -notmatch '^EA[A-Za-z0-9]{100,}$') { Write-Host "That does not look like a Meta token (it starts with EA)."; exit 1 }

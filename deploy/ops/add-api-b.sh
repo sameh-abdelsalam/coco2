@@ -2,7 +2,7 @@
 # One-time server step (owner, 2026-12-09): a second API (coco-api-b on :8081) behind the same nginx
 # upstream, so a release restarts one API at a time and the site never goes down. Safe to run again.
 # Run from D:/koko in PowerShell:
-#   Get-Content deploy/ops/add-api-b.sh | ssh -F "D:/koko/.access/ssh_config" koko-vps "sudo bash -s"
+#   Get-Content deploy/ops/add-api-b.sh | ssh -F "D:/koko/.access/ssh_config" coco-vps "sudo bash -s"
 set -euo pipefail
 
 if ! systemctl cat coco-api-b >/dev/null 2>&1; then

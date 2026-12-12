@@ -9,13 +9,13 @@ project; nothing else (code, setup, conventions) is taken from it.
 
 | File | What it is |
 | --- | --- |
-| `ssh_config` | SSH settings for the host alias `koko-vps` (address, user, key, known hosts) |
-| `koko_vps` | Private SSH key (the only way in; there is no password login) |
-| `koko_vps.pub` | Its public key (already on the server) |
+| `ssh_config` | SSH settings for the host alias `coco-vps` (address, user, key, known hosts) |
+| `coco_vps` | Private SSH key (the only way in; there is no password login) |
+| `coco_vps.pub` | Its public key (already on the server) |
 | `known_hosts` | The server's fingerprint, so a fake server is refused |
 
-Connect: `ssh -F "D:/koko/.access/ssh_config" koko-vps`, or run one command with
-`ssh -F "D:/koko/.access/ssh_config" koko-vps "<command>"`. User `deploy`, key only; system changes
+Connect: `ssh -F "D:/koko/.access/ssh_config" coco-vps`, or run one command with
+`ssh -F "D:/koko/.access/ssh_config" coco-vps "<command>"`. User `deploy`, key only; system changes
 need `sudo`.
 
 ## Rules
@@ -35,7 +35,7 @@ Load test (2026-12-09, `tools/loadtest`, `docs/17`): PostgreSQL cluster `18/load
 
 Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
 owner's request and set up for CoCo Orders by `deploy/server-setup.sh` (safe to re-run:
-`ssh -F "D:/koko/.access/ssh_config" koko-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
+`ssh -F "D:/koko/.access/ssh_config" coco-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
 Node.js or PHP on it: everything is built on the developer machine and uploaded.
 
 | Piece | Details |
