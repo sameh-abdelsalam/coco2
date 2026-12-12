@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
+import { searchText } from '../utils/search-text';
 import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../utils/validation';
 
 describe('store money', () => {
@@ -37,5 +38,14 @@ describe('delivery details a courier can use', () => {
   });
   it('accepts a full name and a real address', () => {
     expect(deliveryDetailErrors('أحمد محمد', 'مدينة نصر - شارع الطيران - عمارة 15')).toEqual({});
+  });
+});
+
+describe('Arabic search text', () => {
+  it('folds the shapes a customer types into the shapes a merchant saved', () => {
+    expect(searchText('حذاءً رياضي')).toBe(searchText('حذاء رياضي'));
+    expect(searchText('مدرسه')).toBe(searchText('مدرسة'));
+    expect(searchText('إكسسوار')).toBe(searchText('اكسسوار'));
+    expect(searchText('مقاس ٤٢')).toBe('مقاس 42');
   });
 });
