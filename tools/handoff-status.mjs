@@ -3,23 +3,24 @@
 // was cut before writing anything (owner, 2026-12-02: "a world-class system for switching").
 // It reads only: git worktrees, uncommitted and unpushed work, every plan's next unit, open pull
 // requests. Run: node tools/handoff-status.mjs   (also shown by the SessionStart hook).
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const raw = (cmd, cwd, timeout = 8000) => {
+// Argument arrays only: a branch name is data, never shell text.
+const raw = (args, cwd, timeout = 8000) => {
   try {
-    return execSync(cmd, { cwd, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync(args[0], args.slice(1), { cwd, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     return null;
   }
 };
-const run = (cmd, cwd, timeout) => raw(cmd, cwd, timeout)?.trim() ?? null;
+const run = (args, cwd, timeout) => raw(args, cwd, timeout)?.trim() ?? null;
 
 const out = [];
 const worktrees = [];
 let cur = null;
-for (const line of (run('git worktree list --porcelain') ?? '').split('\n')) {
+for (const line of (run(['git', 'worktree', 'list', '--porcelain']) ?? '').split('\n')) {
   if (line.startsWith('worktree ')) worktrees.push((cur = { path: line.slice(9), branch: '(detached)' }));
   else if (line.startsWith('branch ') && cur) cur.branch = line.slice(7).replace('refs/heads/', '');
 }
@@ -30,13 +31,13 @@ for (const w of worktrees) {
     out.push(`- ${w.path}: folder missing (run: git worktree prune)`);
     continue;
   }
-  const head = run('git log -1 --format="%h %cr: %s"', w.path) ?? '?';
+  const head = run(['git', 'log', '-1', '--format=%h %cr: %s'], w.path) ?? '?';
   // Porcelain lines start with a two-letter status and a space: never trim them.
-  const dirty = (raw('git status --porcelain', w.path) ?? '').split(/\r?\n/).filter(Boolean);
+  const dirty = (raw(['git', 'status', '--porcelain'], w.path) ?? '').split(/\r?\n/).filter(Boolean);
   // Pushed means: this branch's own copy on GitHub has every local commit.
-  const upstream = w.branch !== '(detached)' && run(`git rev-parse --verify --quiet origin/${w.branch}`, w.path) ? `origin/${w.branch}` : null;
-  const unpushed = upstream ? Number(run(`git rev-list --count ${upstream}..HEAD`, w.path) ?? 0) : null;
-  const behindMain = Number(run('git rev-list --count HEAD..origin/main', w.path) ?? 0);
+  const upstream = w.branch !== '(detached)' && run(['git', 'rev-parse', '--verify', '--quiet', `origin/${w.branch}`], w.path) ? `origin/${w.branch}` : null;
+  const unpushed = upstream ? Number(run(['git', 'rev-list', '--count', `${upstream}..HEAD`], w.path) ?? 0) : null;
+  const behindMain = Number(run(['git', 'rev-list', '--count', 'HEAD..origin/main'], w.path) ?? 0);
   out.push(`- ${w.path.replace(/\\/g, '/')}  [${w.branch}]  ${head}`);
   const facts = [];
   facts.push(dirty.length ? `${dirty.length} uncommitted: ${dirty.slice(0, 6).map((l) => l.slice(3)).join(', ')}${dirty.length > 6 ? ', ...' : ''}` : 'clean');
@@ -59,7 +60,7 @@ for (const w of worktrees) {
   }
 }
 
-const prs = run('gh pr list --state open --json number,headRefName,title --jq ".[] | \\"#\\(.number) [\\(.headRefName)] \\(.title)\\""', undefined, 6000);
+const prs = run(['gh', 'pr', 'list', '--state', 'open', '--json', 'number,headRefName,title', '--jq', '.[] | "#\(.number) [\(.headRefName)] \(.title)"'], undefined, 6000);
 out.push(prs === null ? 'Open pull requests: (gh not available, check by hand)' : `Open pull requests: ${prs ? '\n' + prs.split('\n').map((l) => '- ' + l).join('\n') : 'none'}`);
 
 process.stdout.write(out.join('\n') + '\n');
