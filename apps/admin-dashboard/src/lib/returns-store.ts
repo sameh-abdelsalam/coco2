@@ -121,6 +121,10 @@ export const customerBalance = (c: Pick<ReturnCase, 'balance'>) => c.balance;
  */
 export const canRecordCaseRefund = (c: Pick<ReturnCase, 'orderId'>) => !!c.orderId;
 
+/** The inspection surcharge applies only while a piece is damaged by the customer. */
+export const inspectionSurcharge = (items: Pick<ReturnItem, 'condition'>[], surcharge: number | undefined) =>
+  items.some((i) => i.condition === 'customer_damaged') ? surcharge : undefined;
+
 /**
  * The return cases the dashboard has read: the returns page asks the server for its page
  * (`fetchReturnsPage`, plan PLAN_server_calculations phase 4), and the return window for the cases

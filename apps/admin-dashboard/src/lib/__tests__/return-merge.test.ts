@@ -44,3 +44,11 @@ it('refuses a customer shipping share above the shipping cost, even when shippin
   expect(validateStep('money', { hasOrder: true, chosen: [], type: 'return', share: 0, shipping: 0 })).toEqual({});
   expect(validateStep('money', { hasOrder: true, chosen: [], type: 'return', share: 30, shipping: 60 })).toEqual({});
 });
+
+// Changing a piece back from customer-damaged must drop the typed surcharge with its field.
+it('sends an inspection surcharge only with a customer-damaged piece', async () => {
+  const { inspectionSurcharge } = await import('@/lib/returns-store');
+  expect(inspectionSurcharge([{ condition: 'good' }], 50)).toBeUndefined();
+  expect(inspectionSurcharge([{ condition: 'damaged' }], 50)).toBeUndefined();
+  expect(inspectionSurcharge([{ condition: 'customer_damaged' }], 50)).toBe(50);
+});
