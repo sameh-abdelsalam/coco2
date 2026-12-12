@@ -387,3 +387,56 @@ func TestLostPaidNeedsResolutionAndNoResendAfterRefund(t *testing.T) {
 		t.Fatal("a shipment chosen for refund must not also be resent")
 	}
 }
+
+// The customer's open orders follow the order: lost closes it, the resend opens its own, and
+// reopening a closed order opens it again.
+func TestOpenOrdersFollowLostResendAndReopen(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	open := func() int {
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01012345678'`, tid).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	if open() != 1 {
+		t.Fatalf("open after create: %d", open())
+	}
+	for _, step := range []string{"confirm", "process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier", Resolution: "resend"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != 0 {
+		t.Fatalf("open after lost: %d", open())
+	}
+	if _, err := s.ResendLost(ctx, tid, o.ID, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != 1 {
+		t.Fatalf("open after resend: %d", open())
+	}
+	o2 := newCodOrder(t, s, tid, "قميص", 1)
+	if _, err := s.RunAction(ctx, tid, o2.ID, "cancel", ActionInput{Reason: "سبب"}, member); err != nil {
+		t.Fatal(err)
+	}
+	before := open()
+	if _, err := s.RunAction(ctx, tid, o2.ID, "reopen", ActionInput{Reason: "رجع العميل"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != before+1 {
+		t.Fatalf("open after reopen: %d, want %d", open(), before+1)
+	}
+}

@@ -303,6 +303,9 @@ func stepLost(s *step, in ActionInput) error {
 	o.Lost = &LostRecord{Kind: in.Kind, Bearer: in.Bearer, CarrierAmount: carrierAmount, GoodsCost: goodsCost,
 		ShippingCost: shippingCost, Resolution: in.Resolution}
 	o.DeliveryStatus = "lost"
+	if err := closeCustomerOrder(s.ctx, s.tx, s.tid, o.CustomerPhone); err != nil {
+		return err
+	}
 	text := fmt.Sprintf("سُجّلت الشحنة %s لدى %s، الخسارة %s %s", word, o.CarrierLabel, (goodsCost + shippingCost).Format(), bearerText[in.Bearer])
 	if carrierAmount != nil {
 		text += fmt.Sprintf(" (الشركة %s)", carrierAmount.Format())
@@ -348,6 +351,9 @@ func stepReopen(s *step, in ActionInput) error {
 		s.order.Transfer = &next
 	}
 	s.log("delivery", "أُعيد فتح الطلب")
+	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
+		return err
+	}
 	if err := startConfirmation(s); err != nil {
 		return err
 	}
