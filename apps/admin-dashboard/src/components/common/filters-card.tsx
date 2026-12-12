@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
@@ -47,6 +47,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
   }, [open, applied]);
 
   const current = filters.find((f) => f.id === open);
+  const panelId = useId();
 
   return (
     <Card
@@ -77,19 +78,21 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               key={f.id}
               type="button"
               aria-expanded={isOpen}
+              aria-controls={panelId}
               onClick={() => setOpen(isOpen ? null : f.id)}
+              onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}
               className={cn(
                 'p-2 rounded-control border text-xs font-bold motion-micro flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
                 isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
               )}
             >
-              <div className="flex items-center gap-1.5 truncate">
+              <span className="flex items-center gap-1.5 truncate">
                 <Icon className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
                 <span className="truncate">
-                  {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}</span>
+                  {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? f.value}</span>
                 </span>
-              </div>
+              </span>
               <ChevronDown className={cn('w-3.5 h-3.5 motion-micro shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
             </button>
           );
@@ -97,7 +100,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
       </div>
       <Collapse open={!!current} innerClassName="pt-2.5">
         {current && (
-          <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
+          <div id={panelId} className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
             {current.renderPanel ? (
               current.renderPanel()
             ) : (
@@ -107,7 +110,8 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                   <button
                     key={o.id}
                     type="button"
-                    onClick={() => current.onChange(o.id)}
+                    aria-pressed={current.value === o.id}
+                    onClick={() => current.value !== o.id && current.onChange(o.id)}
                     className={cn(
                       'px-3 py-1 text-xs font-bold rounded-control motion-micro cursor-pointer',
                       current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',

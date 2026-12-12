@@ -8,7 +8,7 @@ import type { Section } from '@/lib/section-save';
 
 /**
  * Building blocks of the full-width create and edit pages (and settings forms):
- * numbered step cards, labelled fields, the standard input classes and a number input with a unit.
+ * labelled fields, the standard input classes and a number input with a unit.
  */
 
 /** Standard text input (40px high). */
@@ -49,11 +49,11 @@ export type FieldErrors = Record<string, string>;
  * Red error text shown right under its field. A message may hold several lines separated by a line break.
  * Renders nothing without a message.
  */
-export const FieldError: React.FC<{ message?: string; className?: string }> = ({ message, className }) =>
+export const FieldError: React.FC<{ message?: string; className?: string; id?: string }> = ({ message, className, id }) =>
   message ? (
-    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
-      {message.split('\n').map((line) => (
-        <span key={line}>{line}</span>
+    <span id={id} role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
+      {message.split('\n').map((line, i) => (
+        <span key={`${line}-${i}`}>{line}</span>
       ))}
     </span>
   ) : null;
@@ -65,8 +65,11 @@ export const scrollToFirstError = () => {
   return (
     // After React has drawn the errors; a timeout also runs when the tab is in the background.
     window.setTimeout(() => {
-      const all = [...document.querySelectorAll('[data-field-error]')];
-      all[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const all = [...document.querySelectorAll<HTMLElement>('[data-field-error]')].filter((el) => el.offsetParent !== null);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      all[0]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      // Focus the field itself, so keyboard and screen-reader users land where the fix is.
+      all[0]?.closest('label')?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]')?.focus({ preventScroll: true });
       const first = (all[0] as HTMLElement | undefined)?.innerText.replace(/\s+/g, ' ').trim();
       notify.warning(all.length > 1 ? `راجع ${all.length} ${all.length === 2 ? 'حقلين' : all.length <= 10 ? 'حقول' : 'حقلًا'} قبل الحفظ` : 'راجع الحقل المحدد قبل الحفظ', {
         description: first || undefined,
@@ -118,7 +121,16 @@ export const FormActions: React.FC<{
   dirty?: boolean;
   /** A second action, between cancel and save (a landing page: preview). */
   secondary?: { label: string; onClick: () => void };
-}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note, dirty, secondary }) => (
+}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note, dirty, secondary }) => {
+  // A double press must not save twice even when the caller has not raised `saving` yet.
+  const pressed = React.useRef(false);
+  const save = () => {
+    if (pressed.current) return;
+    pressed.current = true;
+    window.setTimeout(() => (pressed.current = false), 600);
+    onSave();
+  };
+  return (
   <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
     {note ? (
       <span role="status" className="motion-enter text-xs font-bold text-[#0B5E3B]">
@@ -144,12 +156,13 @@ export const FormActions: React.FC<{
         {secondary.label}
       </button>
     )}
-    <button type="button" onClick={onSave} disabled={disabled || saving} className={saveBtnCls}>
+    <button type="button" onClick={save} disabled={disabled || saving} className={saveBtnCls}>
       {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
       {saveLabel}
     </button>
   </div>
-);
+  );
+};
 
 /**
  * The save row of one container (owner, 2026-12-04): it sits at the end of the container it belongs
@@ -178,14 +191,29 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
 }) => (
   <div className="space-y-2">
     <span className="block text-xs font-bold text-[#555555]">{label}</span>
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex flex-wrap gap-1.5"
+      onKeyDown={(e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        if (at < 0) return;
+        e.preventDefault();
+        const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? 1 : -1;
+        const next = buttons[(at + step + buttons.length) % buttons.length];
+        next.focus();
+        next.click();
+      }}
+    >
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           role="radio"
           aria-checked={value === o.id}
-          onClick={() => onChange(o.id)}
+          onClick={() => value !== o.id && onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
             value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
@@ -221,6 +249,16 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
     return () => window.removeEventListener(FORM_ERRORS_EVENT, reset);
   }, []);
   const shown = edited ? undefined : error;
+  const hintId = React.useId();
+  const errorId = React.useId();
+  const describedBy = [hint ? hintId : null, shown ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const control =
+    React.isValidElement(children) && describedBy
+      ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+          'aria-invalid': shown ? true : (children.props as Record<string, unknown>)['aria-invalid'],
+          'aria-describedby': [(children.props as Record<string, unknown>)['aria-describedby'], describedBy].filter(Boolean).join(' '),
+        })
+      : children;
   return (
     <label
       onInput={() => error && setEdited(true)}
@@ -228,9 +266,13 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
       className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}
     >
       <span className="text-xs font-bold text-[#555555]">{label}</span>
-      {children}
-      {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
-      <FieldError message={shown} />
+      {control}
+      {hint && (
+        <span id={hintId} className="text-[11px] text-[#737373]">
+          {hint}
+        </span>
+      )}
+      <FieldError id={errorId} message={shown} />
     </label>
   );
 };
@@ -247,15 +289,20 @@ export const UnitInput: React.FC<{
   integer?: boolean;
   compact?: boolean;
   className?: string;
-}> = ({ value, onChange, unit, label, integer, compact, className }) => (
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
+}> = ({ value, onChange, unit, label, integer, compact, className, 'aria-invalid': ariaInvalid, 'aria-describedby': ariaDescribedBy }) => (
   <div className={cn('relative', className)}>
     <input
       value={value}
       onChange={(e) => onChange(integer ? integerDigits(e.target.value) : decimalDigits(e.target.value))}
       inputMode={integer ? 'numeric' : 'decimal'}
       placeholder="0"
+      dir="ltr"
       aria-label={label}
-      className={compact ? cn(smallInputCls, 'pl-11') : cn(inputCls, 'pl-12')}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
+      className={compact ? cn(smallInputCls, 'pl-11 text-right') : cn(inputCls, 'pl-12 text-right')}
     />
     <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
