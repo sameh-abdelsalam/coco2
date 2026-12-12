@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"coco/services/api/internal/platform/money"
+
 	"github.com/google/uuid"
 )
 
@@ -32,5 +34,17 @@ func TestCategoryRenameAndDeletePropagatesToProducts(t *testing.T) {
 	prods, _ = s.ListProducts(ctx, tid)
 	if prods[0].Category != Uncategorized {
 		t.Fatalf("expected %q after category delete, got %q", Uncategorized, prods[0].Category)
+	}
+}
+
+func TestValidateProductRejectsNegativeMoneyAndBadStatus(t *testing.T) {
+	neg := money.Piasters(-100)
+	errs := validateProduct(Product{Name: "قميص", Code: "SH-1", Status: "archived",
+		Variants: []ProductVariant{{ID: "v1", Price: 10000, CompareAtPrice: &neg}, {ID: "v1", Price: 10000}}})
+	if errs["status"] == "" || errs["variants"] == "" {
+		t.Fatalf("errs = %v", errs)
+	}
+	if validCategoryStatus("publised") || !validCategoryStatus("hidden") || !validCategoryStatus("") {
+		t.Fatal("category status check")
 	}
 }
