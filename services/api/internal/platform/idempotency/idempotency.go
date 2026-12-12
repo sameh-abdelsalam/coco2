@@ -153,13 +153,14 @@ func Cleanup(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
+	var firstErr error
 	for _, tid := range tenants {
 		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `DELETE FROM idempotency_keys WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '1 day'`, tid)
 			return err
-		}); err != nil {
-			return err
+		}); err != nil && firstErr == nil {
+			firstErr = err // one store's failure must not leave every later store uncleaned
 		}
 	}
-	return nil
+	return firstErr
 }
