@@ -42,7 +42,7 @@ type insightRow struct {
 // minorUnits turns Meta's decimal spend ("123.45") into hundredths, exactly for two decimals.
 func minorUnits(s string) (int64, error) {
 	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-	if err != nil || f < 0 || math.IsInf(f, 0) {
+	if err != nil || f < 0 || math.IsInf(f, 0) || math.IsNaN(f) || f > 1e12 {
 		return 0, fmt.Errorf("bad spend %q", s)
 	}
 	return int64(math.Round(f * 100)), nil
@@ -80,6 +80,10 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 	days := spendRecent
 	if synced == nil {
 		days = spendBackfill
+	} else if gap := int(now.Sub(*synced).Hours()/24) + 2; gap > days {
+		// The worker (or the link) was down longer than the recent window: read back to the
+		// last sync, or those days' spend is missing from the report for ever.
+		days = min(gap, spendBackfill)
 	}
 	until := now.UTC().Format("2006-01-02")
 	since := now.UTC().AddDate(0, 0, -days+1).Format("2006-01-02")
@@ -89,6 +93,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 		"fields": {"campaign_id,campaign_name,spend,impressions,clicks,account_currency"}, "time_range": {string(rng)},
 	}
 	var all []insightRow
+	truncated := false
 	path := "/" + url.PathEscape(accountID) + "/insights"
 	for page := 0; page < 50; page++ { // 50 pages of 500 rows is far past 90 days of campaigns
 		var res struct {
@@ -110,7 +115,15 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 		if res.Paging.Next == "" || res.Paging.Cursors.After == "" {
 			break
 		}
+		if page == 49 {
+			truncated = true
+		}
 		q.Set("after", res.Paging.Cursors.After)
+	}
+	if truncated {
+		// Half a window must not replace the whole one: the delete below would erase spend
+		// Meta still reports on the pages not read.
+		return fmt.Errorf("insights for %s: more than 50 pages", accountID)
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// The window is replaced whole, so a campaign Meta no longer reports for a day goes away.
