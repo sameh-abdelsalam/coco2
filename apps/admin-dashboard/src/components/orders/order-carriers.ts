@@ -27,7 +27,7 @@ export function useCarrierOptions(order?: FullOrder): CarrierOption[] {
   // Store couriers are hidden (owner, 2026-12-10): shipping is by companies only, a private one or one
   // linked by API. An order already with a courier still shows it below.
   const options = [...companies];
-  if (order && !options.some((o) => o.id === order.carrier)) {
+  if (order && order.carrier && !options.some((o) => o.id === order.carrier)) {
     const isCourier = order.carrier.startsWith('courier:');
     options.unshift({
       id: order.carrier,
