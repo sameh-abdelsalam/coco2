@@ -164,6 +164,7 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 		Reason string `json:"rejected_reason"`
 	}
 	var all []tpl
+	complete := false
 	after := ""
 	for page := 0; page < 10; page++ {
 		var res struct {
@@ -184,6 +185,7 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 		}
 		all = append(all, res.Data...)
 		if res.Paging.Next == "" {
+			complete = true
 			break
 		}
 		after = res.Paging.Cursors.After
@@ -221,6 +223,19 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 				if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/templates", ""); err != nil {
 					return err
 				}
+			}
+		}
+		if complete {
+			// A template deleted on Meta (by the merchant, or Meta itself) must not stay
+			// "approved" here for ever: sends kept failing on it and ensure never recreated
+			// it, because the row said it existed. Gone from the full list = gone.
+			names := make([]string, 0, len(all))
+			for _, t := range all {
+				names = append(names, t.Name)
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name LIKE 'coco\_%' AND NOT (name = ANY($3))`,
+				tid, waba, names); err != nil {
+				return err
 			}
 		}
 		return nil
