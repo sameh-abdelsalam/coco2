@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyRound, TriangleAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { CopyField } from '@/components/common/CopyField';
@@ -21,11 +21,14 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
   const [creating, setCreating] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [stopping, setStopping] = useState<StoreKey | null>(null);
+  const creatingRef = useRef(false);
 
   const create = async () => {
+    if (creatingRef.current || fresh) return;
+    creatingRef.current = true;
     setCreating(true);
     try {
-      const { secret } = await createSecretKey(name);
+      const { secret } = await createSecretKey(name.trim());
       setFresh(secret);
       setName('');
       notify.success('تم إنشاء المفتاح السري', { description: 'انسخه الآن، فلن يظهر مرة أخرى.' });
@@ -33,6 +36,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
     } catch (e) {
       notify.error('تعذّر إنشاء المفتاح', { description: errorMessage(e) });
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };
@@ -87,7 +91,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
         <button
           type="button"
           onClick={() => void create()}
-          disabled={creating}
+          disabled={creating || !!fresh}
           className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {creating ? <DotsSpinner /> : 'إنشاء مفتاح سري'}
