@@ -35,9 +35,11 @@ export function NeedsConnection({ ok, reason, children }: { ok: boolean; reason?
   return (
     <>
       {reason && <ConnectFirst text={reason} />}
-      <fieldset disabled aria-disabled="true" className="contents">
-        {children}
-      </fieldset>
+      <div inert aria-disabled="true" className="contents">
+        <fieldset disabled className="contents">
+          {children}
+        </fieldset>
+      </div>
     </>
   );
 }

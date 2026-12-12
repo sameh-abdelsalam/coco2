@@ -20,8 +20,9 @@ import {
  * server (customer_rating); this only draws it.
  */
 export function TierBadge({ tier, rating, rate, compact }: { tier?: CustomerTier; rating?: CustomerRating; rate?: number; compact?: boolean }) {
-  const t = rating?.tier ?? tier ?? 'new';
-  const line = rating ? rateText(rating) : t !== 'new' && rate !== undefined ? `${rate}%` : '';
+  const raw = rating?.tier ?? tier ?? 'new';
+  const t = raw in TIER_LABELS ? raw : 'new';
+  const line = rating ? rateText(rating) : t !== 'new' && rate !== undefined ? `نسبة الاستلام ${rate}%` : '';
   return (
     <span className="inline-flex flex-col items-center gap-0.5">
       <span className={cn('text-xs whitespace-nowrap', TIER_TONES[t])}>{TIER_LABELS[t]}</span>
@@ -45,7 +46,8 @@ export function RecommendationBadge({ tier }: { tier: CustomerTier }) {
 
 /** The platform tier the same way, with its line ("استلم 7 من 9 في 3 متاجر") under it. */
 export function PlatformBadge({ rating, tier, compact }: { rating?: PlatformRating; tier?: PlatformTier; compact?: boolean }) {
-  const t = rating?.tier || tier || 'new'; // orders saved before the platform rating carry ''
+  const raw = rating?.tier || tier || 'new'; // orders saved before the platform rating carry ''
+  const t = raw in PLATFORM_LABELS ? raw : 'new';
   const line = platformText(rating);
   return (
     <span className="inline-flex flex-col items-center gap-0.5">

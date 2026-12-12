@@ -7,10 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:platform": "tsc -b && vite build -c vite.platform.config.ts",
-    "lint": "oxlint",
+    "lint": "oxlint src vite.config.ts vite.platform.config.ts vitest.config.ts",
     "preview": "vite preview",
-    "format": "prettier --write --ignore-path ../../.prettierignore src",
-    "format:check": "prettier --check --ignore-path ../../.prettierignore src",
+    "format": "prettier --write --ignore-path ../../.prettierignore src vite.config.ts vite.platform.config.ts vitest.config.ts index.html platform.html",
+    "format:check": "prettier --check --ignore-path ../../.prettierignore src vite.config.ts vite.platform.config.ts vitest.config.ts index.html platform.html",
     "test": "vitest run"
   },
   "dependencies": {

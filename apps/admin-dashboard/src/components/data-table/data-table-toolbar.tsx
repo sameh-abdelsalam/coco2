@@ -22,9 +22,10 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({ search, onSe
         type="search"
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && search && onSearchChange('')}
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
-        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C8C8C8] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] shadow-2xs"
+        className="motion-micro w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C8C8C8] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] shadow-2xs"
       />
     </div>
     <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end">
@@ -33,7 +34,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({ search, onSe
         <button
           type="button"
           onClick={primaryAction.onClick}
-          className="w-full md:w-auto justify-center bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer shadow-xs"
+          className="motion-micro motion-press w-full md:w-auto justify-center bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer shadow-xs"
         >
           <primaryAction.icon className="w-3.5 h-3.5" />
           <span>{primaryAction.label}</span>
