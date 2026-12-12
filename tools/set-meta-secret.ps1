@@ -21,7 +21,7 @@ sudo cp $F $F.bak-before-meta
 sudo sed -i '/^META_APP_SECRET=/d;/^META_VERIFY_TOKEN=/d' $F
 T=$(openssl rand -hex 24)
 printf 'META_APP_SECRET=%s\nMETA_VERIFY_TOKEN=%s\n' "$S" "$T" | sudo tee -a $F >/dev/null
-sudo systemctl restart coco-api coco-worker
+sudo systemctl restart coco-api coco-api-b coco-worker coco-worker-b
 echo "VERIFY TOKEN: $T"
 '@
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote.Replace("`r", "")))
