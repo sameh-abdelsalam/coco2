@@ -159,8 +159,23 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 
 func applyReply(s *step, reply Reply, note string) error {
 	o := s.order
+	if note = strings.TrimSpace(note); note != "" {
+		c := ConfirmationCheck{Channel: "whatsapp"}
+		if s.order.Confirmation != nil {
+			c = *s.order.Confirmation
+		}
+		c.CustomerNote = note
+		s.order.Confirmation = &c
+		o = s.order
+	}
 	switch reply {
 	case ReplyConfirm:
+		if MoneySummary(o).PrepaidMissing > 0 {
+			// The merchant asked for a deposit after the message went out: the customer's
+			// "confirm" does not waive it, and stock is not held before the money arrives.
+			s.setConfirmation("manual", "أكد العميل عبر واتساب، وبانتظار تحويل العربون قبل التأكيد", nil)
+			return nil
+		}
 		if s.settings.CallAbove != nil && o.Total >= *s.settings.CallAbove {
 			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
 			return nil

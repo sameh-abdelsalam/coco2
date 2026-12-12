@@ -328,3 +328,29 @@ func TestAutoCancelNeverCancelsAConfirmedReply(t *testing.T) {
 		t.Fatalf("a confirmed reply was auto-cancelled: %s %+v", got.StatusView, got.Confirmation)
 	}
 }
+
+// A customer who answers "confirm" after the merchant asked for a deposit does not waive it:
+// the order stays new, unheld, until the money arrives.
+func TestReplyConfirmDoesNotWaiveDeposit(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay",
+		ActionInput{Amount: 50, Channel: "vodafone_cash"}, Actor{Name: "المالك", Member: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, "أكدوا بسرعة"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.DeliveryStatus != "new" || got.StockHeld {
+		t.Fatalf("confirmed without the deposit: %s held %v", got.DeliveryStatus, got.StockHeld)
+	}
+	if got.Confirmation.CustomerNote != "أكدوا بسرعة" {
+		t.Fatalf("the customer's note was lost: %+v", got.Confirmation)
+	}
+}
