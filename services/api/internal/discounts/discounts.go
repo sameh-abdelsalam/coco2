@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 
 	"coco/services/api/internal/platform/money"
 )
@@ -64,7 +65,7 @@ func Amount(d Discount, subtotal money.Piasters) money.Piasters {
 	if d.Type == "percent" {
 		off = subtotal.Percent(int64(d.Value))
 	}
-	return min(off, subtotal)
+	return min(max(off, 0), max(subtotal, 0))
 }
 
 // BlockedReason explains why the code cannot be used on this subtotal, or returns "".
@@ -104,8 +105,26 @@ func Validate(d Discount, used int) map[string]string {
 	case d.Type == "percent" && d.Value > 100*100:
 		errs["value"] = "نسبة الخصم لا تزيد على 100%."
 	}
-	if d.MaxUses != nil && *d.MaxUses < used {
+	if d.MinSubtotal != nil && *d.MinSubtotal < 0 {
+		errs["minSubtotal"] = "أقل قيمة للطلب لا يمكن أن تكون سالبة."
+	}
+	if d.MaxUses != nil && *d.MaxUses <= 0 {
+		errs["maxUses"] = "الحد الأقصى للاستخدام يجب أن يكون مرة واحدة على الأقل، أو اتركه فارغًا بلا حد."
+	} else if d.MaxUses != nil && *d.MaxUses < used {
 		errs["maxUses"] = fmt.Sprintf("استُخدم الكود %d مرة، فلا يمكن أن يقل الحد الأقصى عن ذلك.", used)
+	}
+	for field, day := range map[string]string{"startsAt": d.StartsAt, "endsAt": d.EndsAt} {
+		if day != "" {
+			if _, err := time.Parse("2006-01-02", day); err != nil {
+				errs[field] = "اكتب التاريخ بصيغة صحيحة."
+			}
+		}
+	}
+	if errs["startsAt"] == "" && errs["endsAt"] == "" && d.StartsAt != "" && d.EndsAt != "" && d.EndsAt < d.StartsAt {
+		errs["endsAt"] = "تاريخ الانتهاء قبل تاريخ البدء."
+	}
+	if len(NormalizeCode(d.Code)) > 64 {
+		errs["code"] = "الكود طويل جدًا، 64 حرفًا على الأكثر."
 	}
 	return errs
 }
