@@ -19,17 +19,19 @@ export const MessageLogCard: React.FC = () => {
   const [tab, setTab] = useState<WaLogTab>('all');
   const [page, setPage] = useState(1);
   const [res, setRes] = useState<WaLogPage | null>(null);
+  const [failed, setFailed] = useState('');
+  const [again, setAgain] = useState(0);
   const acc = useRowAccordion<'text'>();
 
   useEffect(() => {
     let live = true;
     fetchWaLog(tab, page)
-      .then((r) => live && setRes(r))
-      .catch((e) => live && notify.error('تعذّر تحميل سجل الرسائل', { description: errorMessage(e) }));
+      .then((r) => live && (setRes(r), setFailed('')))
+      .catch((e) => live && setFailed(errorMessage(e)));
     return () => {
       live = false;
     };
-  }, [tab, page]);
+  }, [tab, page, again]);
 
   const counts = res?.counts ?? EMPTY_COUNTS;
   const rows = res?.data ?? [];
@@ -51,6 +53,14 @@ export const MessageLogCard: React.FC = () => {
           { id: 'failed', label: 'لم تُرسل', count: counts.failed, attention: true },
         ]}
       />
+      {failed && !res && (
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusNote tone="danger" text={`تعذّر تحميل سجل الرسائل. ${failed}`} />
+          <button type="button" onClick={() => setAgain((n) => n + 1)} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            حاول مرة أخرى
+          </button>
+        </div>
+      )}
       <CardTable>
         <table className="table-auto w-full even-cols text-xs text-center">
           <thead className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333]">
@@ -65,11 +75,11 @@ export const MessageLogCard: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8]">
             {rows.length === 0 && (
-              <EmptyTableRow colSpan={COLS} loading={!res} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
+              <EmptyTableRow colSpan={COLS} loading={!res && !failed} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
             )}
             {rows.map((m) => {
               const open = acc.isOpen(m.id);
-              const st = WA_STATUS[m.status];
+              const st = WA_STATUS[m.status] ?? WA_STATUS.waiting;
               return (
                 <React.Fragment key={m.id}>
                   <tr className={open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : undefined}>
