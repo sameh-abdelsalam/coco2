@@ -5,6 +5,10 @@ import { useToast } from '../context/ToastContext';
 import { addToCart } from '../services/cartService';
 import { isBuyable, singleVariant, WebsiteProduct } from '../services/productService';
 
+// One add per product at a time across every card: a double tap on «السلة» adds one piece,
+// not two (the button itself carries no disabled state).
+const adding = new Set<string>();
+
 export function useQuickAdd(onSelectProduct?: (id: string) => void) {
   const { showToast } = useToast();
 
@@ -23,11 +27,15 @@ export function useQuickAdd(onSelectProduct?: (id: string) => void) {
       showToast('عفواً، المنتج غير متوفر حالياً', 'warning');
       return;
     }
+    if (adding.has(product.id)) return;
+    adding.add(product.id);
     try {
       const problem = await addToCart(product.id, variant.id, 1);
       showToast(problem || 'تم إضافة المنتج للسلة بنجاح', problem ? 'warning' : 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
+    } finally {
+      adding.delete(product.id);
     }
   };
 }

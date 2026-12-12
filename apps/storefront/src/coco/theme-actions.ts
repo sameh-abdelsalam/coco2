@@ -45,6 +45,9 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       const variant = btn.getAttribute('data-coco-variant') || '';
       if (!variant) return onSelectProduct(id);
       // Same answers as the built-in cards' cart button (useQuickAdd): a refused or failed add is said.
+      // A double tap adds once: the element is marked while its add is in flight.
+      if (btn.dataset.cocoAdding) return;
+      btn.dataset.cocoAdding = '1';
       try {
         const problem = await addToCart(id, variant, 1);
         if (problem) showToast(problem, 'warning');
@@ -52,6 +55,8 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         else showToast('تم إضافة المنتج للسلة بنجاح', 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
+      } finally {
+        delete btn.dataset.cocoAdding;
       }
     };
     el.addEventListener('click', onClick);
