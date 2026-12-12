@@ -2,7 +2,11 @@ package db_test
 
 import (
 	"context"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
@@ -26,5 +30,86 @@ func TestMigrationsUpDownUp(t *testing.T) {
 	}
 	if err := db.MigrateUp(ctx, pool, migrations.FS); err != nil {
 		t.Fatalf("apply again: %v", err)
+	}
+}
+
+// 0103 repairs the 0045 and 0089 backfills, which ran under forced row security with no
+// tenant set and so touched no row: a pre-0045 order line gets its variant, and a finished
+// order and a blocked customer from before 0089 reach the platform rating tables. The rows
+// the triggers write today are removed first, to stand in for that older data.
+func TestBackfillRepairs(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`,
+		tid, "bf-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	var variantID, orderID uuid.UUID
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		var productID uuid.UUID
+		if err := tx.QueryRow(ctx, `INSERT INTO products (tenant_id, name, code)
+			VALUES ($1, 'قميص', 'P1') RETURNING id`, tid).Scan(&productID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO product_variants (tenant_id, product_id, name, sku)
+			VALUES ($1, $2, 'أحمر', 'S1') RETURNING id`, tid, productID).Scan(&variantID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO orders (tenant_id, order_number, order_date,
+			customer_name, customer_phone, delivery_status)
+			VALUES ($1, 'OR-1', '', 'عميل', '01000000000', 'delivery_refused') RETURNING id`,
+			tid).Scan(&orderID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO order_items (tenant_id, order_id, name, variant,
+			quantity, unit_price_piasters) VALUES ($1, $2, 'قميص', 'أحمر', 1, 10000)`, tid, orderID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, governorate, blocked)
+			VALUES ($1, 'عميل', '01000000000', 'القاهرة', true)`, tid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM phone_outcomes WHERE order_id = $1`, orderID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM phone_blocks WHERE tenant_id = $1`, tid); err != nil {
+		t.Fatal(err)
+	}
+
+	migs, err := db.LoadMigrations(migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ran := false
+	for _, m := range migs {
+		if strings.HasPrefix(m.Version, "0103_") {
+			if _, err := pool.Exec(ctx, m.UpSQL); err != nil {
+				t.Fatalf("0103 up: %v", err)
+			}
+			ran = true
+		}
+	}
+	if !ran {
+		t.Fatal("migration 0103 not found")
+	}
+
+	var gotVariant uuid.UUID
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT variant_id FROM order_items WHERE order_id = $1`, orderID).Scan(&gotVariant)
+	})
+	if err != nil || gotVariant != variantID {
+		t.Fatalf("variant_id = %v, %v; want %v", gotVariant, err, variantID)
+	}
+	var outcome string
+	if err := pool.QueryRow(ctx, `SELECT outcome FROM phone_outcomes WHERE order_id = $1`, orderID).Scan(&outcome); err != nil || outcome != "refused" {
+		t.Fatalf("phone_outcomes = %q, %v; want refused", outcome, err)
+	}
+	var blocks int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM phone_blocks WHERE tenant_id = $1 AND phone = '01000000000'`, tid).Scan(&blocks); err != nil || blocks != 1 {
+		t.Fatalf("phone_blocks = %d, %v; want 1", blocks, err)
 	}
 }
