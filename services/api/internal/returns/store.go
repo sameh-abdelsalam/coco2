@@ -66,6 +66,9 @@ type RegisterRequest struct {
 // and pieces registered as already here are received now.
 func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest, actor orders.Actor) (ReturnCase, error) {
 	c := req.Case
+	// Links are the server's to make: a typed carried-to order or exchange link would mark
+	// money as already carried to an order that never took it.
+	c.CarriedToOrder, c.ExchangeOrderID, c.ExchangeOrderNumber = "", "", ""
 	if errs := c.validate(true, len(req.Replacements)); len(errs) > 0 {
 		return c, &ValidationError{Fields: errs}
 	}
@@ -427,9 +430,18 @@ func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req Settle
 	return saved, err
 }
 
-// Delete removes a case. Stock that already came back stays; the order keeps its log.
+// Delete removes a case that has not happened yet. Once pieces arrived or money settled,
+// deleting would erase the over-return history and let the same pieces be returned and
+// refunded again while the stock and the ledger keep the first time.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c, err := loadCase(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
+		if c.Received || settledMoney[c.MoneyStatus] || c.ExchangeOrderID != "" || c.CarriedToOrder != "" {
+			return &ValidationError{Fields: FieldErrors{"status": "وصلت قطع هذه الحالة أو سُوّي مبلغها، فلا تُحذف."}}
+		}
 		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotFound

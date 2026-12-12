@@ -217,3 +217,26 @@ func TestReceiveError(t *testing.T) {
 		t.Fatal("a replacement quantity unlike the returned one must be refused")
 	}
 }
+
+// A negative share or a share above a free trip must never inflate what the customer is owed,
+// and a closed case with money pending still waits for the merchant.
+func TestCaseMoneyNeverNegativeShare(t *testing.T) {
+	c := ReturnCase{Type: "return", Status: "awaiting", FaultBy: "customer",
+		Items: []ReturnItem{{Name: "قميص", Quantity: 1, Condition: "good"}}, ShippingCost: 0, CustomerShare: 5000}
+	if c.validate(false, 0)["share"] == "" {
+		t.Fatal("a share above the shipping cost must be refused on edit")
+	}
+	c.ShippingCost, c.CustomerShare = -100, -5000
+	if c.validate(false, 0)["share"] == "" {
+		t.Fatal("negative shipping amounts must be refused on edit")
+	}
+	in := moneyInput{Type: "return", FaultBy: "customer", Governorate: "القاهرة",
+		Items: []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000, Condition: "good"}},
+		Choices: MoneyChoices{Payer: "fixed", FixedShare: 5000, ShippingCost: amount(0)}}
+	if m := computeMoney(in); m.CustomerShare != 0 {
+		t.Fatalf("fixed share on a free trip = %d", m.CustomerShare)
+	}
+	if AttentionReason(ReturnCase{Status: "closed", MoneyStatus: "refund_pending"}) == "" {
+		t.Fatal("a closed case owing the customer must stay in attention")
+	}
+}
