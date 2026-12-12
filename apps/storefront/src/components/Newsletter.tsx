@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Mail } from 'lucide-react';
+import { coco, CocoError } from '../coco/client';
 
 export const Newsletter: React.FC = () => {
   const [email, setEmail] = useState('');
   const [showInput, setShowInput] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   // The thank-you line resets after a while; the timer is cleared when the section unmounts.
   useEffect(() => {
@@ -17,9 +20,22 @@ export const Newsletter: React.FC = () => {
     return () => clearTimeout(timer);
   }, [subscribed]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // The address really reaches the store's subscribers (POST /storefront/newsletter, the same
+  // call the theme block makes); the thank-you line shows only after the server took it.
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) setSubscribed(true);
+    if (!email.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await coco.post('/newsletter', { email: email.trim(), phone: '', source: window.location.pathname });
+      setSubscribed(true);
+    } catch (err) {
+      const fields = err instanceof CocoError ? err.fields : {};
+      setError(fields.email || (err instanceof Error ? err.message : 'تعذر الاشتراك، حاول مرة أخرى.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -45,16 +61,19 @@ export const Newsletter: React.FC = () => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="اكتب إيميلك هنا..."
+                    placeholder="اكتب بريدك الإلكتروني"
+                    aria-label="البريد الإلكتروني"
+                    autoComplete="email"
                     className="w-full pr-11 pl-4 py-3 rounded-full bg-[#1b1b1d] border border-white/20 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] text-right"
                     autoFocus
                   />
                 </div>
                 <button
                   type="submit"
+                  disabled={busy}
                   className="px-7 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] transition-all cursor-pointer whitespace-nowrap"
                 >
-                  تأكيد الاشتراك
+                  {busy ? 'جاري الاشتراك...' : 'تأكيد الاشتراك'}
                 </button>
               </form>
             ) : (
@@ -66,6 +85,11 @@ export const Newsletter: React.FC = () => {
               >
                 اشترك في نشرة المتجر
               </button>
+            )}
+            {error && (
+              <p role="alert" className="mt-3 text-xs text-red-400">
+                {error}
+              </p>
             )}
           </div>
         </div>
