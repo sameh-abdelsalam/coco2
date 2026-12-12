@@ -4,7 +4,7 @@ import React from 'react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import type { StoreSettings } from '@/lib/settings-store';
-import { SectionActions, inputCls } from '@/components/common/form';
+import { FieldError, SectionActions, inputCls } from '@/components/common/form';
 import { latinDigits } from '@/lib/csv';
 import { Card } from '@/components/ui/card';
 
@@ -17,7 +17,24 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
   set,
   section,
   official = false,
-}) => (
+}) => {
+  const [error, setError] = React.useState('');
+  const validate = () => {
+    const reply = c.replyHours ?? 6;
+    const cancel = c.autoCancelHours ?? 0;
+    const result = c.sendResultHours ?? 6;
+    const bad =
+      !(reply >= 1 && reply <= 720)
+        ? 'مهلة الرد من 1 إلى 720 ساعة.'
+        : !(cancel >= 0 && cancel <= 720)
+          ? 'الإلغاء التلقائي من 0 إلى 720 ساعة.'
+          : !(result >= 0 && result <= 720)
+            ? 'مهلة نتيجة الإرسال من 0 إلى 720 ساعة.'
+            : '';
+    setError(bad);
+    return !bad;
+  };
+  return (
   <>
     <Card icon={ListChecks} title="قواعد التأكيد" description="تحدد ما يحدث للطلب إذا لم يرد العميل.">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
@@ -35,7 +52,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
               <div className="relative">
                 <input
                   value={String(c[k] ?? 6)}
-                  onChange={(e) => set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 })}
+                  onChange={(e) => (set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 }), setError(''))}
                   inputMode="numeric"
                   className={cn(inputCls, 'pl-14')}
                 />
@@ -51,7 +68,9 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         </label>
       </div>
 
-      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove'])} />
+      <FieldError message={error} />
+      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove'], validate)} />
     </Card>
   </>
-);
+  );
+};
