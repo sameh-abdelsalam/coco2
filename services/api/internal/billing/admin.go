@@ -269,9 +269,9 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 			return err
 		}
 		return tx.QueryRow(ctx, `SELECT
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::bigint,
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::bigint,
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid'), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid'), 0)::bigint,
 				COUNT(*) FILTER (WHERE `+openSQL("")+`)
 			FROM subscription_payments`).Scan(&o.PaidThisMonth, &o.PaidThisYear, &o.PaidTotal, &o.Pending)
 	})

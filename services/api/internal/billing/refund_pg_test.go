@@ -31,6 +31,10 @@ func TestRefundAndServices(t *testing.T) {
 		t.Fatal(err)
 	}
 	paid := int64(300)
+	overviewBefore, err := s.Overview(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var before time.Time
 	_ = pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, u.TenantID).Scan(&before)
 	egp := int(paid / 100)
@@ -42,6 +46,10 @@ func TestRefundAndServices(t *testing.T) {
 	}
 	if full, err := s.Refund(ctx, u.TenantID, pid, 1, "a@x"); err != nil || !full {
 		t.Fatalf("full: %v %v", full, err)
+	}
+	// Money sent back is no longer revenue in the panel's totals.
+	if overviewAfter, err := s.Overview(ctx); err != nil || overviewBefore.PaidTotal-overviewAfter.PaidTotal != 300 {
+		t.Fatalf("overview kept refunded money: %v -> %v (%v)", overviewBefore.PaidTotal, overviewAfter.PaidTotal, err)
 	}
 	var after time.Time
 	_ = pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, u.TenantID).Scan(&after)
