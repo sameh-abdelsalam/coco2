@@ -286,7 +286,10 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		}
 		hours := now.Sub(start).Hours()
 		cs := st.settings
-		waitsMerchant := ConfirmationNeedsMerchant[c.State] || c.State == "waiting_reply"
+		// Only an order the customer never answered is auto-cancelled: call_needed means the
+		// customer confirmed and waits for the merchant's call, change_requested and declined
+		// mean they answered, and manual/send_failed mean the message may never have gone out.
+		waitsMerchant := c.State == "waiting_reply" || c.State == "no_reply"
 		switch {
 		case cs.AutoCancelHours > 0 && hours >= float64(cs.AutoCancelHours) && waitsMerchant:
 			reason := fmt.Sprintf("لم يؤكد العميل خلال %d ساعة (إلغاء تلقائي)", cs.AutoCancelHours)

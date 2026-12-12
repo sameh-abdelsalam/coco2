@@ -304,3 +304,27 @@ func TestOfficialNumberNeedsApprovedTemplate(t *testing.T) {
 		}
 	}
 }
+
+// An order the customer confirmed on WhatsApp and that waits for the merchant's call is never
+// auto-cancelled: the auto cancel is only for an order nobody answered.
+func TestAutoCancelNeverCancelsAConfirmedReply(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "ساعة", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 1, "callAbove": 200}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "ساعة", 1) // total 250 >= call amount 200
+	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, ""); err != nil {
+		t.Fatal(err)
+	}
+	markOutboxSent(t, pool, tid)
+	s.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.DeliveryStatus != "new" || got.Confirmation.State != "call_needed" {
+		t.Fatalf("a confirmed reply was auto-cancelled: %s %+v", got.StatusView, got.Confirmation)
+	}
+}
