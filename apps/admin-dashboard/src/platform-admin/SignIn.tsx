@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { useRef, useState } from 'react';
+import { Field, inputCls, integerDigits, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { notify } from '@/lib/notify';
 import { platformApi, PlatformError } from './api';
@@ -21,10 +21,13 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
   const [code, setCode] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const run = async (list: FieldErrors, work: () => Promise<void>) => {
+    if (busyRef.current) return;
     setErrors(list);
     if (Object.keys(list).length) return void scrollToFirstError();
+    busyRef.current = true;
     setBusy(true);
     try {
       await work();
@@ -34,6 +37,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
       reshowFieldErrors();
       notify.error('تعذر إتمام الطلب', { description: err instanceof Error ? err.message : '' });
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -44,17 +48,17 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
     if (!email.trim()) list.email = 'اكتب البريد الإلكتروني.';
     if (mode === 'login') {
       if (!password) list.password = 'اكتب كلمة السر.';
-      return run(list, async () => onIn((await platformApi.login(email, password)).email));
+      return run(list, async () => onIn((await platformApi.login(email.trim().toLowerCase(), password)).email));
     }
     if (!codeSent)
       return run(list, async () => {
-        notify.success('تم إرسال الطلب', { description: (await platformApi.sendCode(email)).message });
+        notify.success('تم إرسال الطلب', { description: (await platformApi.sendCode(email.trim().toLowerCase())).message });
         setCodeSent(true);
       });
     if (!/^\d{6}$/.test(code.trim())) list.code = 'اكتب الكود المكون من 6 أرقام.';
     if (password.length < 12) list.password = 'كلمة السر 12 حرفًا على الأقل.';
     return run(list, async () => {
-      const { email: who } = await platformApi.setPassword(email, code, password);
+      const { email: who } = await platformApi.setPassword(email.trim().toLowerCase(), code, password);
       notify.success('تم تعيين كلمة السر');
       onIn(who);
     });
@@ -82,7 +86,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
         </Field>
         {mode === 'code' && codeSent && (
           <Field label="الكود" hint="الكود المرسل إلى البريد، صالح 10 دقائق." error={errors.code}>
-            <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} />
+            <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(integerDigits(e.target.value))} className={inputCls} />
           </Field>
         )}
         {(mode === 'login' || codeSent) && (
@@ -100,6 +104,21 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
         <button type="submit" disabled={busy} className={primaryBtn}>
           {busy ? <DotsSpinner /> : mode === 'login' ? 'تسجيل الدخول' : codeSent ? 'حفظ كلمة السر والدخول' : 'إرسال الكود'}
         </button>
+        {mode === 'code' && codeSent && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              run({}, async () => {
+                notify.success('تم إرسال الطلب', { description: (await platformApi.sendCode(email.trim().toLowerCase())).message });
+                setCode('');
+              })
+            }
+            className={linkBtn}
+          >
+            إرسال كود جديد
+          </button>
+        )}
         {mode === 'login' ? (
           <button type="button" onClick={() => switchMode('code')} className={linkBtn}>
             أول دخول أو نسيت كلمة السر؟
