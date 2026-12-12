@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Newspaper, Undo2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
@@ -71,7 +71,13 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
   const [form, setForm] = useState<CommentRule>(start);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
-  useEffect(() => setForm(post.rule ?? NEW_RULE), [post.rule]);
+  // A reloaded rule replaces the form only when nothing was typed over the previous one.
+  const prevStart = useRef(start);
+  useEffect(() => {
+    const next = post.rule ?? NEW_RULE;
+    setForm((f) => (JSON.stringify(f) === JSON.stringify(prevStart.current) ? next : f));
+    prevStart.current = next;
+  }, [post.rule]);
   const set = (patch: Partial<CommentRule>) => setForm((f) => ({ ...f, ...patch }));
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
 

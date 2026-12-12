@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { MessageSquareText } from 'lucide-react';
 import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
@@ -35,21 +35,40 @@ export const RecoveryMessagesCard: React.FC = () => {
 
   const [draft, setDraft] = useState<RecoverySettings>(saved);
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Until the server's setting is read, the draft is only the local default: editing or saving
+  // then would write defaults over the real setting, so both cards stay locked meanwhile.
+  const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const touched = useRef(false);
 
-  // The saved setting comes from the server when the page opens.
+  // The saved setting comes from the server when the page opens; it never overwrites typing.
   useEffect(() => {
     let alive = true;
     loadRecoverySettings().then(
-      () => alive && setDraft(recoverySettingsStore.get('default') ?? saved),
-      (e) => alive && notify.error('تعذّر تحميل رسائل الاسترجاع', { description: errorMessage(e) }),
+      () => {
+        if (!alive) return;
+        setLoaded(true);
+        if (!touched.current) setDraft(recoverySettingsStore.get('default') ?? saved);
+      },
+      (e) => {
+        if (!alive) return;
+        setLoadFailed(true);
+        notify.error('تعذّر تحميل رسائل الاسترجاع', { description: errorMessage(e) });
+      },
     );
     return () => {
       alive = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (patch: Partial<RecoverySettings>) => setDraft((d) => ({ ...d, ...patch }));
-  const setMessage = (index: number, patch: Partial<RecoveryMessage>) => setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
+  const set = (patch: Partial<RecoverySettings>) => {
+    touched.current = true;
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+  const setMessage = (index: number, patch: Partial<RecoveryMessage>) => {
+    touched.current = true;
+    setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
+  };
 
   // Two cards, one job each (owner, 2026-12-04): the sending rules, and the messages. Each saves only its own fields.
   const section = useSectionSaves<RecoverySettings>({
@@ -83,10 +102,11 @@ export const RecoveryMessagesCard: React.FC = () => {
         title="قواعد إرسال رسائل الاسترجاع"
         description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن."
       >
-        <NeedsConnection ok={whatsappConnected}>
+        {loadFailed && <StatusNote tone="danger" text="تعذّر تحميل إعدادات رسائل الاسترجاع، فهي مقفولة حتى تُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى." />}
+        <NeedsConnection ok={whatsappConnected && loaded}>
           <Switch
             checked={draft.enabled}
-            onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
+            onChange={(v) => set({ enabled: v })}
             disabled={!whatsappConnected}
             label="تشغيل الرسائل"
             description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
@@ -99,7 +119,7 @@ export const RecoveryMessagesCard: React.FC = () => {
       </Card>
 
       <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
-        <NeedsConnection ok={whatsappConnected}>
+        <NeedsConnection ok={whatsappConnected && loaded}>
           {draft.messages.map((m, i) => (
             <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
           ))}
