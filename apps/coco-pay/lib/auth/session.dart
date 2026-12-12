@@ -124,8 +124,10 @@ class Session extends ChangeNotifier {
     try {
       await _registerPhone();
     } on ApiError catch (e) {
-      // An API without phone keys yet keeps the sign-in token; anything else stops the sign-in.
-      if (e.code != 'not_found' && e.code != 'internal_error') rethrow;
+      // An API without phone keys yet keeps the sign-in token; anything else stops the
+      // sign-in, so the merchant retries instead of silently keeping a token that expires
+      // in a day and stops confirming transfers.
+      if (e.code != 'not_found') rethrow;
     } on MissingPluginException {
       // Not Android (tests, iPhone for now): keep the sign-in token.
     }

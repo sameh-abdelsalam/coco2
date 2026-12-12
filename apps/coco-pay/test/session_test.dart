@@ -5,14 +5,16 @@ import 'package:coco_pay/auth/session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApi extends ApiClient {
-  _FakeApi({this.tenantId = 'store-1'});
+  _FakeApi({this.tenantId = 'store-1', this.registerError});
   final String tenantId;
+  final ApiError? registerError;
   final posts = <(String, Map<String, dynamic>)>[];
 
   @override
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
     posts.add((path, body));
     if (path == '/auth/login') return {'token': 't1'};
+    if (registerError != null) throw registerError!;
     return {'key': 'k1'};
   }
 
@@ -74,5 +76,17 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     expect(prefs.getStringList('coco_senders'), isNull);
+  });
+
+  test('a server error registering the phone stops sign-in instead of keeping a day token', () async {
+    SharedPreferences.setMockInitialValues({});
+    _mockStorage({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('coco/device'),
+      (call) async => call.method == 'deviceName' ? 'Test Phone' : null,
+    );
+    final session = Session(api: _FakeApi(registerError: ApiError('الخادم لا يرد الآن.', code: 'internal_error', status: 500)));
+    await expectLater(session.signIn('01012345678', 'secret'), throwsA(isA<ApiError>()));
+    expect(session.signedIn, isFalse);
   });
 }
