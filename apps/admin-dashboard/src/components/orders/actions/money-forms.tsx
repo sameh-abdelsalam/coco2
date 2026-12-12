@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
 import { getIntegrationName, refundChannels, activeWallets } from '@/lib/order-flow/payment-options';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import * as engine from '@/lib/order-flow/steps';
 import { errorsOrNone, type ActionFormProps } from './action-form';
 
@@ -73,10 +73,10 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     if (!(n > 0) || n > order.total) e.amount = `اكتب مبلغًا من 1 إلى ${formatMoney(order.total)}.`;
     if (!channel) e.channel = 'اختر طريقة التحويل.';
     if (arrived && !reference.trim()) e.reference = 'اكتب رقم العملية.';
-    if (senderPhone.trim() && !isEgyptMobile(senderPhone)) e.senderPhone = PHONE_ERROR;
+    if (senderPhone.trim() && !isEgyptMobile(normalizePhone(senderPhone))) e.senderPhone = PHONE_ERROR;
     return (
       errorsOrNone(e) ??
-      engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() || undefined }, actor)
+      engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() ? normalizePhone(senderPhone) : undefined }, actor)
     );
   };
   if (wallets.length === 0) {

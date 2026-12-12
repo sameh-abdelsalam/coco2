@@ -28,14 +28,13 @@ export function useOrderCustomer(existing: FullOrder | undefined) {
   const [typedPhone, setTypedPhone] = useState(!!chat?.phone);
   const found = useCustomerOfPhone(typedPhone ? phone : undefined);
 
-  /** A known mobile fills the rest once the server finds it. */
+  /** A known mobile fills the empty fields once the server finds it; typing already done stays. */
   useEffect(() => {
     if (!found) return;
-    setName(found.name);
+    setName((v) => v || found.name);
     setHasWhatsApp(found.hasWhatsApp);
-    setGovernorate(found.governorate);
-    setAddress(found.address);
-    setArea('');
+    setGovernorate((v) => v || found.governorate);
+    setAddress((v) => v || found.address);
     setKnownCustomer(true);
   }, [found]);
 

@@ -57,7 +57,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
         // The price asks again only when something that changes it changes (2026-12-02: every key
         // of the phone, the transaction number and the transfer answer used to ask again): the phone
         // counts once it is a whole number (it finds amounts owed from earlier returns).
-        customerPhone: isEgyptMobile(draft.phone) ? normalizePhone(draft.phone) : '',
+        customerPhone: isEgyptMobile(normalizePhone(draft.phone)) ? normalizePhone(draft.phone) : '',
         customerGovernorate: draft.governorate,
         customerArea: draft.area,
         carrier: chosenCarrier,
