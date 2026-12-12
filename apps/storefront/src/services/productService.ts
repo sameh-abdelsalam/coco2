@@ -62,7 +62,8 @@ export function priceLabels(price: number, compareAtPrice?: number) {
   return {
     price: formatEGP(price),
     oldPrice: hasOld ? formatEGP(compareAtPrice!) : undefined,
-    discount: hasOld ? `${Math.round(((compareAtPrice! - price) / compareAtPrice!) * 100)}%` : undefined,
+    // A saving that rounds to 0% is no badge at all, never «وفر 0%».
+    discount: hasOld && Math.round(((compareAtPrice! - price) / compareAtPrice!) * 100) > 0 ? `${Math.round(((compareAtPrice! - price) / compareAtPrice!) * 100)}%` : undefined,
   };
 }
 
@@ -128,7 +129,7 @@ export function mainOptions(product: WebsiteProduct): string[] {
 
 /** Sub variant names of one main variant (empty when it has none). */
 export function subOptions(product: WebsiteProduct, main: string): string[] {
-  return product.variants.filter((v) => v.main === main && v.sub !== '').map((v) => v.sub);
+  return Array.from(new Set(product.variants.filter((v) => v.main === main && v.sub !== '').map((v) => v.sub)));
 }
 
 export function findVariant(product: WebsiteProduct, main: string, sub: string): ProductVariant | undefined {

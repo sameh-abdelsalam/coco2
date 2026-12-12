@@ -67,3 +67,11 @@ describe('order number as copied by the customer', () => {
     for (const typed of ['OR-10401', '10401', '#OR-10401', 'or 10401', 'OR10401', '١٠٤٠١']) expect(normalizeOrderNumber(typed)).toBe('OR-10401');
   });
 });
+
+describe('price labels', () => {
+  it('never shows a zero-percent saving', async () => {
+    const { priceLabels } = await import('../services/productService');
+    expect(priceLabels(99900, 100000).discount).toBeUndefined();
+    expect(priceLabels(50000, 100000).discount).toBe('50%');
+  });
+});
