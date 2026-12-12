@@ -314,7 +314,6 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Real shipping prices and the real catalog (owner).
 
 **Before going live**
-- Off-server backup of `/etc/coco/coco.env`; monitoring with alerts.
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.
 - Store speed measured on a real phone.
