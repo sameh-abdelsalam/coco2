@@ -22,8 +22,10 @@ case "${1:-status}" in
     if ! "$PG/pg_ctl" -D "$DATA" status >/dev/null 2>&1; then
       "$PG/pg_ctl" -D "$DATA" -l "$LOG" -o "-p $PORT -c listen_addresses=localhost" -w start >/dev/null
     fi
-    "$PG/psql" -h localhost -p $PORT -U coco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='coco_test'" | grep -q 1 \
-      || "$PG/psql" -h localhost -p $PORT -U coco -d postgres -qc "CREATE DATABASE coco_test"
+    for db in coco_test coco_dev; do
+      "$PG/psql" -h localhost -p $PORT -U coco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1 \
+        || "$PG/psql" -h localhost -p $PORT -U coco -d postgres -qc "CREATE DATABASE $db"
+    done
     echo "PostgreSQL ready: postgres://coco@localhost:$PORT/coco_test?sslmode=disable"
     if [ -x "$REDIS/redis-server.exe" ] && ! "$REDIS/redis-cli.exe" -p $REDIS_PORT ping >/dev/null 2>&1; then
       (cd "$REDIS" && nohup ./redis-server.exe --port $REDIS_PORT --bind 127.0.0.1 --save "" --appendonly no >"$ROOT/.tools/redis.log" 2>&1 &)
