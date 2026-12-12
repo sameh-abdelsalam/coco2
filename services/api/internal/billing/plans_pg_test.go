@@ -51,3 +51,32 @@ func TestPlanViewsLockPrice(t *testing.T) {
 		}
 	}
 }
+
+// A fully refunded payment does not lock its old lower price for the next renewal.
+func TestPlanViewsRefundedDoesNotLock(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "refund-"+suffix, "المالك", "", "refund-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prices := map[string]int{"3m": 3900, "6m": 7500, "9m": 10000}
+	var views []PlanView
+	err = db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, refunded_piasters, method, mobile, plan, months, status, paid_at)
+			VALUES ($1, 900000, 900000, 'card', '01000000000', '9m', 12, 'paid', NOW())`, u.TenantID); err != nil {
+			return err
+		}
+		views, err = planViews(ctx, tx, u.TenantID, prices)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range views {
+		if v.ID == "9m" && (v.Price != 10000 || v.Locked) {
+			t.Fatalf("refunded payment locked the price: %+v", v)
+		}
+	}
+}
