@@ -506,8 +506,17 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 	var batch []msg
 	official := false
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected')`, tid).Scan(&official); err != nil || !official {
+		var chosen, connected bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations),
+			EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected')`, tid).Scan(&chosen, &connected); err != nil {
 			return err
+		}
+		official = chosen
+		if !connected {
+			// The confirmations number is chosen but disconnected (needs reconnect): messages
+			// wait for it instead of failing for ever as "no number linked" — reconnecting a
+			// minute later used to find every waiting confirmation already failed.
+			return nil
 		}
 		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
 			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND (status = 'queued'
