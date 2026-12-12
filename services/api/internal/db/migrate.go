@@ -56,14 +56,35 @@ func LoadMigrations(fsys fs.FS) ([]Migration, error) {
 	}
 
 	out := make([]Migration, 0, len(byVer))
+	seen := map[string]string{}
 	for _, m := range byVer {
 		if m.UpSQL == "" || m.DownSQL == "" {
 			return nil, fmt.Errorf("migration %s missing up or down sql", m.Version)
 		}
+		// Versions sort as text, so the number must be exactly four digits: a 99_x or
+		// 103_x file would sort after 0102 and apply out of order, and two files with
+		// one number (two branches both taking the next number) would apply in name
+		// order instead of failing where a person can renumber one.
+		if len(m.Version) < 6 || m.Version[4] != '_' || !isDigits(m.Version[:4]) {
+			return nil, fmt.Errorf("migration %s is not named NNNN_name", m.Version)
+		}
+		if other, dup := seen[m.Version[:4]]; dup {
+			return nil, fmt.Errorf("migrations %s and %s share number %s", other, m.Version, m.Version[:4])
+		}
+		seen[m.Version[:4]] = m.Version
 		out = append(out, *m)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Version < out[j].Version })
 	return out, nil
+}
+
+func isDigits(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return s != ""
 }
 
 // migrationConn takes the one connection a migration run uses: the advisory lock every
