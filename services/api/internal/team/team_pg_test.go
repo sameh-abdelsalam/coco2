@@ -97,3 +97,31 @@ func TestRemovedMemberCannotBeRevived(t *testing.T) {
 		t.Fatalf("removed member revived: active=%v phone=%v %v", active, gotPhone, err)
 	}
 }
+
+// Creating a member switched off keeps the member off; the dashboard sends active on create too.
+func TestCreateStoppedMember(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	owner, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "stop-"+suffix, "المالك", "", "stop-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const secret = "test-secret"
+	tok, err := auth.SignJWT(secret, auth.Claims{UserID: owner.ID.String(), TenantID: owner.TenantID.String(), Role: "owner"}, time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := chi.NewRouter()
+	r.Use(auth.RequireAuth(secret))
+	NewHandler(pool).Routes(r)
+	phone := fmt.Sprintf("015%08d", time.Now().UnixNano()%1e8)
+	req := httptest.NewRequest(http.MethodPost, "/team/members",
+		strings.NewReader(`{"name":"عضو","phone":"`+phone+`","password":"password-123","active":false,"permissions":[]}`))
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"active":false`) {
+		t.Fatalf("create stopped member: %d %s", rec.Code, rec.Body.String())
+	}
+}

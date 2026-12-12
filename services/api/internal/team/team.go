@@ -146,12 +146,16 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	if perms == nil {
 		perms = auth.DefaultMemberPermissions
 	}
+	active := true
+	if req.Active != nil {
+		active = *req.Active
+	}
 	tid := auth.TenantID(r)
 	var m Member
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions)
-			VALUES ($1, $2, $3, $4, 'employee', $5) RETURNING id::text, number, name, phone, role, active, permissions`,
-			tid, strings.TrimSpace(req.Name), req.Phone, hash, auth.ValidPermissions(perms)).
+		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions, active)
+			VALUES ($1, $2, $3, $4, 'employee', $5, $6) RETURNING id::text, number, name, phone, role, active, permissions`,
+			tid, strings.TrimSpace(req.Name), req.Phone, hash, auth.ValidPermissions(perms), active).
 			Scan(&m.ID, &m.Number, &m.Name, &m.Phone, &m.Role, &m.Active, &m.Permissions)
 	})
 	if phoneTaken(err) {
