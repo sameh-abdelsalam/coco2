@@ -51,6 +51,28 @@ type webhookBody struct {
 						Payload string `json:"payload"`
 						Text    string `json:"text"`
 					} `json:"button"`
+					// An interactive reply (a button or list the customer tapped) and media captions:
+					// without them the inbox showed an empty message and a tap never reached the order.
+					Interactive struct {
+						Type        string `json:"type"`
+						ButtonReply struct {
+							ID    string `json:"id"`
+							Title string `json:"title"`
+						} `json:"button_reply"`
+						ListReply struct {
+							ID    string `json:"id"`
+							Title string `json:"title"`
+						} `json:"list_reply"`
+					} `json:"interactive"`
+					Image struct {
+						Caption string `json:"caption"`
+					} `json:"image"`
+					Document struct {
+						Caption string `json:"caption"`
+					} `json:"document"`
+					Video struct {
+						Caption string `json:"caption"`
+					} `json:"video"`
 					Referral struct {
 						CtwaClid string `json:"ctwa_clid"`
 					} `json:"referral"`
@@ -114,10 +136,18 @@ type webhookBody struct {
 				Mid         string `json:"mid"`
 				Text        string `json:"text"`
 				IsEcho      bool   `json:"is_echo"`
+				QuickReply struct {
+					Payload string `json:"payload"`
+				} `json:"quick_reply"`
 				Attachments []struct {
 					Type string `json:"type"`
 				} `json:"attachments"`
 			} `json:"message"`
+			Postback *struct {
+				Mid     string `json:"mid"`
+				Title   string `json:"title"`
+				Payload string `json:"payload"`
+			} `json:"postback"`
 			Delivery *struct {
 				Watermark int64 `json:"watermark"`
 			} `json:"delivery"`
@@ -153,8 +183,19 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 					contactPhone: m.From, messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp),
 					ctwaClid: m.Referral.CtwaClid, button: m.Button.Payload,
 				})
-				if m.Type == "button" {
-					out[len(out)-1].text = m.Button.Text
+				last := &out[len(out)-1]
+				switch m.Type {
+				case "button":
+					last.text = m.Button.Text
+				case "interactive":
+					last.button = firstOf(m.Interactive.ButtonReply.ID, m.Interactive.ListReply.ID)
+					last.text = firstOf(m.Interactive.ButtonReply.Title, m.Interactive.ListReply.Title)
+				case "image":
+					last.text = m.Image.Caption
+				case "document":
+					last.text = m.Document.Caption
+				case "video":
+					last.text = m.Video.Caption
 				}
 			}
 			for _, h := range v.History {
@@ -180,6 +221,12 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 			}
 		}
 		for _, m := range e.Messaging { // Messenger and Instagram
+			if m.Message == nil && m.Postback != nil && m.Postback.Mid != "" {
+				// A button tap arrives as a postback, not a message: it is the customer's answer.
+				out = append(out, incoming{channelExternalID: e.ID, messageID: m.Postback.Mid, kind: "button",
+					text: m.Postback.Title, button: m.Postback.Payload, at: time.UnixMilli(m.Timestamp), contactID: m.Sender.ID})
+				continue
+			}
 			if m.Message == nil || m.Message.Mid == "" {
 				continue
 			}
@@ -188,6 +235,7 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 			if m.Message.IsEcho {
 				in.contactID = m.Recipient.ID
 			}
+			in.button = m.Message.QuickReply.Payload
 			if in.text == "" && len(m.Message.Attachments) > 0 {
 				in.kind = m.Message.Attachments[0].Type
 			}

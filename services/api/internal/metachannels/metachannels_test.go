@@ -164,3 +164,22 @@ func TestInboundTries(t *testing.T) {
 		}
 	}
 }
+
+// A tapped interactive button, a captioned image and a Messenger postback all carry the
+// customer's words; none may file as an empty message.
+func TestParseInteractiveCaptionPostback(t *testing.T) {
+	wa := `{"object":"whatsapp_business_account","entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"PN1"},
+		"messages":[
+		{"id":"w1","from":"201001234567","timestamp":"1764900000","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"confirm","title":"تأكيد الطلب"}}},
+		{"id":"w2","from":"201001234567","timestamp":"1764900001","type":"image","image":{"id":"i1","caption":"دي صورة التحويل"}}]}}]}]}`
+	got, err := parseWebhook([]byte(wa))
+	if err != nil || len(got) != 2 || got[0].button != "confirm" || got[0].text != "تأكيد الطلب" || got[1].text != "دي صورة التحويل" {
+		t.Fatalf("whatsapp interactive/caption: %v %+v", err, got)
+	}
+	ms := `{"object":"page","entry":[{"id":"PAGE1","messaging":[
+		{"sender":{"id":"PSID"},"recipient":{"id":"PAGE1"},"timestamp":1764900000000,"postback":{"mid":"p1","title":"تأكيد","payload":"confirm"}}]}]}`
+	got, err = parseWebhook([]byte(ms))
+	if err != nil || len(got) != 1 || got[0].button != "confirm" || got[0].text != "تأكيد" || got[0].contactID != "PSID" {
+		t.Fatalf("messenger postback: %v %+v", err, got)
+	}
+}
