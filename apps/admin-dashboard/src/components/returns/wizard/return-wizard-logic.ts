@@ -81,7 +81,7 @@ export function validateStep(
   if (id === 'items' && s.type === 'exchange' && s.chosen.some((l) => !l.newName.trim())) e.items = 'اختر القطعة البديلة لكل قطعة.';
   if (id === 'items' && s.type === 'exchange' && s.chosen.some((l) => l.newStock !== undefined && l.newStock < l.quantity))
     e.items = 'إحدى القطع البديلة غير متاحة في المخزون بالكمية المطلوبة. اختر قطعة متاحة أو قلّل الكمية.';
-  if (id === 'money' && s.shipping > 0 && s.share > s.shipping) e.share = 'ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن.';
+  if (id === 'money' && (s.share < 0 || s.share > s.shipping)) e.share = 'ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن.';
   if (id === 'money' && s.refundTo !== undefined && !s.refundTo.trim()) e.refundTo = 'اكتب الرقم أو الحساب الذي سيُرد إليه المبلغ.';
   return e;
 }

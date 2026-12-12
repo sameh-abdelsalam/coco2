@@ -36,3 +36,11 @@ it('refuses an exchange replacement that is out of stock', async () => {
   const ok = [{ ...line('قميص', 1, 1, true), newName: 'قميص', newVariant: 'أحمر', newStock: 2 }];
   expect(validateStep('items', { hasOrder: true, chosen: ok, type: 'exchange', share: 0, shipping: 0 })).toEqual({});
 });
+
+// Free return shipping with a typed customer share would charge the customer more than shipping costs.
+it('refuses a customer shipping share above the shipping cost, even when shipping is free', async () => {
+  const { validateStep } = await import('@/components/returns/wizard/return-wizard-logic');
+  expect(validateStep('money', { hasOrder: true, chosen: [], type: 'return', share: 50, shipping: 0 }).share).toBeTruthy();
+  expect(validateStep('money', { hasOrder: true, chosen: [], type: 'return', share: 0, shipping: 0 })).toEqual({});
+  expect(validateStep('money', { hasOrder: true, chosen: [], type: 'return', share: 30, shipping: 60 })).toEqual({});
+});
