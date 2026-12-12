@@ -72,3 +72,12 @@ func TestRobotsAndSitemapByHost(t *testing.T) {
 		}
 	}
 }
+
+func TestHostTrimsTrailingDot(t *testing.T) {
+	h := &Handler{}
+	r := httptest.NewRequest("GET", "/robots.txt", nil)
+	r.Host = "Hala.com.:443"
+	if got := h.host(r); got != "hala.com" {
+		t.Fatalf("host = %q, want hala.com", got)
+	}
+}
