@@ -34,7 +34,8 @@ export function useDesktopSmoothScroll() {
     // Only activate on real desktop pointer devices, not touch
     const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    if (!isDesktop || isTouch) return;
+    // A visitor who asked their system for reduced motion gets the browser's own scrolling.
+    if (!isDesktop || isTouch || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     // Sync starting position
     currentY.current = window.scrollY;
@@ -92,6 +93,13 @@ export function useDesktopSmoothScroll() {
       // Ctrl + wheel is the browser's zoom; it must keep working on desktop, where it is the
       // pointer's only zoom gesture.
       if (e.ctrlKey) return;
+      // A wheel over a scrollable box (the governorate list, a modal) scrolls that box,
+      // never the page behind it.
+      let el = e.target as HTMLElement | null;
+      while (el && el !== document.body) {
+        if (el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return;
+        el = el.parentElement;
+      }
       e.preventDefault();
 
       let delta = e.deltaY;
