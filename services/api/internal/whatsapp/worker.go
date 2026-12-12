@@ -473,7 +473,10 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		status := e.Type
 		var orderID, kind string
 		err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+			// The first final result wins: a late or repeated event (a replayed stream, a result
+			// after the handed timeout) must not flip a sent message to failed on the order.
 			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2)
+				AND status IN ('queued', 'handed')
 				RETURNING COALESCE(order_id::text, ''), kind`, tid, e.Ref, status, e.Error).Scan(&orderID, &kind)
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
