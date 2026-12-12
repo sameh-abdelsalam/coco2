@@ -30,6 +30,28 @@ func localMedia(src string) string {
 			return b.String()
 		}
 		t := z.Token()
+		if (tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken) && t.Data == "a" {
+			blank := false
+			for _, a := range t.Attr {
+				if a.Key == "target" && a.Val == "_blank" {
+					blank = true
+				}
+			}
+			if blank {
+				found := false
+				for i, a := range t.Attr {
+					if a.Key == "rel" {
+						found = true
+						if !strings.Contains(" "+a.Val+" ", " noopener ") {
+							t.Attr[i].Val = strings.TrimSpace(a.Val + " noopener noreferrer")
+						}
+					}
+				}
+				if !found {
+					t.Attr = append(t.Attr, xhtml.Attribute{Key: "rel", Val: "noopener noreferrer"})
+				}
+			}
+		}
 		if (tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken) && (t.Data == "img" || t.Data == "source") {
 			kept := t.Attr[:0]
 			for _, a := range t.Attr {
