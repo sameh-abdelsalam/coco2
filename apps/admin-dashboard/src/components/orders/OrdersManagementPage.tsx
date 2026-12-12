@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { ORDER_IMPORT } from './order-import';
 import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { todayISO } from '@/lib/order-dates';
 import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck, ClipboardList } from 'lucide-react';
 import type { FullOrder } from '@/types';
 import { ordersStore } from '@/lib/orders-store';
@@ -41,7 +41,7 @@ import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { deleteOrders, fetchAllOrders } from '@/lib/api/orders-api';
 
-const stamp = () => format(new Date(), 'yyyy-MM-dd');
+const stamp = () => todayISO();
 
 /** Orders list page: toolbar, filters card, status tabs, the orders table and its dialogs. */
 export const OrdersManagementPage: React.FC = () => {

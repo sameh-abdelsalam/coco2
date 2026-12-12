@@ -1,4 +1,4 @@
-import { isoDay } from '@/lib/order-dates';
+import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
@@ -187,7 +187,8 @@ const PERIODS = [
 const DEFAULT_PERIOD = '7';
 
 const dayText = isoDay;
-const periodRange = (days: string): [string, string] => [dayText(new Date(Date.now() - (Number(days) - 1) * 86400000)), dayText(new Date())];
+// Presets count Cairo days, never the device's time zone.
+const periodRange = (days: string): [string, string] => [addDaysISO(todayISO(), -(Number(days) - 1)), todayISO()];
 
 /**
  * What each member did in the chosen period (counted from now on: older actions are not attributed).

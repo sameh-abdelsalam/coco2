@@ -60,3 +60,9 @@ export const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone:
  * UTC, which in Cairo is the day before: picking 5 November sent 4 November.
  */
 export const isoDay = (d: Date) => d.toLocaleDateString('en-CA');
+
+/** A yyyy-mm-dd day moved by whole days, with no time zone involved. */
+export const addDaysISO = (iso: string, days: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};

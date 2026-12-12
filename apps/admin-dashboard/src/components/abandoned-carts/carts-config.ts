@@ -1,7 +1,7 @@
 import type { DateRange } from 'react-day-picker';
 import type { CsvColumn } from '@/components/data-table';
 import { CART_STATUSES, CART_STEPS, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
-import { format, subDays } from 'date-fns';
+import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 
 export const getCartId = (c: AbandonedCart) => c.id;
@@ -15,18 +15,18 @@ export const PERIODS = [
 ] as const;
 export type PeriodId = (typeof PERIODS)[number]['id'] | 'custom';
 
-const ymd = (d: Date) => format(d, 'yyyy-MM-dd');
-
 /**
  * The dates of the chosen period (registered between, inclusive), or null for every period.
  * The list and the report both count carts by the day they were registered.
  */
 export function periodDates(period: PeriodId, customRange: DateRange | undefined): { from: string; to: string } | null {
-  const today = new Date();
-  if (period === 'custom') return customRange?.from ? { from: ymd(customRange.from), to: ymd(customRange.to ?? customRange.from) } : null;
+  // Presets count Cairo days (the server's day), never the device's; a picked range is the
+  // calendar days the merchant tapped.
+  if (period === 'custom') return customRange?.from ? { from: isoDay(customRange.from), to: isoDay(customRange.to ?? customRange.from) } : null;
   const days = PERIODS.find((p) => p.id === period)!.days;
   if (!days) return null;
-  return { from: ymd(subDays(today, days - 1)), to: ymd(today) };
+  const today = todayISO();
+  return { from: addDaysISO(today, -(days - 1)), to: today };
 }
 
 /** The list filters as the query of GET /admin/carts (internal/carts/list.go). */
