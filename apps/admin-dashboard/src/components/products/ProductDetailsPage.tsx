@@ -10,6 +10,7 @@ import { useCollection } from '@/lib/collection';
 import { deleteProducts, productsStore } from '@/lib/products-store';
 import { STOCK_STATUSES, STOCK_TEXT_COLOR, productStock, stockStatusOf } from '@/lib/products-data';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { formatMoney as money } from '@/lib/money';
 import { ProductThumb } from './ProductCells';
 import { priceLabel } from './products-list-config';
@@ -144,10 +145,15 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
         title={`حذف ${p.name}`}
         description={<>سيتم حذف المنتج {p.name} وكل متغيراته نهائيًا، وتبقى الطلبات القديمة باسمه. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف المنتج"
+        doneMessage={false}
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteProducts([p.id]).then(reportFailure);
-          navigate('/products');
+          // Success and leaving the page wait for the server: a refused delete keeps the product here.
+          void deleteProducts([p.id]).then((e) => {
+            if (e) return reportFailure(e);
+            notify.success('تم حذف المنتج');
+            navigate('/products');
+          });
         }}
         onCancel={() => setConfirmDelete(false)}
       />

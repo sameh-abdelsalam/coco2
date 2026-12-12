@@ -226,9 +226,13 @@ const CustomersList: React.FC = () => {
         title={`حذف ${selection.count} عميل`}
         description={<>سيتم حذف {selection.count} عميل محدد نهائياً، وتبقى طلباتهم كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} عميل`}
+        doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          void deleteCustomers([...ids]).then(reportFailure);
+          void deleteCustomers([...ids]).then((e) => {
+            if (e) reportFailure(e);
+            else notify.success(`تم حذف ${ids.size} عميل`);
+          });
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -241,10 +245,14 @@ const CustomersList: React.FC = () => {
         title={`حذف ${deleting?.name ?? ''}`}
         description={<>سيتم حذف العميل {deleting?.name} نهائياً، وتبقى طلباته كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف العميل"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
-          void deleteCustomers([id]).then(reportFailure);
+          void deleteCustomers([id]).then((e) => {
+            if (e) reportFailure(e);
+            else notify.success('تم حذف العميل');
+          });
           if (selection.isSelected(id)) selection.toggle(id);
           setDeleting(null);
         }}

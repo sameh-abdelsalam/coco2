@@ -12,6 +12,7 @@ import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import { useCustomerOrders } from './use-customer-orders';
@@ -142,10 +143,15 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         title={`حذف ${c.name}`}
         description={<>سيتم حذف العميل {c.name} نهائيًا، وتبقى طلباته كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف العميل"
+        doneMessage={false}
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteCustomers([c.id]).then(reportFailure);
-          navigate('/customers');
+          // Success and leaving the page wait for the server: a refused delete keeps the customer here.
+          void deleteCustomers([c.id]).then((e) => {
+            if (e) return reportFailure(e);
+            notify.success('تم حذف العميل');
+            navigate('/customers');
+          });
         }}
         onCancel={() => setConfirmDelete(false)}
       />

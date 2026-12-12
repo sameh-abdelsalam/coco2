@@ -93,6 +93,7 @@ export const OrdersManagementPage: React.FC = () => {
   const removeOrders = async (ids: string[]) => {
     try {
       await deleteOrders(ids, deletePin.current);
+      notify.success(ids.length === 1 ? 'تم حذف الطلب' : `تم حذف ${ids.length} طلب`);
     } catch (e) {
       notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });
     }
@@ -282,6 +283,7 @@ export const OrdersManagementPage: React.FC = () => {
         title={`حذف ${selection.count} طلب`}
         description={<>سيتم حذف {selection.count} طلب محدد نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} طلب`}
+        doneMessage={false}
         onConfirm={handleDeleteSelected}
         onCancel={() => setConfirmDeleteOpen(false)}
       />
@@ -296,6 +298,7 @@ export const OrdersManagementPage: React.FC = () => {
           </>
         }
         confirmLabel="حذف الطلب"
+        doneMessage={false}
         onConfirm={handleDeleteOne}
         onCancel={() => setDeletingOrder(null)}
       />
