@@ -28,8 +28,9 @@ func TestParseComments(t *testing.T) {
 }
 
 func TestCommentRuleMatches(t *testing.T) {
-	r := commentRule{Words: "بكام، السعر\nPrice"}
-	for text, want := range map[string]bool{"عايز اعرف بكام": true, "PRICE please": true, "جميل": false, "السعر كام": true} {
+	r := commentRule{Words: "بكام، السعر، الشحن\nPrice"}
+	for text, want := range map[string]bool{"عايز اعرف بكام": true, "PRICE please": true, "جميل": false, "السعر كام": true,
+		"السعــر؟": true, "الشحنه بكام": true, "إيه السعر": true} {
 		if r.matches(text) != want {
 			t.Fatalf("%q: want %v", text, want)
 		}
