@@ -217,7 +217,11 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               onChange={(id) => {
                 const to = id as ReturnStatus;
                 if (!c.received && (to === 'received' || to === 'closed')) onInspect(to);
-                else writeOnce(() => setReturnStatus(c, to), () => notify.success(statusOf(to).label, { description: c.orderNumber }));
+                else
+                  writeOnce(
+                    () => setReturnStatus(c, to),
+                    () => notify.success(statusOf(to).label, { description: c.orderNumber }),
+                  );
               }}
             />
           )}

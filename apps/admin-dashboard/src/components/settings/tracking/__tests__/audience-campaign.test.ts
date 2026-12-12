@@ -4,8 +4,7 @@ import { campaignLink } from '../CampaignLinkCard';
 
 describe('audiencePhone', () => {
   it('normalizes every stored form to one international number', () => {
-    for (const p of ['01012345678', '+201012345678', '00201012345678', '201012345678', '٠١٠١٢٣٤٥٦٧٨'])
-      expect(audiencePhone(p)).toBe('201012345678');
+    for (const p of ['01012345678', '+201012345678', '00201012345678', '201012345678', '٠١٠١٢٣٤٥٦٧٨']) expect(audiencePhone(p)).toBe('201012345678');
   });
 });
 

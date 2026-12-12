@@ -65,7 +65,8 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     e.preventDefault();
     const list: FieldErrors = {};
     if (!details.storeName.trim()) list.storeName = 'اكتب اسم المتجر.';
-    if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase())) list.storeSlug = 'رابط المتجر من 3 إلى 50 حرفًا: أحرف إنجليزية صغيرة وأرقام وشرطات، ولا يبدأ ولا ينتهي بشرطة.';
+    if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase()))
+      list.storeSlug = 'رابط المتجر من 3 إلى 50 حرفًا: أحرف إنجليزية صغيرة وأرقام وشرطات، ولا يبدأ ولا ينتهي بشرطة.';
     if (!details.name.trim()) list.name = 'اكتب اسمك.';
     if (!isEgyptMobile(normalizePhone(details.phone))) list.phone = PHONE_ERROR;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) list.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';

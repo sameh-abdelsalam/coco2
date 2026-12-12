@@ -53,7 +53,13 @@ export function BlockCustomerButton({ customer: c }: { customer: Customer }) {
           ) : (
             <span className="flex flex-col gap-2">
               <span>لن يستطيع العميل الطلب من المتجر برقمه الأساسي أو الإضافي، وتظهر علامة عليه في الطلبات.</span>
-              <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="سبب الحظر (اختياري)" placeholder="سبب الحظر (اختياري)، مثل: طلبات وهمية" className={inputCls} />
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                aria-label="سبب الحظر (اختياري)"
+                placeholder="سبب الحظر (اختياري)، مثل: طلبات وهمية"
+                className={inputCls}
+              />
             </span>
           )
         }

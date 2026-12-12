@@ -23,54 +23,53 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
     const reply = c.replyHours ?? 6;
     const cancel = c.autoCancelHours ?? 0;
     const result = c.sendResultHours ?? 6;
-    const bad =
-      !(reply >= 1 && reply <= 720)
-        ? 'مهلة الرد من 1 إلى 720 ساعة.'
-        : !(cancel >= 0 && cancel <= 720)
-          ? 'الإلغاء التلقائي من 0 إلى 720 ساعة.'
-          : !(result >= 0 && result <= 720)
-            ? 'مهلة نتيجة الإرسال من 0 إلى 720 ساعة.'
-            : '';
+    const bad = !(reply >= 1 && reply <= 720)
+      ? 'مهلة الرد من 1 إلى 720 ساعة.'
+      : !(cancel >= 0 && cancel <= 720)
+        ? 'الإلغاء التلقائي من 0 إلى 720 ساعة.'
+        : !(result >= 0 && result <= 720)
+          ? 'مهلة نتيجة الإرسال من 0 إلى 720 ساعة.'
+          : '';
     setError(bad);
     return !bad;
   };
   return (
-  <>
-    <Card icon={ListChecks} title="قواعد التأكيد" description="تحدد ما يحدث للطلب إذا لم يرد العميل.">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
-        {(
-          [
-            ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».'],
-            ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
-            ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.'],
-          ] as const
-        )
-          .filter(([k]) => !(official && k === 'sendResultHours'))
-          .map(([k, label, hint]) => (
-            <label key={k} className="flex flex-col gap-1.5">
-              <span className="text-xs font-bold text-[#555555]">{label}</span>
-              <div className="relative">
-                <input
-                  value={String(c[k] ?? 6)}
-                  onChange={(e) => (set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 }), setError(''))}
-                  inputMode="numeric"
-                  className={cn(inputCls, 'pl-14')}
-                />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
-              </div>
-              <span className="text-[11px] text-[#737373]">{hint}</span>
-            </label>
-          ))}
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#555555]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
-          <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />
-          <span className="text-[11px] text-[#737373]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
-        </label>
-      </div>
+    <>
+      <Card icon={ListChecks} title="قواعد التأكيد" description="تحدد ما يحدث للطلب إذا لم يرد العميل.">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+          {(
+            [
+              ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».'],
+              ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
+              ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.'],
+            ] as const
+          )
+            .filter(([k]) => !(official && k === 'sendResultHours'))
+            .map(([k, label, hint]) => (
+              <label key={k} className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold text-[#555555]">{label}</span>
+                <div className="relative">
+                  <input
+                    value={String(c[k] ?? 6)}
+                    onChange={(e) => (set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 }), setError(''))}
+                    inputMode="numeric"
+                    className={cn(inputCls, 'pl-14')}
+                  />
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
+                </div>
+                <span className="text-[11px] text-[#737373]">{hint}</span>
+              </label>
+            ))}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold text-[#555555]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
+            <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />
+            <span className="text-[11px] text-[#737373]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
+          </label>
+        </div>
 
-      <FieldError message={error} />
-      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove'], validate)} />
-    </Card>
-  </>
+        <FieldError message={error} />
+        <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove'], validate)} />
+      </Card>
+    </>
   );
 };

@@ -104,7 +104,9 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 id="bulk-status-title" className="text-sm font-bold text-[#333333]">تغيير حالة {orders.length} طلب</h3>
+          <h3 id="bulk-status-title" className="text-sm font-bold text-[#333333]">
+            تغيير حالة {orders.length} طلب
+          </h3>
           <p className="text-[11px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
         <button

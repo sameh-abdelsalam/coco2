@@ -73,8 +73,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
   const wasWaiting = useRef<{ waiting: boolean; until: number }>({ waiting: false, until: 0 });
   useEffect(() => {
     const until = data?.paidUntil ? new Date(data.paidUntil).getTime() : 0;
-    if (paymentArrived(wasWaiting.current, !!waiting, !!data?.active, until))
-      notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك.' });
+    if (paymentArrived(wasWaiting.current, !!waiting, !!data?.active, until)) notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك.' });
     wasWaiting.current = { waiting: !!waiting, until: waiting ? until : wasWaiting.current.until };
   }, [waiting, data?.active, data?.paidUntil]);
   // Filled from the store's saved phone (owner 2026-12-07); the owner may change it.
@@ -309,7 +308,9 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
                 <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
                 <td className="py-2.5 px-1.5">{WAY_NAMES[p.method] ?? (p.method || 'لا يوجد')}</td>
                 <td className="py-2.5 px-1.5">
-                  <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', (HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).cls)}>{(HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).label}</span>
+                  <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', (HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).cls)}>
+                    {(HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).label}
+                  </span>
                 </td>
                 <td className="py-2.5 px-1.5 tabular-nums" dir="ltr">
                   {p.easykashRef || 'لا يوجد'}

@@ -95,6 +95,10 @@ export function AudiencesCard() {
 
 /** A customer phone in the international form Meta expects, however it was stored. */
 export function audiencePhone(phone: string): string {
-  const digits = latinDigits(phone).replace(/\D/g, '').replace(/^0020/, '').replace(/^20(?=1\d{9}$)/, '').replace(/^0/, '');
+  const digits = latinDigits(phone)
+    .replace(/\D/g, '')
+    .replace(/^0020/, '')
+    .replace(/^20(?=1\d{9}$)/, '')
+    .replace(/^0/, '');
   return digits ? `20${digits}` : '';
 }

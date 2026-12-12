@@ -37,7 +37,12 @@ const statusCell = (c: MetaChannel, reconnect: () => void, opening: boolean) =>
   c.status === 'connected' ? (
     <span className="text-[#15803D]">مربوط</span>
   ) : (
-    <button type="button" onClick={reconnect} disabled={opening} className="motion-micro inline-flex items-center gap-1 text-amber-700 underline cursor-pointer disabled:opacity-50">
+    <button
+      type="button"
+      onClick={reconnect}
+      disabled={opening}
+      className="motion-micro inline-flex items-center gap-1 text-amber-700 underline cursor-pointer disabled:opacity-50"
+    >
       <RefreshCw className="w-3 h-3" />
       يحتاج إعادة ربط
     </button>

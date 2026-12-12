@@ -57,8 +57,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
   };
 
   const save = () => {
-    if (refund && !canRecordCaseRefund(c))
-      return setError('هذه الحالة غير مرتبطة بطلب، فلا يمكن تسجيل رد المبلغ من هنا. يبقى المبلغ مستحقًا للعميل حتى يُسجَّل الرد على طلب مرتبط.');
+    if (refund && !canRecordCaseRefund(c)) return setError('هذه الحالة غير مرتبطة بطلب، فلا يمكن تسجيل رد المبلغ من هنا. يبقى المبلغ مستحقًا للعميل حتى يُسجَّل الرد على طلب مرتبط.');
     if (refund && !to.trim()) return setError('اكتب الرقم أو الحساب الذي رددت إليه المبلغ.');
     // Refunds need the owner's PIN when an employee uses the dashboard.
     pin.guard(refund, 'رد المبلغ للعميل', run);

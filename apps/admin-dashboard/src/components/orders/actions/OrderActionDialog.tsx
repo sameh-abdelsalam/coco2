@@ -78,7 +78,9 @@ function Body({ request, closing, busyRef, onClose }: { request: ActionRequest; 
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 id="order-action-title" className="text-sm font-bold text-[#333333]">{rule.label}</h3>
+          <h3 id="order-action-title" className="text-sm font-bold text-[#333333]">
+            {rule.label}
+          </h3>
           {order && <p className="text-[11px] text-[#555555] font-mono">{order.orderNumber}</p>}
         </div>
         <button

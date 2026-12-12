@@ -86,7 +86,15 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
         </Field>
         {mode === 'code' && codeSent && (
           <Field label="الكود" hint="الكود المرسل إلى البريد، صالح 10 دقائق." error={errors.code}>
-            <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(integerDigits(e.target.value))} className={inputCls} />
+            <input
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(integerDigits(e.target.value))}
+              className={inputCls}
+            />
           </Field>
         )}
         {(mode === 'login' || codeSent) && (

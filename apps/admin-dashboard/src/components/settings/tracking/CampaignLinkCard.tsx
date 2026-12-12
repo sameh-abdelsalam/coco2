@@ -97,7 +97,9 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
         الرابط الجاهز:
       </div>
       {link ? <CopyField value={link} label="رابط الحملة" /> : <p className="text-xs text-[#555555]">يظهر الرابط هنا بعد قراءة رابط المتجر.</p>}
-      {link && <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />}
+      {link && (
+        <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />
+      )}
     </Card>
   );
 }
@@ -105,6 +107,10 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
 /** The campaign link on the store's own address; empty until that address is known, never a
  * made-up store.com link a merchant could paste into an ad. */
 export function campaignLink(storeLink: string, params: URLSearchParams): string {
-  const host = storeLink.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').split('/')[0];
+  const host = storeLink
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+    .split('/')[0];
   return host ? `https://${host}/?${params.toString()}` : '';
 }

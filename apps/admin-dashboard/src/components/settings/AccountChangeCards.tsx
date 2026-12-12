@@ -135,7 +135,14 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
       <Card icon={KeyRound} title="تغيير كلمة المرور" description="كلمة المرور الجديدة 8 أحرف على الأقل.">
         {byCode ? (
           <Field label="كود الاستعادة" hint="تم إرسال كود من 6 أرقام، وهو صالح لمدة 10 دقائق." error={errors.code}>
-            <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" value={f.code} onChange={(e) => setF((d) => ({ ...d, code: integerDigits(e.target.value) }))} className={cn(inputCls, 'max-w-sm')} />
+            <input
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="one-time-code"
+              value={f.code}
+              onChange={(e) => setF((d) => ({ ...d, code: integerDigits(e.target.value) }))}
+              className={cn(inputCls, 'max-w-sm')}
+            />
           </Field>
         ) : (
           <Field label="كلمة المرور الحالية" error={errors.currentPassword}>
