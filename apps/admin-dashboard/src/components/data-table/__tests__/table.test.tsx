@@ -7,6 +7,8 @@ import { notify } from '@/lib/notify';
 import { FloatingActionBar } from '@/components/data-table/floating-action-bar';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import { Download, Trash2 } from 'lucide-react';
+import { useActiveFilters } from '@/components/data-table/use-active-filters';
+import { TablePagination } from '@/components/common/table-pagination';
 
 afterEach(cleanup);
 
@@ -36,6 +38,16 @@ describe('row selection for bulk actions', () => {
     rerender({ page: [rows[1]], all: [rows[1], rows[2]] });
     expect([...result.current.selectedIds]).toEqual(['b']);
     expect(result.current.selectedRows).toEqual([rows[1]]);
+  });
+
+  it('ids containing a separator survive pruning, and unavailable ids cannot be added', () => {
+    const pipe = [{ id: 'a|b' }, { id: 'c' }];
+    const { result, rerender } = renderHook((p: { all: typeof pipe }) => useRowSelection({ pageRows: pipe, availableRows: p.all, getId }), { initialProps: { all: pipe } });
+    act(() => result.current.toggle('a|b'));
+    act(() => result.current.toggle('hidden'));
+    expect(result.current.count).toBe(1);
+    rerender({ all: pipe });
+    expect([...result.current.selectedIds]).toEqual(['a|b']);
   });
 
   it('changing page adds nothing', () => {
@@ -110,5 +122,29 @@ describe('floating action bar', () => {
     expect(del).toHaveBeenCalledOnce();
     expect(exp).not.toHaveBeenCalled();
     await act(async () => finish());
+  });
+});
+
+
+describe('active filters and pagination', () => {
+  it('array and object defaults compare by content', () => {
+    const { result } = renderHook(() =>
+      useActiveFilters([
+        { key: 'tags', value: ['a'], defaultValue: ['a'] },
+        { key: 'range', value: { from: 1 }, defaultValue: { from: 1 } },
+        { key: 'q', value: 'x', defaultValue: '' },
+      ]),
+    );
+    expect(result.current.activeKeys).toEqual(['q']);
+  });
+
+  it('previous at the first page is not focusable and the current page does not refetch', () => {
+    const onPage = vi.fn();
+    render(<TablePagination page={1} totalPages={3} onPage={onPage} shown={30} total={90} noun="طلب" />);
+    const prev = screen.getByLabelText(/السابق|Previous/i);
+    expect(prev.getAttribute('aria-disabled')).toBe('true');
+    expect(prev.getAttribute('tabindex')).toBe('-1');
+    fireEvent.click(screen.getByLabelText('الصفحة 1'));
+    expect(onPage).not.toHaveBeenCalled();
   });
 });
