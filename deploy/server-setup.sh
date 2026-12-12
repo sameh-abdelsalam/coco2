@@ -18,6 +18,8 @@ install -d -o deploy -g deploy -m 755 /var/www/coco /var/www/coco/dashboard
 ENV=/etc/coco/coco.env
 if [ ! -f "$ENV" ]; then
   DBPASS=$(openssl rand -hex 24); REDISPASS=$(openssl rand -hex 24); APPKEY=$(openssl rand -hex 32)
+  install -d -m 750 /etc/coco
+  install -m 640 /dev/null "$ENV"   # restricted before any secret is written into it
   cat > "$ENV" <<EOF
 APP_ENV=production
 APP_ADDR=127.0.0.1:8080
@@ -302,6 +304,7 @@ server {
     location @store_file { try_files /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
 }
 EOF
+ln -sf /etc/nginx/sites-available/coco /etc/nginx/sites-enabled/coco
 ln -sf /etc/nginx/sites-available/coco-domains /etc/nginx/sites-enabled/coco-domains
 rm -f /etc/nginx/sites-enabled/default
 sed -i 's/^\(\s*server_tokens build;.*\)$/\t# server_tokens set in conf.d\/coco-http.conf/' /etc/nginx/nginx.conf
