@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { cn } from 'cn';
 import { errorMessage } from '@/lib/api/client';
 import { notify, openPage } from '@/lib/notify';
@@ -8,7 +10,9 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 /** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
 const noticeTime = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : timeFmt.format(d);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric' });
+  return year.format(d) === year.format(new Date()) ? timeFmt.format(d) : `${timeFmt.format(d)} ${year.format(d)}`;
 };
 
 /**
@@ -22,6 +26,9 @@ export function NoticesList({
   onChanged,
   onOpen,
   empty,
+  failed,
+  loading,
+  onRetry,
 }: {
   list: Notice[];
   unread: number;
@@ -29,24 +36,55 @@ export function NoticesList({
   onChanged: () => void;
   onOpen?: () => void;
   empty: string;
+  failed?: boolean;
+  loading?: boolean;
+  onRetry?: () => void;
 }) {
-  const markRead = (ids: number[]) =>
-    markNoticesRead(ids, page)
-      .then(onChanged)
-      .catch((e) => notify.error('تعذّر تحديث الإشعارات', { description: errorMessage(e) }));
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(false);
+  const openingRef = useRef<number | null>(null);
+  const markRead = async (ids: number[]) => {
+    if (markingRef.current) return;
+    markingRef.current = true;
+    setMarking(true);
+    try {
+      await markNoticesRead(ids, page);
+      onChanged();
+    } catch (e) {
+      notify.error('تعذّر تحديث الإشعارات', { description: errorMessage(e) });
+    } finally {
+      markingRef.current = false;
+      setMarking(false);
+    }
+  };
   return (
     <div className="rounded-container border border-[#C8C8C8] bg-white overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#C8C8C8] bg-[#EAF7F0]">
         <span className="text-sm text-[#333333]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
         {unread > 0 && (
-          <button type="button" onClick={() => void markRead([])} className="motion-micro inline-flex items-center gap-1 text-xs text-[#0B5E3B] cursor-pointer">
+          <button type="button" disabled={marking} onClick={() => void markRead([])} className="motion-micro inline-flex items-center gap-1 text-xs text-[#0B5E3B] cursor-pointer disabled:opacity-50">
             <CheckCheck className="w-3.5 h-3.5" />
             تعليم الكل كمقروء
           </button>
         )}
       </div>
       {list.length === 0 ? (
-        <p className="px-3 py-10 text-center text-xs text-[#737373]">{empty}</p>
+        failed ? (
+          <div className="px-3 py-10 text-center text-xs text-[#555555] space-y-2" role="alert">
+            <p>تعذّر تحميل الإشعارات الآن.</p>
+            {onRetry && (
+              <button type="button" onClick={onRetry} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer">
+                إعادة المحاولة
+              </button>
+            )}
+          </div>
+        ) : loading ? (
+          <p className="px-3 py-10 flex items-center justify-center gap-2 text-xs text-[#555555]" role="status">
+            <DotsSpinner className="text-[#0F9D58]" /> جارٍ تحميل الإشعارات
+          </p>
+        ) : (
+          <p className="px-3 py-10 text-center text-xs text-[#737373]">{empty}</p>
+        )
       ) : (
         <ul className="divide-y divide-[#C8C8C8]">
           {list.map((n) => {
@@ -56,6 +94,8 @@ export function NoticesList({
                 <button
                   type="button"
                   onClick={() => {
+                    if (openingRef.current === n.id) return;
+                    openingRef.current = n.id;
                     if (!n.readAt) void markRead([n.id]);
                     onOpen?.();
                     if (n.link) openPage(n.link);
@@ -70,7 +110,8 @@ export function NoticesList({
                     {n.body && <span className="block text-xs text-[#555555] leading-relaxed">{n.body}</span>}
                     <span className="block text-[11px] text-[#737373] mt-0.5">{noticeTime(n.createdAt)}</span>
                   </span>
-                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-label="غير مقروء" />}
+                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-hidden="true" />
+                  {!n.readAt && <span className="sr-only">غير مقروء</span>}}
                 </button>
               </li>
             );

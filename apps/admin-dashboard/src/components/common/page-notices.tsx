@@ -19,14 +19,18 @@ export function useRegisterOwnTabs(skip: boolean) {
  */
 export function PageNoticesHost({ title, children }: { title: string; children: ReactNode }) {
   const [own, setOwn] = useState(0);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // Returning to the page tab keeps its search and filters; only the notices flag goes.
+  const q = new URLSearchParams(search);
+  q.delete('notices');
+  const pageTo = q.toString() ? `${pathname}?${q}` : pathname;
   const register = useState(() => () => {
     setOwn((n) => n + 1);
     return () => setOwn((n) => n - 1);
   })[0];
   return (
     <OwnTabs.Provider value={register}>
-      {own === 0 && <PageTabs shell tabs={[{ id: 'page', to: pathname, label: title, icon: LayoutList }]} active="page" label={`أقسام ${title}`} />}
+      {own === 0 && <PageTabs shell tabs={[{ id: 'page', to: pageTo, label: title, icon: LayoutList }]} active="page" label={`أقسام ${title}`} />}
       {children}
     </OwnTabs.Provider>
   );
