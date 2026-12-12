@@ -120,6 +120,8 @@ export interface MoneyReport {
   remitted: number;
   carriers: CarrierBalance[];
   entries: MoneyEntryRow[];
+  /** The period holds more movements than the cap: entries is the newest 5000 only. */
+  entriesCapped?: boolean;
 }
 
 /** The period's money from the ledger and the balances with carriers now (GET /admin/reports/money). */
