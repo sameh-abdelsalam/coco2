@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { api } from '@/lib/api/client';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 
 interface Movement {
   id: number;
@@ -43,7 +44,11 @@ export function StockMovementsStep({ productId }: { productId: string }) {
   }, [productId]);
   return (
     <Card icon={PackageSearch} title="حركة المخزون" description="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
-      {list === null ? null : list === 'failed' ? (
+      {list === null ? (
+        <div className="flex justify-center py-6">
+          <DotsSpinner />
+        </div>
+      ) : list === 'failed' ? (
         <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : list.length === 0 ? (
         <p className="text-xs text-[#737373] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>

@@ -28,7 +28,7 @@ const codeCls = cn(inputCls, 'h-64 py-2 font-mono text-xs leading-relaxed');
 export function CreateLandingPage({ editId }: { editId?: string }) {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
-  const [page, setPage] = useState<LandingPage | null | 'missing'>(null);
+  const [page, setPage] = useState<LandingPage | null | 'missing' | 'failed'>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState(() => `page-${Math.random().toString(36).slice(2, 7)}`);
   const [description, setDescription] = useState('');
@@ -50,10 +50,12 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         setBody(p.hasDraft ? (p.draftBody ?? '') : p.body);
         setStyle(p.hasDraft ? (p.draftStyle ?? '') : p.style);
       },
-      () => setPage('missing'),
+      (e) => setPage(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed'),
     );
   }, [editId]);
 
+  if (editId && page === 'failed')
+    return <RecordNotFound message="تعذّر تحميل صفحة الهبوط. أعد فتح الصفحة للمحاولة مرة أخرى." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/design/landing')} />;
   if (editId && page === 'missing')
     return <RecordNotFound message="هذه الصفحة غير موجودة. ربما حُذفت." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/design/landing')} />;
   if (editId && page === null)
@@ -62,7 +64,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         <DotsSpinner />
       </div>
     );
-  const saved = page && page !== 'missing' ? page : null;
+  const saved = page && page !== 'missing' && page !== 'failed' ? page : null;
 
   /** publish: the page goes live. preview: kept unpublished and opened as customers would see it. */
   const save = async (mode: 'publish' | 'preview') => {

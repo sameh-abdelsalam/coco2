@@ -18,15 +18,18 @@ interface Connected {
  */
 export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId: string; tracking: string; onTracking: (t: string) => void }) {
   const [companies, setCompanies] = useState<Connected[]>([]);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [made, setMade] = useState<{ id: string; tracking: string } | null>(null);
 
   useEffect(() => {
     api<{ data: Connected[] }>('GET', '/admin/carriers')
       .then((r) => setCompanies((r.data ?? []).filter((c) => c.connections.some((x) => x.status === 'ok'))))
-      .catch(() => setCompanies([]));
+      .catch(() => setFailed(true));
   }, []);
 
+  // A failed read is said as one: silently hiding the buttons reads as "no company connected".
+  if (failed) return <p className="text-[11px] text-rose-700">تعذّر تحميل شركات الشحن المربوطة، فلا يظهر إنشاء الشحنة لدى الشركة. أعد فتح النافذة للمحاولة مرة أخرى.</p>;
   if (companies.length === 0) return null;
 
   const create = async (c: Connected) => {
@@ -47,8 +50,11 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
 
   const print = async (id: string, t: string) => {
     setBusy('label');
-    await printCarrierLabel(id, t);
-    setBusy(null);
+    try {
+      await printCarrierLabel(id, t);
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
