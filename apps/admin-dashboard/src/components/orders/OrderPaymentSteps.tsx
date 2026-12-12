@@ -8,7 +8,7 @@ import { CURRENCY, formatMoney } from '@/lib/money';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
 import type { FullOrder } from '@/types';
 import type { OrderPayment } from './use-order-payment';
-import { discountValueLabel } from '@/lib/discounts-store';
+import { CouponSelect } from '@/components/common/CouponSelect';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Calculator, CheckCheck, CreditCard, Smartphone, Truck } from 'lucide-react';
 
@@ -71,7 +71,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                   </Collapse>
                   <Collapse open={!p.arrived} innerClassName="pt-1">
                     <p className="text-[11px] text-[#737373]">
-                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع
+                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل التحويل» مع
                       خطوات واضحة.
                     </p>
                   </Collapse>
@@ -130,14 +130,12 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
           existing.discountCode && <p className="text-xs text-[#555555]">استُخدم الكوبون {existing.discountCode} في هذا الطلب.</p>
         ) : (
           <div className="space-y-1.5">
-            <Chips
+            <CouponSelect
               label="كوبون الخصم (اختياري)"
-              options={[{ id: '', label: 'بدون كوبون' }, ...p.activeCodes.map((d) => ({ id: d.code, label: `${d.code} (${discountValueLabel(d)})` }))]}
-              value={p.discountCode}
-              onChange={p.setDiscountCode}
+              value={p.activeCodes.find((d) => d.code === p.discountCode)?.id ?? ''}
+              onChange={(id) => p.setDiscountCode(p.activeCodes.find((d) => d.id === id)?.code ?? '')}
             />
             <FieldError message={errors.coupon} />
-            {p.activeCodes.length === 0 && <p className="text-[11px] text-[#737373]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
           </div>
         )}
         <dl className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-sm">
