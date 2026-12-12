@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/reader/background.dart';
 import 'package:coco_pay/reader/receipts.dart';
+import 'package:coco_pay/setup/setup_store.dart';
+import 'package:coco_pay/templates/receipt_template.dart';
 
 class _FailingApi extends ApiClient {
   _FailingApi(this.error);
@@ -69,5 +71,30 @@ void main() {
     expect(log.receipts.first.state, ReceiptState.waiting);
     expect(log.receipts.first.error, 'انتهى الاشتراك.');
     expect(log.receipts.last.error, '');
+  });
+
+  test('an SMS on an unchosen SIM is kept suspect, and a bank notification is InstaPay', () {
+    const body = 'تم استلام مبلغ 450.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه';
+    final t = tokenize(body);
+    ReceiptTemplate tpl(String sender) =>
+        ReceiptTemplate.fromTaps(sender, body, t.indexOf('450.00'), t.indexOf('012345678901'), t.indexOf('01012345678'))!;
+    final setup = SetupStore()
+      ..sims = const [ChosenSim(subId: 1, slot: 1, carrier: 'Vodafone', number: '01099999999', app: 'فودافون كاش', appId: 'vodafone_cash')]
+      ..senders = const ['VF-Cash', 'CIB']
+      ..templates = [tpl('VF-Cash'), tpl('CIB')];
+    final log = ReceiptLog();
+    final known = <String>{};
+    final reader = Reader(readAuth: () async => null);
+    // The wallet SIM was replaced: subId 9 is not the chosen SIM.
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026), subId: 9), 'vodafone_cash'), isTrue);
+    expect(log.receipts.single.suspect, isTrue);
+    expect(log.receipts.single.channel, 'vodafone_cash');
+    // A bank app notification never takes the wallet SIM's channel.
+    expect(
+      reader.takeReceipt(setup, log, known, Unread(sender: 'CIB', body: body, receivedAt: DateTime.utc(2026), source: 'notification'), 'vodafone_cash'),
+      isTrue,
+    );
+    expect(log.receipts.last.channel, 'instapay');
+    expect(log.receipts.last.suspect, isFalse);
   });
 }

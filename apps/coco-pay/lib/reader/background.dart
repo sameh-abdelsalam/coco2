@@ -70,24 +70,25 @@ class Reader {
     for (final m in inbox) {
       final sender = '${m['address'] ?? ''}';
       if (!setup.senders.contains(sender)) continue; // not a chosen sender: never kept or sent
-      // An SMS that arrived on a SIM the merchant did not choose is not a wallet receipt.
       final subId = (m['subId'] as num?)?.toInt() ?? -1;
       final viaSim = setup.sims.where((s) => s.subId == subId).firstOrNull;
-      if (m['source'] == 'sms' && subId >= 0 && setup.sims.isNotEmpty && viaSim == null) continue;
       final u = Unread(
         sender: sender,
         body: '${m['body'] ?? ''}',
         receivedAt: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
         center: '${m['center'] ?? ''}',
         source: '${m['source'] ?? 'sms'}',
+        subId: subId,
       );
-      if (!_take(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
+      if (!takeReceipt(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
     }
 
     // Messages waiting for marking that a new template now reads or skips.
     final still = <Unread>[];
     for (final u in log.unread) {
-      if (!_take(setup, log, known, u, setup.sim?.appId)) still.add(u);
+      // A sender the merchant removed is no longer read, backlog included.
+      if (!setup.senders.contains(u.sender)) continue;
+      if (!takeReceipt(setup, log, known, u, setup.sim?.appId)) still.add(u);
     }
     log.unread = still;
     // Saved before sending: the queue was already emptied, so a pass cut short while sending (no
@@ -102,21 +103,27 @@ class Reader {
   /// Reads one message with the templates into the log; false when it needs marking. A skipped
   /// wording ("not a transfer message") is dropped. An SMS through another message center than the
   /// template's sample is kept as suspect (the API sends it for review, never confirms with it).
-  bool _take(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId) {
+  bool takeReceipt(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId) {
     final hit = matchWith(setup.templates, u.sender, u.body);
     if (hit == null) return false;
     final read = hit.read;
     if (read == null) return true;
     final center = hit.template.center;
+    // An SMS on a SIM the merchant did not choose (the SIM moved, was replaced, or this is a
+    // second phone with the restored setup) is kept as suspect for review instead of being
+    // dropped unseen: the API never confirms an order with it by itself.
+    final unknownSim = u.source == 'sms' && u.subId >= 0 && setup.sims.isNotEmpty && setup.sims.every((s) => s.subId != u.subId);
     final r = Receipt(
       sender: u.sender,
-      channel: channelOf(u.sender, fallback: appId ?? 'vodafone_cash'),
+      // A notification (InstaPay or a bank app) is an InstaPay transfer unless its name says
+      // otherwise; it never takes the wallet SIM's channel.
+      channel: channelOf(u.sender, fallback: u.source == 'notification' ? 'instapay' : (appId ?? 'vodafone_cash')),
       amountPiasters: read.amountPiasters,
       reference: read.reference,
       receivedAt: u.receivedAt,
       state: ReceiptState.waiting,
       phone: read.phone,
-      suspect: u.source == 'sms' && !sameCenter(center, u.center),
+      suspect: unknownSim || (u.source == 'sms' && !sameCenter(center, u.center)),
     );
     if (known.add(r.key)) {
       log.receipts.add(r);
