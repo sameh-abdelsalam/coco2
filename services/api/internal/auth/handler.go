@@ -106,6 +106,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	u, err := h.store.FindUserByPhone(r.Context(), req.Phone)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		// A broken lookup is not a wrong password: no lockout count, no misleading answer.
+		httpx.Internal(w)
+		return
+	}
 	if err != nil {
 		h.loginWrong(r, req.Phone)
 		// A missing number costs the same bcrypt work as a wrong password (audit A15), so the

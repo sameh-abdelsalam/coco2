@@ -481,3 +481,17 @@ func TestCheckCodeCountsParallelGuesses(t *testing.T) {
 		t.Fatal("code still there after the limit")
 	}
 }
+
+// A broken database at sign-in answers a server error, not "wrong password".
+func TestLoginBrokenLookup(t *testing.T) {
+	store := newMemAuthStore()
+	store.lookupErr = errors.New("database down")
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	var buf bytes.Buffer
+	_ = json.NewEncoder(&buf).Encode(map[string]string{"phone": "01012345678", "password": "secret1234"})
+	rec := httptest.NewRecorder()
+	h.Login(rec, httptest.NewRequest("POST", "/", &buf))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("login during outage = %d", rec.Code)
+	}
+}
