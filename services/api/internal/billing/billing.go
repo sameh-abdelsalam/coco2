@@ -130,6 +130,9 @@ const MaxPaysPerHour = 5
 // ErrTooManyPays: the store opened MaxPaysPerHour payments in the last hour.
 var ErrTooManyPays = errors.New("billing: too many payments this hour")
 
+// ErrNoOwnerEmail: EasyKash needs the owner's email, and the account has none.
+var ErrNoOwnerEmail = errors.New("billing: owner has no email")
+
 // Start records a pending payment for a plan at the store's price for it (a locked price when it
 // has one) and returns its id, amount, the owner's name and email.
 func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
@@ -151,8 +154,11 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 				amount = v.Price
 			}
 		}
-		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(name, ''), COALESCE(email::text, '') FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
+		}
+		if email == "" {
+			return ErrNoOwnerEmail
 		}
 		// One payment opened at a time per store, so two clicks at once cannot both pass the count.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pay:' || $1::text))`, tid); err != nil {
@@ -361,6 +367,10 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	}
 	tid := auth.TenantID(r)
 	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Plan, req.Method, mobile)
+	if errors.Is(err, ErrNoOwnerEmail) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "no_email", "أضف بريدًا إلكترونيًا إلى الحساب أولًا، فهو مطلوب لفتح صفحة الدفع.", nil)
+		return
+	}
 	if errors.Is(err, ErrTooManyPays) {
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_payments", "تم فتح 5 عمليات دفع خلال الساعة الأخيرة. يمكن دفع أي كود سابق خلال 3 ساعات من إنشائه، أو المحاولة بعد قليل.", nil)
 		return
