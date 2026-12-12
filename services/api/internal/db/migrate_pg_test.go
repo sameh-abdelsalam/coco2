@@ -113,3 +113,28 @@ func TestBackfillRepairs(t *testing.T) {
 		t.Fatalf("phone_blocks = %d, %v; want 1", blocks, err)
 	}
 }
+
+// Every tenant table can be reached by tenant_id alone (0105): deleting a store cascades
+// from tenants, and a table with no tenant-leading index is read whole for it.
+func TestTenantTablesHaveTenantIndex(t *testing.T) {
+	pool := testdb.Open(t)
+	rows, err := pool.Query(context.Background(), `
+		SELECT c.relname FROM pg_class c
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+		  AND NOT EXISTS (
+			SELECT 1 FROM pg_index i
+			WHERE i.indrelid = c.oid AND (string_to_array(i.indkey::text, ' '))[1]::int = a.attnum)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		_ = rows.Scan(&name)
+		t.Errorf("table %s has tenant_id but no index starting with it", name)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+}

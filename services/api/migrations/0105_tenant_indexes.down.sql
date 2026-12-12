@@ -1,0 +1,12 @@
+DROP INDEX IF EXISTS idx_wa_contacts_tenant;
+DROP INDEX IF EXISTS idx_phone_blocks_tenant;
+DROP INDEX IF EXISTS idx_phone_outcomes_tenant;
+DROP INDEX IF EXISTS idx_meta_comment_post_rules_tenant;
+DROP INDEX IF EXISTS idx_meta_comment_answers_tenant;
+DROP INDEX IF EXISTS idx_meta_outbox_tenant;
+DROP INDEX IF EXISTS idx_meta_channel_routes_tenant;
+DROP INDEX IF EXISTS idx_ad_links_tenant_created;
+DROP INDEX IF EXISTS idx_ad_link_codes_tenant;
+DROP INDEX IF EXISTS idx_pay_codes_tenant;
+DROP INDEX IF EXISTS idx_tracking_events_tenant;
+DROP INDEX IF EXISTS idx_return_items_tenant_case;
