@@ -324,3 +324,36 @@ func TestMemberCannotForgeAutomaticConfirmOrCancel(t *testing.T) {
 		t.Fatalf("a member forged an automatic cancellation: %q", got.CancelledBy)
 	}
 }
+
+// Compensation is capped at the carrier's agreed share and the same receipt is never recorded
+// twice; a negative refund fee is refused.
+func TestCompensationCapAndDuplicateReference(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	for _, step := range []string{"confirm", "process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	share := 100.0
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &share}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 60, Reference: "C-1"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 60, Reference: "C-2"}, member); err == nil {
+		t.Fatal("compensation above the carrier share must be refused")
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 10, Reference: "C-1"}, member); err == nil {
+		t.Fatal("the same compensation receipt twice must be refused")
+	}
+}

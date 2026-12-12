@@ -132,6 +132,12 @@ func stepRefund(s *step, in ActionInput) error {
 	}
 	ref := strings.TrimSpace(in.Reference)
 	fee := money.FromEGP(in.Fee)
+	if amount <= 0 {
+		return refuse("لا يوجد مبلغ مستحق للعميل.")
+	}
+	if fee < 0 {
+		return refuse("رسوم الرد لا تكون بالسالب.")
+	}
 	s.addMoney(MoneyEntry{Kind: "refund", Amount: amount, Fee: fee, Channel: in.Channel, Reference: ref, By: s.actor.Name, Note: "إلى " + to})
 	if err := markCasesRefunded(s.ctx, s.tx, s.tid, o.ID); err != nil {
 		return err
@@ -153,7 +159,26 @@ func stepCompensation(s *step, in ActionInput) error {
 	if amount <= 0 {
 		return refuse("اكتب مبلغ التعويض.")
 	}
-	s.addMoney(MoneyEntry{Kind: "compensation", Amount: amount, Reference: strings.TrimSpace(in.Reference), By: s.actor.Name})
+	// The carrier never owes more than its agreed share (or the loss when no share was agreed):
+	// recording more, or the same receipt twice, invents money in the reports.
+	ref := strings.TrimSpace(in.Reference)
+	for _, e := range o.Ledger {
+		if e.Kind == "compensation" && ref != "" && e.Reference == ref {
+			return refuse("سُجّل تعويض برقم العملية نفسه من قبل.")
+		}
+	}
+	if o.Lost != nil {
+		var capAmount money.Piasters
+		if o.Lost.CarrierAmount != nil {
+			capAmount = *o.Lost.CarrierAmount
+		} else if o.Lost.GoodsCost > 0 {
+			capAmount = o.Lost.GoodsCost + o.Lost.ShippingCost
+		}
+		if capAmount > 0 && MoneySummary(*o).Compensation+amount > capAmount {
+			return refuse("التعويض أكبر من المستحق على شركة الشحن (%s).", capAmount.Format())
+		}
+	}
+	s.addMoney(MoneyEntry{Kind: "compensation", Amount: amount, Reference: ref, By: s.actor.Name})
 	// The lost pieces waiting on the damaged goods page are now compensated.
 	if err := claimLostPieces(s.ctx, s.tx, s.tid, o.OrderNumber); err != nil {
 		return err
