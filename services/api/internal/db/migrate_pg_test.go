@@ -138,3 +138,35 @@ func TestTenantTablesHaveTenantIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The subscription money checks (0106): a negative plan price and a refund past what was
+// paid are refused by the database, while a platform-granted plan (amount 0) still records.
+func TestSubscriptionMoneyChecks(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	if _, err := pool.Exec(ctx, `UPDATE platform_settings SET price_3m = -3900`); err == nil {
+		t.Fatal("negative price_3m was accepted")
+	}
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`,
+		tid, "mc-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	insert := func(amount, refunded int64) error {
+		return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO subscription_payments
+				(tenant_id, amount_piasters, refunded_piasters, plan, months)
+				VALUES ($1, $2, $3, '3m', 3)`, tid, amount, refunded)
+			return err
+		})
+	}
+	if err := insert(390000, 390001); err == nil {
+		t.Fatal("refund past the amount paid was accepted")
+	}
+	if err := insert(-100, 0); err == nil {
+		t.Fatal("negative amount was accepted")
+	}
+	if err := insert(0, 0); err != nil {
+		t.Fatalf("platform-granted plan (amount 0): %v", err)
+	}
+}
