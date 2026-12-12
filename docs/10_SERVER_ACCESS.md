@@ -56,7 +56,7 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 Service user `coco` (no login); binaries owned by `deploy`; data in `/var/lib/coco`, logs in
 `/var/log/coco`. Each deploy keeps the previous binary as `.old`.
 
-Secrets: `/etc/coco/coco.env` (root:coco, 640), made on the server and never copied out. Every
+Secrets: `/etc/coco/coco.env` (root:coco, 640), made on the server; `coco-backup.sh` copies it every 6 h only to the encrypted rclone remote `coco-offsite` (type crypt on R2; checked 2026-12-12: latest copy equals the live file). Old `.bak` copies were removed 2026-12-12. Every
 variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-12-07).
 
 ### nginx
@@ -93,9 +93,6 @@ CoCo Orders moved from `kokoorders.online` to `cocoorders.com`; the old names no
   before, selector `mail`); the old key folder is still there.
 - Postfix: `myhostname mail.cocoorders.com`, `mydomain` and `myorigin` `cocoorders.com`;
   `/etc/mailname` `mail.cocoorders.com`.
-- Backups made before the change: `/etc/coco/coco.env.bak-before-cocoorders`,
-  `/etc/opendkim.conf.bak-before-cocoorders`, `/etc/postfix/main.cf.bak-before-cocoorders` and the
-  nginx one above.
 What is left (CoCo Pay build, merchant records, Zoho, dropping the old zone): `07_CURRENT_STATE.md`
 section 9.
 
