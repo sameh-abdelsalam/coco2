@@ -5,6 +5,7 @@ import { useOrdersMatching } from '@/components/orders/use-orders-matching';
 import { ConfirmDialog, StatusNote } from '@/components/data-table';
 import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -53,7 +54,8 @@ export const ConfirmationSettings: React.FC<{
   const closeQr = useCallback(() => setQrOpen(false), []);
   // The official way; only one of the two ways sends confirmations at a time.
   const [again, setAgain] = useState(0);
-  const official = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0) + useLiveTick('meta')).data;
+  const officialState = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0) + useLiveTick('meta'));
+  const official = officialState.data;
   const officialOn = !!official?.channelId;
   // The connected way (from the server) locks the other until it is removed (owner 2026-12-06).
   const live: ConfirmWay | '' = officialOn ? 'official' : wa.linked ? 'quick' : '';
@@ -99,6 +101,19 @@ export const ConfirmationSettings: React.FC<{
       )}
       {tab === 'connect' && way === 'official' && live !== 'quick' && (
         <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} onDisconnect={live === way ? () => setConfirmChange(true) : undefined} />
+      )}
+      {tab !== 'connect' && !official && officialState.error && (
+        <div className="space-y-2">
+          <StatusNote tone="danger" text={`تعذّرت قراءة حالة ربط واتساب. ${officialState.error}`} />
+          <button type="button" className={changeBtn} onClick={() => setAgain((n) => n + 1)}>
+            حاول مرة أخرى
+          </button>
+        </div>
+      )}
+      {tab !== 'connect' && !official && !officialState.error && (
+        <div className="flex justify-center py-6">
+          <DotsSpinner />
+        </div>
       )}
       {tab !== 'connect' && official && live !== way && <ConnectFirst text="اختر رقم واتساب لتأكيد الطلبات من تبويب «الربط»، أو اربط رقمًا من «ربط القنوات»." />}
       {tab === 'templates' && live === 'official' && <WATemplatesCards m={waMsgs} set={setWa} section={waSection} />}
