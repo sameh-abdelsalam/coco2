@@ -27,13 +27,27 @@ try {
     const file = join(top, line.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''));
     if (existsSync(file)) newest = Math.max(newest, statSync(file).mtimeMs);
   }
+  const branch = git('branch --show-current');
+  const reasons = [];
   if (newest > nowTime + 1000) {
-    process.stdout.write(
-      JSON.stringify({
-        decision: 'block',
-        reason: `Update your lane in ${nowPath.replace(/\\/g, '/')} (what is done, the exact next step, worktree, branch, PR) so another account can continue, then finish.`,
-      }),
+    reasons.push(
+      `Update your lane in ${nowPath.replace(/\\/g, '/')} (what is done, the exact next step, worktree, branch, PR) so another account can continue.`,
     );
+  } else if (newest && branch && branch !== 'main' && !readFileSync(nowPath, 'utf8').includes(branch)) {
+    // A lane must name its branch, or the next account cannot find the work (owner, 2026-12-12).
+    reasons.push(`NOW.md has no lane naming branch ${branch}: add it (worktree, PR, done, exact next step).`);
+  }
+  // Work on a branch must leave the docs matching the code (tools/docs-check.mjs, also run in CI).
+  const check = join(top, 'tools', 'docs-check.mjs');
+  if (newest && existsSync(check)) {
+    try {
+      execSync(`node "${check}"`, { cwd: top, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 });
+    } catch (e) {
+      reasons.push(`Docs do not match the code; fix them before finishing:\n${String(e.stderr || '').trim()}`);
+    }
+  }
+  if (reasons.length) {
+    process.stdout.write(JSON.stringify({ decision: 'block', reason: reasons.join('\n') }));
   }
 } catch {
   // Not in git or git failed: nothing to check.

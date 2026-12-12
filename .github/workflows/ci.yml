@@ -51,6 +51,18 @@ jobs:
               - *ci
               - "apps/landing-site/**"
 
+  # Docs name every route, table, environment variable, API package and the newest migration
+  # (tools/docs-check.mjs, owner 2026-12-12). Runs on every pull request: a few seconds, no install.
+  docs:
+    name: Docs match the code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node tools/docs-check.mjs
+
   api:
     name: Go API (PostgreSQL + Redis)
     needs: changes
