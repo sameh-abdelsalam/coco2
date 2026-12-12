@@ -6,6 +6,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { fetchCustomersOfTab, fetchCustomersPage, type Customer } from '@/lib/customers-store';
+import { latinDigits } from '@/lib/csv';
 import { Card } from '@/components/ui/card';
 
 /** Downloads customers in the column names Meta expects for a custom audience (phone in international form). */
@@ -13,7 +14,7 @@ const downloadAudience = (list: Customer[], name: string) =>
   exportToCsv(
     list,
     [
-      { header: 'phone', value: (c) => c.phone.replace(/\D/g, '').replace(/^0/, '20') },
+      { header: 'phone', value: (c) => audiencePhone(c.phone) },
       { header: 'fn', value: (c) => c.name.split(' ')[0] ?? '' },
       { header: 'ct', value: (c) => c.governorate },
       { header: 'country', value: () => 'EG' },
@@ -90,4 +91,10 @@ export function AudiencesCard() {
       </div>
     </Card>
   );
+}
+
+/** A customer phone in the international form Meta expects, however it was stored. */
+export function audiencePhone(phone: string): string {
+  const digits = latinDigits(phone).replace(/\D/g, '').replace(/^0020/, '').replace(/^20(?=1\d{9}$)/, '').replace(/^0/, '');
+  return digits ? `20${digits}` : '';
 }
