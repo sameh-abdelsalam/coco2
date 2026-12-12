@@ -49,7 +49,7 @@ export function ReportsPanel() {
             <Stat label="المبيعات المستلمة" value={formatMoney(o.sales)} />
             <Stat label="متوسط الطلب المستلم" value={formatMoney(o.averageSale)} />
             <Stat label="صافي المبالغ المستلمة" value={formatMoney(o.received)} sub="التحويلات والنقدي بعد خصم المبالغ المردودة" />
-            <Stat label="لدى شركات الشحن ولم يُورَّد" value={formatMoney(o.heldByCarriers)} sub="قبل خصم رسوم الشحن والتحصيل" tone="text-amber-700" />
+            <Stat label="لدى جهات الشحن والمندوبين ولم يُورَّد" value={formatMoney(o.heldByCarriers)} sub="قبل خصم رسوم الشحن والتحصيل" tone="text-amber-700" />
             <Stat label="في الطريق للتحصيل" value={formatMoney(o.toCollect)} />
             <Stat label="تأكيد تلقائي" value={o.autoConfirmed} sub="عملاء موثوقون" />
           </div>
@@ -102,6 +102,7 @@ export function ReportsPanel() {
               <DetailsTable headers={['المنتج', 'القطع المستلمة', 'المبيعات']} rows={o.products.map((p) => [p.name, p.quantity, formatMoney(p.sales)])} />
             )}
           </Card>
+          {insights.error && <p className="text-xs text-rose-700">تعذّر تحميل مؤشرات الفترة: {insights.error}</p>}
           {ins && <InsightsCards i={ins} />}
         </>
       )}

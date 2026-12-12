@@ -30,7 +30,7 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
             <div className="mt-3 flex items-baseline justify-between">
               <span className="text-2xl font-bold text-slate-950  tracking-tight">{metric.value}</span>
               <div
-                className={`flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full ${
+                className={`flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-badge ${
                   metric.isPositive ? 'text-[#0B5E3B] bg-[#EBF7EE] border border-[#BCE4C7]' : 'text-rose-700 bg-rose-50 border border-rose-200'
                 }`}
               >
@@ -39,7 +39,7 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
               </div>
             </div>
 
-            <div className="mt-2 text-[11px] text-slate-500 font-medium">مقارنة ب {metric.timeframe}</div>
+            <div className="mt-2 text-[11px] text-slate-500 font-medium">الفترة: {metric.timeframe}</div>
           </div>
         );
       })}

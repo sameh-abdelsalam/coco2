@@ -82,7 +82,7 @@ export function HomeHero({ o }: { o: Overview }) {
           </div>
         )}
         <p className="text-[11px] text-[#555555]">
-          لدى شركات الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.
+          لدى جهات الشحن والمندوبين الآن قبل خصم الرسوم: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.
         </p>
         <button
           type="button"

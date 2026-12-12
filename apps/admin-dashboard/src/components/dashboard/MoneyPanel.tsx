@@ -113,7 +113,9 @@ export function MoneyPanel() {
               </button>
             }
           >
-            {m.entries.length > 0 && (
+            {m.entries.length === 0 ? (
+              <p className="text-xs text-[#737373] text-center py-6">لا توجد حركات مبالغ في هذه الفترة.</p>
+            ) : (
               <DetailsTable
                 headers={['الوقت', 'الطلب', 'الحركة', 'القناة', 'المبلغ']}
                 rows={m.entries
