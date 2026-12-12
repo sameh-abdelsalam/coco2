@@ -440,11 +440,10 @@ func TestEditAfterShippingAndPhoneCorrection(t *testing.T) {
 	addProduct(t, s, tid, "قميص", 10)
 	ctx := context.Background()
 	o := newCodOrder(t, s, tid, "قميص", 1)
-	reqOf := func(v OrderView) CreateRequest {
-		return CreateRequest{CustomerName: v.CustomerName, CustomerPhone: v.CustomerPhone,
+	reqOf := func(v OrderView) UpdateRequest {
+		return UpdateRequest{CustomerName: v.CustomerName, CustomerPhone: v.CustomerPhone,
 			CustomerGovernorate: v.CustomerGovernorate, CustomerArea: v.CustomerArea,
-			CustomerAddress: v.CustomerAddress, Items: v.Items, ShippingFee: v.ShippingFee,
-			PaymentMethod: "cash_on_delivery"}
+			CustomerAddress: v.CustomerAddress, Items: v.Items, ShippingFee: v.ShippingFee}
 	}
 	// Correcting the number before shipping moves the open order.
 	req := reqOf(o)

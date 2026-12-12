@@ -27,7 +27,7 @@ void main() {
     final setup = SetupStore()..senders = const ['VF-Cash', 'InstaPay'];
     await tester.pumpWidget(MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: SendersScreen(setup: setup))));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('حفظ'));
+    await tester.tap(find.byType(FilledButton));
     await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
     expect(calls, isNot(contains('chooseNotificationApps')));
