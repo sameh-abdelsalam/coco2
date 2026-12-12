@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,7 +32,7 @@ func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `SELECT id, body FROM meta_inbound WHERE processed_at IS NULL
+	rows, err := tx.Query(ctx, `SELECT id, body, error FROM meta_inbound WHERE processed_at IS NULL
 		ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, ProcessBatch)
 	if err != nil {
 		return 0, err
@@ -38,11 +40,12 @@ func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error
 	type item struct {
 		id   int64
 		body []byte
+		err  string // the last failure, prefixed with its try count (inboundTries)
 	}
 	var items []item
 	for rows.Next() {
 		var it item
-		if err := rows.Scan(&it.id, &it.body); err != nil {
+		if err := rows.Scan(&it.id, &it.body, &it.err); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -53,15 +56,49 @@ func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error
 		return 0, err
 	}
 	for _, it := range items {
-		msg := ""
-		if err := handleBody(ctx, pool, names, it.body); err != nil {
-			msg = err.Error()
+		err := handleBody(ctx, pool, names, it.body)
+		if err == nil {
+			if _, err := tx.Exec(ctx, `UPDATE meta_inbound SET processed_at = NOW(), error = '' WHERE id = $1`, it.id); err != nil {
+				return 0, err
+			}
+			continue
 		}
-		if _, err := tx.Exec(ctx, `UPDATE meta_inbound SET processed_at = NOW(), error = $2 WHERE id = $1`, it.id, msg); err != nil {
+		// A passing failure (the database, Graph) must not bury the body: a customer reply or an
+		// order confirmation inside it would be lost for ever. Filing is idempotent (unique
+		// message ids, claimed comments, ranked statuses, the order re-checked under its lock),
+		// so the body is tried again on the next pass, up to inboundMaxTries; an unreadable body
+		// can never file and is marked at once.
+		tries := inboundTries(it.err) + 1
+		msg := fmt.Sprintf("try %d: %s", tries, err)
+		if tries >= inboundMaxTries || strings.HasPrefix(err.Error(), "parse: ") {
+			if _, err := tx.Exec(ctx, `UPDATE meta_inbound SET processed_at = NOW(), error = $2 WHERE id = $1`, it.id, msg); err != nil {
+				return 0, err
+			}
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE meta_inbound SET error = $2 WHERE id = $1`, it.id, msg); err != nil {
 			return 0, err
 		}
 	}
 	return len(items), tx.Commit(ctx)
+}
+
+// inboundMaxTries bounds the retries of one webhook body (the worker passes every few seconds,
+// so this is minutes of passing failure, then the body is kept with its error for the record).
+const inboundMaxTries = 10
+
+// inboundTries reads the try count a failed body carries in its error ("try 3: ...").
+func inboundTries(err string) int {
+	rest, ok := strings.CutPrefix(err, "try ")
+	if !ok {
+		return 0
+	}
+	n, _, ok := strings.Cut(rest, ":")
+	if !ok {
+		return 0
+	}
+	tries, _ := strconv.Atoi(n)
+	return tries
 }
 
 func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []byte) error {

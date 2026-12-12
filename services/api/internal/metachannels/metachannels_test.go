@@ -156,3 +156,11 @@ func TestParseWhatsAppUsernameCustomer(t *testing.T) {
 		t.Fatal("recipient key")
 	}
 }
+
+func TestInboundTries(t *testing.T) {
+	for in, want := range map[string]int{"": 0, "try 1: boom": 1, "try 9: x: y": 9, "boom": 0, "try x: boom": 0} {
+		if got := inboundTries(in); got != want {
+			t.Errorf("inboundTries(%q) = %d, want %d", in, got, want)
+		}
+	}
+}
