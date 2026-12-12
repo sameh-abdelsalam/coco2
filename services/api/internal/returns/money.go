@@ -400,16 +400,33 @@ func piecesError(caseType string, items []ReturnItem, replacements []orders.Repl
 	if !replacementsFit(replacements) {
 		return "راجع القطع البديلة: الكمية واحد على الأقل والسعر صحيح."
 	}
+	for i := range items {
+		if replacements[i].Quantity != items[i].Quantity {
+			return "كمية القطعة البديلة تكون مثل كمية القطعة المرتجعة."
+		}
+	}
 	return ""
 }
 
 // receiveError says why pieces cannot be received: the inspection list replaces the case's
 // pieces, so it is checked like the register window's (a quantity below one or an unknown
 // condition would move the wrong stock or write a wrong damaged record).
-func receiveError(items []ReturnItem) string {
+func receiveError(items, caseItems []ReturnItem) string {
+	registered := map[string]int{}
+	for _, it := range caseItems {
+		registered[it.Name+"|"+it.Variant] += it.Quantity
+	}
+	arrived := map[string]int{}
 	for _, it := range items {
 		if it.Quantity < 1 || ConditionLabels[it.Condition] == "" {
 			return "راجع القطع: الكمية واحد على الأقل وحالة كل قطعة."
+		}
+		key := it.Name + "|" + it.Variant
+		arrived[key] += it.Quantity
+		if arrived[key] > registered[key] {
+			// Inspection may find fewer pieces or another condition, never other pieces:
+			// anything else would restock or write off stock the case never carried.
+			return it.Name + ": القطع الواصلة أكثر من قطع الحالة المسجلة."
 		}
 	}
 	return ""
