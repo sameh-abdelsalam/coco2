@@ -44,7 +44,8 @@ func TestJWT(t *testing.T) {
 type memAuthStore struct {
 	users     map[string]User
 	slugs     map[string]uuid.UUID
-	lookupErr error // when set, FindUserByPhone fails like a broken database
+	lookupErr   error // when set, FindUserByPhone fails like a broken database
+	registerErr error // when set, RegisterTenantAndOwner fails like a broken database
 }
 
 func newMemAuthStore() *memAuthStore {
@@ -55,6 +56,9 @@ func newMemAuthStore() *memAuthStore {
 }
 
 func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, ownerName, phone, email, passwordHash string) (User, error) {
+	if s.registerErr != nil {
+		return User{}, s.registerErr
+	}
 	if _, ok := s.slugs[storeSlug]; ok {
 		return User{}, ErrSlugExists
 	}
@@ -363,5 +367,33 @@ func TestSignupWrongCodeLimit(t *testing.T) {
 	// After too many wrong codes even the right one is refused until a new code is asked for.
 	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusGone {
 		t.Fatalf("right code after lock = %d", c)
+	}
+}
+
+// A passing database failure while creating the store does not spend the code: the same code
+// finishes the sign-up on the retry.
+func TestSignupCodeSurvivesTransientFailure(t *testing.T) {
+	store := newMemAuthStore()
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	outbox := &memSender{}
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
+	post := func(fn http.HandlerFunc, body any) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		rec := httptest.NewRecorder()
+		fn(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
+		t.Fatalf("start = %d", c)
+	}
+	code := outbox.lastCode(t)
+	store.registerErr = errors.New("database down")
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusInternalServerError {
+		t.Fatalf("verify during outage = %d", c)
+	}
+	store.registerErr = nil
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusCreated {
+		t.Fatalf("same code after outage = %d", c)
 	}
 }

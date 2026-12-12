@@ -309,7 +309,11 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Phone, p.Email, p.PasswordHash)
-	_ = h.signups.Delete(ctx, phone)
+	// A passing failure (database hiccup) keeps the code, so the same code can finish the
+	// sign-up; success and a real conflict spend it.
+	if err == nil || errors.Is(err, ErrPhoneExists) || errors.Is(err, ErrEmailExists) || errors.Is(err, ErrSlugExists) {
+		_ = h.signups.Delete(ctx, phone)
+	}
 
 	switch {
 	case errors.Is(err, ErrPhoneExists):
