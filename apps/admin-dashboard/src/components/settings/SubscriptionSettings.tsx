@@ -67,12 +67,16 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
       window.clearInterval(timer);
     };
   }, [waiting]);
-  // The payment that was awaited is confirmed: say so once.
-  const wasWaiting = useRef(false);
+  // The payment that was awaited is confirmed: say so once. A waiting window that simply runs
+  // out also ends the wait, and a renewal was already active before it — so the paid-until date
+  // itself must have moved later before this says a payment arrived.
+  const wasWaiting = useRef<{ waiting: boolean; until: number }>({ waiting: false, until: 0 });
   useEffect(() => {
-    if (wasWaiting.current && !waiting && data?.active) notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك.' });
-    wasWaiting.current = !!waiting;
-  }, [waiting, data?.active]);
+    const until = data?.paidUntil ? new Date(data.paidUntil).getTime() : 0;
+    if (paymentArrived(wasWaiting.current, !!waiting, !!data?.active, until))
+      notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك.' });
+    wasWaiting.current = { waiting: !!waiting, until: waiting ? until : wasWaiting.current.until };
+  }, [waiting, data?.active, data?.paidUntil]);
   // Filled from the store's saved phone (owner 2026-12-07); the owner may change it.
   const [mobile, setMobile] = useState(storePhone);
   useEffect(() => {
@@ -80,15 +84,18 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
   }, [storePhone]);
   const [mobileError, setMobileError] = useState('');
   const [paying, setPaying] = useState<PayMethod | null>(null);
+  // Read at once, like the state: two ways pressed in the same moment must not open two payments.
+  const payingRef = useRef(false);
   // Back from EasyKash may restore this page from the browser's cache: the tiles open again.
   useEffect(() => {
-    const reset = (e: PageTransitionEvent) => e.persisted && setPaying(null);
+    const reset = (e: PageTransitionEvent) => e.persisted && ((payingRef.current = false), setPaying(null));
     window.addEventListener('pageshow', reset);
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
   const [plan, setPlan] = useState('9m');
   const pay = async (method: PayMethod) => {
+    if (payingRef.current) return;
     const err = !mobile.trim() ? 'يلزم إدخال رقم الهاتف أولًا.' : !isEgyptMobile(mobile) ? 'رقم الهاتف غير صحيح.' : '';
     if (err) {
       setMobileError(err);
@@ -96,12 +103,14 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
       return;
     }
     setMobileError('');
+    payingRef.current = true;
     setPaying(method);
     try {
-      const { url } = await startSubscriptionPayment(plan, mobile, method);
+      const { url } = await startSubscriptionPayment(effectivePlan, mobile, method);
       window.location.assign(url);
     } catch (e) {
       notify.error('تعذر فتح صفحة الدفع', { description: errorMessage(e) });
+      payingRef.current = false;
       setPaying(null);
     }
   };
@@ -120,6 +129,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     );
 
   const until = data.paidUntil ? formatCairoTime(data.paidUntil, { dateStyle: 'long' }) : '';
+  const effectivePlan = data.plans.some((p) => p.id === plan) ? plan : (data.plans[0]?.id ?? '');
 
   return (
     <div className="motion-stagger space-y-3">
@@ -138,7 +148,11 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
       {waiting && <WaitingCard waiting={waiting} />}
 
       <Card icon={Gift} title="الباقة" description="كل الباقات بكل المميزات والدعم الفني الكامل؛ الأطول أوفر وفيها شهور هدية.">
-        <PlanCards plans={data.plans} value={plan} onChange={setPlan} />
+        {data.plans.length ? (
+          <PlanCards plans={data.plans} value={effectivePlan} onChange={setPlan} />
+        ) : (
+          <p className="text-xs text-[#555555]">لا توجد باقات متاحة الآن. حاول مرة أخرى بعد قليل.</p>
+        )}
       </Card>
 
       <Card icon={Smartphone} title="رقم الهاتف" description="يُرسل مع الدفعة إلى EasyKash، ويصل عليه كود فوري أو أمان.">
@@ -175,7 +189,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
                 key={m.id}
                 type="button"
                 onClick={() => pay(m.id)}
-                disabled={paying !== null}
+                disabled={paying !== null || !effectivePlan}
                 className="motion-micro motion-press group flex items-center gap-3 p-3 rounded-container border border-[#C8C8C8] bg-white text-right hover:border-[#0F9D58] hover:bg-[#F4FBF7] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[#EAF7F0] text-[#0F9D58]">
@@ -295,7 +309,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
                 <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
                 <td className="py-2.5 px-1.5">{WAY_NAMES[p.method] ?? (p.method || 'لا يوجد')}</td>
                 <td className="py-2.5 px-1.5">
-                  <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', HISTORY_STATUS[p.status].cls)}>{HISTORY_STATUS[p.status].label}</span>
+                  <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', (HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).cls)}>{(HISTORY_STATUS[p.status] ?? HISTORY_STATUS.pending).label}</span>
                 </td>
                 <td className="py-2.5 px-1.5 tabular-nums" dir="ltr">
                   {p.easykashRef || 'لا يوجد'}
@@ -322,3 +336,8 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
     </Card>
   );
 };
+
+/** A waited-for payment arrived only when the wait ended and paid-until moved later. */
+export function paymentArrived(prev: { waiting: boolean; until: number }, waiting: boolean, active: boolean, until: number): boolean {
+  return prev.waiting && !waiting && active && until > prev.until;
+}
