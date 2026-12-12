@@ -9,7 +9,7 @@ export interface CsvColumn<T> {
 
 export const escapeCell = (v: string | number) => {
   // Text a customer typed (a name, an address) must never run as a formula when the CSV opens in Excel.
-  const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? '');
+  const s = typeof v === 'string' && /^[ \t\r\n]*[=+\-@]/.test(v) ? `'${v}` : String(v ?? '');
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -21,7 +21,7 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
     allColumns.map((c) => c.header),
   );
   if (!choice) return;
-  const columns = choice.columns.map((k) => ({ header: k.name || k.header, value: allColumns.find((c) => c.header === k.header)!.value }));
+  const columns = choice.columns.map((k) => ({ header: k.name || k.header, value: (allColumns[k.index] ?? allColumns.find((c) => c.header === k.header))!.value }));
   const base = filename.replace(/\.csv$/i, '');
   let blob: Blob;
   // Callers start the export without awaiting it, so a failure is reported here, never silently lost.

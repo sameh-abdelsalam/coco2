@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from 'cn';
 import { notify } from '@/lib/notify';
-import { latinDigits } from '@/lib/csv';
+import { decimalText, latinDigits } from '@/lib/csv';
 import { Check, Eye, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { Section } from '@/lib/section-save';
@@ -35,7 +35,7 @@ export const addRowBtnCls =
  * a second point is dropped, so "12.5.0" never reaches a save as a number that reads as nothing.
  */
 export const decimalDigits = (v: string) => {
-  const s = latinDigits(v).replace(/[^\d.]/g, '');
+  const s = decimalText(v).replace(/[^\d.]/g, '');
   const dot = s.indexOf('.');
   return dot < 0 ? s : s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
 };

@@ -11,6 +11,9 @@ describe('typed numbers', () => {
   it('keeps digits only, Arabic ones converted', () => {
     expect(integerDigits('١٢a3')).toBe('123');
     expect(decimalDigits('١٢.٥')).toBe('12.5');
+    expect(decimalDigits('١٢٫٥')).toBe('12.5');
+    expect(decimalDigits('12,5')).toBe('12.5');
+    expect(decimalDigits('1,250')).toBe('1250');
   });
 });
 
