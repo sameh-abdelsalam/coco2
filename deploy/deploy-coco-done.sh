@@ -2,7 +2,7 @@
 # Build CoCo Done on this machine and upload it to the server. Run from D:/koko with Git Bash.
 set -euo pipefail
 export PATH="$PATH:/c/Program Files/Go/bin"
-SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
+SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 (cd services/coco-done && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../../.build/coco-done .)
 "${SSH[@]}" 'cat > /opt/coco/bin/coco-done.new && chmod 755 /opt/coco/bin/coco-done.new' < .build/coco-done
 "${SSH[@]}" 'sudo -n tee /etc/systemd/system/coco-done.service >/dev/null' < deploy/coco-done.service

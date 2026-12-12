@@ -2,7 +2,7 @@
 # Installs the backup, restore test and monitor on the server (run once, and again after changing
 # anything in deploy/ops). From D:/koko in Git Bash:  bash deploy/ops/install-ops.sh <alert email>
 set -euo pipefail
-SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
+SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 EMAIL="${1:?alert email required}"
 
 for f in coco-backup.sh coco-restore-test.sh coco-monitor.sh; do

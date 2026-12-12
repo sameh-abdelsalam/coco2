@@ -213,7 +213,7 @@ export const privacyEn: Policy = {
 
 // Required by Google for the OAuth app used for backups. Keep the app name and the Limited Use wording.
 export const googleDataSection: PolicySection = {
-  title: 'Google user data (koko backup)',
+  title: 'Google user data (coco backup)',
   paragraphs: [
     'The "coco backup" application is used only by the owner of the CoCo Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. CoCo Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
   ],

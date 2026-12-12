@@ -3,7 +3,7 @@
 # /etc/coco/coco.env (backup first), restarts the API and worker, then shows the verify token here.
 # Run with -ShowToken to only show the current verify token.
 param([switch]$ShowToken)
-$ssh = @('-F', 'D:/koko/.access/ssh_config', 'koko-vps')
+$ssh = @('-F', 'D:/koko/.access/ssh_config', 'coco-vps')
 if ($ShowToken) {
     ssh @ssh "sudo sed -n 's/^META_VERIFY_TOKEN=//p' /etc/coco/coco.env"
     exit

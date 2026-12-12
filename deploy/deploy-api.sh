@@ -6,7 +6,7 @@
 # .old and the previous dashboard as dashboard.old, so a bad release can be put back by hand.
 set -euo pipefail
 export PATH="$PATH:/c/Program Files/Go/bin"
-SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
+SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 REF="${1:-HEAD}"
 SHA="$(git rev-parse --short "$REF")"
 SRC=".build/release-$SHA"
