@@ -92,3 +92,25 @@ func TestNextCheck(t *testing.T) {
 		t.Fatalf("backoff: %v %v %v", nextCheck(0), nextCheck(1), nextCheck(20))
 	}
 }
+
+// A deeper subdomain's record name keeps every label left of the registered domain:
+// a.b.example.com is "a.b" in example.com's zone, not "a"; www of shop.example.com is
+// "www.shop"; a country domain's shop is just "shop".
+func TestRelativeName(t *testing.T) {
+	for domain, want := range map[string]string{
+		"example.com": "example.com", "shop.example.com": "shop", "a.b.example.com": "a.b",
+		"www.shop.example.com": "www.shop", "shop.example.com.eg": "shop",
+		"a.shop.example.com.eg": "a.shop", "www.example.com.eg": "www",
+	} {
+		wantName := want
+		if domain == "example.com" {
+			wantName = "@"
+		}
+		if got := relativeName(domain); got != wantName {
+			t.Errorf("relativeName(%q) = %q, want %q", domain, got, wantName)
+		}
+	}
+	if got := Records("a.b.example.com", "cocoorders.com", nil); len(got) != 1 || got[0].Name != "a.b" {
+		t.Fatalf("deep subdomain records: %+v", got)
+	}
+}

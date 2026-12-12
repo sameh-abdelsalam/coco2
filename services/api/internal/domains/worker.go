@@ -81,7 +81,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		if !wwwOK {
 			// The store keeps working on its domain; the merchant is told why www does not open,
 			// and the record is re-checked on the same backoff as a waiting DNS record.
-			return result{Status: StatusActive, Message: w.wwwMissing(), Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+			return result{Status: StatusActive, Message: w.wwwMissing(d.Domain), Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
 		}
 	}
 	names := []string{d.Domain}
@@ -103,7 +103,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 	if d.WithWWW && !wwwOK {
 		// The certificate does not cover www because the record is missing: the store works on
 		// its domain, www does not open, and the record is re-checked on the DNS backoff.
-		res.Message = w.wwwMissing()
+		res.Message = w.wwwMissing(d.Domain)
 		res.Attempts = 1
 		res.Next = now.Add(nextCheck(1))
 	}
@@ -111,9 +111,9 @@ func (w *Worker) check(ctx context.Context, d row) result {
 }
 
 // wwwMissing says the domain works but www does not, with the record that fixes it.
-func (w *Worker) wwwMissing() string {
-	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم www يشير إلى " +
-		w.platformHost + "."
+func (w *Worker) wwwMissing(domain string) string {
+	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم " +
+		relativeName("www."+domain) + " يشير إلى " + w.platformHost + "."
 }
 
 // certCovers reports whether the stored certificate's leaf covers host. A certificate that cannot
