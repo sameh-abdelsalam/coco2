@@ -94,7 +94,9 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 	}
 	// Inside the customer's 24 hours a marketing message goes free as an interactive message with the
 	// same text and its link button (utility templates cost nothing there already, so they stay).
-	if free && c.Category == CatMarketing && d.Values["url"] != "" {
+	// Only when the link is its one button: a cta_url message cannot carry the cancel or
+	// copy-code buttons, and dropping them silently took the customer's way out (and the code).
+	if free && c.Category == CatMarketing && d.Values["url"] != "" && len(c.Buttons) == 1 && c.Buttons[0].Kind == BtnURL {
 		btn := ""
 		for _, b := range c.Buttons {
 			if b.Kind == BtnURL {
@@ -141,7 +143,7 @@ func templateNotReady(name, status, reason string) error {
 	switch status {
 	case "REJECTED":
 		if reason != "" {
-			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reason))
+			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reasonText(reason)))
 		}
 		return final(fmt.Sprintf("رفضت Meta الرسالة %s", name))
 	case "PAUSED", "DISABLED":
