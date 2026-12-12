@@ -50,9 +50,9 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
     utm_medium: utmMedium,
     utm_campaign: slug || 'campaign',
   });
-  if (content.trim()) params.set('utm_content', campaignSlugOf(content));
-  if (term.trim()) params.set('utm_term', campaignSlugOf(term));
-  const link = `https://${storeLink || 'store.com'}/?${params.toString()}`;
+  if (campaignSlugOf(content)) params.set('utm_content', campaignSlugOf(content));
+  if (campaignSlugOf(term)) params.set('utm_term', campaignSlugOf(term));
+  const link = campaignLink(storeLink, params);
 
   return (
     <Card
@@ -96,8 +96,15 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
         <Link2 className="w-4 h-4 text-[#0F9D58]" />
         الرابط الجاهز:
       </div>
-      <CopyField value={link} label="رابط الحملة" />
-      <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />
+      {link ? <CopyField value={link} label="رابط الحملة" /> : <p className="text-xs text-[#555555]">يظهر الرابط هنا بعد قراءة رابط المتجر.</p>}
+      {link && <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />}
     </Card>
   );
+}
+
+/** The campaign link on the store's own address; empty until that address is known, never a
+ * made-up store.com link a merchant could paste into an ad. */
+export function campaignLink(storeLink: string, params: URLSearchParams): string {
+  const host = storeLink.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').split('/')[0];
+  return host ? `https://${host}/?${params.toString()}` : '';
 }
