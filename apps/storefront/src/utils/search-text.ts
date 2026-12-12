@@ -8,7 +8,7 @@ export const searchText = (v: string) =>
   latinDigits(v || '')
     .toLowerCase()
     .replace(/[ً-ٰٟ]/g, '')
-    .replace(/ـ/g, '')
+    .replace(/\u0640/g, '')
     .replace(/[إأآا]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')

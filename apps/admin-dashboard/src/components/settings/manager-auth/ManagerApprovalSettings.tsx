@@ -6,7 +6,6 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadManagerAuthStatus, type ManagerAuthStatus } from '@/lib/api/manager-auth-api';
-import { notify } from '@/lib/notify';
 import { LinkAppCard } from './LinkAppCard';
 import { AuditLogCard } from './AuditLogCard';
 

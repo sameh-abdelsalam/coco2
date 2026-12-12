@@ -156,7 +156,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 				if err := closeCustomerOrder(ctx, tx, tid, oldPhone); err != nil {
 					return err
 				}
-				if err := s.fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+				if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 					return err
 				}
 				if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
@@ -164,7 +164,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 				}
 			}
 			if o.DeliveryStatus == "new" && o.Confirmation != nil && o.Confirmation.State != "manual" {
-				o.Confirmation = &Confirmation{State: "manual", CustomerNote: o.Confirmation.CustomerNote}
+				o.Confirmation = &ConfirmationCheck{State: "manual", CustomerNote: o.Confirmation.CustomerNote}
 			}
 		}
 

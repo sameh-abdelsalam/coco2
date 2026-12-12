@@ -98,7 +98,7 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	}
 	// The customer's record as it stands now, and the replacement counts as an open order:
 	// without it, delivering or cancelling the replacement closes another order's count.
-	if err := s.fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 		return FullOrder{}, err
 	}
 	o, d := derive(o, rc)

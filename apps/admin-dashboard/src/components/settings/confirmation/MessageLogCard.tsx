@@ -4,7 +4,6 @@ import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card, CardTable } from '@/components/ui/card';
 import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
-import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
 import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
 
