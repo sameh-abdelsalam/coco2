@@ -33,3 +33,11 @@ func TestSplitRemittance(t *testing.T) {
 		t.Errorf("shares %v %v", arr, fee)
 	}
 }
+
+// Very large batches share exactly, without int64 overflow wrapping a share negative.
+func TestSplitRemittanceHugeAmounts(t *testing.T) {
+	arr, fee := SplitRemittance([]money.Piasters{4_000_000_000_000, 4_000_000_000_000}, 7_600_000_000_000, 400_000_000_000)
+	if arr[0] != 3_800_000_000_000 || arr[1] != 3_800_000_000_000 || fee[0] != 200_000_000_000 || fee[1] != 200_000_000_000 {
+		t.Fatalf("shares %v %v", arr, fee)
+	}
+}

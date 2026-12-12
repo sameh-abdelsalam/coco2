@@ -40,7 +40,8 @@ func NewPGStore(pool *pgxpool.Pool, orders OrderRemitter) *PGStore {
 // collected (held), all from one company or courier, and never more than was collected. A line
 // named twice is remitted once, so the same money can never be written twice on an order.
 func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
-	if arrived <= 0 || fees < 0 {
+	if arrived < 0 || fees < 0 || arrived+fees <= 0 {
+		// arrived may be 0 when the company deducted the whole amount as fees.
 		return &RemitError{Message: "اكتب المبلغ الذي وصلك، والرسوم لا تكون أقل من صفر."}
 	}
 	seen := make(map[string]struct{}, len(ids))
@@ -81,6 +82,11 @@ func (s *PGStore) RemitOrderTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, or
 // (2026-12-01 review). byHand is the remittance window: held lines of one holder, at most what
 // was collected; a company statement may also settle a line still out for delivery.
 func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor, byHand bool) error {
+	if arrived < 0 || fees < 0 || arrived+fees <= 0 {
+		// Every path validates, not only the window: a statement line must never write a
+		// negative or empty remittance onto an order.
+		return &RemitError{Message: "مبلغ التوريد غير صحيح."}
+	}
 	today := time.Now().In(cairo).Format("2006-01-02")
 	// Lock and read every line first, then share the handover across them.
 	lines := make([]CollectionItem, 0, len(ids))
@@ -89,10 +95,10 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 	for _, id := range ids {
 		var c CollectionItem
 		err := tx.QueryRow(ctx,
-			`SELECT id::text, COALESCE(order_id::text, ''), COALESCE(order_number, ''), holder, amount_piasters, fees_piasters, status
+			`SELECT id::text, COALESCE(order_id::text, ''), COALESCE(order_number, ''), holder, holder_type, amount_piasters, fees_piasters, status
 			 FROM collections WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`,
 			tid, id,
-		).Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.Holder, &c.Amount, &c.Fees, &c.Status)
+		).Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.Holder, &c.HolderType, &c.Amount, &c.Fees, &c.Status)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -105,7 +111,7 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 		if byHand && c.Status != "held" {
 			return &RemitError{Message: "الطلب " + c.OrderNumber + " لم يُحصَّل مبلغه بعد."}
 		}
-		if byHand && len(lines) > 0 && c.Holder != lines[0].Holder {
+		if byHand && len(lines) > 0 && c.Holder != lines[0].Holder || c.HolderType != lines[0].HolderType {
 			return &RemitError{Message: "التوريد الواحد يكون من جهة واحدة. اختر طلبات شركة واحدة أو مندوب واحد."}
 		}
 		lines = append(lines, c)
@@ -144,6 +150,9 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 // Either way the order's money record gets the same line (audit A31: only the collection line
 // changed, so the order showed less remitted than really arrived).
 func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode string, actor orders.Actor) error {
+	if mode != "received" && mode != "fees" {
+		return &RemitError{Message: "اختر: وصل المبلغ الناقص أو كان رسومًا."}
+	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var short money.Piasters
 		var fees money.Piasters
