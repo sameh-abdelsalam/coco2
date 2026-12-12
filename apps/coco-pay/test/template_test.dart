@@ -87,6 +87,22 @@ void main() {
     expect(matchWith(list, 'VF-Cash', 'صياغة جديدة لرسالة تحويل 100'), isNull);
   });
 
+  test('a long reference starting 01 is never truncated into a mobile', () {
+    expect(phoneOf('012345678901'), isNull);
+    expect(phoneOf('+2010123456789'), isNull);
+    expect(phoneOf('01012345678.'), '01012345678');
+    expect(hasPhone('رقم العملية 012345678901'), isFalse);
+  });
+
+  test('the newest marking wins: a skipped wording beats an older receipt template', () {
+    const offer = 'تم استلام مبلغ 50.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه';
+    // The wallet template reads this wording as a receipt...
+    expect(wallet().read(offer), isNotNull);
+    // ...until the merchant marks the same wording "not a transfer" afterwards.
+    final list = [wallet(), ReceiptTemplate.skip('VF-Cash', offer)];
+    expect(matchWith(list, 'VF-Cash', offer)!.read, isNull);
+  });
+
   test('amounts read as exact piasters, never a rounded or inflated double', () {
     expect(piastersOf('450.00جنيه'), 45000);
     expect(piastersOf('1,250.50'), 125050);

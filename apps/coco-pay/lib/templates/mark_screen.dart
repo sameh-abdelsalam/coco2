@@ -182,7 +182,24 @@ class _MarkScreenState extends State<MarkScreen> {
 
   Future<void> _notTransfer() async {
     final m = _chosen;
-    if (m != null) await _store(ReceiptTemplate.skip(m.address, m.body), 'تم الحفظ', 'لن تظهر الرسائل بهذه الصياغة مرة أخرى.');
+    if (m == null) return;
+    // A wording a receipt template already reads may be a real receipt wording: skipping it
+    // stops those receipts too, so the merchant confirms knowing that.
+    if (readWith(widget.setup.templates, m.address, m.body) != null) {
+      final yes = await showCocoSheet<bool>(
+        context,
+        const CocoSheet(
+          tone: SheetTone.error,
+          icon: LucideIcons.triangleAlert,
+          title: 'هذه الصياغة تُقرأ كتحويل',
+          message: 'يوجد قالب يقرأ رسائل بهذه الصياغة كتحويلات. إذا حُفظت كليست تحويلًا فلن تُقرأ التحويلات بهذه الصياغة أيضًا.',
+          action: 'ليست رسالة تحويل',
+          secondary: 'إلغاء',
+        ),
+      );
+      if (yes != true || !mounted) return;
+    }
+    await _store(ReceiptTemplate.skip(m.address, m.body), 'تم الحفظ', 'لن تظهر الرسائل بهذه الصياغة مرة أخرى.');
   }
 
   void _back() {
