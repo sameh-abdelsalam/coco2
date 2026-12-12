@@ -52,15 +52,14 @@ export const WebsiteToast: React.FC = () => {
           fontSize: '0.88rem',
           fontWeight: 800,
           lineHeight: 1.2,
-          whiteSpace: 'nowrap',
+          maxWidth: 'min(92vw, 420px)',
           overflow: 'hidden',
-          textOverflow: 'ellipsis',
           animation: 'websiteToastIn 0.22s ease-out forwards',
           userSelect: 'none',
         }}
       >
         {getIcon()}
-        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#ffffff' }}>{toast.text}</span>
+        <span style={{ color: '#ffffff', lineHeight: 1.6 }}>{toast.text}</span>
         <button
           type="button"
           onClick={dismissToast}

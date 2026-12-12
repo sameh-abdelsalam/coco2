@@ -43,7 +43,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
 
             <h2 className="text-2xl font-bold text-white">حدث خطأ مؤقت في الواجهة</h2>
-            <p className="text-xs text-neutral-400 leading-relaxed">نعتذر عن هذا الخلل المباغت. تم تسجيل المشكلة ويمكنك إعادة تحميل الصفحة لمواصلة التصفح بسلاسة</p>
+            <p className="text-xs text-neutral-400 leading-relaxed">حدث خلل غير متوقع. أعد تحميل الصفحة لمواصلة التصفح، وإذا تكرر الخلل تواصل مع المتجر.</p>
 
             <button
               type="button"
