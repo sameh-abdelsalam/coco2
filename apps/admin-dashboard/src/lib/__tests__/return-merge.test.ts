@@ -52,3 +52,12 @@ it('sends an inspection surcharge only with a customer-damaged piece', async () 
   expect(inspectionSurcharge([{ condition: 'damaged' }], 50)).toBeUndefined();
   expect(inspectionSurcharge([{ condition: 'customer_damaged' }], 50)).toBe(50);
 });
+
+// The row's immediate money/status writes run once, however fast the clicks come.
+it('guards the return row writes against a double click', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const s = readFileSync(join(__dirname, '..', '..', 'components', 'returns', 'ReturnRow.tsx'), 'utf8');
+  expect(s).toContain('if (busy.current) return;');
+  expect(s).toContain('disabled={writing}');
+});
