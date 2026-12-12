@@ -52,6 +52,7 @@ export function deviceProblems(d: PayDevice): string[] {
   // Only a phone on the new app version reports; an older one would always look unset.
   if (d.healthAt && !d.setupAt) out.push('لم يكتمل إعداد التطبيق على هذا الهاتف (الشريحة والجهات المرسلة وأشكال الرسائل).');
   for (const [key, label] of Object.entries(PERMISSION_LABELS)) if (h.permissions?.[key] === false) out.push(`صلاحية ${label} مغلقة على الهاتف.`);
+  if (h.serviceRunning === false) out.push('قراءة الرسائل متوقفة على الهاتف. افتح التطبيق لتعمل من جديد.');
   if ((h.unread ?? 0) > 0) out.push(`${h.unread} رسالة تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
   if ((h.waiting ?? 0) > 0) out.push(`${h.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
   if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل لم يُقبل لنقص بياناته.`);
@@ -66,6 +67,15 @@ export interface PayGateway {
 }
 
 const ONLINE_MS = 20 * 60 * 1000;
+
+/** A phone that can confirm a transfer now: setup finished, seen lately, no closed permission, reader running. */
+export const deviceCanConfirm = (d: PayDevice, now = Date.now(), withinMs = ONLINE_MS) =>
+  !d.revoked &&
+  !!d.setupAt &&
+  !!d.lastSeenAt &&
+  now - new Date(d.lastSeenAt).getTime() < withinMs &&
+  !Object.values(d.health?.permissions ?? {}).includes(false) &&
+  d.health?.serviceRunning !== false;
 let state: PayGateway = { connected: false, loaded: false, devices: [] };
 const listeners = new Set<() => void>();
 /** Each screen using the hook reads on its own timer: only the latest read may set the state. */
@@ -74,7 +84,7 @@ let lastAsked = 0;
 /** Says who is online now: a phone silent for ONLINE_MS goes offline without any new read. */
 function settle(devices: PayDevice[]) {
   const now = Date.now();
-  const connected = devices.some((d) => !d.revoked && d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < ONLINE_MS);
+  const connected = devices.some((d) => deviceCanConfirm(d, now));
   state = { connected, loaded: true, devices };
   listeners.forEach((l) => l());
 }
