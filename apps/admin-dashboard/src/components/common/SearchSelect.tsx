@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import { FloatingList } from '@/components/common/FloatingList';
+import { latinDigits } from '@/lib/csv';
 
 const inputCls =
   'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
@@ -11,9 +12,23 @@ export interface SelectOption {
   label: string;
 }
 
+/** Search text as a merchant types it: ة/ه, ي/ى, hamzas, diacritics and Arabic digits all match. */
+const normalize = (s: string) =>
+  latinDigits(s)
+    .toLowerCase()
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[إأآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .trim();
+
 /**
  * The one picker of the dashboard (never a native select): type to filter, pick from the floating
- * list. onChange fires only on a pick; text left unpicked goes back to the chosen option.
+ * list with the mouse or the arrow keys. onChange fires only on a pick; text left unpicked goes
+ * back to the chosen option. A chosen value missing from the options (a stopped code, a deleted
+ * record) is still shown as itself, never as an empty box that would silently keep it.
  */
 export function SearchSelect({
   value,
@@ -34,33 +49,45 @@ export function SearchSelect({
   invalid?: boolean;
   className?: string;
 }) {
-  const chosen = options.find((o) => o.value === value)?.label ?? '';
+  const chosen = options.find((o) => o.value === value)?.label ?? value;
   const [query, setQuery] = useState(chosen);
   const [open, setOpen] = useState(false);
-
+  const [active, setActive] = useState(0);
+  const blurTimer = useRef<number | undefined>(undefined);
+  const listId = useId();
+  useEffect(() => () => window.clearTimeout(blurTimer.current), []);
   useEffect(() => setQuery(chosen), [chosen]);
 
   const results = useMemo(() => {
-    const q = query.trim();
-    return q && q !== chosen ? options.filter((o) => o.label.includes(q)) : options;
+    const q = normalize(query);
+    return q && q !== normalize(chosen) ? options.filter((o) => normalize(o.label).includes(q)) : options;
   }, [query, chosen, options]);
+  useEffect(() => setActive(0), [results]);
+
+  const pick = (o: SelectOption) => {
+    window.clearTimeout(blurTimer.current);
+    onChange(o.value);
+    setQuery(o.label);
+    setOpen(false);
+  };
 
   const list = (
-    <ul role="listbox" className="max-h-64 overflow-y-auto">
-      {results.map((o) => (
-        <li key={o.value} role="option" aria-selected={value === o.value}>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              onChange(o.value);
-              setQuery(o.label);
-              setOpen(false);
-            }}
-            className={cn('motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer', value === o.value && 'bg-[#EAF7F0]')}
-          >
-            <span className="font-medium text-[#333333]">{o.label}</span>
-          </button>
+    <ul role="listbox" id={listId} aria-label={label} className="max-h-64 overflow-y-auto">
+      {results.map((o, i) => (
+        <li
+          key={`${o.value}-${i}`}
+          id={`${listId}-${i}`}
+          role="option"
+          aria-selected={value === o.value}
+          onMouseDown={(e) => e.preventDefault()}
+          onMouseEnter={() => setActive(i)}
+          onClick={() => pick(o)}
+          className={cn(
+            'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer',
+            (value === o.value || i === active) && 'bg-[#EAF7F0]',
+          )}
+        >
+          <span className="font-medium text-[#333333]">{o.label}</span>
         </li>
       ))}
     </ul>
@@ -73,27 +100,46 @@ export function SearchSelect({
         <input
           value={query}
           onChange={(e) => {
+            window.clearTimeout(blurTimer.current);
             setQuery(e.target.value);
             setOpen(true);
           }}
           onFocus={(e) => {
+            window.clearTimeout(blurTimer.current);
             e.currentTarget.select();
             setOpen(true);
           }}
-          onBlur={() =>
-            setTimeout(() => {
+          onBlur={() => {
+            blurTimer.current = window.setTimeout(() => {
               setOpen(false);
               setQuery(chosen);
-            }, 120)
-          }
+            }, 120);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              setOpen(true);
+              setActive((a) => Math.min(Math.max(a + (e.key === 'ArrowDown' ? 1 : -1), 0), Math.max(results.length - 1, 0)));
+            } else if (e.key === 'Enter' && open && results[active]) {
+              e.preventDefault();
+              pick(results[active]);
+            } else if (e.key === 'Escape' && open) {
+              e.preventDefault();
+              setOpen(false);
+              setQuery(chosen);
+            }
+          }}
           placeholder={placeholder}
           role="combobox"
           aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
+          aria-autocomplete="list"
           aria-label={label}
           aria-invalid={invalid || undefined}
           className={cn(inputCls, invalid && 'border-rose-400')}
         />
-        {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">{empty}</p>}
+        {open && results.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">{empty}</p>}
       </div>
     </FloatingList>
   );
