@@ -297,3 +297,30 @@ func TestLostRefusesImpossibleAmounts(t *testing.T) {
 	small := 10.0
 	run(t, s, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &small, ShippingCost: 50})
 }
+
+// A member cannot write an automatic confirmation or cancellation into an order's history by
+// sending the system's channel or by value.
+func TestMemberCannotForgeAutomaticConfirmOrCancel(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "موظف", Member: true}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	got, err := s.RunAction(ctx, tid, o.ID, "confirm", ActionInput{Channel: "whatsapp"}, member)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ConfirmedBy != "manual" {
+		t.Fatalf("a member forged an automatic confirmation: %q", got.ConfirmedBy)
+	}
+	o2 := newCodOrder(t, s, tid, "قميص", 1)
+	got, err = s.RunAction(ctx, tid, o2.ID, "cancel", ActionInput{By: "auto", Reason: "سبب"}, member)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CancelledBy != "manual" {
+		t.Fatalf("a member forged an automatic cancellation: %q", got.CancelledBy)
+	}
+}

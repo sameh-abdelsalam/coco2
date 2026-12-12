@@ -29,6 +29,11 @@ func stepConfirm(s *step, in ActionInput) error {
 		}
 	}
 	channel := in.Channel
+	// Only the system confirms by WhatsApp, trust or payment: a member sending that channel
+	// from the dashboard must not write an automatic confirmation into the order's history.
+	if s.actor.Member && channel != "" && channel != "manual" && channel != "phone" {
+		channel = "manual"
+	}
 	if channel == "" {
 		channel = "manual"
 		if o.Confirmation != nil && o.Confirmation.Channel != "" && o.Confirmation.Channel != "whatsapp" {
@@ -212,7 +217,7 @@ func stepCancel(s *step, in ActionInput) error {
 	}
 	o.DeliveryStatus, o.StockHeld = "cancelled_before_ship", false
 	o.CancelledBy = "manual"
-	if in.By == "auto" {
+	if in.By == "auto" && !s.actor.Member { // only the system cancels automatically
 		o.CancelledBy = "auto"
 	}
 	if o.Transfer != nil && o.Transfer.State != "matched" {
