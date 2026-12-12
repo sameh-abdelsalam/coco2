@@ -131,36 +131,36 @@ export const FormActions: React.FC<{
     onSave();
   };
   return (
-  <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
-    {note ? (
-      <span role="status" className="motion-enter text-xs font-bold text-[#0B5E3B]">
-        {note}
-      </span>
-    ) : (
-      dirty &&
-      !saving && (
-        <span role="status" className="motion-enter text-xs font-bold text-amber-700">
-          تعديلات لم تُحفظ بعد
+    <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
+      {note ? (
+        <span role="status" className="motion-enter text-xs font-bold text-[#0B5E3B]">
+          {note}
         </span>
-      )
-    )}
-    {onCancel && (
-      <button type="button" onClick={onCancel} disabled={disabled || saving} className={cancelBtnCls}>
-        <X className="w-4 h-4" />
-        {cancelLabel}
+      ) : (
+        dirty &&
+        !saving && (
+          <span role="status" className="motion-enter text-xs font-bold text-amber-700">
+            تعديلات لم تُحفظ بعد
+          </span>
+        )
+      )}
+      {onCancel && (
+        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cancelBtnCls}>
+          <X className="w-4 h-4" />
+          {cancelLabel}
+        </button>
+      )}
+      {secondary && (
+        <button type="button" onClick={secondary.onClick} disabled={disabled || saving} className={cancelBtnCls}>
+          <Eye className="w-4 h-4" />
+          {secondary.label}
+        </button>
+      )}
+      <button type="button" onClick={save} disabled={disabled || saving} className={saveBtnCls}>
+        {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
+        {saveLabel}
       </button>
-    )}
-    {secondary && (
-      <button type="button" onClick={secondary.onClick} disabled={disabled || saving} className={cancelBtnCls}>
-        <Eye className="w-4 h-4" />
-        {secondary.label}
-      </button>
-    )}
-    <button type="button" onClick={save} disabled={disabled || saving} className={saveBtnCls}>
-      {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
-      {saveLabel}
-    </button>
-  </div>
+    </div>
   );
 };
 

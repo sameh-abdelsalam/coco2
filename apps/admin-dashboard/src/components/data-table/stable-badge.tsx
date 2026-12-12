@@ -26,10 +26,7 @@ export function StableBadge({
 }) {
   const arrow = (visible: boolean) =>
     chevron && (
-      <ChevronDown
-        aria-hidden="true"
-        className={cn('motion-micro w-3.5 h-3.5 shrink-0', visible ? (open ? 'rotate-180 text-[#0F9D58]' : 'text-[#555555]') : 'invisible')}
-      />
+      <ChevronDown aria-hidden="true" className={cn('motion-micro w-3.5 h-3.5 shrink-0', visible ? (open ? 'rotate-180 text-[#0F9D58]' : 'text-[#555555]') : 'invisible')} />
     );
   return (
     <span className={cn('inline-grid text-center leading-tight max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#333333]')}>

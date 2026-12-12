@@ -39,11 +39,13 @@ export function DetailsTable({
           )}
           {rows.map((cells, r) => (
             <tr key={r} className="border-t border-[#C8C8C8]">
-              {headers.map((_, i) => cells[i] ?? <NotAvailable key={`empty-${i}`} />).map((c, i) => (
-                <td key={i} className={cn(cellCls, 'text-[#333333] whitespace-normal break-words')}>
-                  {c}
-                </td>
-              ))}
+              {headers
+                .map((_, i) => cells[i] ?? <NotAvailable key={`empty-${i}`} />)
+                .map((c, i) => (
+                  <td key={i} className={cn(cellCls, 'text-[#333333] whitespace-normal break-words')}>
+                    {c}
+                  </td>
+                ))}
             </tr>
           ))}
         </tbody>

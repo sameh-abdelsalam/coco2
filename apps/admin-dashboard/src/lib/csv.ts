@@ -58,8 +58,7 @@ export function parseCsv(text: string): string[][] {
     } else if (ch === '"' && cell.trim() === '') {
       cell = '';
       quoted = true;
-    }
-    else if (ch === sep) {
+    } else if (ch === sep) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n' || ch === '\r') {

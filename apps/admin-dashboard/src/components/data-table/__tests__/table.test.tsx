@@ -93,7 +93,6 @@ describe('delete confirms first', () => {
   });
 });
 
-
 describe('floating action bar', () => {
   it('runs one action at a time', async () => {
     let finish!: () => void;
@@ -124,7 +123,6 @@ describe('floating action bar', () => {
     await act(async () => finish());
   });
 });
-
 
 describe('active filters and pagination', () => {
   it('array and object defaults compare by content', () => {

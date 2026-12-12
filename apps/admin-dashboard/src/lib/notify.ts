@@ -139,7 +139,19 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
   }
   set(
     toasts.map((t) =>
-      t.id === id ? { ...t, description: opts.description, action: opts.action, duration: opts.duration, group: opts.group ?? t.group, closing: false, type, title, remaining: opts.duration ?? DURATIONS[type] } : t,
+      t.id === id
+        ? {
+            ...t,
+            description: opts.description,
+            action: opts.action,
+            duration: opts.duration,
+            group: opts.group ?? t.group,
+            closing: false,
+            type,
+            title,
+            remaining: opts.duration ?? DURATIONS[type],
+          }
+        : t,
     ),
   );
 }

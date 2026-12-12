@@ -95,7 +95,14 @@ export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; 
           data-state={presence.state}
           className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body key={(presence.value as ImportSpec<T>).templateName} spec={presence.value as ImportSpec<T>} closing={closing} onClose={onClose} titleId={titleId} onBusy={setBusy} />
+          <Body
+            key={(presence.value as ImportSpec<T>).templateName}
+            spec={presence.value as ImportSpec<T>}
+            closing={closing}
+            onClose={onClose}
+            titleId={titleId}
+            onBusy={setBusy}
+          />
         </div>
       </div>
     </ModalOverlay>
@@ -169,48 +176,48 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
     if (runningRef.current) return;
     runningRef.current = true;
     try {
-    const valid = rows.filter(ready);
-    const failed: ImportRow<unknown>[] = [];
-    // A save that throws (network loss, unexpected answer) counts as that item's error, so the
-    // window never stays on "saving" with its close button disabled.
-    const attempt = async (save: () => Promise<string | undefined>) => {
-      try {
-        return await save();
-      } catch (e) {
-        return errorMessage(e);
+      const valid = rows.filter(ready);
+      const failed: ImportRow<unknown>[] = [];
+      // A save that throws (network loss, unexpected answer) counts as that item's error, so the
+      // window never stays on "saving" with its close button disabled.
+      const attempt = async (save: () => Promise<string | undefined>) => {
+        try {
+          return await save();
+        } catch (e) {
+          return errorMessage(e);
+        }
+      };
+      const saveAll = spec.saveAll;
+      if (saveAll) {
+        // `saveAll` tells its own result; only a save that throws is told here.
+        setPhase({ kind: 'saving', done: 0, total: valid.length });
+        let error: string | undefined;
+        try {
+          error = await saveAll(valid.map((r) => r.value as T));
+        } catch (e) {
+          error = errorMessage(e);
+          notify.error(`تعذّر حفظ ${valid.length} ${spec.noun}`, { description: error });
+        }
+        const saved = error ? 0 : valid.length;
+        setPhase({ kind: 'done', saved, failed: error ? [{ line: 0, label: spec.title, error }] : [] });
+        return;
       }
-    };
-    const saveAll = spec.saveAll;
-    if (saveAll) {
-      // `saveAll` tells its own result; only a save that throws is told here.
-      setPhase({ kind: 'saving', done: 0, total: valid.length });
-      let error: string | undefined;
-      try {
-        error = await saveAll(valid.map((r) => r.value as T));
-      } catch (e) {
-        error = errorMessage(e);
-        notify.error(`تعذّر حفظ ${valid.length} ${spec.noun}`, { description: error });
+      const save = spec.save;
+      if (!save) {
+        const failed = valid.map((r) => ({ ...r, error: 'لا توجد طريقة لحفظ هذه الصفوف.' }));
+        setPhase({ kind: 'done', saved: 0, failed });
+        notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+        return;
       }
-      const saved = error ? 0 : valid.length;
-      setPhase({ kind: 'done', saved, failed: error ? [{ line: 0, label: spec.title, error }] : [] });
-      return;
-    }
-    const save = spec.save;
-    if (!save) {
-      const failed = valid.map((r) => ({ ...r, error: 'لا توجد طريقة لحفظ هذه الصفوف.' }));
-      setPhase({ kind: 'done', saved: 0, failed });
-      notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
-      return;
-    }
-    for (let i = 0; i < valid.length; i++) {
-      setPhase({ kind: 'saving', done: i, total: valid.length });
-      const error = await attempt(() => save(valid[i].value as T));
-      if (error) failed.push({ ...valid[i], error });
-    }
-    const saved = valid.length - failed.length;
-    setPhase({ kind: 'done', saved, failed });
-    if (saved) notify.success(`تم استيراد ${saved} ${spec.noun}`);
-    if (failed.length) notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+      for (let i = 0; i < valid.length; i++) {
+        setPhase({ kind: 'saving', done: i, total: valid.length });
+        const error = await attempt(() => save(valid[i].value as T));
+        if (error) failed.push({ ...valid[i], error });
+      }
+      const saved = valid.length - failed.length;
+      setPhase({ kind: 'done', saved, failed });
+      if (saved) notify.success(`تم استيراد ${saved} ${spec.noun}`);
+      if (failed.length) notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
     } finally {
       runningRef.current = false;
     }
@@ -223,7 +230,13 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
           <span className="text-[#333333]">
             <span className="text-[#737373] font-mono">سطر {r.line}</span> {r.label}
           </span>
-          {r.error ? <span className="text-rose-700 text-left">{r.error}</span> : ready(r) ? <span className="text-[#15803D] shrink-0">جاهز</span> : <span className="text-rose-700 shrink-0">لن يُحفظ</span>}
+          {r.error ? (
+            <span className="text-rose-700 text-left">{r.error}</span>
+          ) : ready(r) ? (
+            <span className="text-[#15803D] shrink-0">جاهز</span>
+          ) : (
+            <span className="text-rose-700 shrink-0">لن يُحفظ</span>
+          )}
         </li>
       ))}
     </ul>
@@ -396,12 +409,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
           </>
         )}
         {phase.kind === 'review' && (
-          <button
-            type="button"
-            onClick={() => void run(phase.rows)}
-            disabled={closing || !phase.rows.some(ready)}
-            className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}
-          >
+          <button type="button" onClick={() => void run(phase.rows)} disabled={closing || !phase.rows.some(ready)} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
             حفظ {phase.rows.filter(ready).length} {spec.noun}
           </button>
         )}

@@ -46,7 +46,9 @@ function Button({
   }) {
   const Comp = asChild ? Slot.Root : 'button';
 
-  return <Comp data-slot="button" data-variant={variant} data-size={size} type={asChild ? undefined : type} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return (
+    <Comp data-slot="button" data-variant={variant} data-size={size} type={asChild ? undefined : type} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  );
 }
 
 export { Button, buttonVariants };

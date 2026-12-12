@@ -28,8 +28,8 @@ it('saves imported rows once even on a double press', async () => {
     save,
     noun: 'عميل',
   };
-  const { container } = render(<ImportDialog spec={spec} open onClose={() => {}} />);
-  const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+  render(<ImportDialog spec={spec} open onClose={() => {}} />);
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
   await act(async () => fireEvent.change(input, { target: { files: [new File(['x'], 'a.csv')] } }));
   const button = await screen.findByRole('button', { name: /حفظ 1 عميل/ });
   fireEvent.click(button);

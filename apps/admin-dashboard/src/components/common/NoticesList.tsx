@@ -62,7 +62,12 @@ export function NoticesList({
       <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#C8C8C8] bg-[#EAF7F0]">
         <span className="text-sm text-[#333333]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
         {unread > 0 && (
-          <button type="button" disabled={marking} onClick={() => void markRead([])} className="motion-micro inline-flex items-center gap-1 text-xs text-[#0B5E3B] cursor-pointer disabled:opacity-50">
+          <button
+            type="button"
+            disabled={marking}
+            onClick={() => void markRead([])}
+            className="motion-micro inline-flex items-center gap-1 text-xs text-[#0B5E3B] cursor-pointer disabled:opacity-50"
+          >
             <CheckCheck className="w-3.5 h-3.5" />
             تعليم الكل كمقروء
           </button>
@@ -73,7 +78,11 @@ export function NoticesList({
           <div className="px-3 py-10 text-center text-xs text-[#555555] space-y-2" role="alert">
             <p>تعذّر تحميل الإشعارات الآن.</p>
             {onRetry && (
-              <button type="button" onClick={onRetry} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer">
+              <button
+                type="button"
+                onClick={onRetry}
+                className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              >
                 إعادة المحاولة
               </button>
             )}
@@ -110,8 +119,8 @@ export function NoticesList({
                     {n.body && <span className="block text-xs text-[#555555] leading-relaxed">{n.body}</span>}
                     <span className="block text-[11px] text-[#737373] mt-0.5">{noticeTime(n.createdAt)}</span>
                   </span>
-                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-hidden="true" />
-                  {!n.readAt && <span className="sr-only">غير مقروء</span>}}
+                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-hidden="true" />}
+                  {!n.readAt && <span className="sr-only">غير مقروء</span>}
                 </button>
               </li>
             );

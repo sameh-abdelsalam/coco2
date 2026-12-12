@@ -14,15 +14,7 @@ export interface SelectOption {
 
 /** Search text as a merchant types it: ة/ه, ي/ى, hamzas, diacritics and Arabic digits all match. */
 const normalize = (s: string) =>
-  latinDigits(s)
-    .toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, '')
-    .replace(/[إأآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .trim();
+  latinDigits(s).toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').trim();
 
 /**
  * The one picker of the dashboard (never a native select): type to filter, pick from the floating

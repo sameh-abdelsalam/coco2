@@ -63,20 +63,20 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </a>
                   </SidebarMenuButton>
-                      {pending > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
-                            // under each order). No hover window (owner, 2026-11-28).
-                            navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
-                          }}
-                          aria-label={`${item.title}: ${pending} تحتاج انتباهك`}
-                          className="motion-micro absolute left-2 top-1/2 -translate-y-1/2 min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:translate-y-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
-                        >
-                          {pending > 99 ? '99+' : pending}
-                        </button>
-                      )}
+                  {pending > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
+                        // under each order). No hover window (owner, 2026-11-28).
+                        navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
+                      }}
+                      aria-label={`${item.title}: ${pending} تحتاج انتباهك`}
+                      className="motion-micro absolute left-2 top-1/2 -translate-y-1/2 min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:translate-y-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
+                    >
+                      {pending > 99 ? '99+' : pending}
+                    </button>
+                  )}
                 </SidebarMenuItem>
               );
             })}

@@ -11,7 +11,11 @@ export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate:
       <h2 className="text-xl font-bold text-[#333333]">{meta.title}</h2>
       <p className="text-sm text-[#555555] max-w-md mx-auto">{meta.description}</p>
       <div className="pt-4 flex justify-center gap-3">
-        <button type="button" onClick={() => onNavigate('orders')} className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer">
+        <button
+          type="button"
+          onClick={() => onNavigate('orders')}
+          className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer"
+        >
           الانتقال إلى إدارة الطلبات
         </button>
         <button

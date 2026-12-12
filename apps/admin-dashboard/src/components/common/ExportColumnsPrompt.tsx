@@ -47,7 +47,9 @@ async function loadShape(file: string, headers: string[]): Promise<ExportColumn[
  * Resolves null when the window is closed.
  */
 export function chooseExportColumns(file: string, headers: string[]): Promise<ExportChoice | null> {
-  return new Promise((resolve) => (open ? open({ file, headers, resolve }) : resolve({ columns: headers.map((h, index) => ({ index, header: h, name: h, keep: true })), format: 'csv' })));
+  return new Promise((resolve) =>
+    open ? open({ file, headers, resolve }) : resolve({ columns: headers.map((h, index) => ({ index, header: h, name: h, keep: true })), format: 'csv' }),
+  );
 }
 
 /** The one export window, mounted once in the app shell. */

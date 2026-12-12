@@ -43,7 +43,7 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   destructive?: boolean;
   /** May return a promise: the done message then waits for it, and a refusal is told instead. */
-  onConfirm: () => void | Promise<void>;
+  onConfirm: () => unknown;
   onCancel: () => void;
   /** Notification shown after confirming. By default a delete ("حذف ...") shows "تم حذف ..."; pass false for none. */
   doneMessage?: string | false;

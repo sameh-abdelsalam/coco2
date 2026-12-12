@@ -56,7 +56,13 @@ export function NotificationsBell() {
                   <Bell className="w-4 h-4 text-[#0F9D58]" />
                   كل الإشعارات
                 </h2>
-                <button type="button" disabled={presence.state === 'closed'} onClick={close} aria-label="إغلاق" className="motion-micro p-1.5 rounded-icon border border-[#C8C8C8] cursor-pointer">
+                <button
+                  type="button"
+                  disabled={presence.state === 'closed'}
+                  onClick={close}
+                  aria-label="إغلاق"
+                  className="motion-micro p-1.5 rounded-icon border border-[#C8C8C8] cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
