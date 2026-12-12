@@ -55,7 +55,9 @@ export async function loadIntegrations() {
 async function attemptWithFields(run: () => Promise<unknown>): Promise<SaveResult | undefined> {
   try {
     await run();
-    await loadIntegrations();
+    // The write already saved: a failed re-read must not report it as failed, or the merchant
+    // retries a payment/shipping change that is already live. The next live refresh re-reads it.
+    await loadIntegrations().catch(() => undefined);
     return undefined;
   } catch (e) {
     const fields = e instanceof ApiError ? e.fields : {};
@@ -90,7 +92,7 @@ export function saveAppSettings(app: Integration, enabled: boolean, settings: In
 export async function addShippingCompany(name: string): Promise<{ id?: string; error?: string }> {
   try {
     const res = await api<{ data: ServerApp }>('POST', '/admin/integrations/shipping', { name });
-    await loadIntegrations();
+    await loadIntegrations().catch(() => undefined);
     return { id: res.data.id };
   } catch (e) {
     return { error: errorMessage(e) };
