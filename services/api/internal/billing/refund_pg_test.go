@@ -67,4 +67,3 @@ func TestRefundAndServices(t *testing.T) {
 		t.Fatalf("service for unknown store: %v", err)
 	}
 }
-
