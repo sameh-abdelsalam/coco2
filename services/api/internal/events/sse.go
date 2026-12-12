@@ -302,6 +302,11 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 		}
 		return id
 	}
+	if futureID(lastID, h.nowID(ctx)) {
+		// An id ahead of the stream (a skewed clock, a copied header): keeping it as "sent"
+		// would silence the stream until real time caught up. Start again from here.
+		return reset()
+	}
 	xs, err := h.rdb.XRangeN(ctx, key(tid), lastID, "+", catchUpMax+1).Result()
 	if err == nil && len(xs) > 0 && xs[0].ID == lastID {
 		xs = xs[1:]
@@ -322,6 +327,10 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 	}
 	return sent
 }
+
+// futureID reports whether lastID is ahead of nowID (the id just before Redis's clock): no real
+// event can carry it yet.
+func futureID(lastID, nowID string) bool { return nowID != "" && after(lastID, nowID) }
 
 // after compares two stream ids ("ms-seq"): whether a comes after b.
 func after(a, b string) bool {
