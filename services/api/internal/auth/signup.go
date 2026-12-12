@@ -308,6 +308,17 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Banned since the code was sent (the store was blocked in between): no new store.
+	if bs, ok := h.store.(banStore); ok {
+		if banned, err := bs.Banned(ctx, p.Phone, p.Email, devicesOf(r)); err != nil {
+			httpx.Internal(w)
+			return
+		} else if banned {
+			_ = h.signups.Delete(ctx, phone)
+			httpx.Error(w, http.StatusForbidden, "signup_banned", BannedMsg, nil)
+			return
+		}
+	}
 	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Phone, p.Email, p.PasswordHash)
 	// A passing failure (database hiccup) keeps the code, so the same code can finish the
 	// sign-up; success and a real conflict spend it.

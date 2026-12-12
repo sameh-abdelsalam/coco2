@@ -46,6 +46,7 @@ type memAuthStore struct {
 	slugs     map[string]uuid.UUID
 	lookupErr   error // when set, FindUserByPhone fails like a broken database
 	registerErr error // when set, RegisterTenantAndOwner fails like a broken database
+	banned      bool  // when set, Banned reports the sign-up as banned
 }
 
 func newMemAuthStore() *memAuthStore {
@@ -70,6 +71,10 @@ func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, o
 	u := User{ID: uuid.New(), TenantID: tid, Name: ownerName, Phone: phone, Email: email, PasswordHash: passwordHash, Role: "owner", Active: true}
 	s.users[phone] = u
 	return u, nil
+}
+
+func (s *memAuthStore) Banned(_ context.Context, _, _ string, _ []string) (bool, error) {
+	return s.banned, nil
 }
 
 func (s *memAuthStore) EmailTaken(_ context.Context, email string) (bool, error) {
@@ -395,5 +400,30 @@ func TestSignupCodeSurvivesTransientFailure(t *testing.T) {
 	store.registerErr = nil
 	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusCreated {
 		t.Fatalf("same code after outage = %d", c)
+	}
+}
+
+// Banned between sending the code and verifying it: the store is not created.
+func TestSignupBanRecheckedAtVerify(t *testing.T) {
+	store := newMemAuthStore()
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	outbox := &memSender{}
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
+	post := func(fn http.HandlerFunc, body any) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		rec := httptest.NewRecorder()
+		fn(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
+		t.Fatalf("start = %d", c)
+	}
+	store.banned = true
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": outbox.lastCode(t)}); c != http.StatusForbidden {
+		t.Fatalf("verify while banned = %d", c)
+	}
+	if len(store.users) != 0 {
+		t.Fatal("a store was created for a banned sign-up")
 	}
 }
