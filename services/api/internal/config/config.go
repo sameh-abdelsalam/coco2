@@ -178,6 +178,15 @@ func Load() (Config, error) {
 	if strings.TrimSpace(cfg.RedisURL) == "" {
 		bad = append(bad, "REDIS_URL is required")
 	}
+	if cfg.SubscriptionPrice <= 0 {
+		bad = append(bad, "SUBSCRIPTION_PRICE_EGP must be more than 0")
+	}
+	if cfg.JWTTTL <= 0 {
+		bad = append(bad, "JWT_TTL must be more than 0")
+	}
+	if cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 {
+		bad = append(bad, "SMTP_PORT must be between 1 and 65535")
+	}
 	if len(bad) > 0 {
 		return Config{}, errors.New(strings.Join(bad, "; "))
 	}

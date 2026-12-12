@@ -59,3 +59,22 @@ func TestBaseDomain(t *testing.T) {
 		t.Fatalf("addresses: %+v", cfg)
 	}
 }
+
+// A negative price, a zero session life or an impossible mail port fails the start instead of
+// quietly breaking payments, sign-ins or code emails.
+func TestLoadRefusesImpossibleValues(t *testing.T) {
+	t.Setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+	t.Setenv("DATABASE_URL", "postgres://u:p@localhost:5432/coco")
+	t.Setenv("REDIS_URL", "redis://localhost:6379/0")
+	for key, value := range map[string]string{
+		"SUBSCRIPTION_PRICE_EGP": "-5",
+		"JWT_TTL":                "0s",
+		"SMTP_PORT":              "99999",
+	} {
+		t.Setenv(key, value)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s=%s: %v", key, value, err)
+		}
+		t.Setenv(key, "")
+	}
+}
