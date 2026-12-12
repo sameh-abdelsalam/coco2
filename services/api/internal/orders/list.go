@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"coco/services/api/internal/customers"
-	"coco/services/api/internal/platform/egypt"
 )
 
 // orderNumberRe is a whole order number typed in the search box (OR-10234); only the OR prefix,
@@ -122,7 +121,7 @@ func (p ListParams) whereClause() (string, []any) {
 	}
 	switch p.CustomerStatus {
 	case "high_delivery":
-		conds = append(conds, "delivery_success_rate >= 90")
+		conds = append(conds, "delivery_success_rate >= 90 AND customer_delivered_orders + customer_refused_orders > 0") // a new customer defaults to 100
 	case "risky":
 		conds = append(conds, "delivery_success_rate < 75")
 	case "new":
@@ -141,7 +140,8 @@ func (p ListParams) whereClause() (string, []any) {
 	if p.Customer != "" {
 		add("("+digits("customer_phone")+" = $%[1]d OR "+digits("customer_alt_phone")+" = $%[1]d)", p.Customer)
 	}
-	if s := strings.TrimSpace(p.Search); egypt.IsMobile(s) && len(egypt.NormalizePhone(s)) == len(s) {
+	if s := strings.TrimSpace(p.Search); customers.IsEgyptMobile(s) {
+		s = customers.NormalizePhone(s) // +20, 0020, Arabic digits and spaces are the same number
 		// A whole mobile number: the phone indexes, not a LIKE over every order (load test
 		// 2026-12-08: 1 s a search on a store of 300,000 orders under load).
 		// A phone saved with the country code (+20 10...) keeps its 20 in the digits.

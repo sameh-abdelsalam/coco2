@@ -485,3 +485,24 @@ func TestEditAfterShippingAndPhoneCorrection(t *testing.T) {
 		t.Fatalf("correcting the address after shipping must stay possible: %v", err)
 	}
 }
+
+// Searching a customer's number as they wrote it (+20, Arabic digits) finds their order, and a
+// brand-new customer is not "high delivery".
+func TestListSearchPhoneFormsAndHighDelivery(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	for _, q := range []string{"01012345678", "+201012345678", "00201012345678", "٠١٠١٢٣٤٥٦٧٨"} {
+		page, err := s.List(ctx, tid, ListParams{Search: q, Tab: "all", PaymentStatus: "all", PaymentMethod: "all", Page: 1, Limit: 10})
+		if err != nil || page.Total != 1 || page.Orders[0].ID != o.ID {
+			t.Fatalf("search %q: total %d err %v", q, page.Total, err)
+		}
+	}
+	page, err := s.List(ctx, tid, ListParams{CustomerStatus: "high_delivery", Tab: "all", PaymentStatus: "all", PaymentMethod: "all", Page: 1, Limit: 10})
+	if err != nil || page.Total != 0 {
+		t.Fatalf("a new customer is not high delivery: total %d err %v", page.Total, err)
+	}
+}
