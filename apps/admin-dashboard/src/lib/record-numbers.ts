@@ -1,6 +1,7 @@
 import { ordersStore } from '@/lib/orders-store';
 import { productsStore } from '@/lib/products-store';
 import { customersStore } from '@/lib/customers-store';
+import { latinDigits } from '@/lib/csv';
 
 /**
  * The unified numbering (owner, 2026-11-26): two letters per kind, a dash and a running number
@@ -32,14 +33,14 @@ export const NUMBER_KINDS: Record<string, string> = {
 
 /** "or-10401", "OR 10401" and "#ORD-10401" all read as "OR-10401"; anything else is null. */
 export function parseNumber(text: string): string | null {
-  const t = text
+  const t = latinDigits(text)
     .trim()
     .toUpperCase()
     .replace(/^#ORD-?/, 'OR-')
     .replace(/\s+/g, '');
   const m = t.match(/^([A-Z]{2})-?(\d{3,})$/);
   if (!m || !NUMBER_KINDS[m[1]]) return null;
-  return `${m[1]}-${m[2]}`;
+  return `${m[1]}-${m[2].replace(/^0+(?=\d)/, '')}`;
 }
 
 /** The page that shows a record (the list pages open their record through ?q=<number>). */
@@ -84,4 +85,7 @@ export const urlSearch = () => {
 };
 
 /** Whether a record's number fits what was typed (the lists search by number too). */
-export const numberMatches = (number: string | undefined, q: string) => !!number && number.toLowerCase().includes(q.toLowerCase());
+export const numberMatches = (number: string | undefined, q: string) => {
+  const clean = (s: string) => latinDigits(s).toLowerCase().replace(/[\s-]/g, '');
+  return !!number && clean(number).includes(clean(q));
+};

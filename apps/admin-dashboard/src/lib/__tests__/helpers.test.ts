@@ -12,6 +12,8 @@ describe('record numbers', () => {
     expect(parseNumber('#ORD-10401')).toBe('OR-10401');
     expect(parseNumber('ZZ-10401')).toBeNull();
     expect(parseNumber('OR-12')).toBeNull();
+    expect(parseNumber('or-١٠٤٠١')).toBe('OR-10401');
+    expect(parseNumber('OR-010401')).toBe('OR-10401');
     expect(parseNumber('hello')).toBeNull();
   });
   it('opens the right page', () => {
