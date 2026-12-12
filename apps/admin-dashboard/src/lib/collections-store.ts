@@ -79,6 +79,22 @@ export const heldTile = (summary: CollectionsPage['summary']): CollectionTile =>
   count: summary.heldCompanies.count + summary.heldCouriers.count,
 });
 
+/**
+ * Why a remittance cannot be recorded yet, by field. The server refuses a handover where nothing
+ * arrived, so fees that eat the whole collected amount get that reason, not a bare "type the amount".
+ */
+export const remitErrors = (gross: number, received: number, fees: number): { received?: string; fees?: string } => {
+  const e: { received?: string; fees?: string } = {};
+  if (!(fees >= 0)) e.fees = 'اكتب الرسوم التي خصمتها الجهة، أو صفرًا إن لم تخصم شيئًا.';
+  if (!(received > 0))
+    e.received =
+      fees >= gross && gross > 0
+        ? 'الرسوم تساوي المبلغ المحصَّل أو أكبر منه، فلا مبلغ يصل. لا يمكن تسجيل توريد بلا مبلغ واصل؛ راجع الرسوم مع الجهة.'
+        : 'اكتب المبلغ الذي وصلك.';
+  else if (received + fees > gross) e.received = 'المبلغ والرسوم أكبر من المحصَّل.';
+  return e;
+};
+
 const pageCache = new Map<string, CollectionsPage>();
 
 /** Reads one page of the collections list (`query` from `collectionsListQuery`) into the cache. */
