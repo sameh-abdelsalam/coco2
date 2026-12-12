@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/setup/device.dart';
 import 'package:coco_pay/setup/setup_store.dart';
+import 'package:coco_pay/templates/receipt_template.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApi extends ApiClient {
@@ -68,5 +69,16 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     expect(prefs.getBool('coco_setup_dirty'), isTrue);
+  });
+
+  test('ready needs a template for every chosen sender, not just any template', () {
+    const body = 'تم استلام تحويل لحظي بمبلغ 300.00 جنيه على حسابك. رقم المرجع 5566778899 بتاريخ 04/12';
+    final t = tokenize(body);
+    final setup = SetupStore()..senders = const ['VF-Cash', 'InstaPay'];
+    setup.templates = [ReceiptTemplate.fromTaps('InstaPay', body, t.indexOf('300.00'), t.indexOf('5566778899'))!];
+    expect(setup.templatesDone, isFalse);
+    expect(setup.sendersWithoutTemplate, ['VF-Cash']);
+    setup.senders = const ['InstaPay'];
+    expect(setup.templatesDone, isTrue);
   });
 }

@@ -118,7 +118,12 @@ class SetupStore extends ChangeNotifier {
 
   bool get simDone => sims.isNotEmpty;
   bool get sendersDone => senders.isNotEmpty;
-  bool get templatesDone => receiptTemplates > 0;
+  /// Chosen senders with no receipt template yet: their transfers wait for marking, so
+  /// automatic confirmation is not ready while any is missing.
+  List<String> get sendersWithoutTemplate =>
+      senders.where((s) => !templates.any((t) => t.sender == s && !t.ignore)).toList();
+
+  bool get templatesDone => senders.isNotEmpty && sendersWithoutTemplate.isEmpty;
 
   /// Templates that read receipts (skipped "not a transfer" wordings left out).
   int get receiptTemplates => templates.where((t) => !t.ignore).length;
