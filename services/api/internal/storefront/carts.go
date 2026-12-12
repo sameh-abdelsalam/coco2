@@ -94,6 +94,7 @@ func cleanItems(in []CartItem) ([]CartItem, error) {
 		return nil, ErrInvalidCart
 	}
 	out := []CartItem{}
+	at := map[string]int{}
 	for _, it := range in {
 		if it.Quantity == 0 {
 			continue
@@ -101,7 +102,19 @@ func cleanItems(in []CartItem) ([]CartItem, error) {
 		if it.Quantity < 0 || it.Quantity > maxLineQuantity || strings.TrimSpace(it.ProductID) == "" {
 			return nil, ErrInvalidCart
 		}
-		out = append(out, CartItem{ProductID: strings.TrimSpace(it.ProductID), VariantID: strings.TrimSpace(it.VariantID), Quantity: it.Quantity})
+		line := CartItem{ProductID: strings.TrimSpace(it.ProductID), VariantID: strings.TrimSpace(it.VariantID), Quantity: it.Quantity}
+		// The same product and variant twice is one line: split lines must not dodge the
+		// per-line cap (50 lines of 99 of one variant) or the stock check.
+		key := line.ProductID + "\x00" + line.VariantID
+		if i, seen := at[key]; seen {
+			out[i].Quantity += line.Quantity
+			if out[i].Quantity > maxLineQuantity {
+				return nil, ErrInvalidCart
+			}
+			continue
+		}
+		at[key] = len(out)
+		out = append(out, line)
 	}
 	return out, nil
 }
@@ -131,6 +144,7 @@ func loadCart(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, lock bool) (car
 func resolve(items []CartItem, products []catalog.Product, categories []catalog.Category) ([]Line, []CartLine, FieldErrors) {
 	lines, view := []Line{}, []CartLine{}
 	problems := FieldErrors{}
+	wanted := map[string]int{} // variant id -> pieces across every line naming it
 	for _, it := range items {
 		p, ok := findProduct(products, categories, it.ProductID)
 		if !ok || len(p.Variants) == 0 {
@@ -150,7 +164,8 @@ func resolve(items []CartItem, products []catalog.Product, categories []catalog.
 				continue
 			}
 		}
-		if v.Stock < it.Quantity {
+		wanted[v.ID] += it.Quantity
+		if v.Stock < wanted[v.ID] {
 			problems["products"] = "الكمية المطلوبة من بعض المنتجات أكبر من المتاح."
 		}
 		image := v.Image
@@ -240,7 +255,7 @@ func applyCartPatch(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, p CartPat
 	set(&c.Area, p.Area, 80)
 	set(&c.Payment, p.Payment, 60)
 	set(&c.Plan, p.Plan, 20)
-	set(&c.Coupon, p.Coupon, 40)
+	set(&c.Coupon, p.Coupon, 64)
 	set(&c.Name, p.Name, 120)
 	if p.Phone != nil {
 		c.Phone = canonicalMobile(*p.Phone)
