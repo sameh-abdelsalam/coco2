@@ -6,6 +6,7 @@ import { formatEGP } from '../../coco/money';
 import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
+import { normalizeEgyptianPhone } from '../../utils/validation';
 
 interface OrderPageProps {
   /** Empty on /track: the customer types the order number too. */
@@ -72,7 +73,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const submitLookup = (e: React.FormEvent) => {
     e.preventDefault();
     const num = number.trim();
-    const ph = phone.trim();
+    const ph = normalizeEgyptianPhone(phone);
     if (num) {
       setLoading(true);
       return load(num.toUpperCase(), ph);

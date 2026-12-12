@@ -6,6 +6,7 @@ import { useEffect, type RefObject } from 'react';
 import { addToCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
 import { coco, CocoError } from './client';
+import { normalizeEgyptianPhone } from '../utils/validation';
 
 interface Handlers {
   onSelectProduct: (id: string) => void;
@@ -102,7 +103,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         button.disabled = true;
         note.textContent = '';
         try {
-          await coco.post('/newsletter', { email: email.value, phone: phone?.value || '', source: window.location.pathname });
+          await coco.post('/newsletter', { email: email.value.trim(), phone: phone?.value ? normalizeEgyptianPhone(phone.value) : '', source: window.location.pathname });
           box.setAttribute('data-done', '');
           note.textContent = box.getAttribute('data-done-text') || 'تم الاشتراك. شكرًا لك.';
         } catch (err) {

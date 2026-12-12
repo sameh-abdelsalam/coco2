@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
-import { validateEgyptianPhone } from '../utils/validation';
+import { normalizeEgyptianPhone, validateEgyptianPhone } from '../utils/validation';
 
 describe('store money', () => {
   it('formats pounds with a comma and at most two decimals', () => {
@@ -18,7 +18,11 @@ describe('what the customer types', () => {
     expect(latinDigits('abc 12')).toBe('abc 12');
   });
   it('accepts only Egyptian mobiles, the same rule as the server', () => {
-    for (const ok of ['01012345678', '011 1234 5678', '012-1234-5678', '٠١٥١٢٣٤٥٦٧٨']) expect(validateEgyptianPhone(ok).isValid).toBe(true);
-    for (const bad of ['', '01312345678', '0101234567', '010123456789', '+201012345678']) expect(validateEgyptianPhone(bad).isValid).toBe(false);
+    for (const ok of ['01012345678', '011 1234 5678', '012-1234-5678', '٠١٥١٢٣٤٥٦٧٨', '+201012345678', '+20 101 234 5678', '00201012345678', '1012345678'])
+      expect(validateEgyptianPhone(ok).isValid).toBe(true);
+    for (const bad of ['', '01312345678', '0101234567', '010123456789', '+201312345678', '20101234567']) expect(validateEgyptianPhone(bad).isValid).toBe(false);
+  });
+  it('turns every typed shape into the stored 01 form the server accepts', () => {
+    for (const typed of ['01012345678', '+201012345678', '0020 101 234 5678', '1012345678', '٠١٠١٢٣٤٥٦٧٨']) expect(normalizeEgyptianPhone(typed)).toBe('01012345678');
   });
 });
