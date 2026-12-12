@@ -128,7 +128,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		// The customer's details, trimmed once: the order, the merchant's bell and the cart row
 		// all carry the same value.
-		name, phone, altPhone := strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone), strings.TrimSpace(in.AltPhone)
+		name, phone, altPhone := strings.TrimSpace(in.Name), canonicalMobile(in.Phone), canonicalMobile(in.AltPhone)
 		if blocked, err := s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
 			return err
 		} else if blocked {
@@ -254,7 +254,7 @@ func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
 func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (bool, error) {
 	var nums []string
 	for _, p := range phones {
-		if n := customers.NormalizePhone(p); n != "" {
+		if n := canonicalMobile(p); n != "" {
 			nums = append(nums, n)
 		}
 	}

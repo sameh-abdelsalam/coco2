@@ -111,7 +111,7 @@ func (s *Service) orderByNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 	if err != nil {
 		return orders.OrderView{}, err
 	}
-	if want := customers.NormalizePhone(phone); want != "" && customers.NormalizePhone(v.CustomerPhone) != want && customers.NormalizePhone(v.CustomerAltPhone) != want {
+	if want := canonicalMobile(phone); want != "" && canonicalMobile(v.CustomerPhone) != want && canonicalMobile(v.CustomerAltPhone) != want {
 		return orders.OrderView{}, ErrNotFound
 	}
 	return v, nil
@@ -126,8 +126,8 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 		if err != nil {
 			return err
 		}
-		t = trackedOf(v, customers.NormalizePhone(phone) != "")
-		if t.AwaitingTransfer && customers.NormalizePhone(phone) != "" {
+		t = trackedOf(v, canonicalMobile(phone) != "")
+		if t.AwaitingTransfer && canonicalMobile(phone) != "" {
 			t.PayURL, err = orders.PayLinkInTx(ctx, tx, tid, v.ID)
 		}
 		return err
@@ -147,6 +147,6 @@ func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, nu
 	if err != nil {
 		return err
 	}
-	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, senderPhone)
+	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, canonicalMobile(senderPhone))
 	return err
 }

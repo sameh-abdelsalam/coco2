@@ -242,7 +242,9 @@ func applyCartPatch(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, p CartPat
 	set(&c.Plan, p.Plan, 20)
 	set(&c.Coupon, p.Coupon, 40)
 	set(&c.Name, p.Name, 120)
-	set(&c.Phone, p.Phone, 20)
+	if p.Phone != nil {
+		c.Phone = canonicalMobile(*p.Phone)
+	}
 	if p.Step != nil {
 		if rank, ok := checkoutSteps[*p.Step]; ok && rank > checkoutSteps[c.Step] {
 			c.Step = *p.Step
