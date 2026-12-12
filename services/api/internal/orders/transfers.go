@@ -46,7 +46,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 		return in, &ValidationError{Fields: FieldErrors{"transfer": "رسالة التحويل ناقصة: الطريقة ورقم العملية والمبلغ."}}
 	}
 	in.SenderPhone = LocalPhone(in.SenderPhone)
-	if in.ReceivedAt.IsZero() {
+	if in.ReceivedAt.IsZero() || in.ReceivedAt.After(s.now().Add(10*time.Minute)) {
 		in.ReceivedAt = s.now()
 	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -153,7 +153,7 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 // never spend it twice. A receipt another caller holds is skipped, not waited for: that caller
 // may hold an order this one needs, so waiting could deadlock; the next pass (the sweep) retries it.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
-	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, '')
+	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, ''), received_at
 		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL AND NOT suspect ORDER BY received_at FOR UPDATE SKIP LOCKED`, tid)
 	if err != nil {
 		return err
@@ -161,7 +161,7 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 	var receipts []matchReceipt
 	for rows.Next() {
 		var r matchReceipt
-		if err := rows.Scan(&r.id, &r.channel, &r.amount, &r.reference, &r.sender); err != nil {
+		if err := rows.Scan(&r.id, &r.channel, &r.amount, &r.reference, &r.sender, &r.receivedAt); err != nil {
 			rows.Close()
 			return err
 		}
@@ -215,6 +215,7 @@ type matchReceipt struct {
 	channel           string
 	amount            money.Piasters
 	reference, sender string
+	receivedAt        time.Time
 }
 
 // candidates are the order searches for one receipt, in the order the match tries them: the
@@ -300,6 +301,12 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 		}
 	}
 	if MoneySummary(st.order).PrepaidMissing != r.amount {
+		return false, nil
+	}
+	// A receipt from before this transfer started is money for something else: an old unused
+	// receipt with the same sender and amount must never pay a new order. A few minutes of
+	// clock difference between the phone and the server are allowed.
+	if started, err := time.Parse(time.RFC3339, t.StartedAt); err == nil && r.receivedAt.Before(started.Add(-10*time.Minute)) {
 		return false, nil
 	}
 	tag, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid
