@@ -99,6 +99,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	// A second year starts from the current end, not from today.
 	pid2, _, _, _, _ := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	c2 := c
+	c2.Status = "DELIVERED" // EasyKash's other paid word, as in the inquiry answer
 	c2.CustomerReference = u.TenantID.String() + "." + pid2.String()
 	c2.SignatureHash = sign("secret", c2)
 	if code := post(c2); code != http.StatusOK || until().Before(first.AddDate(1, 0, -1)) {

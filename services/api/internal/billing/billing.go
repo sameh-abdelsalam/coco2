@@ -397,7 +397,8 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "bad_signature", "invalid signature", nil)
 		return
 	}
-	if c.Status != "PAID" {
+	// DELIVERED is paid too, as settle() already treats EasyKash's inquiry answer.
+	if c.Status != "PAID" && c.Status != "DELIVERED" {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
