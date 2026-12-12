@@ -73,6 +73,12 @@ export type CollectionsPage = RecordsPageAnswer<CollectionItem> & {
   holders: string[];
 };
 
+/** All collected money not yet remitted, whoever holds it: a shipping company or a store courier. */
+export const heldTile = (summary: CollectionsPage['summary']): CollectionTile => ({
+  amount: summary.heldCompanies.amount + summary.heldCouriers.amount,
+  count: summary.heldCompanies.count + summary.heldCouriers.count,
+});
+
 const pageCache = new Map<string, CollectionsPage>();
 
 /** Reads one page of the collections list (`query` from `collectionsListQuery`) into the cache. */
