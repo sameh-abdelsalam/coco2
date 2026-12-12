@@ -16,3 +16,11 @@ func TestSignInPhone(t *testing.T) {
 		}
 	}
 }
+
+func TestIntl(t *testing.T) {
+	for _, in := range []string{"01012345678", "+20 10 1234 5678", "00201012345678", "1012345678", "٠١٠١٢٣٤٥٦٧٨"} {
+		if got := Intl(in); got != "201012345678" {
+			t.Fatalf("Intl(%q) = %q", in, got)
+		}
+	}
+}
