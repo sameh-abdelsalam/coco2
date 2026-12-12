@@ -76,7 +76,9 @@ func (h *Handler) image(w http.ResponseWriter, r *http.Request) {
 	}
 	large, err1 := readImage(r, "large", maxLargeSide)
 	small, err2 := readImage(r, "small", maxSmallSide)
-	if err1 != nil || err2 != nil {
+	// One format for both sizes: lists derive the thumb address from the large one
+	// (-l.webp -> -s.webp), so a mixed pair would point at a file that was never stored.
+	if err1 != nil || err2 != nil || large.ext != small.ext {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "الصورة غير صالحة.", map[string]string{"image": "اختر صورة JPG أو PNG أو WebP سليمة."})
 		return
 	}
