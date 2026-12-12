@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -311,7 +312,10 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	}
 }
 
-type memSignupStore struct{ m map[string]PendingSignup }
+type memSignupStore struct {
+	mu sync.Mutex
+	m  map[string]PendingSignup
+}
 
 func newMemSignupStore() *memSignupStore { return &memSignupStore{m: map[string]PendingSignup{}} }
 
@@ -326,8 +330,29 @@ func (s *memSignupStore) Get(_ context.Context, email string) (PendingSignup, bo
 }
 
 func (s *memSignupStore) Delete(_ context.Context, email string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	delete(s.m, email)
 	return nil
+}
+
+func (s *memSignupStore) CheckCode(_ context.Context, key, codeHash string, max int) (bool, int, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.m[key]
+	if !ok {
+		return false, 0, false, nil
+	}
+	if p.CodeHash == codeHash {
+		return true, p.Attempts, true, nil
+	}
+	p.Attempts++
+	if p.Attempts >= max {
+		delete(s.m, key)
+	} else {
+		s.m[key] = p
+	}
+	return false, p.Attempts, true, nil
 }
 
 // memSender keeps the sent codes so the test can read them.
@@ -425,5 +450,34 @@ func TestSignupBanRecheckedAtVerify(t *testing.T) {
 	}
 	if len(store.users) != 0 {
 		t.Fatal("a store was created for a banned sign-up")
+	}
+}
+
+// Parallel wrong guesses each count once: after codeMaxAttempts counted guesses the code is gone,
+// however many arrived at the same moment.
+func TestCheckCodeCountsParallelGuesses(t *testing.T) {
+	s := newMemSignupStore()
+	_ = s.Put(context.Background(), "01012345678", PendingSignup{CodeHash: "right"}, codeTTL)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	counted := 0
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			matched, _, found, err := s.CheckCode(context.Background(), "01012345678", "wrong", codeMaxAttempts)
+			if err == nil && found && !matched {
+				mu.Lock()
+				counted++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if counted != codeMaxAttempts {
+		t.Fatalf("counted %d wrong guesses, want %d", counted, codeMaxAttempts)
+	}
+	if _, ok, _ := s.Get(context.Background(), "01012345678"); ok {
+		t.Fatal("code still there after the limit")
 	}
 }

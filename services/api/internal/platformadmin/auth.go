@@ -70,6 +70,21 @@ type pendingCode struct {
 
 func codeKey(email string) string { return "platform-code:" + email }
 
+// checkCodeScript compares the code hash and counts a wrong guess atomically, deleting the
+// pending code at the limit. It answers {matched, attempts, found}.
+const checkCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {0, 0, 0} end
+local p = cjson.decode(raw)
+if p.hash == ARGV[1] then return {1, p.attempts or 0, 1} end
+p.attempts = (p.attempts or 0) + 1
+if p.attempts >= tonumber(ARGV[2]) then
+  redis.call('DEL', KEYS[1])
+else
+  redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+end
+return {0, p.attempts, 1}`
+
 func (a *Auth) codeHash(email, code string) string {
 	m := hmac.New(sha256.New, []byte(a.secret))
 	m.Write([]byte("platform|" + email + "|" + code))
@@ -139,30 +154,23 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. حاول مرة أخرى بعد قليل.", nil)
 		return
 	}
-	raw, err := a.rdb.Get(r.Context(), codeKey(email)).Bytes()
-	if errors.Is(err, redis.Nil) || !a.allowed(email) {
+	if !a.allowed(email) {
 		wrong()
 		return
 	}
+	// Compare and count in one atomic step, so parallel guesses cannot share one count.
+	res, err := a.rdb.Eval(r.Context(), checkCodeScript, []string{codeKey(email)},
+		a.codeHash(email, strings.TrimSpace(req.Code)), maxAttempts).Result()
 	if err != nil {
+		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+		return
+	}
+	vals, ok := res.([]any)
+	if !ok || len(vals) != 3 {
 		httpx.Internal(w)
 		return
 	}
-	var p pendingCode
-	if json.Unmarshal(raw, &p) != nil {
-		wrong()
-		return
-	}
-	if !hmac.Equal([]byte(p.Hash), []byte(a.codeHash(email, strings.TrimSpace(req.Code)))) {
-		p.Attempts++
-		if p.Attempts >= maxAttempts {
-			_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
-		} else if next, err := json.Marshal(p); err == nil {
-			if err := a.rdb.SetArgs(r.Context(), codeKey(email), next, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err(); err != nil {
-				httpx.Internal(w) // an uncounted wrong code would allow endless guesses
-				return
-			}
-		}
+	if matched, _ := vals[0].(int64); matched != 1 {
 		wrong()
 		return
 	}
