@@ -34,7 +34,7 @@
 </main>
 <script>
 const token = location.pathname.split('/').filter(Boolean).pop();
-const api = '/api/v1/pay/' + token;
+const api = '/api/v1/pay/' + encodeURIComponent(token);
 const app = document.getElementById('app');
 // The page is plain HTML: every value written by the store (its name, the wallet app and numbers)
 // or by the customer (the reference) goes in as text, never markup.
@@ -81,7 +81,7 @@ function form() {
 }
 
 function bind() {
-  app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ'; });
+  app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ'; } catch (e) { b.textContent = 'انسخه يدويًا'; } });
   const send = document.getElementById('send');
   if (send) send.onclick = async () => {
     const ref = document.getElementById('ref').value.trim();
@@ -103,10 +103,25 @@ function bind() {
 async function load() {
   try {
     const r = await fetch(api, { cache: 'no-store' });
-    const d = await r.json();
-    if (!r.ok) { app.textContent = d.error || 'رابط الدفع غير صحيح.'; return; }
-    // Keep a number being typed: only redraw when the state changes.
-    if (!load.last || load.last.state !== d.state || d.state === 'paid') render(d);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      // A rate limit or a passing server error must not erase the form or stop the page:
+      // only a link that never loaded is shown as wrong, the rest retries quietly.
+      if (!load.last && r.status === 404) { app.textContent = d.error || 'رابط الدفع غير صحيح.'; return; }
+      throw new Error('retry');
+    }
+    // Redraw when anything the customer acts on changes (state, amount, numbers), keeping
+    // a reference being typed across the redraw.
+    const sig = JSON.stringify([d.state, d.amount, d.channel, d.accounts, d.reference]);
+    if (sig !== load.sig) {
+      const ref = document.getElementById('ref'), sender = document.getElementById('sender');
+      const typed = [ref && ref.value, sender && sender.value];
+      render(d);
+      const ref2 = document.getElementById('ref'), sender2 = document.getElementById('sender');
+      if (ref2 && typed[0]) ref2.value = typed[0];
+      if (sender2 && typed[1]) sender2.value = typed[1];
+      load.sig = sig;
+    }
     load.last = d;
     if (d.state === 'paid' || d.state === 'closed') return;
   } catch (e) { /* offline: try again */ }
