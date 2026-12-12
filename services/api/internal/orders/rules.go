@@ -167,7 +167,7 @@ var ActionRules = []ActionRule{
 	{ID: "reopen", Label: "إعادة فتح الطلب", Group: "delivery", Tone: "normal", From: FinalStatuses, NeedsPin: true},
 	{ID: "confirm_transfer", Label: "تأكيد التحويل يدويًا", Group: "money", Tone: "primary",
 		When: func(o FullOrder, _ RuleContext) bool {
-			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && o.DeliveryStatus != "cancelled_before_ship"
+			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && beforeShipping(o)
 		}},
 	{ID: "remind_transfer", Label: "تذكير العميل بالتحويل", Group: "money", Tone: "normal",
 		When: func(o FullOrder, _ RuleContext) bool {

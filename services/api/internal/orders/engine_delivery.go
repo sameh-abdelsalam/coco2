@@ -3,6 +3,7 @@ package orders
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
@@ -319,6 +320,23 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
+	// Money that was refunded is owed again: the old matched transfer must not let the reopened
+	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
+	if t := s.order.Transfer; t != nil && MoneySummary(s.order).PrepaidMissing > 0 {
+		minutes := t.TimeoutMinutes
+		if minutes <= 0 || minutes > MaxTransferMinutes {
+			minutes = DefaultPrepay().TimeoutMinutes
+		}
+		next := *t
+		next.State, next.Reference, next.FailReason, next.RemindedAt = "awaiting", "", "", ""
+		next.StartedAt = s.now.UTC().Format(time.RFC3339)
+		next.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+		next.TimeoutMinutes = minutes
+		s.order.Transfer = &next
+	}
 	s.log("delivery", "أُعيد فتح الطلب")
-	return startConfirmation(s)
+	if err := startConfirmation(s); err != nil {
+		return err
+	}
+	return sendPaymentLink(s)
 }
