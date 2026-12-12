@@ -38,7 +38,7 @@ func (s *Store) RunBulk(ctx context.Context, tid uuid.UUID, ids []string, action
 	if action == "cancel" && in.Reason == "" {
 		return res, &StepError{Message: "اختر سبب الإلغاء."}
 	}
-	in.Collected = nil // full amount
+	in.Collected = nil   // full amount
 	ids = uniqueIDs(ids) // the same order twice must not get two reminders or two messages
 	rule, _ := RuleOf(action)
 	for _, id := range ids {

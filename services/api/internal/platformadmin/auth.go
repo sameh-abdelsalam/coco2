@@ -197,7 +197,9 @@ var dummyHash, _ = auth.HashSecret("coco platform timing")
 
 // loginLimitKey counts wrong sign-ins per admin and address together, so knowing an admin's
 // email is not enough to lock that admin out from everywhere.
-func loginLimitKey(email, remoteAddr string) string { return "login-email-ip:" + email + "|" + remoteAddr }
+func loginLimitKey(email, remoteAddr string) string {
+	return "login-email-ip:" + email + "|" + remoteAddr
+}
 
 func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {

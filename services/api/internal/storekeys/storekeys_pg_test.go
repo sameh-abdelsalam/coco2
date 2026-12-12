@@ -2,9 +2,9 @@ package storekeys
 
 import (
 	"context"
-	"sync"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"

@@ -231,7 +231,7 @@ func TestCaseMoneyNeverNegativeShare(t *testing.T) {
 		t.Fatal("negative shipping amounts must be refused on edit")
 	}
 	in := moneyInput{Type: "return", FaultBy: "customer", Governorate: "القاهرة",
-		Items: []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000, Condition: "good"}},
+		Items:   []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000, Condition: "good"}},
 		Choices: MoneyChoices{Payer: "fixed", FixedShare: 5000, ShippingCost: amount(0)}}
 	if m := computeMoney(in); m.CustomerShare != 0 {
 		t.Fatalf("fixed share on a free trip = %d", m.CustomerShare)

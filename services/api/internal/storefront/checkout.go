@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/customers"
-	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"

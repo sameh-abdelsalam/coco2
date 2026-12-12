@@ -43,8 +43,8 @@ func TestJWT(t *testing.T) {
 }
 
 type memAuthStore struct {
-	users     map[string]User
-	slugs     map[string]uuid.UUID
+	users       map[string]User
+	slugs       map[string]uuid.UUID
 	lookupErr   error // when set, FindUserByPhone fails like a broken database
 	registerErr error // when set, RegisterTenantAndOwner fails like a broken database
 	banned      bool  // when set, Banned reports the sign-up as banned

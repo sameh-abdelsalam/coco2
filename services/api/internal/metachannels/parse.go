@@ -133,9 +133,9 @@ type webhookBody struct {
 			Recipient struct{ ID string } `json:"recipient"`
 			Timestamp int64               `json:"timestamp"`
 			Message   *struct {
-				Mid         string `json:"mid"`
-				Text        string `json:"text"`
-				IsEcho      bool   `json:"is_echo"`
+				Mid        string `json:"mid"`
+				Text       string `json:"text"`
+				IsEcho     bool   `json:"is_echo"`
 				QuickReply struct {
 					Payload string `json:"payload"`
 				} `json:"quick_reply"`

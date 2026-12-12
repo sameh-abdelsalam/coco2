@@ -70,11 +70,11 @@ func MoneySummary(o FullOrder) MoneySummaryResult {
 		// must not ship for free because an old transfer line still counts as paid.
 		PrepaidMissing: max(prepaidRequired-max(transferred-refunded, 0), 0),
 		DueOnDelivery:  max(o.Total-(transferred+collected-refunded), 0),
-		HeldByCarrier:   max(collected-remittedGross, 0),
-		RemittedNet:     remittedGross - remittanceFees,
-		RemittanceFees:  remittanceFees,
-		Compensation:    compensation,
-		Charges:         charges,
+		HeldByCarrier:  max(collected-remittedGross, 0),
+		RemittedNet:    remittedGross - remittanceFees,
+		RemittanceFees: remittanceFees,
+		Compensation:   compensation,
+		Charges:        charges,
 	}
 }
 

@@ -2,11 +2,11 @@ package platformadmin
 
 import (
 	"net/http"
-	"strings"
-	"unicode/utf8"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"coco/services/api/internal/auth"
 )

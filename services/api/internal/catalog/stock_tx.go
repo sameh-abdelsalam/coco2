@@ -2,9 +2,9 @@ package catalog
 
 import (
 	"context"
-	"sort"
 	"errors"
 	"fmt"
+	"sort"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
