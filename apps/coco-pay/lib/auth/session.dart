@@ -12,15 +12,28 @@ import '../setup/setup_store.dart';
 
 /// The signed-in merchant: the same account as the dashboard (POST /auth/login, GET /auth/me).
 class Merchant {
-  const Merchant({required this.name, required this.email, required this.role});
+  const Merchant({required this.name, required this.email, required this.role, this.phone = '', this.tenantId = ''});
   final String name;
   final String email;
+
+  /// The sign-in mobile (01...); the account's identity since sign-in moved from email to phone.
+  final String phone;
+
+  /// The store this account belongs to, so a sign-in to another store never inherits this
+  /// phone's setup or waiting receipts.
+  final String tenantId;
   final String role;
 
   String get roleLabel => role == 'owner' ? 'مالك المتجر' : 'موظف';
 
-  Map<String, String> toJson() => {'name': name, 'email': email, 'role': role};
-  factory Merchant.fromJson(Map m) => Merchant(name: '${m['name'] ?? ''}', email: '${m['email'] ?? ''}', role: '${m['role'] ?? ''}');
+  Map<String, String> toJson() => {'name': name, 'email': email, 'role': role, 'phone': phone, 'tenantId': tenantId};
+  factory Merchant.fromJson(Map m) => Merchant(
+        name: '${m['name'] ?? ''}',
+        email: '${m['email'] ?? ''}',
+        role: '${m['role'] ?? ''}',
+        phone: '${m['phone'] ?? ''}',
+        tenantId: '${m['tenantId'] ?? ''}',
+      );
 }
 
 /// The phone's session. After the dashboard sign-in the phone registers itself and keeps its own
@@ -99,11 +112,12 @@ class Session extends ChangeNotifier {
 
   Merchant? _pending;
 
-  /// Signs in with the dashboard's email and password, then registers this phone. Throws
+  /// Signs in with the dashboard's mobile number and password, then registers this phone. Throws
   /// [ApiError] with the API's message. The app stays on the sign-in screen (to show the success
   /// sheet) until [enter] is called.
-  Future<void> signIn(String email, String password) async {
-    final res = await api.post('/auth/login', {'email': email.trim(), 'password': password});
+  Future<void> signIn(String phone, String password) async {
+    // The API signs in by mobile (loginReq.phone); it normalizes +20 / Arabic digits itself.
+    final res = await api.post('/auth/login', {'phone': phone.trim(), 'password': password});
     api.authorization = 'Bearer ${res['token']}';
     _pending = await _me();
     try {

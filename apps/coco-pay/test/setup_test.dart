@@ -7,6 +7,8 @@ void main() {
     expect(localPhone('00201012345678'), '01012345678');
     expect(localPhone('1012345678'), '01012345678');
     expect(localPhone('010 1234 5678'), '01012345678');
+    expect(localPhone('٠١٠١٢٣٤٥٦٧٨'), '01012345678');
+    expect(localPhone('+٢٠ ١٠١٢٣٤٥٦٧٨'), '01012345678');
   });
 
   test('wallet senders are recognised', () {
