@@ -65,7 +65,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
     notify.success('تم حفظ النطاق', { description: 'أضف سجل DNS الموضح، وسيُفعَّل النطاق تلقائيًا.' });
   };
 
-  const status = domain ? DOMAIN_STATUS[domain.status] : undefined;
+  const status = domain ? (DOMAIN_STATUS[domain.status] ?? DOMAIN_STATUS.pending) : undefined;
   const StatusIcon = status?.icon;
   return (
     <div className="space-y-3">
@@ -76,7 +76,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             value={value}
-            onChange={(e) => setValue(e.target.value.toLowerCase().trim())}
+            onChange={(e) => (setValue(e.target.value.toLowerCase().trim()), setError(''))}
             dir="ltr"
             placeholder="shop.example.com"
             className={cn(inputCls, 'text-right font-mono max-w-md')}
