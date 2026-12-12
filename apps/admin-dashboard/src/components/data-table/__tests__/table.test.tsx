@@ -45,7 +45,7 @@ describe('row selection for bulk actions', () => {
 });
 
 describe('delete confirms first', () => {
-  it('runs only on confirm and says it was deleted', () => {
+  it('runs only on confirm and says it was deleted', async () => {
     const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined as never);
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
@@ -53,8 +53,22 @@ describe('delete confirms first', () => {
     fireEvent.click(screen.getByText('إلغاء'));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'حذف المنتج' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'حذف المنتج' })));
     expect(onConfirm).toHaveBeenCalledOnce();
+    expect(success).toHaveBeenCalledWith('تم حذف المنتج');
+    success.mockRestore();
+  });
+  it('a double press runs an async confirm once and the done message waits for it', async () => {
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined as never);
+    let finish!: () => void;
+    const onConfirm = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    render(<ConfirmDialog open title="حذف المنتج" description="لا يمكن التراجع" confirmLabel="حذف المنتج" destructive onConfirm={onConfirm} onCancel={() => {}} />);
+    const button = screen.getByRole('button', { name: 'حذف المنتج' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(success).not.toHaveBeenCalled();
+    await act(async () => finish());
     expect(success).toHaveBeenCalledWith('تم حذف المنتج');
     success.mockRestore();
   });
