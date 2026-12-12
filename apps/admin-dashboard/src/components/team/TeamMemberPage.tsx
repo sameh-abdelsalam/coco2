@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyRound, Power, ShieldCheck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -31,6 +31,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  // Permissions picked before the catalog arrives are the merchant's choice, not the defaults'.
+  const permissionsTouched = useRef(false);
 
   // A failed read is said as such, never as a missing member or an endless spinner.
   const [memberFailed, setMemberFailed] = useState(false);
@@ -46,7 +48,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
       .then((c) => {
         if (!live) return;
         setCatalog(remember('permissions', c));
-        if (!editId) setForm((f) => ({ ...f, permissions: c.defaults }));
+        if (!editId && !permissionsTouched.current) setForm((f) => ({ ...f, permissions: c.defaults }));
       })
       .catch((e) => {
         if (!live) return;
@@ -95,7 +97,10 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     return <RecordNotFound message={memberFailed ? 'تعذّر تحميل عضو الفريق.' : 'عضو الفريق غير موجود.'} backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
   }
 
-  const toggle = (key: string, on: boolean) => setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
+  const toggle = (key: string, on: boolean) => {
+    permissionsTouched.current = true;
+    setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
+  };
 
   const save = async () => {
     const e: FieldErrors = {};
@@ -115,7 +120,16 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
       const input = { name: form.name.trim(), phone: normalizePhone(form.phone), active: form.active, permissions: form.permissions };
       if (editId) {
         await updateMember(editId, input);
-        if (form.password) await setMemberPassword(editId, form.password);
+        if (form.password) {
+          try {
+            await setMemberPassword(editId, form.password);
+          } catch (err) {
+            // The member was saved; only the password was not. Say exactly that.
+            notify.error('حُفظ عضو الفريق، وتعذّر تغيير كلمة المرور', { description: errorMessage(err) });
+            navigate('/team');
+            return;
+          }
+        }
         notify.success('تم حفظ عضو الفريق', { description: form.name });
       } else {
         const m = await createMember({ ...input, password: form.password });
@@ -181,7 +195,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                 <button
                   key={r.key}
                   type="button"
-                  onClick={() => setForm((f) => ({ ...f, permissions: r.permissions }))}
+                  onClick={() => ((permissionsTouched.current = true), setForm((f) => ({ ...f, permissions: r.permissions })))}
                   className={cn(
                     'motion-micro text-right p-3 rounded-container border cursor-pointer',
                     role?.key === r.key ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#C8C8C8] bg-white',

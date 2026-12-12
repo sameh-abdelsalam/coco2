@@ -209,11 +209,14 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
     [],
   );
 
-  // The page read the default period again (after a delete): show it under its own period chip.
+  // The page read the default period again (after a delete or a live change): show it only
+  // while the default period is the one on screen; a chosen period is never yanked away.
+  const daysRef = useRef(days);
+  daysRef.current = days;
   useEffect(() => {
+    if (daysRef.current !== DEFAULT_PERIOD) return;
     ticket.current++;
     setRows(initial);
-    setDays(DEFAULT_PERIOD);
     setLoading(false);
   }, [initial]);
 
