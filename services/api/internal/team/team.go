@@ -185,14 +185,19 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	if req.Active != nil {
 		active = *req.Active
 	}
+	// No permissions field means "leave them", not "take them all away".
+	var perms []string
+	if req.Permissions != nil {
+		perms = auth.ValidPermissions(req.Permissions)
+	}
 	var role string
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		// The owner's own row keeps the owner's rights and sign-in mobile: only the name changes.
 		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, phone = CASE WHEN role = 'owner' THEN phone ELSE $4 END,
 			active = CASE WHEN role = 'owner' THEN true ELSE $5 END,
-			permissions = CASE WHEN role = 'owner' THEN permissions ELSE $6 END
+			permissions = CASE WHEN role = 'owner' OR $6::text[] IS NULL THEN permissions ELSE $6 END
 			WHERE tenant_id = $1 AND id = coco_uuid($2) AND removed_at IS NULL RETURNING role`,
-			tid, id, strings.TrimSpace(req.Name), req.Phone, active, auth.ValidPermissions(req.Permissions)).Scan(&role)
+			tid, id, strings.TrimSpace(req.Name), req.Phone, active, perms).Scan(&role)
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

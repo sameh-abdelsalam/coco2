@@ -125,3 +125,40 @@ func TestCreateStoppedMember(t *testing.T) {
 		t.Fatalf("create stopped member: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// Updating a member without a permissions field leaves the permissions as they were.
+func TestUpdateWithoutPermissionsKeepsThem(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	owner, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "keep-"+suffix, "المالك", "", "keep-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	phone := fmt.Sprintf("010%08d", time.Now().UnixNano()%1e8)
+	var memberID uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions)
+		VALUES ($1, 'عضو', $2, 'hash', 'employee', ARRAY['orders.view']) RETURNING id`, owner.TenantID, phone).Scan(&memberID); err != nil {
+		t.Fatal(err)
+	}
+	const secret = "test-secret"
+	tok, err := auth.SignJWT(secret, auth.Claims{UserID: owner.ID.String(), TenantID: owner.TenantID.String(), Role: "owner"}, time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := chi.NewRouter()
+	r.Use(auth.RequireAuth(secret))
+	NewHandler(pool).Routes(r)
+	req := httptest.NewRequest(http.MethodPut, "/team/members/"+memberID.String(),
+		strings.NewReader(`{"name":"عضو جديد","phone":"`+phone+`","active":true}`))
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
+	}
+	var perms []string
+	if err := pool.QueryRow(ctx, `SELECT permissions FROM users WHERE id = $1`, memberID).Scan(&perms); err != nil || len(perms) != 1 || perms[0] != "orders.view" {
+		t.Fatalf("permissions wiped: %v %v", perms, err)
+	}
+}
