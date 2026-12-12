@@ -6,7 +6,12 @@ import type { Checkout } from './use-checkout';
 const inputCls =
   'w-full py-2.5 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line) text-(--coco-text) text-xs sm:text-sm placeholder:text-(--coco-faint) focus:outline-none focus:border-(--coco-accent)';
 
-const FieldError: React.FC<{ message?: string }> = ({ message }) => (message ? <p className="text-[11px] text-red-400 mt-1">{message}</p> : null);
+const FieldError: React.FC<{ id: string; message?: string }> = ({ id, message }) =>
+  message ? (
+    <p id={id} role="alert" className="text-[11px] text-red-400 mt-1">
+      {message}
+    </p>
+  ) : null;
 
 /** Step 2: who receives the order and where. */
 export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
@@ -36,13 +41,16 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
             <input
               id="checkout-name"
               type="text"
+              autoComplete="name"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? 'checkout-name-error' : undefined}
               value={form.fullName}
               onChange={(e) => form.setFullName(e.target.value)}
               placeholder="اسمك الثلاثي"
               className={`${inputCls} pr-10 pl-3`}
             />
           </div>
-          <FieldError message={errors.name} />
+          <FieldError id="checkout-name-error" message={errors.name} />
         </div>
 
         <div>
@@ -54,13 +62,18 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
             <input
               id="checkout-phone"
               type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              dir="ltr"
+              aria-invalid={!!errors.phone}
+              aria-describedby={errors.phone ? 'checkout-phone-error' : undefined}
               value={form.phone}
               onChange={(e) => form.setPhone(e.target.value)}
               placeholder="01xxxxxxxxx"
               className={`${inputCls} pr-10 pl-3`}
             />
           </div>
-          <FieldError message={errors.phone} />
+          <FieldError id="checkout-phone-error" message={errors.phone} />
         </div>
       </div>
 
@@ -77,7 +90,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
             emptyText="لا توجد محافظة بهذا الاسم في قائمة الشحن المسجلة"
             onSelect={checkout.setGovernorate}
           />
-          <FieldError message={errors.governorate || checkout.cart?.problems.governorate} />
+          <FieldError id="checkout-governorate-error" message={errors.governorate || checkout.cart?.problems.governorate} />
         </div>
 
         {checkout.governorateAreas.length > 0 && (
@@ -93,7 +106,7 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
               emptyText="لا توجد منطقة بهذا الاسم"
               onSelect={checkout.setArea}
             />
-            <FieldError message={errors.area} />
+            <FieldError id="checkout-area-error" message={errors.area} />
           </div>
         )}
 
@@ -104,12 +117,15 @@ export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => 
           <input
             id="checkout-address"
             type="text"
+            autoComplete="street-address"
+            aria-invalid={!!errors.address}
+            aria-describedby={errors.address ? 'checkout-address-error' : undefined}
             value={form.address}
             onChange={(e) => form.setAddress(e.target.value)}
             placeholder="مثال: مدينة نصر - شارع الطيران - عمارة 15"
             className={`${inputCls} px-3`}
           />
-          <FieldError message={errors.address} />
+          <FieldError id="checkout-address-error" message={errors.address} />
         </div>
       </div>
 
