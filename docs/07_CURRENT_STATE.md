@@ -1,6 +1,6 @@
 # 07. Current state
 
-Last checked against the code, GitHub, Meta and the live server: 2026-12-05 (main `187da98`, #72, live).
+Last checked against the code, GitHub and the live server: 2026-12-12 (main `ad5f460e`, #193, live).
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -16,13 +16,13 @@ migration `0046` moved the saved store links.
 | Address | What it serves | Built from |
 | --- | --- | --- |
 | `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
+| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
 | `https://<slug>.cocoorders.com/` or the store domain | The platform store, one build for every merchant | `apps/storefront` |
 | `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
-| `/api/v1/*` on both hosts | Go API (`coco-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
+| `/api/v1/*` on both hosts | Go API (`coco-api` and `coco-api-b`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
-Also running on the server: `coco-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
+Also running on the server: `coco-worker` and `coco-worker-b` (two copies, one runs each job; timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations up to `0102_refunds_services`, checked 2026-12-12), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
 
@@ -288,10 +288,7 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
 3. Zoho Mail: done (checked 2026-12-05: verification TXT and the three Zoho MX records are live, SPF
    includes Zoho).
-4. Dropping the old domain for good needs the owner's yes (cannot be undone): delete the
-   `kokoorders.online` zone in Cloudflare and stop its registration, then on the server
-   `certbot delete` for `kokoorders.online` and `dashboard.kokoorders.online` and remove
-   `/etc/opendkim/keys/kokoorders.online`.
+4. Done 2026-12-07: the old domain dropped (Cloudflare zone, certificates, DKIM keys).
 5. Done 2026-12-03: reverse DNS of the server is `mail.cocoorders.com` (mail reaches the inbox).
    Optional: add `cocoorders.com` to Google Search Console and submit the store sitemaps;
 6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `coco.env` were set by hand for the minutes before the
@@ -311,6 +308,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
 - Meta support case 30329781999958189.
+- Template `cocoorders_theme_fallback` sent to Meta 2026-12-09 (not in code yet): once approved, build one WhatsApp note to the merchant when a live AI theme fails.
 - Cloudflare token and the `*` record: store subdomains go live.
 - Each merchant: a payment method in Meta for the messages the store starts.
 - Real shipping prices and the real catalog (owner).

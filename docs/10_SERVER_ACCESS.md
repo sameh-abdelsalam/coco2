@@ -79,14 +79,13 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 - Backups of earlier site files: `/etc/nginx/sites-available/coco.bak-before-store`,
   `coco.bak-before-web` and `coco.bak-before-cocoorders`.
 
-- Server name (checked 2026-12-05): the machine's hostname is still `mail.kokoorders.online` (shows in logs only). Reverse DNS and mail use `mail.cocoorders.com`; renaming the host touches Postfix, so it waits for the owner's yes with the old domain removal below.
+- Server name (checked 2026-12-12): hostname `mail.cocoorders.com`, the same as reverse DNS and mail.
 ### Domain move (2026-11-30, owner's go-ahead)
 
 CoCo Orders moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
 `coco-domains`, which has no certificate for them). What changed on the server:
 - Certbot (webroot `/var/www/html`): certificates `cocoorders.com` (with www) and
-  `dashboard.cocoorders.com`. The old `kokoorders.online` and `dashboard.kokoorders.online`
-  certificates are still on disk and renewing until removed (`certbot delete`).
+  `dashboard.cocoorders.com`. The old `kokoorders.online` certificates, zone and DKIM keys were removed 2026-12-07.
 - nginx site `coco`: every `kokoorders.online` name replaced by `cocoorders.com`.
 - `/etc/coco/coco.env`: `MAIL_FROM=no-reply@cocoorders.com`, `BASE_DOMAIN=cocoorders.com`, plus
   `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` with the same values (redundant since #132 was deployed).

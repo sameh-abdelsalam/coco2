@@ -379,7 +379,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - AI as the store's engineer (owner 2026-12-10, `mcp/engineer_tools.go`): a complete starter theme to rewrite (`themes.Starter`), exact find-and-replace edits of a theme or page (`edit_design`, `edit_page`), and `render_page` (the cleaned HTML customers get) so the AI checks its work before the merchant sees it. The contract lists the HTML allow-list, the search box block (`data-coco-search`), the store's policies, email, address and social links, and `formStyle`: the order form, cart and checkout read `--coco-*` CSS variables (defaults in `apps/storefront/src/index.css`), take button words from `data-buy-label` / `data-add-label`, and expose `data-coco-part=form-*` parts, so a theme makes them match its design.
 - Theme data (owner 2026-12-10): `offers` (discount codes the merchant shows: switch «الظهور في المتجر» on the code page), `related` products on the product page, and the newsletter: the theme block `data-coco-newsletter` signs visitors up (email, optional phone); the merchant lists, exports and deletes them under العملاء > النشرة البريدية (`internal/newsletter`).
 - Subscription payments (owner 2026-12-07, `billing/window.go`): a Fawry or Aman code waits 3 hours (`CashWindow`, EasyKash makes it with the same expiry), a card, wallet or Apple Pay payment 10 minutes (`InstantWindow`, only for the confirmation to arrive). The page waits on the newest payment still open in its window and opened after the last paid one, with a countdown; it reads every 15 s (DB only) and the API asks EasyKash at most once a minute (`checked_at`). After its window a payment shows as expired (panel: abandoned), but paying it still counts. «سجل المدفوعات» (`GET /admin/subscription/payments`).
-  At most 5 new payments per store per hour (`MaxPaysPerHour`, 429 `too_many_payments`); every open code stays payable in its window; each paid payment adds one year.
+  At most 5 new payments per store per hour (`MaxPaysPerHour`, 429 `too_many_payments`); every open code stays payable in its window; each paid payment adds its plan's months plus gift months.
 - Platform admin emails (`internal/adminnotify`, to `PLATFORM_ADMIN_EMAILS`): every new store,
   every newly paid subscription, every new design request.
 - Platform WhatsApp messages to the store owner (owner 2026-12-08, `internal/platformwa`, docs/15 "Platform WhatsApp number"):
@@ -387,26 +387,26 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   subscription details with the platform name, logo and site, `lib/print/subscription-invoice.ts`), and from `coco-worker` once an hour: a pay
   reminder by email (Meta counts it as marketing) a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
   «الاشتراك خلص» at the end; each sent once per subscription end (`billing/notices.go`, `subscription_notices`).
-- Subscription lock (owner 2026-12-11): the free week ends at the start of day 7 (Cairo). A bar on every dashboard page counts the days left in the free week and the last 7 days of a paid period, with a pay button. Unpaid at the end: the dashboard shows only the lock screen and the subscription page, the store shows «المتجر متوقف مؤقتًا», automatic messages, timers, carts, ads and webhooks wait; data is kept. 3 days later the store is closed (gone from the web); 30 days after closing (90 if it ever paid) it is deleted, with email warnings before each. A payment reopens everything at once. Stopping a store from the platform panel («إيقاف») is ending its subscription now, with the same lock, close and delete (owner 2026-12-11); adding days or a payment reopens it.
-- Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
+- Subscription lock (owner 2026-12-11): the free week ends at the start of day 7 (Cairo). A bar on every dashboard page counts the days left in the free week and the last 7 days of a paid period, with a pay button. Unpaid at the end: the dashboard shows only the lock screen and the subscription page, the store shows «المتجر متوقف مؤقتًا», automatic messages, timers, carts, ads and webhooks wait; data is kept. 3 days later the store is closed (gone from the web); 30 days after closing (90 if it ever paid) it is deleted, with email warnings before each. A payment reopens everything at once. Stopping a store from the platform panel («إيقاف») is ending its subscription now, with the same lock, close and delete (owner 2026-12-11); activating a plan or a payment reopens it.
+- Platform subscription (`SubscriptionSettings`, owner 2026-12-07): paid through
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:
   `GET /admin/subscription`, `POST /admin/subscription/pay` (owner), signed callback
   `POST /webhooks/easykash` adds the plan's months to `tenants.paid_until` (migration 0070). Plans (owner 2026-12-10, `billing/plans.go`): every feature in each; 3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م; the page shows per month, total and saving against the 3-month plan; 6 and 9 lock the price: a store renews a plan at the price it last paid for it while that is lower. A new store starts with 7 free days (`paid_until` at sign-up), all features open; the ending notices cover it. A missed
   callback is caught on `GET /admin/subscription`: the 5 newest unpaid payments of 3 days are asked
-  of EasyKash (`cash-api/inquire`) and a PAID one counts once. Nothing is locked when unpaid yet.
+  of EasyKash (`cash-api/inquire`) and a PAID one counts once. Unpaid: the subscription lock above.
   Phone in its own card, filled from the store phone; a way tapped with no phone says so under
-  the field. A payment opened and not confirmed shows its own card (Fawry/Aman: code sent to the
-  phone, pay before 48 h; other ways: 30 min) and the page asks again every 10 s and on coming back,
-  so no refresh is needed. Prices: each plan set in the platform admin panel, else the defaults (9 months: `SUBSCRIPTION_PRICE_EGP`).
+  the field. A payment opened and not confirmed shows its own card with the window above. Prices: each plan set in the platform admin panel, else the defaults (9 months: `SUBSCRIPTION_PRICE_EGP`).
 - Platform admin panel (owner 2026-12-07): own bundle (`apps/admin-dashboard/platform.html`,
   `src/platform-admin/`, `vite.platform.config.ts` -> `dist-platform`, deployed to
   `/var/www/coco/platform`), served at a secret path from `/etc/nginx/snippets/coco-platform.conf`
   (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
   `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
   0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
-  (search, tabs, stop/restart, add days, end subscription), subscription payments (paid, awaited,
-  not completed), settings (price in `platform_settings`). A stopped store (`tenants.status`
+  (search, tabs, stop/restart, activate a plan, end subscription, block/unblock; a store's details
+  panel `StoreDetailsPanel`: team, devices, payments with refunds, service switches, action log),
+  subscription payments (paid, awaited, not completed), settings (the three plan prices in
+  `platform_settings`), design requests. API list: `docs/04` section 8. A stopped store (`tenants.status`
   suspended): its team cannot sign in or use the API, its shop is already hidden.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
@@ -487,7 +487,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0076` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0102` in
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
