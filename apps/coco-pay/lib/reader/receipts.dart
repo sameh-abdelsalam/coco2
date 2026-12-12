@@ -35,11 +35,15 @@ class Receipt {
     this.transferId = '',
     this.orderNumber = '',
     this.suspect = false,
+    this.error = '',
   });
 
   /// Came through another network message center than the template's sample: possibly forged, so
   /// the API keeps it for the merchant's review instead of confirming an order with it.
   final bool suspect;
+
+  /// Why the last send did not go through, in the server's words ('' when it did or never tried).
+  final String error;
 
   /// The transfer's id on the API, kept to ask later what became of it (matched on the dashboard).
   final String transferId;
@@ -63,7 +67,7 @@ class Receipt {
 
   String get key => '$channel|$reference';
 
-  Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber}) => Receipt(
+  Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber, String? error}) => Receipt(
         sender: sender,
         channel: channel,
         amountPiasters: amountPiasters,
@@ -76,6 +80,7 @@ class Receipt {
         transferId: transferId ?? this.transferId,
         orderNumber: orderNumber ?? this.orderNumber,
         suspect: suspect,
+        error: error ?? this.error,
       );
 
   Map<String, Object?> toJson() => {
@@ -91,6 +96,7 @@ class Receipt {
         'transferId': transferId,
         'orderNumber': orderNumber,
         if (suspect) 'suspect': true,
+        if (error.isNotEmpty) 'error': error,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
@@ -107,6 +113,7 @@ class Receipt {
         transferId: '${m['transferId'] ?? ''}',
         orderNumber: '${m['orderNumber'] ?? ''}',
         suspect: m['suspect'] == true,
+        error: '${m['error'] ?? ''}',
       );
 }
 

@@ -155,8 +155,8 @@ class _ReceiptCard extends StatelessWidget {
       ReceiptState.matched => (r.orderNumber.isEmpty ? 'تم التأكيد للطلب' : 'تم التأكيد للطلب ${r.orderNumber}', CocoColors.brand, LucideIcons.circleCheck),
       ReceiptState.sent when r.suspect => ('مصدر الرسالة غير مؤكد، يُراجع الطلب يدويًا', const Color(0xFFB45309), LucideIcons.shieldAlert),
       ReceiptState.sent => ('أُرسل، ينتظر طلبًا مطابقًا', const Color(0xFF2563EB), LucideIcons.clock),
-      ReceiptState.waiting => ('في انتظار الاتصال', const Color(0xFFB45309), LucideIcons.wifiOff),
-      ReceiptState.failed => ('رفضه الخادم', CocoColors.danger, LucideIcons.circleX),
+      ReceiptState.waiting => (r.error.isEmpty ? 'في انتظار الاتصال' : r.error, const Color(0xFFB45309), LucideIcons.wifiOff),
+      ReceiptState.failed => (r.error.isEmpty ? 'رفضه الخادم' : r.error, CocoColors.danger, LucideIcons.circleX),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

@@ -33,6 +33,11 @@ void runBackgroundReader() {
 }
 
 class Reader {
+  Reader({ApiClient? api, Future<String?> Function()? readAuth})
+      : _api = api,
+        _readAuth = readAuth ?? (() => const FlutterSecureStorage().read(key: 'coco_auth'));
+  final ApiClient? _api;
+  final Future<String?> Function() _readAuth;
   bool _busy = false;
   bool _again = false;
 
@@ -89,7 +94,7 @@ class Reader {
     // network for long, the phone closing the service) must not lose what it read.
     await log.save();
 
-    await _send(log);
+    await sendWaiting(log);
     await log.save();
     await _status(log);
   }
@@ -124,10 +129,14 @@ class Reader {
     return true;
   }
 
-  Future<void> _send(ReceiptLog log) async {
-    final auth = await const FlutterSecureStorage().read(key: 'coco_auth');
+  /// Sends every waiting receipt. A receipt the server refuses as incomplete is failed for
+  /// good with its reason; anything else (no internet, subscription ended, phone revoked,
+  /// server down) keeps it waiting with the reason shown to the merchant, and stops the pass
+  /// instead of asking the same failing question for every receipt.
+  Future<void> sendWaiting(ReceiptLog log) async {
+    final auth = await _readAuth();
     if (auth == null) return;
-    final api = ApiClient()..authorization = auth;
+    final api = (_api ?? ApiClient())..authorization = auth;
     var online = true;
     for (var i = 0; i < log.receipts.length && online; i++) {
       final r = log.receipts[i];
@@ -150,10 +159,18 @@ class Reader {
           orderId: orderId,
           number: data?['number'] as String?,
           transferId: data?['id'] as String?,
+          error: '',
         );
       } on ApiError catch (e) {
-        if (e.code == 'network') online = false; // no internet: everything left waits
-        if (e.code == 'validation_failed' || e.code == 'bad_request') log.receipts[i] = r.copyWith(state: ReceiptState.failed);
+        // The orders handler answers an incomplete receipt with code "validation"
+        // (writeError in handler.go); that receipt will never be accepted as it stands.
+        if (e.code == 'validation' || e.code == 'validation_failed' || e.code == 'bad_request') {
+          final reason = e.fields.values.firstOrNull ?? e.message;
+          log.receipts[i] = r.copyWith(state: ReceiptState.failed, error: reason);
+        } else {
+          log.receipts[i] = r.copyWith(error: e.code == 'network' ? '' : e.message);
+          online = false; // everything left waits for the next pass
+        }
       }
     }
     if (!online) return;
