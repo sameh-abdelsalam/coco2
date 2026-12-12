@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0078` in `services/api/migrations`, tables checked against them 2026-12-03). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0102` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
 
 ---
 

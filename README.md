@@ -2,7 +2,7 @@
 
 Multi-tenant platform (Arabic, right-to-left, prices in ج.م): a merchant dashboard, one store for every
 merchant, an order engine with WhatsApp confirmation and automatic wallet payment confirmation. Live at
-`dashboard.cocoorders.com` and `cocoorders.com/store/<slug>`.
+`dashboard.cocoorders.com`; each store lives on `<slug>.cocoorders.com` or its own domain.
 
 ## Start here
 
