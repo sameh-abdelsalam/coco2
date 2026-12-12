@@ -8,7 +8,7 @@ import { cn } from 'cn';
 import { FloatingList } from '@/components/common/FloatingList';
 
 /** Searchable list of every product variant with its price and stock, to pick an exchange replacement. */
-export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p: { name: string; variant: string; price: number }) => void }) {
+export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p: { name: string; variant: string; price: number; stock: number }) => void }) {
   const [products] = useCollection(productsStore);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -29,12 +29,13 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
             <li key={o.key}>
               <button
                 type="button"
+                disabled={o.stock <= 0}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onPick({ name: o.name, variant: o.variant, price: o.price });
+                  onPick({ name: o.name, variant: o.variant, price: o.price, stock: o.stock });
                   setOpen(false);
                 }}
-                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
+                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="font-bold text-[#333333]">
                   {o.name} - {o.variant}

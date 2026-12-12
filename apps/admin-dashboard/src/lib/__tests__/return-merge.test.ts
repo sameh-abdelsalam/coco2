@@ -27,3 +27,12 @@ it('records a case refund only when the case is linked to an order', () => {
   expect(canRecordCaseRefund({ orderId: undefined })).toBe(false);
   expect(canRecordCaseRefund({})).toBe(false);
 });
+
+// An exchange replacement comes from stock: picking a variant with none left must not pass the step.
+it('refuses an exchange replacement that is out of stock', async () => {
+  const { validateStep } = await import('@/components/returns/wizard/return-wizard-logic');
+  const chosen = [{ ...line('قميص', 1, 1, true), newName: 'قميص', newVariant: 'أحمر', newStock: 0 }];
+  expect(validateStep('items', { hasOrder: true, chosen, type: 'exchange', share: 0, shipping: 0 }).items).toContain('غير متاحة في المخزون');
+  const ok = [{ ...line('قميص', 1, 1, true), newName: 'قميص', newVariant: 'أحمر', newStock: 2 }];
+  expect(validateStep('items', { hasOrder: true, chosen: ok, type: 'exchange', share: 0, shipping: 0 })).toEqual({});
+});
