@@ -62,7 +62,7 @@ function productLd(p: ApiProduct, url: string, store: string) {
     '@type': 'Product',
     name: p.name,
     description: clip(p.storePage?.seoDescription || p.storePage?.shortDescription || p.description || p.name, 500),
-    image: [p.image, ...p.images].filter(Boolean).map((i) => absolute(i)),
+    image: Array.from(new Set([p.image, ...p.images].filter(Boolean))).map((i) => absolute(i)),
     sku: p.number,
     brand: { '@type': 'Brand', name: store },
     offers: {
@@ -89,12 +89,14 @@ export function applyPageSeo(view: StoreView, productId: string | null, category
   const store = cfg?.store.name || 'المتجر';
   const url = canonicalHere();
   const home = { name: store, url: homeUrl };
-  let description = clip(cfg?.store.bio || `تسوق من ${store} واطلب بسهولة مع الدفع عند الاستلام والتوصيل لكل المحافظات.`);
+  // Only what this store really offers: no cash-on-delivery or every-governorate promise
+  // for a store that never turned them on.
+  let description = clip(cfg?.store.bio || `تسوق من ${store} واطلب أونلاين.`);
   let image = absolute(cfg?.store.logo);
   let type = 'website';
   const ld: object[] = [];
   // Cart, checkout and order tracking stay out of search results.
-  const privatePage = view === 'cart' || view === 'checkout' || view === 'order_success' || view === 'not_found';
+  const privatePage = view === 'cart' || view === 'checkout' || view === 'order_success' || view === 'not_found' || view === 'search';
 
   if (view === 'product_details') {
     const p = byIdOrSlug(apiProducts(), productId);
@@ -135,6 +137,9 @@ export function applyPageSeo(view: StoreView, productId: string | null, category
   setMeta('property', 'og:image', image);
   setMeta('property', 'og:site_name', store);
   setMeta('property', 'og:locale', 'ar_EG');
+  setMeta('name', 'twitter:title', document.title);
+  setMeta('name', 'twitter:description', description);
+  setMeta('name', 'twitter:image', image);
   setCanonical(url);
   setJsonLd(ld);
 }
@@ -156,6 +161,9 @@ export function applyLandingSeo(title: string, description: string, productId: s
   setMeta('property', 'og:image', absolute(p?.image || p?.images[0] || cfg?.store.logo));
   setMeta('property', 'og:site_name', store);
   setMeta('property', 'og:locale', 'ar_EG');
+  setMeta('name', 'twitter:title', document.title);
+  setMeta('name', 'twitter:description', text);
+  setMeta('name', 'twitter:image', absolute(p?.image || p?.images[0] || cfg?.store.logo));
   setCanonical(url);
   setJsonLd(p ? [productLd(p, url, store)] : []);
 }
