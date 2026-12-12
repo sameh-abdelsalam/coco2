@@ -140,6 +140,11 @@ func depositBeforeProcess(o FullOrder) string {
 
 func hasWhatsApp(o FullOrder) bool { return o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp }
 
+// beforeShipping is an order that can still be paid for and sent: new, confirmed or processing.
+func beforeShipping(o FullOrder) bool {
+	return !IsShipped(o) && o.DeliveryStatus != "cancelled_before_ship"
+}
+
 // lostNotStore matches the dashboard's `o.lost?.bearer !== 'store'` (true when there is no record).
 func lostNotStore(o FullOrder) bool { return o.Lost == nil || o.Lost.Bearer != "store" }
 
@@ -166,7 +171,10 @@ var ActionRules = []ActionRule{
 		}},
 	{ID: "remind_transfer", Label: "تذكير العميل بالتحويل", Group: "money", Tone: "normal",
 		When: func(o FullOrder, _ RuleContext) bool {
-			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil &&
+			// Only before shipping: reminding a cancelled, delivered or refused order asks the
+			// customer to pay for an order that will not come (the automatic reminder already
+			// skips a cancelled order; the button must too).
+			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && beforeShipping(o) &&
 				(o.Transfer.State == "failed" || o.Transfer.State == "awaiting") && hasWhatsApp(o)
 		}},
 	{ID: "switch_cod", Label: "تحويله إلى دفع عند الاستلام", Group: "money", Tone: "normal",

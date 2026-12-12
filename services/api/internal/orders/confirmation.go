@@ -335,8 +335,8 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if t.State != "awaiting" && t.State != "failed" {
 			continue // the customer wrote the number or it matched between the search and the lock
 		}
-		if st.order.DeliveryStatus == "cancelled_before_ship" {
-			continue // a cancelled order is never reminded
+		if !beforeShipping(st.order) {
+			continue // a cancelled or already shipped order is never reminded to pay
 		}
 		// The reminder runs before expireTransfers in the same pass: a deadline already passed counts as
 		// ended, so the customer never gets a reminder for a time that is over.
