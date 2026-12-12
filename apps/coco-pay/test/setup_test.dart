@@ -1,5 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/setup/device.dart';
+import 'package:coco_pay/setup/setup_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeApi extends ApiClient {
+  _FakeApi({this.fail = false});
+  final bool fail;
+  var puts = 0;
+
+  @override
+  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) async {
+    puts++;
+    if (fail) throw ApiError('لا اتصال', code: 'network');
+    return {};
+  }
+}
 
 void main() {
   test('phone numbers are kept as 01...', () {
@@ -17,5 +33,40 @@ void main() {
     expect(s('InstaPay', '').likelyWallet, isTrue);
     expect(s('01099999999', 'تم استلام مبلغ 450 جنيه').likelyWallet, isTrue);
     expect(s('Talabat', 'Your order is on the way').likelyWallet, isFalse);
+  });
+
+  test('a phone with an unchanged setup does not overwrite the server setup on start', () async {
+    SharedPreferences.setMockInitialValues({'coco_setup_dirty': false});
+    final api = _FakeApi()..authorization = 'Device k';
+    final setup = SetupStore()
+      ..api = api
+      ..senders = const ['VF-Cash'];
+    await setup.syncWithServer();
+    expect(api.puts, 0);
+  });
+
+  test('a setup changed offline is pushed on the next start, then marked clean', () async {
+    SharedPreferences.setMockInitialValues({'coco_setup_dirty': true});
+    final api = _FakeApi()..authorization = 'Device k';
+    final setup = SetupStore()
+      ..api = api
+      ..senders = const ['VF-Cash'];
+    await setup.syncWithServer();
+    expect(api.puts, 1);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    expect(prefs.getBool('coco_setup_dirty'), isFalse);
+  });
+
+  test('a failed push stays marked changed', () async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _FakeApi(fail: true)..authorization = 'Device k';
+    final setup = SetupStore()
+      ..api = api
+      ..senders = const ['VF-Cash'];
+    await setup.push();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    expect(prefs.getBool('coco_setup_dirty'), isTrue);
   });
 }
