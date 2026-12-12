@@ -42,7 +42,7 @@ func ParseListParams(q url.Values) ListParams {
 			*v = "all"
 		}
 	}
-	p.Page = max(p.Page, 1)
+	p.Page = min(max(p.Page, 1), 100000) // (page-1)*limit must never overflow into a negative offset
 	p.Limit = min(max(p.Limit, 1), 200)
 	return p
 }
