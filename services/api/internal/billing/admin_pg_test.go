@@ -64,3 +64,27 @@ func TestPlatformPanel(t *testing.T) {
 		t.Fatalf("restarted store: %v", err)
 	}
 }
+
+// Activating from the panel grants the plan's months and records the 0 ج.م payment together;
+// an unknown store grants nothing.
+func TestActivateGrantsAndRecords(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "act-"+suffix, "المالك", "", "act-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, 5)
+	if _, err := s.Activate(ctx, uuid.New(), "3m"); err != ErrNoStore {
+		t.Fatalf("unknown store: %v", err)
+	}
+	until, err := s.Activate(ctx, u.TenantID, "3m")
+	if err != nil || until == nil || until.Before(time.Now().AddDate(0, 2, 0)) {
+		t.Fatalf("activate: %v %v", until, err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1 AND method = 'platform' AND status = 'paid' AND amount_piasters = 0`, u.TenantID).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("activation records: %d %v", n, err)
+	}
+}

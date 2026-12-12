@@ -128,22 +128,27 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	if !ok {
 		return nil, errNoPlan
 	}
+	// The months and their record land together: if the record failed after the months were
+	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
-	err := s.pool.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
-		WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNoStore
-	}
-	if err != nil {
-		return nil, err
-	}
-	// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
-	// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
-	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
+			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoStore
+		}
+		if err != nil {
+			return err
+		}
+		// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
+		// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
+		_, err = tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
 			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3)`, tid, p.ID, p.Paid+p.Gift)
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 	if err == nil {
 		events.Publish(tid, "subscription.changed", nil)
 	}
