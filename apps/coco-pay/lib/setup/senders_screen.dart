@@ -75,6 +75,7 @@ class _SendersScreenState extends State<SendersScreen> {
   late final Set<String> _chosen = {...widget.setup.senders};
   List<SmsSender>? _senders;
   List<NotificationApp> _apps = const [];
+  bool _appsLoaded = false;
 
   @override
   void initState() {
@@ -90,6 +91,7 @@ class _SendersScreenState extends State<SendersScreen> {
       if (mounted) {
         setState(() {
           _apps = a;
+          _appsLoaded = true;
           if (widget.apps) _senders = const [];
         });
       }
@@ -99,7 +101,9 @@ class _SendersScreenState extends State<SendersScreen> {
   Future<void> _save() async {
     final nav = Navigator.of(context);
     await widget.setup.chooseSenders(_chosen.toList());
-    await chooseNotificationApps([for (final a in _apps) if (_chosen.contains(a.label)) a.package]);
+    // Only the apps step rewrites the chosen notification apps: saving SMS senders before
+    // the apps list loaded used to wipe them, and InstaPay notifications stopped being read.
+    if (widget.apps) await chooseNotificationApps([for (final a in _apps) if (_chosen.contains(a.label)) a.package]);
     if (!mounted) return;
     showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.success, title: 'تم حفظ جهات الرسائل', message: 'تُقرأ رسائل هذه الجهات فقط.'));
     await Future<void>.delayed(const Duration(milliseconds: 1100));
@@ -145,7 +149,7 @@ class _SendersScreenState extends State<SendersScreen> {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: FilledButton(
-          onPressed: widget.apps ? _save : (_chosen.isEmpty ? null : _save),
+          onPressed: widget.apps ? (_appsLoaded ? _save : null) : (_chosen.isEmpty ? null : _save),
           // The apps step counts its apps only (the SMS senders are kept as they are).
           child: Text(widget.apps ? 'حفظ (${_apps.where((a) => _chosen.contains(a.label)).length})' : (_chosen.isEmpty ? 'اختر جهة واحدة على الأقل' : 'حفظ (${_chosen.length})')),
         ),
