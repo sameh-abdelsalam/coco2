@@ -57,3 +57,9 @@ func TestDiscountValidateAndJSON(t *testing.T) {
 		t.Fatalf("unexpected JSON %s", out)
 	}
 }
+
+func TestNormalizeCodeArabicDigits(t *testing.T) {
+	if got := NormalizeCode(" save١٠ "); got != "SAVE10" {
+		t.Fatalf("NormalizeCode = %q, want SAVE10", got)
+	}
+}
