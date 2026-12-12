@@ -195,6 +195,10 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 // dummyHash makes a missing admin cost the same bcrypt work as a wrong password.
 var dummyHash, _ = auth.HashSecret("coco platform timing")
 
+// loginLimitKey counts wrong sign-ins per admin and address together, so knowing an admin's
+// email is not enough to lock that admin out from everywhere.
+func loginLimitKey(email, remoteAddr string) string { return "login-email-ip:" + email + "|" + remoteAddr }
+
 func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
@@ -205,7 +209,7 @@ func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := cleanEmail(req.Email)
-	if !a.allow(r, "login-ip:"+r.RemoteAddr, 10, 15*time.Minute) || !a.allow(r, "login-email:"+email, 10, 15*time.Minute) {
+	if !a.allow(r, "login-ip:"+r.RemoteAddr, 10, 15*time.Minute) || !a.allow(r, loginLimitKey(email, r.RemoteAddr), 10, 15*time.Minute) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة.", nil)
 		return
 	}

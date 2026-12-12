@@ -45,3 +45,9 @@ func TestWriteNeedsClientHeader(t *testing.T) {
 		t.Fatalf("write without X-Coco-Client = %d, want 403", rec.Code)
 	}
 }
+
+func TestLoginLimitKeyPerAddress(t *testing.T) {
+	if loginLimitKey("a@x.co", "1.2.3.4") == loginLimitKey("a@x.co", "5.6.7.8") {
+		t.Fatal("same limit key for two addresses")
+	}
+}
