@@ -28,3 +28,16 @@ export function validateEgyptianPhone(phone: string): { isValid: boolean; errorM
   }
   return { isValid: true };
 }
+
+/**
+ * The name and address a courier can actually deliver to: a full name is at least two words and
+ * an address names a place and a street/building, so one word or one letter never becomes an
+ * order the merchant must chase by phone.
+ */
+export function deliveryDetailErrors(fullName: string, address: string): { name?: string; address?: string } {
+  const errors: { name?: string; address?: string } = {};
+  if (fullName.trim().split(/\s+/).filter(Boolean).length < 2) errors.name = 'اكتب الاسم بالكامل (الاسم الأول واسم العائلة).';
+  const a = address.trim();
+  if (a.length < 10 || a.split(/\s+/).filter(Boolean).length < 2) errors.address = 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم المبنى.';
+  return errors;
+}

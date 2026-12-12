@@ -22,7 +22,9 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
   if (!cart) return null;
 
   const couponProblem = cart.problems.coupon;
-  const couponApplied = cart.coupon !== '' && !couponProblem && cart.totals.codeDiscount > 0;
+  // A valid code whose discount rounds to 0 is still applied: it shows as applied (and removable),
+  // never as an empty box the customer keeps re-typing into.
+  const couponApplied = cart.coupon !== '' && !couponProblem;
   const isWallet = paymentMethod !== undefined && !paymentMethod.payOnDelivery;
   const account = paymentMethod?.accounts?.[0] || '';
   const stepProblem = cart.problems.payment || cart.problems.plan || cart.problems.governorate || cart.problems.products;
@@ -53,7 +55,8 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
             <div className="flex items-center gap-2 text-(--coco-text)">
               <Tag className="w-4 h-4 text-(--coco-accent)" />
               <span>
-                كود الخصم المطبق: <strong className="text-(--coco-accent) font-bold">{cart.coupon}</strong> (-{formatEGP(cart.totals.codeDiscount)})
+                كود الخصم المطبق: <strong className="text-(--coco-accent) font-bold">{cart.coupon}</strong>
+                {cart.totals.codeDiscount > 0 && <> (-{formatEGP(cart.totals.codeDiscount)})</>}
               </span>
             </div>
             <button

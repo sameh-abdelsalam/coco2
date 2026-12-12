@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
-import { normalizeEgyptianPhone, validateEgyptianPhone } from '../utils/validation';
+import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../utils/validation';
 
 describe('store money', () => {
   it('formats pounds with a comma and at most two decimals', () => {
@@ -24,5 +24,18 @@ describe('what the customer types', () => {
   });
   it('turns every typed shape into the stored 01 form the server accepts', () => {
     for (const typed of ['01012345678', '+201012345678', '0020 101 234 5678', '1012345678', '٠١٠١٢٣٤٥٦٧٨']) expect(normalizeEgyptianPhone(typed)).toBe('01012345678');
+  });
+});
+
+describe('delivery details a courier can use', () => {
+  it('refuses a one-word name and a one-letter address', () => {
+    expect(deliveryDetailErrors('أحمد', 'ا')).toEqual({
+      name: 'اكتب الاسم بالكامل (الاسم الأول واسم العائلة).',
+      address: 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم المبنى.',
+    });
+    expect(deliveryDetailErrors('', '')).not.toEqual({});
+  });
+  it('accepts a full name and a real address', () => {
+    expect(deliveryDetailErrors('أحمد محمد', 'مدينة نصر - شارع الطيران - عمارة 15')).toEqual({});
   });
 });

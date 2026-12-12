@@ -9,7 +9,7 @@ import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
-import { normalizeEgyptianPhone, validateEgyptianPhone } from '../../utils/validation';
+import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../../utils/validation';
 import { track, trackPurchase } from '../../coco/tracking';
 
 export type Step = 1 | 2 | 3;
@@ -156,6 +156,12 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const removeCoupon = () => run(() => patchCart({ coupon: '' }));
 
   const goToDelivery = () => {
+    // A line the server already refused (sold out, more than the stock) stops here, where the
+    // customer can fix the quantity, not after typing every delivery detail.
+    if (cart?.problems.products) {
+      showToast(cart.problems.products, 'warning');
+      return;
+    }
     if (cart && cart.items.length > 0) {
       setStep(2);
       patchCart({ step: 'details' }).catch(() => undefined);
@@ -168,13 +174,11 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   };
 
   const validateDelivery = (): boolean => {
-    const errors: Record<string, string> = {};
-    if (!fullName.trim()) errors.name = 'اكتب الاسم بالكامل.';
+    const errors: Record<string, string> = { ...deliveryDetailErrors(fullName, address) };
     const phoneCheck = validateEgyptianPhone(phone);
     if (!phoneCheck.isValid) errors.phone = phoneCheck.errorMessage || 'رقم الهاتف غير صحيح';
     if (!governorates.some((g) => g.name === governorate)) errors.governorate = 'اختر المحافظة من القائمة.';
     if (governorateAreas.length > 0 && !governorateAreas.some((a) => a.name === area)) errors.area = 'اختر المنطقة من القائمة.';
-    if (!address.trim()) errors.address = 'اكتب العنوان بالتفصيل.';
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -189,6 +193,11 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
 
   const submitOrder = async () => {
     if (!cart || submitting) return;
+    if (cart.problems.products) {
+      setStep(1);
+      setSubmitError(cart.problems.products);
+      return;
+    }
     if (!validateDelivery()) {
       setStep(2);
       return;
