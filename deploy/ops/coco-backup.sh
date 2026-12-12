@@ -8,14 +8,19 @@
 # backup is also copied there and copies older than 30 days are removed.
 set -euo pipefail
 DIR=/var/backups/coco
-STAMP="$(date -u +%Y%m%d-%H%M)"
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
 mkdir -p "$DIR" && chmod 700 "$DIR"
+exec 9>"$DIR/.lock"; flock -n 9 || { echo "another backup is running" >&2; exit 1; }
 
 # Custom format: compressed, and restorable table by table.
-sudo -u postgres pg_dump -Fc coco > "$DIR/coco-db-$STAMP.dump"
-pg_restore -l "$DIR/coco-db-$STAMP.dump" >/dev/null   # the file is a readable dump
+# Write to a temp name and rename only after the dump proves readable, so a killed
+# run never leaves a partial file that looks like the newest backup.
+sudo -u postgres pg_dump -Fc coco > "$DIR/.coco-db-$STAMP.dump.tmp"
+pg_restore -l "$DIR/.coco-db-$STAMP.dump.tmp" >/dev/null   # the file is a readable dump
+mv "$DIR/.coco-db-$STAMP.dump.tmp" "$DIR/coco-db-$STAMP.dump"
+(cd "$DIR" && sha256sum "coco-db-$STAMP.dump" > "coco-db-$STAMP.dump.sha256")
 
-tar -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/systemd/system/coco-*.service 2>/dev/null || true
+tar -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer
 
 # The last 6 hours' logs (coco services and nginx), so a problem can be traced after the server is lost.
 { journalctl -u 'coco-*' --since '-6 hours' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
@@ -38,6 +43,8 @@ if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'co
   rclone copy "$DIR" coco-offsite:coco-backups --include "coco-*-$STAMP.*"
   rclone delete coco-offsite:coco-backups --min-age 30d
   echo offsite > "$DIR/LAST_OFFSITE" && date -u +%s >> "$DIR/LAST_OFFSITE"
+  # The plaintext settings copy was only a vehicle to the encrypted remote.
+  rm -f "$DIR/coco-env-$STAMP.env"
 fi
 
 date -u +%s > "$DIR/LAST_OK"
