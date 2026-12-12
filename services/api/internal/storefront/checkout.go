@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/customers"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/notify"
@@ -159,7 +160,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			req.Source, req.SourceLabel, req.Attribution = src, label, detail
 		}
 		if cart.Totals.CodeDiscount > 0 {
-			req.DiscountCode = strings.ToUpper(strings.TrimSpace(c.Coupon))
+			req.DiscountCode = discounts.NormalizeCode(c.Coupon)
 		}
 		for _, l := range lines {
 			variant := ""
@@ -170,7 +171,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			if image == "" {
 				image = publicProduct(l.Product).Image
 			}
-			req.Items = append(req.Items, orders.OrderItem{Name: l.Product.Name, Variant: variant, Quantity: l.Quantity, UnitPrice: l.Variant.Price, Image: image})
+			req.Items = append(req.Items, orders.OrderItem{Name: l.Product.Name, Variant: variant, VariantID: l.Variant.ID, Quantity: l.Quantity, UnitPrice: l.Variant.Price, Image: image})
 		}
 		if payment != nil && payment.ID != CODMethod {
 			req.PaymentPlan = "wallet"

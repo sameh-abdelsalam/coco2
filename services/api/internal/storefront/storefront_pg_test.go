@@ -122,6 +122,16 @@ func TestCartToOrder(t *testing.T) {
 	if byNumber, err := svc.TrackOrder(ctx, tid, res.OrderNumber, ""); err != nil || byNumber.Phone != "010*****678" {
 		t.Fatalf("track by number: %q %v", byNumber.Phone, err)
 	}
+	// The order line carries the exact variant the customer picked, so stock never has to
+	// be matched back by name.
+	var lineVariant string
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COALESCE(variant_id::text, '') FROM order_items oi
+			JOIN orders o ON o.id = oi.order_id WHERE o.tenant_id = $1 AND o.order_number = $2`, tid, res.OrderNumber).Scan(&lineVariant)
+	})
+	if err != nil || lineVariant != prod.Variants[0].ID {
+		t.Fatalf("order line variant = %q, want %q (%v)", lineVariant, prod.Variants[0].ID, err)
+	}
 	var channel, carrier string
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT channel, carrier FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, res.OrderNumber).Scan(&channel, &carrier)
