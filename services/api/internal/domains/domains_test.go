@@ -8,6 +8,8 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -112,5 +114,23 @@ func TestRelativeName(t *testing.T) {
 	}
 	if got := Records("a.b.example.com", "cocoorders.com", nil); len(got) != 1 || got[0].Name != "a.b" {
 		t.Fatalf("deep subdomain records: %+v", got)
+	}
+}
+
+func TestWriteFileReplaces(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "shop.example.com.crt")
+	if err := writeFile(path, []byte("one")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFile(path, []byte("two")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != "two" {
+		t.Fatalf("file = %q, %v", got, err)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Fatalf("temp files left behind: %v", entries)
 	}
 }
