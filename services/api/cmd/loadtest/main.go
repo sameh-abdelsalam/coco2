@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -84,6 +85,20 @@ func main() {
 	writes := flag.Bool("writes", true, "include writes (store carts)")
 	probe := flag.Bool("probe", false, "time each dashboard endpoint once, one request at a time")
 	flag.Parse()
+	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
+	// loopback. A comment saying "never live" is not a safeguard against a copied command.
+	for _, target := range []string{*base, *dbURL} {
+		u, err := url.Parse(target)
+		ip := net.ParseIP(u.Hostname())
+		if err != nil || u.Hostname() == "" || (u.Hostname() != "localhost" && (ip == nil || !ip.IsLoopback())) {
+			fmt.Fprintf(os.Stderr, "refusing non-loopback target %q: loadtest runs only against a throwaway local copy\n", target)
+			os.Exit(2)
+		}
+	}
+	if *conc < 1 || *dur <= 0 || (*mix != "all" && *mix != "admin" && *mix != "store") {
+		fmt.Fprintln(os.Stderr, "-c must be >= 1, -d > 0 and -mix one of all/admin/store")
+		os.Exit(2)
+	}
 	secret := os.Getenv("APP_SECRET")
 	if secret == "" {
 		fmt.Fprintln(os.Stderr, "APP_SECRET is required")
@@ -166,7 +181,11 @@ func main() {
 				case rng.IntN(2) == 0 && len(big) > 0: // half of the dashboard traffic is the big stores
 					s = big[rng.IntN(len(big))]
 				default:
-					s = small[rng.IntN(len(small))]
+					pool := small
+					if len(pool) == 0 {
+						pool = big
+					}
+					s = pool[rng.IntN(len(pool))]
 				}
 				var code int
 				var took time.Duration
@@ -323,7 +342,7 @@ func endpoints(writes bool) []endpoint {
 			return "GET", "/admin/orders?search=" + url.QueryEscape(fmt.Sprintf("عميل تجربة %d", 1+rng.IntN(100))) + "&page=1&limit=30", nil
 		}},
 		{name: "orders: this month", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
-			return "GET", "/admin/orders?period=month&page=1&limit=30", nil
+			return "GET", "/admin/orders?period=this_month&page=1&limit=30", nil
 		}},
 		{name: "order: one", weight: 10, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders/" + any1(rng, s.orders), nil
@@ -349,7 +368,7 @@ func endpoints(writes bool) []endpoint {
 			return "GET", fmt.Sprintf("/storefront/products?page=%d&limit=24", 1+rng.IntN(5)), nil
 		}},
 		{name: "store: product search", weight: 5, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
-			return "GET", "/storefront/products?search=" + url.QueryEscape(fmt.Sprintf("منتج تجربة %d", 1+rng.IntN(50))), nil
+			return "GET", "/storefront/products?q=" + url.QueryEscape(fmt.Sprintf("منتج تجربة %d", 1+rng.IntN(50))), nil
 		}},
 		{name: "store: one product", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/storefront/products/" + any1(rng, s.products), nil
