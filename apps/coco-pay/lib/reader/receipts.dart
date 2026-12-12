@@ -25,7 +25,7 @@ class Receipt {
   const Receipt({
     required this.sender,
     required this.channel,
-    required this.amount,
+    required this.amountPiasters,
     required this.reference,
     required this.receivedAt,
     required this.state,
@@ -54,7 +54,8 @@ class Receipt {
   final String phone;
   final String sender;
   final String channel;
-  final double amount;
+  /// The amount in whole piasters, never a double.
+  final int amountPiasters;
   final String reference;
   final DateTime receivedAt;
   final ReceiptState state;
@@ -65,7 +66,7 @@ class Receipt {
   Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber}) => Receipt(
         sender: sender,
         channel: channel,
-        amount: amount,
+        amountPiasters: amountPiasters,
         reference: reference,
         receivedAt: receivedAt,
         state: state ?? this.state,
@@ -80,7 +81,7 @@ class Receipt {
   Map<String, Object?> toJson() => {
         'sender': sender,
         'channel': channel,
-        'amount': amount,
+        'amountPiasters': amountPiasters,
         'reference': reference,
         'receivedAt': receivedAt.toIso8601String(),
         'state': state.name,
@@ -95,7 +96,8 @@ class Receipt {
   factory Receipt.fromJson(Map m) => Receipt(
         sender: '${m['sender']}',
         channel: '${m['channel']}',
-        amount: (m['amount'] as num).toDouble(),
+        // Receipts saved before piasters carried pounds as a double.
+        amountPiasters: (m['amountPiasters'] as num?)?.toInt() ?? (((m['amount'] as num?) ?? 0) * 100).round(),
         reference: '${m['reference']}',
         receivedAt: DateTime.parse('${m['receivedAt']}'),
         state: ReceiptState.values.byName('${m['state']}'),
@@ -171,8 +173,12 @@ class ReceiptLog {
   }
 }
 
-/// An amount as shown in the app: 450 or 450.50 (then ج.م).
-String formatAmount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+/// An amount in piasters as shown in the app: 450 or 450.50 (then ج.م).
+String formatAmount(int piasters) {
+  final whole = piasters ~/ 100;
+  final frac = piasters % 100;
+  return frac == 0 ? '$whole' : '$whole.${frac.toString().padLeft(2, '0')}';
+}
 
 /// The payment app a sender belongs to (the API's integration id), from its name.
 String channelOf(String sender, {String fallback = 'vodafone_cash'}) {

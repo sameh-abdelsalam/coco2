@@ -106,7 +106,7 @@ class Reader {
     final r = Receipt(
       sender: u.sender,
       channel: channelOf(u.sender, fallback: appId ?? 'vodafone_cash'),
-      amount: read.amount,
+      amountPiasters: read.amountPiasters,
       reference: read.reference,
       receivedAt: u.receivedAt,
       state: ReceiptState.waiting,
@@ -135,7 +135,8 @@ class Reader {
       try {
         final res = await api.post('/admin/transfers/incoming', {
           'channel': r.channel,
-          'amount': r.amount,
+          // The API reads pounds and stores piasters; piasters / 100 writes the exact 2-decimal value.
+          'amount': r.amountPiasters / 100,
           'reference': r.reference,
           'from': r.sender,
           'senderPhone': r.phone,
@@ -221,7 +222,7 @@ class Reader {
       line = 'تحويلات تنتظر الإرسال: $waiting';
     } else if (log.receipts.isNotEmpty) {
       final r = log.receipts.first;
-      line = 'آخر تحويل: ${formatAmount(r.amount)} ج.م${r.state == ReceiptState.matched ? '، تم التأكيد' : ''}';
+      line = 'آخر تحويل: ${formatAmount(r.amountPiasters)} ج.م${r.state == ReceiptState.matched ? '، تم التأكيد' : ''}';
     }
     try {
       await _bg.invokeMethod<void>('status', {'line': line});

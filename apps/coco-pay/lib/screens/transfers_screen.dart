@@ -173,7 +173,7 @@ class _ReceiptCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text('${formatAmount(r.amount)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
+              Text('${formatAmount(r.amountPiasters)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
               if (r.number.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Text(r.number, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: CocoColors.muted)),

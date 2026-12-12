@@ -24,10 +24,25 @@ final _digit = RegExp(r'\d');
 final _amount = RegExp(r'\d[\d,]*(?:\.\d+)?');
 final _ref = RegExp(r'[A-Za-z0-9]*\d[A-Za-z0-9]*');
 
-/// The number inside a token ("450.00جنيه" gives 450.00), or null.
-double? amountOf(String token) {
-  final m = _amount.firstMatch(latinDigits(token));
-  return m == null ? null : double.tryParse(m[0]!.replaceAll(',', ''));
+/// The amount inside a token in whole piasters ("450.00جنيه" gives 45000), or null when the
+/// token holds no exact amount. Money is never a double here: a third decimal, a comma that is
+/// not a thousands separator ("450,50" would read as 45050 pounds), a negative or a zero amount
+/// is refused, so the message waits for marking instead of confirming a wrong amount.
+int? piastersOf(String token) {
+  final t = latinDigits(token);
+  final m = _amount.firstMatch(t);
+  if (m == null) return null;
+  if (m.start > 0 && t[m.start - 1] == '-') return null;
+  final rest = t.substring(m.end);
+  if (rest.length > 1 && (rest[0] == '.' || rest[0] == ',') && _digit.hasMatch(rest[1])) return null;
+  final parts = m[0]!.split('.');
+  if (parts.length > 2 || (parts.length == 2 && parts[1].length > 2)) return null;
+  final groups = parts[0].split(',');
+  if (groups.length > 1 && (groups.first.isEmpty || groups.first.length > 3 || groups.skip(1).any((g) => g.length != 3))) return null;
+  final pounds = int.tryParse(groups.join());
+  if (pounds == null) return null;
+  final piasters = pounds * 100 + (parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0);
+  return piasters > 0 ? piasters : null;
 }
 
 /// The transaction number inside a token ("رقم:123456789." gives 123456789), or null.
@@ -69,8 +84,10 @@ class Anchor {
 
 /// What a template read from a message.
 class ReadReceipt {
-  const ReadReceipt(this.amount, this.reference, [this.phone = '']);
-  final double amount;
+  const ReadReceipt(this.amountPiasters, this.reference, [this.phone = '']);
+
+  /// The amount in whole piasters, never a double.
+  final int amountPiasters;
   final String reference;
 
   /// The mobile the money came from (01...), when the template marks it; "" otherwise.
@@ -151,7 +168,7 @@ class ReceiptTemplate {
   static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt, [int? phoneAt, String center = '']) {
     final t = tokenize(message);
     if (amountAt == refAt || amountAt >= t.length || refAt >= t.length) return null;
-    if (amountOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
+    if (piastersOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
     final p = phoneAt != null && phoneAt < t.length && phoneOf(t[phoneAt]) != null ? Anchor(before: Anchor.at(t, phoneAt).before, after: const []) // a name usually follows it
         : null;
     if (p == null && hasPhone(message)) return null;
@@ -180,11 +197,11 @@ class ReceiptTemplate {
   ReadReceipt? read(String message) {
     if (ignore || !fits(message)) return null;
     final t = tokenize(message);
-    double? value;
+    int? value;
     String? ref;
     String? from;
     for (var i = 0; i < t.length; i++) {
-      if (value == null && amount.fitsAt(t, i)) value = amountOf(t[i]);
+      if (value == null && amount.fitsAt(t, i)) value = piastersOf(t[i]);
       if (ref == null && reference.fitsAt(t, i)) ref = refOf(t[i]);
       if (from == null && phone != null && phone!.fitsAt(t, i)) from = phoneOf(t[i]);
     }

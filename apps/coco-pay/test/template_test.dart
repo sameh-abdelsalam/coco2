@@ -15,7 +15,7 @@ void main() {
 
   test('a template made from one receipt reads another with a longer name and other numbers', () {
     final r = wallet().read(b)!;
-    expect(r.amount, 1200.0);
+    expect(r.amountPiasters, 120000);
     expect(r.reference, '998877665544');
     expect(r.phone, '01198765432');
   });
@@ -39,7 +39,7 @@ void main() {
     final hit = matchWith(list, 'VF-Cash', offer.replaceAll('50', '70'))!;
     expect(hit.read, isNull);
     expect(hit.template.ignore, isTrue);
-    expect(matchWith(list, 'VF-Cash', b)!.read!.amount, 1200.0);
+    expect(matchWith(list, 'VF-Cash', b)!.read!.amountPiasters, 120000);
     expect(matchWith(list, 'VF-Cash', 'رسالة جديدة تماما 100'), isNull);
   });
 
@@ -49,7 +49,7 @@ void main() {
     final ti = tokenize(ip);
     final tpl = ReceiptTemplate.fromTaps('InstaPay', ip, ti.indexOf('300.00'), ti.indexOf('5566778899'))!;
     final r = tpl.read(ip2)!;
-    expect(r.amount, 75.5);
+    expect(r.amountPiasters, 7550);
     expect(r.reference, '1122334455');
     expect(r.phone, '');
   });
@@ -61,7 +61,7 @@ void main() {
 
   test('templates survive saving, with wording and message center', () {
     final back = ReceiptTemplate.fromJson(wallet('+201000000000').toJson());
-    expect(back.read(b)!.amount, 1200.0);
+    expect(back.read(b)!.amountPiasters, 120000);
     expect(back.center, '+201000000000');
     expect(back.words, isNotEmpty);
     expect(phoneOf('+201035036657.'), '01035036657');
@@ -85,6 +85,20 @@ void main() {
   test('a skipped wording made of numbers only skips nothing else', () {
     final list = [ReceiptTemplate.skip('VF-Cash', '123456 01/12 50.00')];
     expect(matchWith(list, 'VF-Cash', 'صياغة جديدة لرسالة تحويل 100'), isNull);
+  });
+
+  test('amounts read as exact piasters, never a rounded or inflated double', () {
+    expect(piastersOf('450.00جنيه'), 45000);
+    expect(piastersOf('1,250.50'), 125050);
+    expect(piastersOf('75.5'), 7550);
+    expect(piastersOf('٠٫٥٠'), 50);
+    // A comma decimal would inflate 450.50 to 45050 pounds; a third decimal would round.
+    expect(piastersOf('450,50'), isNull);
+    expect(piastersOf('450.555'), isNull);
+    expect(piastersOf('1.250.000'), isNull);
+    expect(piastersOf('0.00'), isNull);
+    expect(piastersOf('-450.00'), isNull);
+    expect(piastersOf('جنيه'), isNull);
   });
 
   test('message centers match whatever way they are written', () {

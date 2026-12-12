@@ -197,7 +197,7 @@ class _ReportCardState extends State<_ReportCard> {
     final today = (_log?.receipts ?? const <Receipt>[]).where((r) => r.receivedAt.year == now.year && r.receivedAt.month == now.month && r.receivedAt.day == now.day).toList();
     final confirmed = today.where((r) => r.state == ReceiptState.matched).toList();
     final open = today.where((r) => r.state == ReceiptState.sent || r.state == ReceiptState.waiting).toList();
-    double sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amount);
+    int sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amountPiasters);
     return CocoCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -219,7 +219,7 @@ class _ReportLine extends StatelessWidget {
   final Color color;
   final String label;
   final int count;
-  final double amount;
+  final int amount;
 
   @override
   Widget build(BuildContext context) => Row(children: [
