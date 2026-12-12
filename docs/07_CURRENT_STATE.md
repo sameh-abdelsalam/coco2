@@ -311,6 +311,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
 - Meta support case 30329781999958189.
+- Template `cocoorders_theme_fallback` sent to Meta 2026-12-09 (not in code yet): once approved, build one WhatsApp note to the merchant when a live AI theme fails.
 - Cloudflare token and the `*` record: store subdomains go live.
 - Each merchant: a payment method in Meta for the messages the store starts.
 - Real shipping prices and the real catalog (owner).
