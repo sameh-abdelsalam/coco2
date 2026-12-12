@@ -117,7 +117,13 @@ func scanLanding(row pgx.Row) (Landing, error) {
 func (s *Designs) Pages(ctx context.Context, tid uuid.UUID) ([]Landing, error) {
 	out := []Landing{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT `+landingCols+` FROM store_pages WHERE tenant_id = $1 ORDER BY updated_at DESC`, tid)
+		// The list never carries the templates themselves (200 pages of up to 600 KB):
+		// empty bodies, but HasDraft/HasLive still answer from the real columns.
+		rows, err := tx.Query(ctx, `SELECT id, slug, title, description, product_id,
+			CASE WHEN body <> '' THEN 'x' ELSE '' END, '', published,
+			CASE WHEN draft_body IS NOT NULL THEN '' END, NULL,
+			prev_body IS NOT NULL, preview_token, preview_until, updated_at
+			FROM store_pages WHERE tenant_id = $1 ORDER BY updated_at DESC`, tid)
 		if err != nil {
 			return err
 		}
@@ -127,7 +133,7 @@ func (s *Designs) Pages(ctx context.Context, tid uuid.UUID) ([]Landing, error) {
 			if err != nil {
 				return err
 			}
-			l.Body, l.Style, l.DraftBody, l.DraftStyle = "", "", "", "" // the list stays small
+			l.Body = "" // the 'x' above only carried HasLive
 			out = append(out, l)
 		}
 		return rows.Err()
