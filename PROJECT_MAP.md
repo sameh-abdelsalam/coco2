@@ -9,7 +9,7 @@ migration range), the same pull request updates this file. Live work and the nex
 
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
-| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 44 packages in `internal/`, 102 migrations | `deploy/deploy-api.sh` (with the dashboard) |
+| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 44 packages in `internal/`, 106 migrations | `deploy/deploy-api.sh` (with the dashboard) |
 | `services/coco-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `COCO_DONE=on` to use) | `deploy/deploy-coco-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
