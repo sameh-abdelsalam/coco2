@@ -21,6 +21,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/mail"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
 )
@@ -160,7 +161,7 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	// Compare and count in one atomic step, so parallel guesses cannot share one count.
 	res, err := a.rdb.Eval(r.Context(), checkCodeScript, []string{codeKey(email)},
-		a.codeHash(email, strings.TrimSpace(req.Code)), maxAttempts).Result()
+		a.codeHash(email, egypt.NormalizePhone(req.Code)), maxAttempts).Result()
 	if err != nil {
 		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
 		return

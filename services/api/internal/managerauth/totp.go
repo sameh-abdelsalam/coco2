@@ -39,12 +39,17 @@ func newKey(account string) (secret, uri string, err error) {
 	return k.Secret(), k.URL(), nil
 }
 
-// normalizeCode keeps the digits a person typed ("123 456" -> "123456"); anything that is not
-// exactly 6 digits returns "".
+// normalizeCode keeps the digits a person typed ("123 456" -> "123456"), Arabic-Indic digits
+// included ("١٢٣٤٥٦" -> "123456"); anything that is not exactly 6 digits returns "".
 func normalizeCode(code string) string {
 	code = strings.Map(func(r rune) rune {
-		if r == ' ' || r == '-' {
+		switch {
+		case r == ' ' || r == '-':
 			return -1
+		case r >= '٠' && r <= '٩':
+			return '0' + (r - '٠')
+		case r >= '۰' && r <= '۹':
+			return '0' + (r - '۰')
 		}
 		return r
 	}, strings.TrimSpace(code))
