@@ -50,6 +50,19 @@ func (s *Service) Feed(ctx context.Context, tid uuid.UUID, storeName, storeLink 
 	if err != nil {
 		return nil, err
 	}
+	return buildFeed(page, storeName, storeLink)
+}
+
+// absoluteImage makes an image address absolute against the store link: the catalogs reject
+// relative image links, and a merchant's relative path would drop the whole item.
+func absoluteImage(storeLink, image string) string {
+	if image == "" || strings.Contains(image, "://") || strings.HasPrefix(image, "//") {
+		return image
+	}
+	return strings.TrimSuffix(storeLink, "/") + "/" + strings.TrimPrefix(image, "/")
+}
+
+func buildFeed(page ProductPage, storeName, storeLink string) ([]byte, error) {
 	var rss feedRSS
 	rss.Version, rss.G = "2.0", "http://base.google.com/ns/1.0"
 	rss.Channel.Title, rss.Channel.Link = storeName, storeLink
@@ -58,14 +71,18 @@ func (s *Service) Feed(ctx context.Context, tid uuid.UUID, storeName, storeLink 
 		if desc == "" {
 			desc = p.Name
 		}
-		for _, v := range p.Variants {
-			it := feedItem{ID: v.ID, Title: p.Name, Description: desc, Link: storeLink + "/product/" + p.ID, Image: p.Image,
+		for i, v := range p.Variants {
+			id := v.ID
+			if id == "" {
+				id = fmt.Sprintf("%s-%d", p.ID, i+1) // an item without an id is rejected by the catalogs
+			}
+			it := feedItem{ID: id, Title: p.Name, Description: desc, Link: storeLink + "/product/" + p.ID, Image: absoluteImage(storeLink, p.Image),
 				Availability: "in stock", Condition: "new", Brand: storeName, ProductType: p.Category}
 			if p.HasVariants && len(p.Variants) > 1 {
 				it.GroupID, it.Title = p.ID, p.Name+" - "+v.Name
 			}
 			if v.Image != "" {
-				it.Image = v.Image
+				it.Image = absoluteImage(storeLink, v.Image)
 			}
 			if v.Availability == SoldOut {
 				it.Availability = "out of stock"
