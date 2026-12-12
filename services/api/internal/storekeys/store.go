@@ -15,6 +15,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -220,6 +221,10 @@ func insertKey(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind Kind, name st
 func (s *Store) Connection(ctx context.Context, tid uuid.UUID) (Connection, error) {
 	c := Connection{SecretKeys: []Key{}, Origins: []string{}}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// One maker at a time: two first views at once must not each make a public key.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('storekeys:' || $1::text))`, tid); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `SELECT id, kind, name, display, created_at, last_used_at FROM store_keys
 			WHERE tenant_id = $1 AND revoked_at IS NULL ORDER BY created_at DESC`, tid)
 		if err != nil {
@@ -256,6 +261,9 @@ func (s *Store) Connection(ctx context.Context, tid uuid.UUID) (Connection, erro
 func (s *Store) RotatePublic(ctx context.Context, tid uuid.UUID) (Key, error) {
 	var k Key
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('storekeys:' || $1::text))`, tid); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE store_keys SET revoked_at = NOW() WHERE tenant_id = $1 AND kind = 'public' AND revoked_at IS NULL`, tid); err != nil {
 			return err
 		}
@@ -302,6 +310,11 @@ func NormalizeHost(in string) (string, error) {
 	h = strings.TrimPrefix(strings.TrimSuffix(h, "."), "www.")
 	if h == "" || len(h) > 253 || !hostRe.MatchString(h) {
 		return "", ErrBadHost
+	}
+	if i := strings.LastIndex(h, ":"); i >= 0 {
+		if port, err := strconv.Atoi(h[i+1:]); err != nil || port < 1 || port > 65535 {
+			return "", ErrBadHost
+		}
 	}
 	return h, nil
 }

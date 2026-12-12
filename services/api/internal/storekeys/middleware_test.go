@@ -76,7 +76,7 @@ func TestNormalizeHost(t *testing.T) {
 			t.Errorf("%q: got %q %v, want %q", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"", "my store.com", "-bad.com", "http://"} {
+	for _, in := range []string{"", "my store.com", "-bad.com", "http://", "localhost:0", "localhost:99999"} {
 		if _, err := NormalizeHost(in); err == nil {
 			t.Errorf("%q accepted", in)
 		}
