@@ -2,6 +2,8 @@ package platformadmin
 
 import (
 	"net/http"
+	"strings"
+	"unicode/utf8"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -49,5 +51,16 @@ func TestWriteNeedsClientHeader(t *testing.T) {
 func TestLoginLimitKeyPerAddress(t *testing.T) {
 	if loginLimitKey("a@x.co", "1.2.3.4") == loginLimitKey("a@x.co", "5.6.7.8") {
 		t.Fatal("same limit key for two addresses")
+	}
+}
+
+func TestListArgsCaps(t *testing.T) {
+	req := httptest.NewRequest("GET", "/stores?page=999999999&q="+strings.Repeat("م", 150), nil)
+	_, q, page := listArgs(req)
+	if page != 100000 {
+		t.Fatalf("page = %d", page)
+	}
+	if !utf8.ValidString(q) || len([]rune(q)) != 100 {
+		t.Fatalf("q cut wrong: %d runes, valid=%v", len([]rune(q)), utf8.ValidString(q))
 	}
 }

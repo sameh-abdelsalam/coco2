@@ -163,5 +163,27 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 		}
 		return nil
 	})
-	return d, err
+	if err != nil {
+		return d, err
+	}
+	// Empty lists answer [], never null, so the panel can map over them as they are.
+	if d.Team == nil {
+		d.Team = []TeamMember{}
+	}
+	if d.Payments == nil {
+		d.Payments = []StorePayment{}
+	}
+	if d.Devices == nil {
+		d.Devices = []Device{}
+	}
+	if d.ServicesOff == nil {
+		d.ServicesOff = []string{}
+	}
+	if d.Log == nil {
+		d.Log = []ActionEntry{}
+	}
+	if d.Domains == nil {
+		d.Domains = []string{}
+	}
+	return d, nil
 }
