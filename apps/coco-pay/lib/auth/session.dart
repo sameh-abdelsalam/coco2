@@ -120,6 +120,7 @@ class Session extends ChangeNotifier {
     final res = await api.post('/auth/login', {'phone': phone.trim(), 'password': password});
     api.authorization = 'Bearer ${res['token']}';
     _pending = await _me();
+    await _dropOtherStore();
     try {
       await _registerPhone();
     } on ApiError catch (e) {
@@ -130,6 +131,21 @@ class Session extends ChangeNotifier {
     }
     await _storage.write(key: _authKey, value: api.authorization);
     await _storage.write(key: _merchantKey, value: jsonEncode(_pending!.toJson()));
+  }
+
+  /// A phone that was signed in to another store keeps nothing of it: its setup, its waiting
+  /// receipts and its queued messages must never reach the new store.
+  Future<void> _dropOtherStore() async {
+    final previousAuth = await _storage.read(key: _authKey);
+    if (previousAuth == null) return;
+    final saved = await _storage.read(key: _merchantKey);
+    final previous = saved == null ? null : Merchant.fromJson(jsonDecode(saved) as Map);
+    if (previous != null && previous.tenantId.isNotEmpty && previous.tenantId == _pending!.tenantId) return;
+    if (previous != null && previous.phone.isNotEmpty && previous.phone == _pending!.phone) return;
+    setup.api = null;
+    _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await ReceiptLog.clear();
+    await setup.clear();
   }
 
   /// Opens the app for the merchant who just signed in.
@@ -162,8 +178,9 @@ class Session extends ChangeNotifier {
 
   Future<void> _clear() async {
     setup.api = null;
-    await ReceiptLog.clear();
+    // Stop reading first, so no pass writes the log back after it is cleared.
     _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await ReceiptLog.clear();
     await setup.clear();
     merchant = null;
     api.authorization = null;

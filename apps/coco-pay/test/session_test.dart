@@ -5,6 +5,8 @@ import 'package:coco_pay/auth/session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApi extends ApiClient {
+  _FakeApi({this.tenantId = 'store-1'});
+  final String tenantId;
   final posts = <(String, Map<String, dynamic>)>[];
 
   @override
@@ -16,8 +18,21 @@ class _FakeApi extends ApiClient {
 
   @override
   Future<Map<String, dynamic>> get(String path) async => {
-        'user': {'name': 'تاجر', 'phone': '01012345678', 'email': '', 'role': 'owner', 'tenantId': 'store-1'},
+        'user': {'name': 'تاجر', 'phone': '01012345678', 'email': '', 'role': 'owner', 'tenantId': tenantId},
       };
+}
+
+void _mockStorage(Map<String, String> stored) {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+    (call) async {
+      final args = (call.arguments as Map).cast<String, dynamic>();
+      if (call.method == 'write') stored['${args['key']}'] = '${args['value']}';
+      if (call.method == 'read') return stored['${args['key']}'];
+      if (call.method == 'delete') stored.remove('${args['key']}');
+      return null;
+    },
+  );
 }
 
 void main() {
@@ -26,17 +41,7 @@ void main() {
   test('sign-in sends the mobile number the API expects, never an email', () async {
     SharedPreferences.setMockInitialValues({});
     final api = _FakeApi();
-    final stored = <String, String>{};
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-      (call) async {
-        final args = (call.arguments as Map).cast<String, dynamic>();
-        if (call.method == 'write') stored['${args['key']}'] = '${args['value']}';
-        if (call.method == 'read') return stored['${args['key']}'];
-        if (call.method == 'delete') stored.remove('${args['key']}');
-        return null;
-      },
-    );
+    _mockStorage({});
     final session = Session(api: api);
     await session.signIn('01012345678', 'secret');
     expect(api.posts.first.$1, '/auth/login');
@@ -50,5 +55,24 @@ void main() {
     expect(back.tenantId, 'store-1');
     // A merchant saved before phone sign-in still loads.
     expect(Merchant.fromJson({'name': 'تاجر', 'email': 'a@b.c', 'role': 'owner'}).phone, '');
+  });
+
+  test('signing in to another store drops the previous store setup on this phone', () async {
+    SharedPreferences.setMockInitialValues({
+      'coco_senders': ['VF-Cash'],
+      'coco_receipts': '[]',
+    });
+    _mockStorage({
+      'coco_auth': 'Device old',
+      'coco_merchant': '{"name":"old","email":"","role":"owner","phone":"01111111111","tenantId":"store-1"}',
+    });
+    final session = Session(api: _FakeApi(tenantId: 'store-2'));
+    await session.setup.load();
+    expect(session.setup.senders, ['VF-Cash']);
+    await session.signIn('01012345678', 'secret');
+    expect(session.setup.senders, isEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    expect(prefs.getStringList('coco_senders'), isNull);
   });
 }

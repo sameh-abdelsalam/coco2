@@ -143,6 +143,7 @@ class CocoService : Service() {
         /** Stops it for good (sign-out). */
         fun stop(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, false).apply()
+            Inbox.clear(context)
             context.stopService(Intent(context, CocoService::class.java))
         }
 
@@ -151,7 +152,16 @@ class CocoService : Service() {
         /** Wakes the reader for new messages, starting the service when it is not running. */
         fun drain(context: Context) {
             val s = instance
-            if (s != null) s.drainNow() else if (wanted(context)) ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
+            if (s != null) {
+                s.drainNow()
+            } else if (wanted(context)) {
+                // Android may refuse a foreground service started from the background
+                // (the phone killed it): the queue is kept and read on the next open or boot.
+                try {
+                    ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
+                } catch (_: Exception) {
+                }
+            }
         }
 
         fun wanted(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, false)
@@ -162,7 +172,11 @@ class CocoService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED && CocoService.wanted(context)) {
-            ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
+            } catch (_: Exception) {
+                // Read on the next open instead of crashing the receiver.
+            }
         }
     }
 }

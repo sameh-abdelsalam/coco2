@@ -15,6 +15,9 @@ import org.json.JSONObject
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+        // Signed out, nothing is queued: the phone's other messages are never kept, and a
+        // later sign-in (maybe to another store) never reads them.
+        if (!CocoService.wanted(context)) return
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         val subId = intent.getIntExtra("subscription", intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", -1))
         // A long message arrives in parts: join them per sender.
@@ -41,6 +44,12 @@ object Inbox {
         val keep = JSONArray()
         for (i in maxOf(0, arr.length() - 500) until arr.length()) keep.put(arr.get(i))
         p.edit().putString(KEY, keep.toString()).apply()
+    }
+
+    /** Empties the queue without reading it (sign-out). */
+    @Synchronized
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, "[]").apply()
     }
 
     /** Returns the waiting messages and empties the queue. */
