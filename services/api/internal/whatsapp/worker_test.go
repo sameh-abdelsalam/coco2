@@ -90,6 +90,16 @@ func TestDeliverAndResult(t *testing.T) {
 	if status != "sent" {
 		t.Fatalf("status: %s", status)
 	}
+	// A late failed result for the same message does not flip it (or the order) back.
+	if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: msgID, Error: "late"}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT status FROM whatsapp_outbox WHERE id::text = $1`, msgID).Scan(&status)
+	})
+	if status != "sent" {
+		t.Fatalf("late failed flipped the message to %s", status)
+	}
 
 	// The message log shows it as sent with its time; the failed tab is empty.
 	logOf := func(tab string) (items []LogMessage, counts map[string]int) {

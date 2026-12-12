@@ -4,8 +4,8 @@ import { useCollection } from '@/lib/collection';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
-import { Chips, Field, FieldError, inputCls, type FieldErrors } from '@/components/common/form';
-import { type CollectionItem } from '@/lib/collections-store';
+import { Chips, Field, FieldError, decimalDigits, inputCls, type FieldErrors } from '@/components/common/form';
+import { remitErrors, type CollectionItem } from '@/lib/collections-store';
 import { formatMoney } from '@/lib/money';
 import { ordersStore } from '@/lib/orders-store';
 import { carrierCharges } from '@/lib/order-flow/payment-options';
@@ -40,7 +40,7 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
 function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; closing: boolean; onClose: () => void; onDone: () => void }) {
   const gross = items.reduce((s, c) => s + c.amount, 0);
   const expectedFees = items.reduce((s, c) => s + c.fees, 0);
-  const [received, setReceived] = useState(String(gross - expectedFees));
+  const [received, setReceived] = useState(String(Math.max(0, gross - expectedFees)));
   const [fees, setFees] = useState(String(expectedFees));
   const [ref, setRef] = useState('');
   const [gapIs, setGapIs] = useState<'fees' | 'claim'>('claim');
@@ -52,9 +52,8 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
 
   const save = async () => {
     if (saving) return;
-    const e: FieldErrors = {};
-    if (!(r > 0)) e.received = 'اكتب المبلغ الذي وصلك.';
-    if (r + f > gross) e.received = `المبلغ والرسوم أكبر من المحصَّل (${formatMoney(gross)}).`;
+    const e: FieldErrors = remitErrors(gross, r, f);
+    if (e.received === 'المبلغ والرسوم أكبر من المحصَّل.') e.received = `المبلغ والرسوم أكبر من المحصَّل (${formatMoney(gross)}).`;
     setErrors(e);
     if (Object.keys(e).length) return;
     const totalFees = gapIs === 'fees' ? f + Math.max(gap, 0) : f;
@@ -82,10 +81,10 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
       </header>
       <div className="p-4 space-y-3 text-xs">
         <Field label="المبلغ الذي وصلك" error={errors.received}>
-          <input value={received} onChange={(e) => setReceived(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} autoFocus />
+          <input value={received} onChange={(e) => setReceived(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} autoFocus />
         </Field>
-        <Field label="الرسوم التي خصمتها الجهة" hint="ما أخذته شركة الشحن أو المندوب من المبلغ المحصَّل قبل أن يورّد لك الباقي.">
-          <input value={fees} onChange={(e) => setFees(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} />
+        <Field label="الرسوم التي خصمتها الجهة" hint="ما أخذته شركة الشحن أو المندوب من المبلغ المحصَّل قبل أن يورّد لك الباقي." error={errors.fees}>
+          <input value={fees} onChange={(e) => setFees(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
         </Field>
         <FeesBreakdown items={items} />
         {gap > 0 && (

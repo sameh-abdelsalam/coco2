@@ -40,7 +40,7 @@ func NewSender(host string, port int, from, fromName string) *Sender {
 
 // Send hands the message to the relay. It fails when the relay refuses it or cannot be reached.
 func (s *Sender) Send(ctx context.Context, m Message) error {
-	if strings.ContainsAny(m.To, "\r\n") || !strings.Contains(m.To, "@") {
+	if strings.ContainsAny(m.To, " \t\r\n<>") || !strings.Contains(m.To, "@") {
 		return fmt.Errorf("mail: bad recipient")
 	}
 	body, err := s.build(m)
@@ -76,7 +76,10 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("mail: send: %w", err)
 	}
-	return c.Quit()
+	// The relay accepted the message; a failed QUIT after that is not a failed send, and
+	// reporting one would make callers throw away a code that is already in the inbox.
+	_ = c.Quit()
+	return nil
 }
 
 // build writes a multipart/alternative message; both parts are UTF-8 in base64.

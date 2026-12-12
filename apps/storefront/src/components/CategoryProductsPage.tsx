@@ -5,6 +5,7 @@ import { getWebsiteCategoryById, productsOfCategory } from '../services/category
 import { useQuickAdd } from './useQuickAdd';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
+import { searchText } from '../utils/search-text';
 
 interface CategoryProductsPageProps {
   categoryId: string;
@@ -54,12 +55,9 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
     .filter((prod) => {
       // 1. Search Query Filter
       if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const safeTitle = (prod.title || '').toLowerCase();
-        const safeDesc = (prod.shortDescription || prod.fullDescription || '').toLowerCase();
-        const matchesTitle = safeTitle.includes(query);
-        const matchesDesc = safeDesc.includes(query);
-        if (!matchesTitle && !matchesDesc) return false;
+        const query = searchText(searchQuery);
+        const haystack = searchText(`${prod.title} ${prod.category} ${prod.shortDescription || ''} ${prod.fullDescription || ''}`);
+        if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
       }
 
       // 2. Price Range Filter

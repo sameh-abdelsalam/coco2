@@ -12,7 +12,7 @@ import { telLink, whatsappLink } from '@/lib/phone';
 import type { CustomerPanel } from './customers-list-config';
 import { leavingProps } from '@/lib/collection';
 
-const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />;
+const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 motion-micro', open && 'rotate-180 text-[#0F9D58]')} />;
 
 type Props = {
   c: Customer;
@@ -35,7 +35,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
+        className={cn('motion-micro group cursor-default', selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />

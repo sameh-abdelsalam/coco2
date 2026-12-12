@@ -169,9 +169,9 @@ func (h *Handler) chooseCatalog(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if oldFeed != "" {
-		_ = graph(ctx, http.MethodDelete, "/"+url.PathEscape(oldFeed), q, nil, nil) // a feed already gone is fine
-	}
+	// The new feed is made and saved before the old one goes: deleting first left the catalog
+	// with no hourly feed at all when creating the new one failed, while the page still showed
+	// the old link as working.
 	schedule, _ := json.Marshal(map[string]any{"interval": "HOURLY", "url": h.feedURL(slug)})
 	var feed struct {
 		ID string `json:"id"`
@@ -185,8 +185,12 @@ func (h *Handler) chooseCatalog(w http.ResponseWriter, r *http.Request) {
 	// Read once now, so the merchant does not wait for the first hour; the schedule covers a failure.
 	_ = graph(ctx, http.MethodPost, "/"+url.PathEscape(feed.ID)+"/uploads", q, map[string]any{"url": h.feedURL(slug)}, nil)
 	if err := h.saveCatalog(ctx, tid, chosen.ID, chosen.Name, feed.ID); err != nil {
+		_ = graph(ctx, http.MethodDelete, "/"+url.PathEscape(feed.ID), q, nil, nil) // not saved: do not leave it feeding
 		httpx.Internal(w)
 		return
+	}
+	if oldFeed != "" && oldFeed != feed.ID {
+		_ = graph(ctx, http.MethodDelete, "/"+url.PathEscape(oldFeed), q, nil, nil) // a feed already gone is fine
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

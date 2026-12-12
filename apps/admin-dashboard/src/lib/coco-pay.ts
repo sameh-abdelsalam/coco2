@@ -1,5 +1,5 @@
 import type { Integration } from '@/lib/integrations-store';
-import type { PayDevice } from '@/lib/api/pay-gateway-api';
+import { deviceCanConfirm, type PayDevice } from '@/lib/api/pay-gateway-api';
 
 /**
  * CoCo Pay, the one optional payment gateway (owner, 2026-12-04): Vodafone Cash and InstaPay are
@@ -27,11 +27,11 @@ export function cocoPayApp(channels: Integration[]): Integration {
   };
 }
 
-/** A phone that can confirm transfers: linked to the store, not stopped, its setup finished. */
-export const phoneReady = (devices: PayDevice[]) => devices.some((d) => !d.revoked && !!d.setupAt);
-
 /** The longest transfer wait: a phone silent longer than this misses transfers. */
 const SILENT_MS = 60 * 60 * 1000;
+
+/** A phone that can confirm transfers now: setup finished, seen within the hour, permissions open, reader running. */
+export const phoneReady = (devices: PayDevice[], now = Date.now()) => devices.some((d) => deviceCanConfirm(d, now, SILENT_MS));
 
 /** What stops CoCo Pay confirming transfers now (empty when all is well). */
 export function phoneWarnings(devices: PayDevice[], now = Date.now()): string[] {
@@ -40,7 +40,7 @@ export function phoneWarnings(devices: PayDevice[], now = Date.now()): string[] 
   const out: string[] = [];
   if (!live.some((d) => d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < SILENT_MS))
     out.push('لم يتصل أي هاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay على الهاتف وتأكد من اتصاله بالإنترنت.');
-  if (live.some((d) => Object.values(d.health?.permissions ?? {}).includes(false))) out.push('صلاحية مغلقة على أحد الهواتف. افتح التطبيق واسمح بها من خطوات الإعداد.');
-  if (live.some((d) => d.health?.serviceRunning === false)) out.push('قراءة الرسائل متوقفة على أحد الهواتف. افتح التطبيق لتعمل من جديد.');
+  if (live.every((d) => Object.values(d.health?.permissions ?? {}).includes(false))) out.push('صلاحية مغلقة على أحد الهواتف. افتح التطبيق واسمح بها من خطوات الإعداد.');
+  if (live.every((d) => d.health?.serviceRunning === false)) out.push('قراءة الرسائل متوقفة على أحد الهواتف. افتح التطبيق لتعمل من جديد.');
   return out;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Field, inputCls } from '@/components/common/form';
@@ -41,19 +41,23 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<AiTool | null>(null);
   const [removing, setRemoving] = useState<AiTool | null>(null);
+  const [loadFailed, setLoadFailed] = useState('');
+  const savingRef = useRef(false);
 
   const reload = useCallback(async () => {
     try {
       const res = await api<{ data: AiTool[] }>('GET', '/admin/ai-tools');
       setList(res.data);
+      setLoadFailed('');
     } catch (e) {
-      setList([]);
-      notify.error('تعذّر تحميل الأدوات المربوطة', { description: errorMessage(e) });
+      setLoadFailed(errorMessage(e));
     }
   }, []);
   useEffect(() => void reload(), [reload]);
 
   const add = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError('');
     try {
@@ -65,6 +69,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
     } catch (e) {
       setError(e instanceof ApiError ? e.fields.name || e.message : errorMessage(e));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -106,6 +111,9 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
           <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>
           <CopyField value={created.token} label="رمز الربط" />
+          <button type="button" onClick={() => setCreated(null)} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            تم النسخ، إخفاء الرمز
+          </button>
         </div>
       )}
       <div className="flex flex-wrap items-end gap-2">
@@ -115,14 +123,21 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         <button
           type="button"
           onClick={() => void add()}
-          disabled={!subscribed || saving || !name.trim()}
+          disabled={!subscribed || saving || !name.trim() || !!created?.token}
           className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
         >
           {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
           إنشاء رمز ربط
         </button>
       </div>
-      {list === null ? (
+      {list === null && loadFailed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-rose-700">تعذّر تحميل الأدوات المربوطة. {loadFailed}</p>
+          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            حاول مرة أخرى
+          </button>
+        </div>
+      ) : list === null ? (
         <div className="flex justify-center py-3">
           <DotsSpinner />
         </div>

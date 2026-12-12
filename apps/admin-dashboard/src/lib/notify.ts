@@ -51,10 +51,13 @@ const emit = () => listeners.forEach((l) => l());
 const set = (next: Toast[]) => {
   toasts = next;
   emit();
+  syncTicker();
 };
 
 let paused = false;
 let lastTick = Date.now();
+let ticker: number | undefined;
+const closeTimers = new Map<string, number>();
 
 /** Counts the timers down; runs only while something can expire. */
 function tick() {
@@ -70,10 +73,23 @@ function tick() {
   });
   if (!changed) return;
   toasts = next;
+  // `remaining` is bookkeeping, not drawn: only an actual close is worth a re-render.
   next.filter((t) => !t.closing && t.remaining <= 0 && (t.duration ?? DURATIONS[t.type]) > 0).forEach((t) => close(t.id));
-  emit();
+  syncTicker();
 }
-if (typeof window !== 'undefined') window.setInterval(tick, 250);
+
+/** The countdown runs only while a toast can expire. */
+function syncTicker() {
+  if (typeof window === 'undefined') return;
+  const needed = toasts.some((t) => !t.closing && t.remaining > 0);
+  if (needed && ticker === undefined) {
+    lastTick = Date.now();
+    ticker = window.setInterval(tick, 250);
+  } else if (!needed && ticker !== undefined) {
+    window.clearInterval(ticker);
+    ticker = undefined;
+  }
+}
 
 let seq = 0;
 
@@ -82,13 +98,21 @@ function add(type: NotifyType, title: string, opts: NotifyOptions = {}): string 
   if (opts.group) {
     const same = toasts.find((t) => t.group === opts.group && !t.closing);
     if (same) {
-      set(toasts.map((t) => (t.id === same.id ? { ...t, ...opts, type, title, count: t.count + 1, remaining: duration, createdAt: Date.now() } : t)));
+      set(
+        toasts.map((t) =>
+          t.id === same.id
+            ? { ...t, description: opts.description, action: opts.action, duration: opts.duration, type, title, count: t.count + 1, remaining: duration, createdAt: Date.now() }
+            : t,
+        ),
+      );
       return same.id;
     }
   }
   const id = `t${Date.now()}_${seq++}`;
   const toast: Toast = { ...opts, id, type, title, count: 1, createdAt: Date.now(), remaining: duration };
-  set([toast, ...toasts].slice(0, MAX_KEPT));
+  const kept = [toast, ...toasts];
+  // A loading toast is never dropped by newer ones: its update would have nowhere to land.
+  set([...kept.slice(0, MAX_KEPT), ...kept.slice(MAX_KEPT).filter((t) => t.type === 'loading')]);
   return id;
 }
 
@@ -96,12 +120,40 @@ function add(type: NotifyType, title: string, opts: NotifyOptions = {}): string 
 function close(id: string) {
   if (!toasts.some((t) => t.id === id && !t.closing)) return;
   set(toasts.map((t) => (t.id === id ? { ...t, closing: true } : t)));
-  window.setTimeout(() => set(toasts.filter((t) => t.id !== id)), EXIT_MS);
+  closeTimers.set(
+    id,
+    window.setTimeout(() => {
+      closeTimers.delete(id);
+      set(toasts.filter((t) => t.id !== id));
+    }, EXIT_MS),
+  );
 }
 
 /** Changes a shown toast (for example a loading toast that finished). */
 function update(id: string, type: NotifyType, title: string, opts: NotifyOptions = {}) {
-  set(toasts.map((t) => (t.id === id ? { ...t, ...opts, type, title, remaining: opts.duration ?? DURATIONS[type] } : t)));
+  // An update after the exit started cancels the exit: the finished task is shown, not removed.
+  const timer = closeTimers.get(id);
+  if (timer !== undefined) {
+    window.clearTimeout(timer);
+    closeTimers.delete(id);
+  }
+  set(
+    toasts.map((t) =>
+      t.id === id
+        ? {
+            ...t,
+            description: opts.description,
+            action: opts.action,
+            duration: opts.duration,
+            group: opts.group ?? t.group,
+            closing: false,
+            type,
+            title,
+            remaining: opts.duration ?? DURATIONS[type],
+          }
+        : t,
+    ),
+  );
 }
 
 export const notify = {

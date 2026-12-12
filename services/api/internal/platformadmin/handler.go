@@ -87,6 +87,10 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "المتجر غير موجود.", nil)
 		return
 	}
+	if errors.Is(err, billing.ErrStoreBlocked) {
+		httpx.Error(w, http.StatusConflict, "store_blocked", "المتجر محظور، وفك الحظر هو الطريق لفتحه.", nil)
+		return
+	}
 	h.log.Error("platform admin "+what, "err", err)
 	httpx.Internal(w)
 }
@@ -110,9 +114,12 @@ func listArgs(r *http.Request) (tab, q string, page int) {
 	if page < 1 {
 		page = 1
 	}
+	if page > 100000 {
+		page = 100000
+	}
 	q = strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(q) > 100 {
-		q = q[:100]
+	if runes := []rune(q); len(runes) > 100 {
+		q = string(runes[:100]) // by letter, so an Arabic search is never cut mid-letter
 	}
 	return r.URL.Query().Get("tab"), q, page
 }

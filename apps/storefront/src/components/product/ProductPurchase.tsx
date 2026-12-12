@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ShoppingBag, Zap } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { addToCart } from '../../services/cartService';
@@ -21,6 +21,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
   const { showToast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
+  const addingRef = useRef(false);
   const { variant, buyable } = choice;
 
   const labels = variant ? priceLabels(variant.price, variant.compareAtPrice) : product;
@@ -30,6 +31,8 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
       showToast('عفواً، هذا الاختيار غير متوفر حالياً', 'error');
       return false;
     }
+    if (addingRef.current) return false;
+    addingRef.current = true;
     setBusy(true);
     try {
       const problem = await addToCart(product.id, variant.id, quantity);
@@ -42,6 +45,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
       showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
       return false;
     } finally {
+      addingRef.current = false;
       setBusy(false);
     }
   };
@@ -70,6 +74,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
             <button
               key={val}
               onClick={() => !isDisabled && select(val)}
+              aria-pressed={isSelected}
               disabled={isDisabled}
               title={isDisabled ? `غير متاح بالمخزن (${val})` : `اختيار ${val}`}
               className={`px-4 py-2 rounded-(--coco-radius) text-sm font-bold transition-all border ${
@@ -130,6 +135,8 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
           className="flex items-center justify-between border border-(--coco-line) bg-(--coco-surface) rounded-(--coco-radius) px-3 py-2 sm:w-36 shrink-0"
         >
           <button
+            type="button"
+            aria-label="تقليل الكمية"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             disabled={quantity <= 1 || !buyable}
             className="w-8 h-8 rounded-lg bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text) flex items-center justify-center text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
@@ -138,6 +145,8 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
           </button>
           <span className="text-base font-bold text-(--coco-text) px-2">{quantity}</span>
           <button
+            type="button"
+            aria-label="زيادة الكمية"
             onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
             disabled={!buyable || quantity >= MAX_QUANTITY}
             className="w-8 h-8 rounded-lg bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text) flex items-center justify-center text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"

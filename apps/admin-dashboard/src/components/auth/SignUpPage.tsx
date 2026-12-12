@@ -41,9 +41,10 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   const set = (key: keyof SignupDetails) => (e: React.ChangeEvent<HTMLInputElement>) => setDetails((d) => ({ ...d, [key]: e.target.value }));
 
   const sendCode = async () => {
+    if (busy) return;
     setBusy(true);
     try {
-      const res = await startSignup(details);
+      const res = await startSignup({ ...details, storeSlug: details.storeSlug.trim().toLowerCase(), phone: normalizePhone(details.phone), email: details.email.trim() });
       setSentNote(res.message);
       setStep('code');
       setCode('');
@@ -64,7 +65,8 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     e.preventDefault();
     const list: FieldErrors = {};
     if (!details.storeName.trim()) list.storeName = 'اكتب اسم المتجر.';
-    if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase())) list.storeSlug = 'رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط.';
+    if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase()))
+      list.storeSlug = 'رابط المتجر من 3 إلى 50 حرفًا: أحرف إنجليزية صغيرة وأرقام وشرطات، ولا يبدأ ولا ينتهي بشرطة.';
     if (!details.name.trim()) list.name = 'اكتب اسمك.';
     if (!isEgyptMobile(normalizePhone(details.phone))) list.phone = PHONE_ERROR;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) list.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
@@ -76,6 +78,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
 
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!/^\d{6}$/.test(code.trim())) {
       setErrors({ code: 'اكتب الكود المكوّن من 6 أرقام.' });
       return void scrollToFirstError();
@@ -83,7 +86,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     setBusy(true);
     try {
       // On success the page reloads into the new store, so the button stays busy (no second create).
-      await verifySignup(details.phone, code);
+      await verifySignup(normalizePhone(details.phone), code);
     } catch (err) {
       setBusy(false);
       const fields = fieldsOf(err);

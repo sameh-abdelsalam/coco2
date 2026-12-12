@@ -139,9 +139,9 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
                       <img
                         src={thumb(product.image) || undefined}
                         alt={product.title}
-                        loading={idx < 8 ? 'eager' : 'lazy'}
+                        loading={idx < 4 ? 'eager' : 'lazy'}
                         decoding="async"
-                        {...({ fetchPriority: idx < 4 ? 'high' : 'auto' } as any)}
+                        {...({ fetchPriority: idx < 2 ? 'high' : 'auto' } as any)}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                       />

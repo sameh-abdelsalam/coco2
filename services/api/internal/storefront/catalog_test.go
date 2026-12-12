@@ -59,3 +59,27 @@ func TestCategoryCounts(t *testing.T) {
 		t.Fatalf("counts: %+v", counts)
 	}
 }
+
+// Only published records show: an archived or typo'd status stays off the store, search
+// matches code and Arabic spelling variants, and PriceFrom is a price still buyable.
+func TestPublishedOnlySearchAndPriceFrom(t *testing.T) {
+	products, categories := testCatalog()
+	products = append(products, catalog.Product{ID: "p6", Name: "قديم", Category: "ملابس", Status: "archived",
+		Variants: []catalog.ProductVariant{{Name: "أساسي", Price: 50, Stock: 3}}})
+	if page := listProducts(products, categories, ProductQuery{}); page.Total != 3 {
+		t.Fatalf("archived product listed: total %d", page.Total)
+	}
+	if page := listProducts(products, categories, ProductQuery{Search: "قميص احمر"}); page.Total != 1 || page.Data[0].ID != "p1" {
+		t.Fatalf("hamza-less search: %+v", page)
+	}
+	if page := listProducts(products, categories, ProductQuery{Search: "P-٢"}); page.Total != 1 || page.Data[0].ID != "p2" {
+		t.Fatalf("Arabic-digit code search: %+v", page)
+	}
+	p := publicProduct(catalog.Product{Variants: []catalog.ProductVariant{
+		{Name: "صغير", Price: 10000, Stock: 0},
+		{Name: "كبير", Price: 20000, Stock: 2},
+	}})
+	if p.PriceFrom != 20000 || !p.Available {
+		t.Fatalf("PriceFrom = %v available %v, want the buyable 20000", p.PriceFrom, p.Available)
+	}
+}

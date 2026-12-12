@@ -13,5 +13,7 @@ it('tells only the dashboard own failures', () => {
   expect(isAppFailure({ reason: Object.assign(new Error('signed out'), { code: 'unauthorized', status: 401 }) }, origin)).toBe(false);
   expect(isAppFailure({ reason: Object.assign(new Error('late'), { name: 'TimeoutError' }) }, origin)).toBe(false);
   expect(isAppFailure({ reason: Object.assign(new Error('refused'), { code: 'invalid', status: 422 }) }, origin)).toBe(true);
+  expect(isAppFailure({ reason: new Error('ResizeObserver loop limit exceeded') }, origin)).toBe(false);
+  expect(isAppFailure({ message: 'boom', filename: `${origin}.evil.example/x.js` }, origin)).toBe(false);
   expect(isAppFailure({ reason: new Error('failed') }, origin)).toBe(true);
 });

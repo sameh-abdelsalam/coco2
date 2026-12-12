@@ -196,13 +196,47 @@ func TestPiecesError(t *testing.T) {
 
 // The inspection list replaces the case's pieces, so it is checked like the register window's.
 func TestReceiveError(t *testing.T) {
-	if why := receiveError([]ReturnItem{{Quantity: 1, Condition: "good"}}); why != "" {
+	registered := []ReturnItem{{Name: "قميص", Quantity: 1, Condition: "good"}}
+	if why := receiveError([]ReturnItem{{Name: "قميص", Quantity: 1, Condition: "damaged"}}, registered); why != "" {
 		t.Fatalf("good list: %q", why)
 	}
-	if why := receiveError([]ReturnItem{{Quantity: 0, Condition: "good"}}); why == "" {
+	if why := receiveError([]ReturnItem{{Name: "قميص", Quantity: 0, Condition: "good"}}, registered); why == "" {
 		t.Fatal("a quantity below one must be refused")
 	}
-	if why := receiveError([]ReturnItem{{Quantity: 1, Condition: "lost"}}); why == "" {
+	if why := receiveError([]ReturnItem{{Name: "قميص", Quantity: 1, Condition: "lost"}}, registered); why == "" {
 		t.Fatal("an unknown condition must be refused")
+	}
+	// Inspection cannot invent pieces: another product, or the same one twice over.
+	if why := receiveError([]ReturnItem{{Name: "هاتف", Quantity: 100, Condition: "good"}}, registered); why == "" {
+		t.Fatal("pieces outside the case must be refused")
+	}
+	if why := receiveError([]ReturnItem{{Name: "قميص", Quantity: 1, Condition: "good"}, {Name: "قميص", Quantity: 1, Condition: "good"}}, registered); why == "" {
+		t.Fatal("duplicate inspection lines beyond the case must be refused")
+	}
+	if why := piecesError("exchange", registered, []orders.ReplacementItem{{Name: "قميص", Quantity: 2, UnitPrice: 100}}); why == "" {
+		t.Fatal("a replacement quantity unlike the returned one must be refused")
+	}
+}
+
+// A negative share or a share above a free trip must never inflate what the customer is owed,
+// and a closed case with money pending still waits for the merchant.
+func TestCaseMoneyNeverNegativeShare(t *testing.T) {
+	c := ReturnCase{Type: "return", Status: "awaiting", FaultBy: "customer",
+		Items: []ReturnItem{{Name: "قميص", Quantity: 1, Condition: "good"}}, ShippingCost: 0, CustomerShare: 5000}
+	if c.validate(false, 0)["share"] == "" {
+		t.Fatal("a share above the shipping cost must be refused on edit")
+	}
+	c.ShippingCost, c.CustomerShare = -100, -5000
+	if c.validate(false, 0)["share"] == "" {
+		t.Fatal("negative shipping amounts must be refused on edit")
+	}
+	in := moneyInput{Type: "return", FaultBy: "customer", Governorate: "القاهرة",
+		Items:   []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000, Condition: "good"}},
+		Choices: MoneyChoices{Payer: "fixed", FixedShare: 5000, ShippingCost: amount(0)}}
+	if m := computeMoney(in); m.CustomerShare != 0 {
+		t.Fatalf("fixed share on a free trip = %d", m.CustomerShare)
+	}
+	if AttentionReason(ReturnCase{Status: "closed", MoneyStatus: "refund_pending"}) == "" {
+		t.Fatal("a closed case owing the customer must stay in attention")
 	}
 }

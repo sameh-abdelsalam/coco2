@@ -16,7 +16,7 @@ export const ar = (text: string) =>
 export const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
 /** A fresh Egyptian mobile for one run. */
-export const uniquePhone = () => `015${String(Date.now() % 1e5).padStart(5, '0')}${Math.floor(Math.random() * 1e3).toString().padStart(3, '0')}`;
+export const uniquePhone = () => `015${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
 
 /** The newest 6-digit code sent on WhatsApp to this number (e2e/fake-graph.mjs keeps them). */
 export async function waCode(phone: string): Promise<string> {
@@ -85,7 +85,7 @@ export async function apiStore() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  return { slug, email, phone, call };
+  return { slug, email, phone, token, call };
 }
 
 /** A store ready to take orders, as a merchant sets it up: one shipping company that serves Cairo

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Ban, Contact, MapPin, StickyNote } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +6,7 @@ import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
 import { customersStore, findCustomerByPhone, saveCustomer } from '@/lib/customers-store';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
@@ -25,20 +25,29 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [blocked, setBlocked] = useState(existing?.blocked ?? false);
   const [blockedReason, setBlockedReason] = useState(existing?.blockedReason ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   if (editId && !existing) {
     return <RecordNotFound message="هذا العميل غير موجود. ربما حُذف." backLabel="العودة إلى العملاء" onBack={() => navigate('/customers')} />;
   }
 
   const handleSave = async () => {
+    if (savingRef.current) return;
     const list: FieldErrors = {};
     if (!name.trim()) list.name ??= 'اكتب اسم العميل.';
     // Only new or changed numbers are checked, so an old record with an unusual number can still be saved.
-    if (phone !== existing?.phone && !isEgyptMobile(phone)) list.phone ??= PHONE_ERROR;
-    if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(altPhone)) list.altPhone ??= PHONE_ERROR;
+    // A +20 / 0020 prefix or Arabic digits are the same number, checked and saved in one form.
+    if (phone !== existing?.phone && !isEgyptMobile(normalizePhone(phone))) list.phone ??= PHONE_ERROR;
+    if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(normalizePhone(altPhone))) list.altPhone ??= PHONE_ERROR;
     // Another customer with this mobile, asked from the server (the dashboard holds only the customers it has read).
-    const other = !list.phone && isEgyptMobile(phone) ? await findCustomerByPhone(phone).catch(() => undefined) : undefined;
+    const other = !list.phone && isEgyptMobile(normalizePhone(phone)) ? await findCustomerByPhone(phone).catch(() => undefined) : undefined;
     if (other && other.id !== editId) list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.';
+    const altOther =
+      !list.altPhone && altPhone.trim() && normalizePhone(altPhone) !== normalizePhone(phone) && isEgyptMobile(normalizePhone(altPhone))
+        ? await findCustomerByPhone(altPhone).catch(() => undefined)
+        : undefined;
+    if (altOther && altOther.id !== editId) list.altPhone ??= 'يوجد عميل آخر بهذا الرقم.';
     if (!governorate) list.governorate ??= 'اختر المحافظة.';
     setErrors(list);
     if (Object.keys(list).length) {
@@ -47,8 +56,8 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
     }
     const data = {
       name: name.trim(),
-      phone: phone.trim(),
-      altPhone: altPhone.trim() || undefined,
+      phone: phone === existing?.phone ? phone : normalizePhone(phone),
+      altPhone: altPhone.trim() ? (altPhone === existing?.altPhone ? altPhone : normalizePhone(altPhone)) : undefined,
       hasWhatsApp,
       governorate,
       address: address.trim(),
@@ -56,10 +65,17 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       blocked,
       blockedReason: blocked ? blockedReason.trim() : '',
     };
-    const error = await saveCustomer(existing?.id, data);
-    if (error) return void notify.error('تعذّر حفظ العميل', { description: error });
-    notify.success(existing ? 'تم حفظ بيانات العميل' : 'تمت إضافة العميل', { description: data.name });
-    navigate('/customers');
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const error = await saveCustomer(existing?.id, data);
+      if (error) return void notify.error('تعذّر حفظ العميل', { description: error });
+      notify.success(existing ? 'تم حفظ بيانات العميل' : 'تمت إضافة العميل', { description: data.name });
+      navigate('/customers');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -128,7 +144,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
         )}
       </Card>
 
-      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ العميل'} onSave={handleSave} onCancel={() => navigate('/customers')} />
+      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ العميل'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/customers')} />
     </div>
   );
 };

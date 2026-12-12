@@ -162,7 +162,7 @@ func (c ReturnCase) validate(isNew bool, replacements int) FieldErrors {
 		e["items"] = "اختر القطعة البديلة لكل قطعة."
 	}
 	// A new case's share is computed on the server (money.go), which checks a typed share there.
-	if !isNew && c.ShippingCost > 0 && c.CustomerShare > c.ShippingCost {
+	if !isNew && (c.ShippingCost < 0 || c.CustomerShare < 0 || c.CustomerShare > c.ShippingCost) {
 		e["share"] = "ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن."
 	}
 	if StatusLabels[c.Status] == "" {

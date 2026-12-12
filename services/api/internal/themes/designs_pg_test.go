@@ -208,7 +208,7 @@ func TestLandingSlugs(t *testing.T) {
 	in := func(slug string) LandingInput {
 		return LandingInput{Slug: slug, Title: "عرض", Body: "<h1>{{ page.title }}</h1>", Style: "h1{color:#000}"}
 	}
-	for _, slug := range []string{"", "Sale", "عرض", "sale ", " sale", "-sale", "sale_1", "sa/le", "sale.html", "..", strings.Repeat("a", 64), "cart", "checkout", "products", "product", "category", "track", "p", "api", "pay", "store"} {
+	for _, slug := range []string{"", "Sale", "عرض", "sale ", " sale", "-sale", "sale_1", "sa/le", "sale.html", "..", strings.Repeat("a", 64), "cart", "checkout", "search", "products", "product", "category", "track", "p", "api", "pay", "store"} {
 		if f := in(slug).Validate(); f["slug"] == "" {
 			t.Errorf("slug %q accepted", slug)
 		}

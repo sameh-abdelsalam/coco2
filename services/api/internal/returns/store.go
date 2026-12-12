@@ -66,6 +66,9 @@ type RegisterRequest struct {
 // and pieces registered as already here are received now.
 func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest, actor orders.Actor) (ReturnCase, error) {
 	c := req.Case
+	// Links are the server's to make: a typed carried-to order or exchange link would mark
+	// money as already carried to an order that never took it.
+	c.CarriedToOrder, c.ExchangeOrderID, c.ExchangeOrderNumber = "", "", ""
 	if errs := c.validate(true, len(req.Replacements)); len(errs) > 0 {
 		return c, &ValidationError{Fields: errs}
 	}
@@ -187,9 +190,6 @@ func (s *Store) applyToOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o or
 
 // overReturned refuses pieces beyond what the order still has (a piece is never returned twice).
 func overReturned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.OrderView, c ReturnCase, exceptCaseID string) (string, error) {
-	if c.Type == "refusal" {
-		return "", nil
-	}
 	done, _, err := returnedQuantities(ctx, tx, tid, o.ID, exceptCaseID)
 	if err != nil {
 		return "", err
@@ -198,10 +198,17 @@ func overReturned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.OrderV
 	for _, it := range o.Items {
 		ordered[it.Name+"|"+it.Variant] += it.Quantity
 	}
+	// Duplicate lines of one piece are summed first: two lines of 1 against an order of 1
+	// each passed alone and returned the piece twice. A refusal is capped the same way, so
+	// receiving it can never restock pieces that were never shipped.
+	want := map[string]int{}
+	for _, it := range c.Items {
+		want[it.Name+"|"+it.Variant] += it.Quantity
+	}
 	for _, it := range c.Items {
 		key := it.Name + "|" + it.Variant
 		left := ordered[key] - done[key]
-		if it.Quantity > left {
+		if want[key] > left {
 			return fmt.Sprintf("%s: المتبقي في الطلب %d فقط.", it.Name, max(left, 0)), nil
 		}
 	}
@@ -223,7 +230,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		// and an exchange's replacement order were written for it at register, and a return
 		// flipped into a refusal would un-count its pieces, so they could be returned again.
 		c.Type = prev.Type
-		if prev.OrderID != "" && c.Type != "refusal" {
+		if prev.OrderID != "" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
 			if err != nil {
 				return err
@@ -309,8 +316,15 @@ func (s *Store) Receive(ctx context.Context, tid uuid.UUID, id string, req Recei
 // customer damaged a piece (never negative), and the money status follows the new balance unless
 // already settled (settledMoney, audit A32).
 func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *ReturnCase, items []ReturnItem, surcharge money.Piasters, status string, actor orders.Actor) error {
-	if why := receiveError(items); why != "" {
+	if why := receiveError(items, c.Items); why != "" {
 		return &ValidationError{Fields: FieldErrors{"items": why}}
+	}
+	priceOf := map[string]money.Piasters{}
+	for _, it := range c.Items {
+		priceOf[it.Name+"|"+it.Variant] = it.UnitPrice
+	}
+	for i := range items {
+		items[i].UnitPrice = priceOf[items[i].Name+"|"+items[i].Variant]
 	}
 	surcharge = max(surcharge, 0)
 	extra := money.Piasters(0)
@@ -416,9 +430,18 @@ func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req Settle
 	return saved, err
 }
 
-// Delete removes a case. Stock that already came back stays; the order keeps its log.
+// Delete removes a case that has not happened yet. Once pieces arrived or money settled,
+// deleting would erase the over-return history and let the same pieces be returned and
+// refunded again while the stock and the ledger keep the first time.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c, err := loadCase(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
+		if c.Received || settledMoney[c.MoneyStatus] || c.ExchangeOrderID != "" || c.CarriedToOrder != "" {
+			return &ValidationError{Fields: FieldErrors{"status": "وصلت قطع هذه الحالة أو سُوّي مبلغها، فلا تُحذف."}}
+		}
 		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotFound

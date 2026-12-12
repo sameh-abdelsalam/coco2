@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -178,6 +179,32 @@ func Load() (Config, error) {
 	if strings.TrimSpace(cfg.RedisURL) == "" {
 		bad = append(bad, "REDIS_URL is required")
 	}
+	if cfg.SubscriptionPrice <= 0 {
+		bad = append(bad, "SUBSCRIPTION_PRICE_EGP must be more than 0")
+	}
+	if cfg.JWTTTL <= 0 {
+		bad = append(bad, "JWT_TTL must be more than 0")
+	}
+	if cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 {
+		bad = append(bad, "SMTP_PORT must be between 1 and 65535")
+	}
+	if cfg.AppEnv != "development" && cfg.AppEnv != "production" {
+		bad = append(bad, "APP_ENV must be development or production")
+	}
+	if !validHostname(cfg.BaseDomain) {
+		bad = append(bad, "BASE_DOMAIN must be a hostname such as cocoorders.com")
+	}
+	if cfg.PlatformWAGraphURL != "" {
+		u, err := url.Parse(cfg.PlatformWAGraphURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			bad = append(bad, "PLATFORM_WA_GRAPH_URL must be an http(s) address")
+		} else if cfg.AppEnv == "production" && u.Hostname() != "graph.facebook.com" &&
+			u.Hostname() != "127.0.0.1" && u.Hostname() != "localhost" && u.Hostname() != "::1" {
+			// The system token rides on these calls: in production they may only go to Meta
+			// itself, or to a loopback fake in a load test.
+			bad = append(bad, "PLATFORM_WA_GRAPH_URL in production must be Meta or loopback")
+		}
+	}
 	if len(bad) > 0 {
 		return Config{}, errors.New(strings.Join(bad, "; "))
 	}
@@ -204,4 +231,21 @@ func envOr(key, fallback string) string {
 // String redacts secrets for safe logging.
 func (c Config) String() string {
 	return fmt.Sprintf("env=%s addr=%s smtp=%s:%d wa=%s images=%t", c.AppEnv, c.AppAddr, c.SMTPHost, c.SMTPPort, c.WAAddr, c.Images.Ready())
+}
+
+func validHostname(h string) bool {
+	if h == "" || len(h) > 253 || strings.ContainsAny(h, "/:@_ ") {
+		return false
+	}
+	for _, label := range strings.Split(h, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
+		}
+	}
+	return strings.Contains(h, ".")
 }

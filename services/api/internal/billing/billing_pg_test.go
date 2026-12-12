@@ -99,6 +99,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	// A second year starts from the current end, not from today.
 	pid2, _, _, _, _ := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	c2 := c
+	c2.Status = "DELIVERED" // EasyKash's other paid word, as in the inquiry answer
 	c2.CustomerReference = u.TenantID.String() + "." + pid2.String()
 	c2.SignatureHash = sign("secret", c2)
 	if code := post(c2); code != http.StatusOK || until().Before(first.AddDate(1, 0, -1)) {
@@ -165,5 +166,28 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 	}
 	if again := open(); !again.PaidUntil.Equal(*first.PaidUntil) {
 		t.Fatal("settled twice")
+	}
+}
+
+// An owner with no email (older accounts) gets a clear refusal, not a server error, and no
+// payment row is opened against the hourly cap.
+func TestStartWithoutOwnerEmail(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "noemail-"+suffix, "المالك", "", "noemail-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET email = NULL WHERE id = $1`, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, DefaultPrice)
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000"); err != ErrNoOwnerEmail {
+		t.Fatalf("start without email: %v", err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1`, u.TenantID).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("payments opened: %d %v", n, err)
 	}
 }

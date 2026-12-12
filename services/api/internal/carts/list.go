@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/egypt"
 )
 
 // Listing abandoned carts page by page (owner, 2026-11-29: big lists on the server), with the
@@ -34,20 +35,21 @@ type Page struct {
 	TabCounts map[string]int `json:"tabCounts"`
 }
 
-// ParseListParams reads the filters; `from` and `to` are inclusive dates (YYYY-MM-DD, UTC).
+// ParseListParams reads the filters; `from` and `to` are inclusive Cairo dates (YYYY-MM-DD),
+// the same days Stats reports on.
 func ParseListParams(q url.Values) ListParams {
 	p := ListParams{Tab: q.Get("tab"), Search: strings.TrimSpace(q.Get("search")), Page: atoiOr(q.Get("page"), 1), Limit: atoiOr(q.Get("limit"), defaultPageSize)}
 	if p.Tab == "" {
 		p.Tab = "all"
 	}
-	if f, err := time.Parse("2006-01-02", q.Get("from")); err == nil {
+	if f, err := time.ParseInLocation("2006-01-02", q.Get("from"), egypt.Cairo); err == nil {
 		p.From = f
 		p.To = f.AddDate(0, 0, 1)
-		if t, err := time.Parse("2006-01-02", q.Get("to")); err == nil && !t.Before(f) {
+		if t, err := time.ParseInLocation("2006-01-02", q.Get("to"), egypt.Cairo); err == nil && !t.Before(f) {
 			p.To = t.AddDate(0, 0, 1)
 		}
 	}
-	p.Page = max(p.Page, 1)
+	p.Page = min(max(p.Page, 1), 100000) // an offset past any real list, never an overflow
 	p.Limit = min(max(p.Limit, 1), maxPageSize)
 	return p
 }

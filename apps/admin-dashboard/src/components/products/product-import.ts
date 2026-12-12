@@ -81,7 +81,7 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
         price,
         stock: Number.isFinite(stock) ? Math.floor(stock) : 0,
         compareAtPrice: compareAt > 0 ? compareAt : undefined,
-        costPrice: cost >= 0 ? cost : undefined,
+        costPrice: filled(l.r[H.cost]) && cost >= 0 ? cost : undefined,
       });
     });
     if (problem) {

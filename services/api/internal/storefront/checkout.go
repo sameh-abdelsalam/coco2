@@ -11,6 +11,7 @@ import (
 
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
@@ -128,7 +129,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		// The customer's details, trimmed once: the order, the merchant's bell and the cart row
 		// all carry the same value.
-		name, phone, altPhone := strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone), strings.TrimSpace(in.AltPhone)
+		name, phone, altPhone := strings.TrimSpace(in.Name), canonicalMobile(in.Phone), canonicalMobile(in.AltPhone)
 		if blocked, err := s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
 			return err
 		} else if blocked {
@@ -159,7 +160,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			req.Source, req.SourceLabel, req.Attribution = src, label, detail
 		}
 		if cart.Totals.CodeDiscount > 0 {
-			req.DiscountCode = strings.ToUpper(strings.TrimSpace(c.Coupon))
+			req.DiscountCode = discounts.NormalizeCode(c.Coupon)
 		}
 		for _, l := range lines {
 			variant := ""
@@ -170,7 +171,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			if image == "" {
 				image = publicProduct(l.Product).Image
 			}
-			req.Items = append(req.Items, orders.OrderItem{Name: l.Product.Name, Variant: variant, Quantity: l.Quantity, UnitPrice: l.Variant.Price, Image: image})
+			req.Items = append(req.Items, orders.OrderItem{Name: l.Product.Name, Variant: variant, VariantID: l.Variant.ID, Quantity: l.Quantity, UnitPrice: l.Variant.Price, Image: image})
 		}
 		if payment != nil && payment.ID != CODMethod {
 			req.PaymentPlan = "wallet"
@@ -254,7 +255,7 @@ func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
 func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (bool, error) {
 	var nums []string
 	for _, p := range phones {
-		if n := customers.NormalizePhone(p); n != "" {
+		if n := canonicalMobile(p); n != "" {
 			nums = append(nums, n)
 		}
 	}

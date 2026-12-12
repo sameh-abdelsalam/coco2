@@ -54,3 +54,12 @@ func TestEventNameAndPermissions(t *testing.T) {
 		t.Fatal("the owner sees every notice")
 	}
 }
+
+func TestFutureID(t *testing.T) {
+	if !futureID("9999999999999-0", "1700000000000-18446744073709551615") {
+		t.Fatal("an id ahead of the clock is future")
+	}
+	if futureID("1700000000000-5", "1700000000000-18446744073709551615") || futureID("1-0", "") {
+		t.Fatal("a real id is not future")
+	}
+}

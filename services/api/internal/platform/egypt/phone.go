@@ -16,13 +16,16 @@ func NormalizePhone(p string) string {
 			b.WriteRune(r)
 		case r >= '٠' && r <= '٩':
 			b.WriteRune('0' + (r - '٠'))
+		case r >= '۰' && r <= '۹':
+			b.WriteRune('0' + (r - '۰'))
 		}
 	}
 	return b.String()
 }
 
 // SignInPhone is a typed sign-in mobile in its stored form: digits only, with a +20 or 0020 prefix
-// dropped (+20 10... is 010...), like normalizePhone in the dashboard. Customer phones keep NormalizePhone.
+// dropped (+20 10... is 010...), and the leading zero restored when it was left off (10... is
+// 010...), like normalizePhone in the dashboard. Customer phones keep NormalizePhone.
 func SignInPhone(p string) string {
 	d := NormalizePhone(p)
 	switch {
@@ -30,6 +33,8 @@ func SignInPhone(p string) string {
 		return "0" + d[4:]
 	case strings.HasPrefix(d, "20") && len(d) == 12:
 		return "0" + d[2:]
+	case len(d) == 10 && d[0] == '1' && strings.ContainsRune("0125", rune(d[1])):
+		return "0" + d
 	}
 	return d
 }
@@ -37,8 +42,15 @@ func SignInPhone(p string) string {
 // IsMobile reports an 11-digit number starting with 010, 011, 012 or 015.
 func IsMobile(p string) bool { return mobileRe.MatchString(NormalizePhone(p)) }
 
-// Intl turns 01xxxxxxxxx into 201xxxxxxxxx, the form WhatsApp expects.
-func Intl(p string) string { return "2" + NormalizePhone(p) }
+// Intl turns a mobile in any typed form (+20, 0020, no leading zero, Arabic digits) into
+// 201xxxxxxxxx, the form WhatsApp expects.
+func Intl(p string) string {
+	local := SignInPhone(p)
+	if IsMobile(local) {
+		return "2" + local
+	}
+	return NormalizePhone(p)
+}
 
 // PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).
 const PhoneError = "رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بأحد الأرقام 010 أو 011 أو 012 أو 015."

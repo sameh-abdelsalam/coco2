@@ -123,13 +123,16 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
         title={`إلغاء الشحنة ${cancelling?.trackingNumber ?? ''}`}
         description="تُلغى الشحنة لدى شركة الشحن. حالة الطلب في CoCo Orders لا تتغير، فغيّرها من خطوات الطلب إن لزم."
         confirmLabel="إلغاء الشحنة"
-        doneMessage="تم إلغاء الشحنة لدى الشركة"
+        doneMessage={false}
         onConfirm={() => {
           const s = cancelling;
           setCancelling(null);
           if (s)
             void api('POST', `/admin/carriers/${s.carrier}/shipments/${encodeURIComponent(s.trackingNumber)}/cancel`).then(
-              () => reload(),
+              () => {
+                notify.success('تم إلغاء الشحنة لدى الشركة');
+                reload();
+              },
               (e) => notify.error('تعذّر إلغاء الشحنة', { description: errorMessage(e) }),
             );
         }}

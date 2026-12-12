@@ -75,7 +75,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT d.id, e.id, e.url, e.secret_sealed, d.event, d.payload, d.attempts FROM webhook_deliveries d
 			JOIN webhook_endpoints e ON e.id = d.endpoint_id
-			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
+			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 AND e.active ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
 		if err != nil {
 			return err
 		}
@@ -96,7 +96,10 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 			return err
 		}
 		for _, d := range list {
-			if _, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, d.id, now.Add(2*time.Minute)); err != nil {
+			// The claim must outlast the whole batch: 50 deliveries sent one by one, each up to
+			// the 15s client timeout, is over 12 minutes — at 2 minutes a second worker claimed
+			// the tail and the merchant's system received those events twice.
+			if _, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, d.id, now.Add(15*time.Minute)); err != nil {
 				return err
 			}
 		}

@@ -82,7 +82,7 @@ func (s *Store) saveSetup(ctx context.Context, tid, did uuid.UUID, in Setup) err
 		return err
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE pay_devices SET setup = $3, setup_at = NOW() WHERE tenant_id = $1 AND id = $2`, tid, did, raw)
+		_, err := tx.Exec(ctx, `UPDATE pay_devices SET setup = $3, setup_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
 		return err
 	})
 }
@@ -98,7 +98,7 @@ func (s *Store) loadSetup(ctx context.Context, tid, did uuid.UUID) (Setup, strin
 			return err
 		}
 		from = "store"
-		err = tx.QueryRow(ctx, `SELECT setup FROM pay_devices WHERE tenant_id = $1 AND id <> $2 AND setup_at IS NOT NULL
+		err = tx.QueryRow(ctx, `SELECT setup FROM pay_devices WHERE tenant_id = $1 AND id <> $2 AND setup_at IS NOT NULL AND revoked_at IS NULL
 			ORDER BY setup_at DESC LIMIT 1`, tid, did).Scan(&raw)
 		if errors.Is(err, pgx.ErrNoRows) {
 			from, raw = "", nil
@@ -134,7 +134,7 @@ func (s *Store) saveHealth(ctx context.Context, tid, did uuid.UUID, h Health) er
 		return err
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE pay_devices SET health = $3, health_at = NOW(), last_seen_at = NOW() WHERE tenant_id = $1 AND id = $2`, tid, did, raw)
+		_, err := tx.Exec(ctx, `UPDATE pay_devices SET health = $3, health_at = NOW(), last_seen_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
 		return err
 	})
 }

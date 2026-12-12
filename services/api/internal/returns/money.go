@@ -137,7 +137,7 @@ func applyCostPolicy(p *integrations.CostPolicy, cost money.Piasters) money.Pias
 	case "customer_half":
 		return half(cost)
 	case "customer_fixed":
-		return min(p.FixedAmount, cost)
+		return min(max(p.FixedAmount, 0), max(cost, 0))
 	}
 	return cost
 }
@@ -165,7 +165,7 @@ func computeMoney(in moneyInput) CaseMoney {
 	m := CaseMoney{ItemsValue: ItemsValue(in.Items)}
 	var policy *integrations.CostPolicy
 	m.SuggestedCost, m.SuggestedShare, m.MethodName, policy = suggestShipping(in)
-	m.ShippingCost = m.SuggestedCost
+	m.ShippingCost = max(m.SuggestedCost, 0)
 	if in.Choices.ShippingCost != nil {
 		m.ShippingCost = max(*in.Choices.ShippingCost, 0)
 	}
@@ -209,7 +209,7 @@ func computeMoney(in moneyInput) CaseMoney {
 		// The policy's share of the cost in effect (never above it).
 		share = applyCostPolicy(policy, m.ShippingCost)
 		if in.Choices.Payer == "fixed" {
-			share = max(in.Choices.FixedShare, 0)
+			share = min(max(in.Choices.FixedShare, 0), m.ShippingCost)
 		}
 	}
 	m.CustomerShare = share
@@ -258,7 +258,7 @@ func caseMoneyInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase, 
 	}
 	m := computeMoney(in)
 	errs := FieldErrors{}
-	if choices.Payer == "fixed" && m.ShippingCost > 0 && choices.FixedShare > m.ShippingCost {
+	if choices.Payer == "fixed" && choices.FixedShare > m.ShippingCost {
 		errs["share"] = "ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن."
 	}
 	return m, errs, nil
@@ -400,16 +400,33 @@ func piecesError(caseType string, items []ReturnItem, replacements []orders.Repl
 	if !replacementsFit(replacements) {
 		return "راجع القطع البديلة: الكمية واحد على الأقل والسعر صحيح."
 	}
+	for i := range items {
+		if replacements[i].Quantity != items[i].Quantity {
+			return "كمية القطعة البديلة تكون مثل كمية القطعة المرتجعة."
+		}
+	}
 	return ""
 }
 
 // receiveError says why pieces cannot be received: the inspection list replaces the case's
 // pieces, so it is checked like the register window's (a quantity below one or an unknown
 // condition would move the wrong stock or write a wrong damaged record).
-func receiveError(items []ReturnItem) string {
+func receiveError(items, caseItems []ReturnItem) string {
+	registered := map[string]int{}
+	for _, it := range caseItems {
+		registered[it.Name+"|"+it.Variant] += it.Quantity
+	}
+	arrived := map[string]int{}
 	for _, it := range items {
 		if it.Quantity < 1 || ConditionLabels[it.Condition] == "" {
 			return "راجع القطع: الكمية واحد على الأقل وحالة كل قطعة."
+		}
+		key := it.Name + "|" + it.Variant
+		arrived[key] += it.Quantity
+		if arrived[key] > registered[key] {
+			// Inspection may find fewer pieces or another condition, never other pieces:
+			// anything else would restock or write off stock the case never carried.
+			return it.Name + ": القطع الواصلة أكثر من قطع الحالة المسجلة."
 		}
 	}
 	return ""

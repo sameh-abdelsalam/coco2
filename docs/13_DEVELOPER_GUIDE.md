@@ -1,4 +1,4 @@
-# 15. Developer guide: connect any store to CoCo Orders
+# 13. Developer guide: connect any store to CoCo Orders
 
 دليل المطور: ربط أي متجر بمنصة CoCo Orders. The Arabic part is first; the English part follows with the
 same content. The full list of routes is `services/api/openapi.yaml` (OpenAPI 3.1: generate a
@@ -35,9 +35,9 @@ client in any language from it).
 CoCo Orders، ويعطيك السلة والطلب:
 
 ```js
-await CoCo.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
-await CoCo.cart.update({ governorate: 'القاهرة' });
-const order = await CoCo.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
+await Coco.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
+await Coco.cart.update({ governorate: 'القاهرة' });
+const order = await Coco.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
 // order.orderNumber = "OR-10401"، order.next = "confirmation" أو "transfer"
 ```
 
@@ -58,7 +58,7 @@ const order = await CoCo.cart.checkout({ customerName: 'منى علي', customer
 
 ### الحدود
 
-إتمام الطلب 20 مرة في الساعة لكل زائر، والأحداث 600 كل 10 دقائق، وتتبع الطلب 60 كل 10 دقائق.
+إتمام الطلب 20 مرة في الساعة لكل زائر، والأحداث 600 كل 10 دقائق، وتتبع الطلب 60 كل دقيقة.
 عند تجاوزها يرجع `429` ومعه `Retry-After`.
 
 ### إشعارات لأنظمتك (Webhooks)
@@ -128,7 +128,7 @@ const api = (path, body, method = body ? 'POST' : 'GET') =>
 ```
 
 ```php
-function CoCo Orders($method, $path, $body = null) {
+function cocoOrders($method, $path, $body = null) {
   $ch = curl_init("https://cocoorders.com/api/v1/storefront$path");
   curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('COCO_SECRET_KEY'), 'Content-Type: application/json'],
@@ -144,7 +144,7 @@ show each field's message under it. An Egyptian mobile is 11 digits starting wit
 
 ### Limits
 
-Checkout 20 per hour per visitor, events 600 per 10 minutes, order tracking 60 per 10 minutes.
+Checkout 20 per hour per visitor, events 600 per 10 minutes, order tracking 60 per minute.
 Over a limit the API answers `429` with `Retry-After`.
 
 ### Webhooks

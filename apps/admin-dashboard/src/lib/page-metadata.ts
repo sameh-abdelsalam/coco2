@@ -32,7 +32,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   landing: {
     title: 'صفحات الهبوط',
-    description: 'صفحة لكل منتج أو حملة، بتصميم حر وفورم الطلب داخلها، على رابط متجرك.',
+    description: 'صفحة لكل منتج أو حملة، بتصميم حر ونموذج الطلب داخلها، على رابط متجرك.',
   },
   'landing/new': {
     title: 'صفحة هبوط جديدة',
@@ -70,7 +70,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   collections: {
     title: 'إدارة التحصيلات',
-    description: 'أموال طلبات الدفع عند الاستلام لدى شركات الشحن والمناديب حتى توريدها لك.',
+    description: 'مبالغ طلبات الدفع عند الاستلام لدى شركات الشحن والمناديب حتى توريدها لك.',
   },
   'shipping/app': {
     title: 'إعدادات طريقة الشحن',

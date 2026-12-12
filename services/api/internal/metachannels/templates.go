@@ -202,12 +202,19 @@ func (c TplCopy) CreateBody(base string) map[string]any {
 	}
 }
 
+var valueSpace = regexp.MustCompile(`\s+`)
+
+// cleanValue makes a value Meta accepts inside a template parameter: no line breaks, tabs or
+// long runs of spaces (an address or a product name typed over two lines was refused whole,
+// and the confirmation never reached the customer).
+func cleanValue(v string) string { return strings.TrimSpace(valueSpace.ReplaceAllString(v, " ")) }
+
 // SendComponents fills a template for one message: values by slot name, plus the link token and the
 // code for the buttons. A missing value is an error (Meta refuses empty parameters).
 func (c TplCopy) SendComponents(values map[string]string) ([]map[string]any, error) {
 	params := []map[string]string{}
 	for _, s := range c.Slots {
-		v := strings.TrimSpace(values[s])
+		v := cleanValue(values[s])
 		if v == "" {
 			return nil, fmt.Errorf("قيمة ناقصة في رسالة واتساب: %s", s)
 		}
@@ -227,6 +234,9 @@ func (c TplCopy) SendComponents(values map[string]string) ([]map[string]any, err
 			comps = append(comps, map[string]any{"type": "button", "sub_type": "url", "index": idx,
 				"parameters": []map[string]string{{"type": "text", "text": values["link"]}}})
 		case BtnCode:
+			if strings.TrimSpace(values["code"]) == "" {
+				return nil, fmt.Errorf("قيمة ناقصة في رسالة واتساب: code")
+			}
 			comps = append(comps, map[string]any{"type": "button", "sub_type": "copy_code", "index": idx,
 				"parameters": []map[string]string{{"type": "coupon_code", "coupon_code": values["code"]}}})
 		}

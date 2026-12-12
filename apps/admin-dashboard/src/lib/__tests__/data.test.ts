@@ -25,9 +25,21 @@ describe('csv import', () => {
   it('reads money cells', () => {
     expect(cellNumber('1,250 ج.م')).toBe(1250);
     expect(cellNumber('99.5 EGP')).toBe(99.5);
+    expect(cellNumber('99,5')).toBe(99.5);
+    expect(cellNumber('٩٩٫٥')).toBe(99.5);
+    expect(cellNumber('1,250,50')).toBe(1250.5);
     expect(cellNumber('')).toBeNaN();
     expect(cellNumber('abc')).toBeNaN();
+    expect(cellNumber('0x10')).toBeNaN();
+    expect(cellNumber('1e3')).toBeNaN();
   });
+  it('counts separators outside quotes only', () =>
+    expect(parseCsv('"a,b,c";d\n1;2')).toEqual([
+      ['a,b,c', 'd'],
+      ['1', '2'],
+    ]));
+  it('keeps repeated headers as their own columns', () =>
+    expect(csvRecords('الهاتف,الهاتف\n010,011')).toEqual({ headers: ['الهاتف', 'الهاتف (2)'], records: [{ الهاتف: '010', 'الهاتف (2)': '011' }] }));
 });
 
 describe('order dates on the Cairo clock', () => {

@@ -52,3 +52,20 @@ func TestQuietHoursAndScore(t *testing.T) {
 		t.Fatal("platform from attribution")
 	}
 }
+
+func TestRecoverySettingsPartialJSONKeepsSafeDefaults(t *testing.T) {
+	var part RecoverySettings
+	if err := json.Unmarshal([]byte(`{"enabled":true}`), &part); err != nil {
+		t.Fatal(err)
+	}
+	if !part.QuietHours.Enabled || part.WeeklyLimit != 3 {
+		t.Fatalf("partial setting lost its safe defaults: %+v", part)
+	}
+	var explicit RecoverySettings
+	if err := json.Unmarshal([]byte(`{"enabled":true,"weeklyLimit":0,"quietHours":{"enabled":false,"from":0,"to":0}}`), &explicit); err != nil {
+		t.Fatal(err)
+	}
+	if explicit.QuietHours.Enabled || explicit.WeeklyLimit != 0 {
+		t.Fatalf("explicit off/unlimited overwritten: %+v", explicit)
+	}
+}

@@ -26,17 +26,17 @@ type Deleter interface {
 // shortcut: an image a product dropped after it reached an order is kept only if it was seen in use
 // first (used_at); checking order_items too needs an index on it, add it if that case shows up.
 const usedSQL = `SELECT
-	EXISTS (SELECT 1 FROM products p WHERE p.tenant_id = $1 AND strpos(p::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM product_variants v WHERE v.tenant_id = $1 AND strpos(v::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM categories c WHERE c.tenant_id = $1 AND strpos(c::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM store_settings s WHERE s.tenant_id = $1 AND strpos(s::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM store_themes t WHERE t.tenant_id = $1 AND strpos(t::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM store_theme_versions tv WHERE tv.tenant_id = $1 AND strpos(tv::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM store_theme_history th WHERE th.tenant_id = $1 AND strpos(th::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM store_pages sp WHERE sp.tenant_id = $1 AND strpos(sp::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM design_requests d WHERE d.tenant_id = $1 AND strpos(d::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM abandoned_carts a WHERE a.tenant_id = $1 AND strpos(a::text, $2) > 0) OR
-	EXISTS (SELECT 1 FROM storefront_carts f WHERE f.tenant_id = $1 AND strpos(f::text, $2) > 0)`
+	EXISTS (SELECT 1 FROM products p WHERE p.tenant_id = $1 AND (strpos(p::text, $2) > 0 OR strpos(p::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM product_variants v WHERE v.tenant_id = $1 AND (strpos(v::text, $2) > 0 OR strpos(v::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM categories c WHERE c.tenant_id = $1 AND (strpos(c::text, $2) > 0 OR strpos(c::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM store_settings s WHERE s.tenant_id = $1 AND (strpos(s::text, $2) > 0 OR strpos(s::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM store_themes t WHERE t.tenant_id = $1 AND (strpos(t::text, $2) > 0 OR strpos(t::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM store_theme_versions tv WHERE tv.tenant_id = $1 AND (strpos(tv::text, $2) > 0 OR strpos(tv::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM store_theme_history th WHERE th.tenant_id = $1 AND (strpos(th::text, $2) > 0 OR strpos(th::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM store_pages sp WHERE sp.tenant_id = $1 AND (strpos(sp::text, $2) > 0 OR strpos(sp::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM design_requests d WHERE d.tenant_id = $1 AND (strpos(d::text, $2) > 0 OR strpos(d::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM abandoned_carts a WHERE a.tenant_id = $1 AND (strpos(a::text, $2) > 0 OR strpos(a::text, $3) > 0)) OR
+	EXISTS (SELECT 1 FROM storefront_carts f WHERE f.tenant_id = $1 AND (strpos(f::text, $2) > 0 OR strpos(f::text, $3) > 0))`
 
 // Sweep deletes, in every store, the uploads older than SweepAfter that no record uses, and marks
 // the used ones so they are never checked again. It returns how many uploads were deleted.
@@ -85,7 +85,7 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 		}
 		for _, u := range all {
 			var used bool
-			if err := tx.QueryRow(ctx, usedSQL, tid, u.key).Scan(&used); err != nil {
+			if err := tx.QueryRow(ctx, usedSQL, tid, u.key, u.thumb).Scan(&used); err != nil {
 				return err
 			}
 			if used {
@@ -103,6 +103,24 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 	}
 	deleted := 0
 	for _, u := range gone {
+		// Recheck right before deleting: a product saved with this image after the first
+		// check (the sweep walks up to 500 uploads) must keep its picture.
+		var used bool
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			if err := tx.QueryRow(ctx, usedSQL, tid, u.key, u.thumb).Scan(&used); err != nil {
+				return err
+			}
+			if used {
+				_, err := tx.Exec(ctx, `UPDATE uploaded_images SET used_at = $3 WHERE tenant_id = $1 AND key = $2`, tid, u.key, now)
+				return err
+			}
+			return nil
+		}); err != nil {
+			return deleted, err
+		}
+		if used {
+			continue
+		}
 		// The files first: a row whose files failed to delete stays, and the next sweep tries again.
 		if store.Delete(ctx, u.key) != nil || store.Delete(ctx, u.thumb) != nil {
 			continue

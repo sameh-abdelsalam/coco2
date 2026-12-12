@@ -12,15 +12,28 @@ import '../setup/setup_store.dart';
 
 /// The signed-in merchant: the same account as the dashboard (POST /auth/login, GET /auth/me).
 class Merchant {
-  const Merchant({required this.name, required this.email, required this.role});
+  const Merchant({required this.name, required this.email, required this.role, this.phone = '', this.tenantId = ''});
   final String name;
   final String email;
+
+  /// The sign-in mobile (01...); the account's identity since sign-in moved from email to phone.
+  final String phone;
+
+  /// The store this account belongs to, so a sign-in to another store never inherits this
+  /// phone's setup or waiting receipts.
+  final String tenantId;
   final String role;
 
   String get roleLabel => role == 'owner' ? 'مالك المتجر' : 'موظف';
 
-  Map<String, String> toJson() => {'name': name, 'email': email, 'role': role};
-  factory Merchant.fromJson(Map m) => Merchant(name: '${m['name'] ?? ''}', email: '${m['email'] ?? ''}', role: '${m['role'] ?? ''}');
+  Map<String, String> toJson() => {'name': name, 'email': email, 'role': role, 'phone': phone, 'tenantId': tenantId};
+  factory Merchant.fromJson(Map m) => Merchant(
+        name: '${m['name'] ?? ''}',
+        email: '${m['email'] ?? ''}',
+        role: '${m['role'] ?? ''}',
+        phone: '${m['phone'] ?? ''}',
+        tenantId: '${m['tenantId'] ?? ''}',
+      );
 }
 
 /// The phone's session. After the dashboard sign-in the phone registers itself and keeps its own
@@ -99,23 +112,42 @@ class Session extends ChangeNotifier {
 
   Merchant? _pending;
 
-  /// Signs in with the dashboard's email and password, then registers this phone. Throws
+  /// Signs in with the dashboard's mobile number and password, then registers this phone. Throws
   /// [ApiError] with the API's message. The app stays on the sign-in screen (to show the success
   /// sheet) until [enter] is called.
-  Future<void> signIn(String email, String password) async {
-    final res = await api.post('/auth/login', {'email': email.trim(), 'password': password});
+  Future<void> signIn(String phone, String password) async {
+    // The API signs in by mobile (loginReq.phone); it normalizes +20 / Arabic digits itself.
+    final res = await api.post('/auth/login', {'phone': phone.trim(), 'password': password});
     api.authorization = 'Bearer ${res['token']}';
     _pending = await _me();
+    await _dropOtherStore();
     try {
       await _registerPhone();
     } on ApiError catch (e) {
-      // An API without phone keys yet keeps the sign-in token; anything else stops the sign-in.
-      if (e.code != 'not_found' && e.code != 'internal_error') rethrow;
+      // An API without phone keys yet keeps the sign-in token; anything else stops the
+      // sign-in, so the merchant retries instead of silently keeping a token that expires
+      // in a day and stops confirming transfers.
+      if (e.code != 'not_found') rethrow;
     } on MissingPluginException {
       // Not Android (tests, iPhone for now): keep the sign-in token.
     }
     await _storage.write(key: _authKey, value: api.authorization);
     await _storage.write(key: _merchantKey, value: jsonEncode(_pending!.toJson()));
+  }
+
+  /// A phone that was signed in to another store keeps nothing of it: its setup, its waiting
+  /// receipts and its queued messages must never reach the new store.
+  Future<void> _dropOtherStore() async {
+    final previousAuth = await _storage.read(key: _authKey);
+    if (previousAuth == null) return;
+    final saved = await _storage.read(key: _merchantKey);
+    final previous = saved == null ? null : Merchant.fromJson(jsonDecode(saved) as Map);
+    if (previous != null && previous.tenantId.isNotEmpty && previous.tenantId == _pending!.tenantId) return;
+    if (previous != null && previous.phone.isNotEmpty && previous.phone == _pending!.phone) return;
+    setup.api = null;
+    _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await ReceiptLog.clear();
+    await setup.clear();
   }
 
   /// Opens the app for the merchant who just signed in.
@@ -148,8 +180,9 @@ class Session extends ChangeNotifier {
 
   Future<void> _clear() async {
     setup.api = null;
-    await ReceiptLog.clear();
+    // Stop reading first, so no pass writes the log back after it is cleared.
     _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await ReceiptLog.clear();
     await setup.clear();
     merchant = null;
     api.authorization = null;

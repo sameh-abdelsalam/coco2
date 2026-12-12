@@ -32,7 +32,20 @@ void runBackgroundReader() {
   Timer.periodic(const Duration(minutes: 15), (_) => reader.run());
 }
 
+/// The sent receipts still worth asking the API about (see Reader._follow).
+List<String> openReceiptIds(ReceiptLog log, DateTime now) {
+  final since = now.subtract(const Duration(days: 7));
+  final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).toList()
+    ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+  return open.take(200).map((r) => r.transferId).toList();
+}
+
 class Reader {
+  Reader({ApiClient? api, Future<String?> Function()? readAuth})
+      : _api = api,
+        _readAuth = readAuth ?? (() => const FlutterSecureStorage().read(key: 'coco_auth'));
+  final ApiClient? _api;
+  final Future<String?> Function() _readAuth;
   bool _busy = false;
   bool _again = false;
 
@@ -65,31 +78,32 @@ class Reader {
     for (final m in inbox) {
       final sender = '${m['address'] ?? ''}';
       if (!setup.senders.contains(sender)) continue; // not a chosen sender: never kept or sent
-      // An SMS that arrived on a SIM the merchant did not choose is not a wallet receipt.
       final subId = (m['subId'] as num?)?.toInt() ?? -1;
       final viaSim = setup.sims.where((s) => s.subId == subId).firstOrNull;
-      if (m['source'] == 'sms' && subId >= 0 && setup.sims.isNotEmpty && viaSim == null) continue;
       final u = Unread(
         sender: sender,
         body: '${m['body'] ?? ''}',
         receivedAt: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
         center: '${m['center'] ?? ''}',
         source: '${m['source'] ?? 'sms'}',
+        subId: subId,
       );
-      if (!_take(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
+      if (!takeReceipt(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
     }
 
     // Messages waiting for marking that a new template now reads or skips.
     final still = <Unread>[];
     for (final u in log.unread) {
-      if (!_take(setup, log, known, u, setup.sim?.appId)) still.add(u);
+      // A sender the merchant removed is no longer read, backlog included.
+      if (!setup.senders.contains(u.sender)) continue;
+      if (!takeReceipt(setup, log, known, u, setup.sim?.appId)) still.add(u);
     }
     log.unread = still;
     // Saved before sending: the queue was already emptied, so a pass cut short while sending (no
     // network for long, the phone closing the service) must not lose what it read.
     await log.save();
 
-    await _send(log);
+    await sendWaiting(log);
     await log.save();
     await _status(log);
   }
@@ -97,21 +111,27 @@ class Reader {
   /// Reads one message with the templates into the log; false when it needs marking. A skipped
   /// wording ("not a transfer message") is dropped. An SMS through another message center than the
   /// template's sample is kept as suspect (the API sends it for review, never confirms with it).
-  bool _take(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId) {
+  bool takeReceipt(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId) {
     final hit = matchWith(setup.templates, u.sender, u.body);
     if (hit == null) return false;
     final read = hit.read;
     if (read == null) return true;
     final center = hit.template.center;
+    // An SMS on a SIM the merchant did not choose (the SIM moved, was replaced, or this is a
+    // second phone with the restored setup) is kept as suspect for review instead of being
+    // dropped unseen: the API never confirms an order with it by itself.
+    final unknownSim = u.source == 'sms' && u.subId >= 0 && setup.sims.isNotEmpty && setup.sims.every((s) => s.subId != u.subId);
     final r = Receipt(
       sender: u.sender,
-      channel: channelOf(u.sender, fallback: appId ?? 'vodafone_cash'),
-      amount: read.amount,
+      // A notification (InstaPay or a bank app) is an InstaPay transfer unless its name says
+      // otherwise; it never takes the wallet SIM's channel.
+      channel: channelOf(u.sender, fallback: u.source == 'notification' ? 'instapay' : (appId ?? 'vodafone_cash')),
+      amountPiasters: read.amountPiasters,
       reference: read.reference,
       receivedAt: u.receivedAt,
       state: ReceiptState.waiting,
       phone: read.phone,
-      suspect: u.source == 'sms' && !sameCenter(center, u.center),
+      suspect: unknownSim || (u.source == 'sms' && !sameCenter(center, u.center)),
     );
     if (known.add(r.key)) {
       log.receipts.add(r);
@@ -124,10 +144,14 @@ class Reader {
     return true;
   }
 
-  Future<void> _send(ReceiptLog log) async {
-    final auth = await const FlutterSecureStorage().read(key: 'coco_auth');
+  /// Sends every waiting receipt. A receipt the server refuses as incomplete is failed for
+  /// good with its reason; anything else (no internet, subscription ended, phone revoked,
+  /// server down) keeps it waiting with the reason shown to the merchant, and stops the pass
+  /// instead of asking the same failing question for every receipt.
+  Future<void> sendWaiting(ReceiptLog log) async {
+    final auth = await _readAuth();
     if (auth == null) return;
-    final api = ApiClient()..authorization = auth;
+    final api = (_api ?? ApiClient())..authorization = auth;
     var online = true;
     for (var i = 0; i < log.receipts.length && online; i++) {
       final r = log.receipts[i];
@@ -135,7 +159,8 @@ class Reader {
       try {
         final res = await api.post('/admin/transfers/incoming', {
           'channel': r.channel,
-          'amount': r.amount,
+          // The API reads pounds and stores piasters; piasters / 100 writes the exact 2-decimal value.
+          'amount': r.amountPiasters / 100,
           'reference': r.reference,
           'from': r.sender,
           'senderPhone': r.phone,
@@ -149,10 +174,18 @@ class Reader {
           orderId: orderId,
           number: data?['number'] as String?,
           transferId: data?['id'] as String?,
+          error: '',
         );
       } on ApiError catch (e) {
-        if (e.code == 'network') online = false; // no internet: everything left waits
-        if (e.code == 'validation_failed' || e.code == 'bad_request') log.receipts[i] = r.copyWith(state: ReceiptState.failed);
+        // The orders handler answers an incomplete receipt with code "validation"
+        // (writeError in handler.go); that receipt will never be accepted as it stands.
+        if (e.code == 'validation' || e.code == 'validation_failed' || e.code == 'bad_request') {
+          final reason = e.fields.values.firstOrNull ?? e.message;
+          log.receipts[i] = r.copyWith(state: ReceiptState.failed, error: reason);
+        } else {
+          log.receipts[i] = r.copyWith(error: e.code == 'network' ? '' : e.message);
+          online = false; // everything left waits for the next pass
+        }
       }
     }
     if (!online) return;
@@ -161,11 +194,10 @@ class Reader {
   }
 
   /// Receipts sent without a matching order may be matched later (the customer enters the number,
-  /// or the merchant matches it on the dashboard): their state is asked again for the platform's
-  /// longest transfer wait only (one hour, MaxTransferMinutes in the API; owner, 2026-12-04).
+  /// or the merchant matches it on the dashboard, which can be days later): their state is
+  /// asked again for a week, newest first, at most the API's 200 ids.
   Future<void> _follow(ApiClient api, ReceiptLog log) async {
-    final since = DateTime.now().subtract(const Duration(hours: 1));
-    final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).map((r) => r.transferId).take(200).toList();
+    final open = openReceiptIds(log, DateTime.now());
     if (open.isEmpty) return;
     try {
       final res = await api.get('/admin/pay-devices/me/receipts?ids=${open.join(',')}');
@@ -189,6 +221,7 @@ class Reader {
       perms['phone'] = await Permission.phone.isGranted;
       perms['notifications'] = await Permission.notification.isGranted;
       perms['battery'] = await Permission.ignoreBatteryOptimizations.isGranted;
+      perms['notificationAccess'] = await _bg.invokeMethod<bool>('notificationAccess') ?? false;
     } catch (_) {
       // permissions cannot be read from here: sent without them
     }
@@ -221,7 +254,7 @@ class Reader {
       line = 'تحويلات تنتظر الإرسال: $waiting';
     } else if (log.receipts.isNotEmpty) {
       final r = log.receipts.first;
-      line = 'آخر تحويل: ${formatAmount(r.amount)} ج.م${r.state == ReceiptState.matched ? '، تم التأكيد' : ''}';
+      line = 'آخر تحويل: ${formatAmount(r.amountPiasters)} ج.م${r.state == ReceiptState.matched ? '، تم التأكيد' : ''}';
     }
     try {
       await _bg.invokeMethod<void>('status', {'line': line});

@@ -57,3 +57,25 @@ func TestDiscountValidateAndJSON(t *testing.T) {
 		t.Fatalf("unexpected JSON %s", out)
 	}
 }
+
+func TestNormalizeCodeArabicDigits(t *testing.T) {
+	if got := NormalizeCode(" save١٠ "); got != "SAVE10" {
+		t.Fatalf("NormalizeCode = %q, want SAVE10", got)
+	}
+}
+
+func TestDiscountValidateRejectsDeadCodes(t *testing.T) {
+	neg, zero := money.Piasters(-100), 0
+	errs := Validate(Discount{Code: "EID", Type: "fixed", Value: money.FromEGP(10),
+		MinSubtotal: &neg, MaxUses: &zero, StartsAt: "2026-13-01", EndsAt: "2026-01-01"}, 0)
+	for _, field := range []string{"minSubtotal", "maxUses", "startsAt"} {
+		if errs[field] == "" {
+			t.Errorf("expected an error on %s, got %v", field, errs)
+		}
+	}
+	errs = Validate(Discount{Code: "EID", Type: "fixed", Value: money.FromEGP(10),
+		StartsAt: "2026-02-01", EndsAt: "2026-01-01"}, 0)
+	if errs["endsAt"] == "" {
+		t.Errorf("end before start accepted: %v", errs)
+	}
+}

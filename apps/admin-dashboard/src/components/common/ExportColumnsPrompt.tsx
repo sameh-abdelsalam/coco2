@@ -7,6 +7,8 @@ import { notify } from '@/lib/notify';
 
 /** One column of an export: its original header, the name written in the file, and if it is kept. */
 export interface ExportColumn {
+  /** Position in the original columns, so two columns with one header never export the same data. */
+  index: number;
   header: string;
   name: string;
   keep: boolean;
@@ -24,15 +26,16 @@ const target = (file: string) => `export:${file.replace(/\.csv$/i, '')}`;
 
 /** The saved shape of an export (flexible import plan, phase 5), from the import templates API. */
 async function loadShape(file: string, headers: string[]): Promise<ExportColumn[]> {
-  const plain = headers.map((h) => ({ header: h, name: h, keep: true }));
+  const plain = headers.map((h, index) => ({ index, header: h, name: h, keep: true }));
   try {
     const res = await api<{ data: { mapping: Record<string, string> } }>('GET', `/admin/import-templates?target=${encodeURIComponent(target(file))}&fingerprint=default`);
     const saved = Object.entries(res.data.mapping)
       .map(([header, v]) => ({ header, order: Number(v.split('|')[0]), name: v.split('|').slice(1).join('|') }))
       .filter((s) => headers.includes(s.header))
       .sort((a, b) => a.order - b.order);
-    const kept = saved.map((s) => ({ header: s.header, name: s.name || s.header, keep: true }));
-    return [...kept, ...headers.filter((h) => !saved.some((s) => s.header === h)).map((h) => ({ header: h, name: h, keep: false }))];
+    const kept = saved.map((s) => ({ index: headers.indexOf(s.header), header: s.header, name: s.name || s.header, keep: true }));
+    const used = new Set(kept.map((c) => c.index));
+    return [...kept, ...headers.map((h, index) => ({ index, header: h, name: h, keep: false })).filter((c) => !used.has(c.index))];
   } catch {
     return plain;
   }
@@ -44,7 +47,9 @@ async function loadShape(file: string, headers: string[]): Promise<ExportColumn[
  * Resolves null when the window is closed.
  */
 export function chooseExportColumns(file: string, headers: string[]): Promise<ExportChoice | null> {
-  return new Promise((resolve) => (open ? open({ file, headers, resolve }) : resolve({ columns: headers.map((h) => ({ header: h, name: h, keep: true })), format: 'csv' })));
+  return new Promise((resolve) =>
+    open ? open({ file, headers, resolve }) : resolve({ columns: headers.map((h, index) => ({ index, header: h, name: h, keep: true })), format: 'csv' }),
+  );
 }
 
 /** The one export window, mounted once in the app shell. */
@@ -58,13 +63,15 @@ export function ExportColumnsPrompt() {
   // The export whose saved shape may still be loading: a late answer for an export that was
   // closed (or replaced by another one) must not overwrite the columns on screen.
   const current = useRef<Pending | null>(null);
+  const confirmed = useRef(false);
 
   useEffect(() => {
     open = (p) => {
       current.current?.resolve(null);
       current.current = p;
       setSave(false);
-      setCols(p.headers.map((h) => ({ header: h, name: h, keep: true })));
+      confirmed.current = false;
+      setCols(p.headers.map((h, index) => ({ index, header: h, name: h, keep: true })));
       setPending(p);
       void loadShape(p.file, p.headers).then((shape) => current.current === p && setCols(shape));
     };
@@ -91,9 +98,13 @@ export function ExportColumnsPrompt() {
     });
 
   const confirm = () => {
-    if (!pending) return;
+    if (!pending || confirmed.current) return;
+    confirmed.current = true;
     const kept = cols.filter((c) => c.keep);
-    if (!kept.length) return void notify.warning('اختر عمودًا واحدًا على الأقل');
+    if (!kept.length) {
+      confirmed.current = false;
+      return void notify.warning('اختر عمودًا واحدًا على الأقل');
+    }
     if (save) {
       const mapping = Object.fromEntries(kept.map((c, i) => [c.header, `${i}|${c.name.trim() || c.header}`]));
       void api('PUT', '/admin/import-templates', { target: target(pending.file), fingerprint: 'default', name: pending.file, mapping })
@@ -133,7 +144,7 @@ export function ExportColumnsPrompt() {
           <div className="p-4 space-y-2 overflow-y-auto">
             <p className="text-xs text-[#555555]">اختر الأعمدة وترتيبها، وغيّر اسم أي عمود ليطابق الشيت الذي تحتاجه (مثل شيت شركة الشحن).</p>
             {cols.map((c, i) => (
-              <div key={c.header} className="flex items-center gap-2 text-xs">
+              <div key={c.index} className="flex items-center gap-2 text-xs">
                 <input
                   type="checkbox"
                   checked={c.keep}
@@ -141,6 +152,7 @@ export function ExportColumnsPrompt() {
                   aria-label={`تضمين ${c.header}`}
                 />
                 <input
+                  aria-label={`اسم عمود ${c.header} في الملف`}
                   value={c.name}
                   disabled={!c.keep}
                   onChange={(e) => setCols((all) => all.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
@@ -150,7 +162,7 @@ export function ExportColumnsPrompt() {
                   type="button"
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
-                  aria-label="أعلى"
+                  aria-label={`نقل ${c.header} لأعلى`}
                   className="motion-micro p-1.5 rounded-icon border border-[#A8A8A8] bg-white disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -159,7 +171,7 @@ export function ExportColumnsPrompt() {
                   type="button"
                   onClick={() => move(i, 1)}
                   disabled={i === cols.length - 1}
-                  aria-label="أسفل"
+                  aria-label={`نقل ${c.header} لأسفل`}
                   className="motion-micro p-1.5 rounded-icon border border-[#A8A8A8] bg-white disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
@@ -177,6 +189,7 @@ export function ExportColumnsPrompt() {
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={format === id}
                   onClick={() => setFormat(id)}
                   className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[#0F9D58] text-white border-[#0F9D58]' : 'bg-white text-[#333333] border-[#A8A8A8]'}`}
                 >

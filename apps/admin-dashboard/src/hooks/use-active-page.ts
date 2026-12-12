@@ -3,11 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 
 /** Modules whose records open the shared create page in edit mode at /<module>/<id>/edit. */
-const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team|landing)\/([^/]+)\/edit\/?$/;
+const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team|landing)\/(?!new\/edit\/?$)([^/]+)\/edit\/?$/;
 /** A record's own page: /orders/<id>, /products/<id>, /customers/<id> (not "new"). */
 const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
 /** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */
-const APP_ROUTE = /^\/(payments|shipping)\/([^/]+)\/?$/;
+const APP_ROUTE = /^\/(payments|shipping)\/(?!new\/?$)([^/]+)\/?$/;
 /** Pages with tabs in the address: /settings/<tab>, /design/<tab>, /abandoned-carts/<tab>. */
 const TAB_ROUTE = /^\/(settings|design|abandoned-carts)(?:\/([^/]+))?\/?$/;
 
@@ -16,6 +16,15 @@ const TAB_ROUTE = /^\/(settings|design|abandoned-carts)(?:\/([^/]+))?\/?$/;
  * "orders/edit", "payments/app" or "settings") plus the ids the page needs.
  * Unknown paths fall back to "home".
  */
+const decode = (v: string | undefined) => {
+  if (!v) return v;
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+};
+
 export function useActivePage() {
   const location = useLocation();
   const editMatch = location.pathname.match(EDIT_ROUTE);
@@ -41,12 +50,12 @@ export function useActivePage() {
   return {
     activePage,
     /** Record id on an edit page. */
-    editId: editMatch?.[2],
+    editId: decode(editMatch?.[2]),
     /** Record id on a details page (order, product, customer). */
-    detailsId: detailsMatch?.[2],
+    detailsId: decode(detailsMatch?.[2]),
     /** App id on a payment or shipping app settings page. */
-    appId: appMatch?.[2],
+    appId: decode(appMatch?.[2]),
     /** Side tab on a tabbed page (settings, design, abandoned carts). */
-    tab: tabMatch?.[2],
+    tab: decode(tabMatch?.[2]),
   };
 }

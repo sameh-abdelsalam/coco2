@@ -24,10 +24,25 @@ final _digit = RegExp(r'\d');
 final _amount = RegExp(r'\d[\d,]*(?:\.\d+)?');
 final _ref = RegExp(r'[A-Za-z0-9]*\d[A-Za-z0-9]*');
 
-/// The number inside a token ("450.00جنيه" gives 450.00), or null.
-double? amountOf(String token) {
-  final m = _amount.firstMatch(latinDigits(token));
-  return m == null ? null : double.tryParse(m[0]!.replaceAll(',', ''));
+/// The amount inside a token in whole piasters ("450.00جنيه" gives 45000), or null when the
+/// token holds no exact amount. Money is never a double here: a third decimal, a comma that is
+/// not a thousands separator ("450,50" would read as 45050 pounds), a negative or a zero amount
+/// is refused, so the message waits for marking instead of confirming a wrong amount.
+int? piastersOf(String token) {
+  final t = latinDigits(token);
+  final m = _amount.firstMatch(t);
+  if (m == null) return null;
+  if (m.start > 0 && t[m.start - 1] == '-') return null;
+  final rest = t.substring(m.end);
+  if (rest.length > 1 && (rest[0] == '.' || rest[0] == ',') && _digit.hasMatch(rest[1])) return null;
+  final parts = m[0]!.split('.');
+  if (parts.length > 2 || (parts.length == 2 && parts[1].length > 2)) return null;
+  final groups = parts[0].split(',');
+  if (groups.length > 1 && (groups.first.isEmpty || groups.first.length > 3 || groups.skip(1).any((g) => g.length != 3))) return null;
+  final pounds = int.tryParse(groups.join());
+  if (pounds == null) return null;
+  final piasters = pounds * 100 + (parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0);
+  return piasters > 0 ? piasters : null;
 }
 
 /// The transaction number inside a token ("رقم:123456789." gives 123456789), or null.
@@ -69,8 +84,10 @@ class Anchor {
 
 /// What a template read from a message.
 class ReadReceipt {
-  const ReadReceipt(this.amount, this.reference, [this.phone = '']);
-  final double amount;
+  const ReadReceipt(this.amountPiasters, this.reference, [this.phone = '']);
+
+  /// The amount in whole piasters, never a double.
+  final int amountPiasters;
   final String reference;
 
   /// The mobile the money came from (01...), when the template marks it; "" otherwise.
@@ -81,10 +98,16 @@ final _phone = RegExp(r'(?:\+?20|0)?1[0125]\d{8}');
 
 /// The mobile number inside a token (+201012345678 or 01012345678 give 01012345678), or null.
 String? phoneOf(String token) {
-  final m = _phone.firstMatch(latinDigits(token));
-  if (m == null) return null;
-  final d = m[0]!.replaceAll('+', '');
-  return '0${d.substring(d.length - 10)}';
+  final t = latinDigits(token);
+  for (final m in _phone.allMatches(t)) {
+    // A longer digit run (a 12-digit reference starting 01...) is not a mobile: never truncate
+    // it into one, or the receipt would carry a sender number nobody sent from.
+    if (m.start > 0 && _digit.hasMatch(t[m.start - 1])) continue;
+    if (m.end < t.length && _digit.hasMatch(t[m.end])) continue;
+    final d = m[0]!.replaceAll('+', '');
+    return '0${d.substring(d.length - 10)}';
+  }
+  return null;
 }
 
 /// The fixed words of a message (words without a digit): what a template compares as a whole.
@@ -150,9 +173,10 @@ class ReceiptTemplate {
   /// when the message carries a mobile number and none was tapped.
   static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt, [int? phoneAt, String center = '']) {
     final t = tokenize(message);
-    if (amountAt == refAt || amountAt >= t.length || refAt >= t.length) return null;
-    if (amountOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
-    final p = phoneAt != null && phoneAt < t.length && phoneOf(t[phoneAt]) != null ? Anchor(before: Anchor.at(t, phoneAt).before, after: const []) // a name usually follows it
+    if (amountAt == refAt || amountAt < 0 || refAt < 0 || amountAt >= t.length || refAt >= t.length) return null;
+    if (phoneAt != null && (phoneAt < 0 || phoneAt >= t.length || phoneAt == amountAt || phoneAt == refAt)) return null;
+    if (piastersOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
+    final p = phoneAt != null && phoneOf(t[phoneAt]) != null ? Anchor(before: Anchor.at(t, phoneAt).before, after: const []) // a name usually follows it
         : null;
     if (p == null && hasPhone(message)) return null;
     return ReceiptTemplate(sender: sender, amount: Anchor.at(t, amountAt), reference: Anchor.at(t, refAt), sample: message, phone: p, words: wordsOf(message), center: center);
@@ -180,13 +204,25 @@ class ReceiptTemplate {
   ReadReceipt? read(String message) {
     if (ignore || !fits(message)) return null;
     final t = tokenize(message);
-    double? value;
+    int? value;
     String? ref;
     String? from;
+    final used = <int>{};
     for (var i = 0; i < t.length; i++) {
-      if (value == null && amount.fitsAt(t, i)) value = amountOf(t[i]);
-      if (ref == null && reference.fitsAt(t, i)) ref = refOf(t[i]);
-      if (from == null && phone != null && phone!.fitsAt(t, i)) from = phoneOf(t[i]);
+      // One word is one value: the amount, the number and the mobile never come from the
+      // same token, however the anchors line up on a changed wording.
+      if (value == null && !used.contains(i) && amount.fitsAt(t, i)) {
+        value = piastersOf(t[i]);
+        if (value != null) used.add(i);
+      }
+      if (ref == null && !used.contains(i) && reference.fitsAt(t, i)) {
+        ref = refOf(t[i]);
+        if (ref != null) used.add(i);
+      }
+      if (from == null && phone != null && !used.contains(i) && phone!.fitsAt(t, i)) {
+        from = phoneOf(t[i]);
+        if (from != null) used.add(i);
+      }
     }
     return value == null || ref == null ? null : ReadReceipt(value, ref, from ?? '');
   }
@@ -219,13 +255,16 @@ bool hasPhone(String message) => tokenize(message).any((t) => phoneOf(t) != null
 /// What the sender's templates make of a message (newest first): a receipt read with its template,
 /// a skipped wording (read == null), or null when it needs marking.
 ({ReceiptTemplate template, ReadReceipt? read})? matchWith(List<ReceiptTemplate> templates, String sender, String message) {
+  // Newest first, skipped wordings included: when the merchant marks a wording "not a
+  // transfer", that later decision wins over an older receipt template that also reads it.
   for (final tpl in templates.reversed) {
-    if (tpl.sender != sender || tpl.ignore) continue;
+    if (tpl.sender != sender) continue;
+    if (tpl.ignore) {
+      if (tpl.fits(message)) return (template: tpl, read: null);
+      continue;
+    }
     final r = tpl.read(message);
     if (r != null) return (template: tpl, read: r);
-  }
-  for (final tpl in templates.reversed) {
-    if (tpl.sender == sender && tpl.ignore && tpl.fits(message)) return (template: tpl, read: null);
   }
   return null;
 }

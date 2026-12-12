@@ -63,7 +63,13 @@ export function Navbar() {
               افتح متجرك الآن
             </a>
           </div>
-          <button className="lg:hidden p-2 text-[#333333] focus:outline-none" onClick={() => setOpen(!open)} aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}>
+          <button
+            className="lg:hidden p-2 text-[#333333] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
+          >
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
@@ -76,6 +82,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
+            id="mobile-menu"
             className="fixed inset-x-0 top-[70px] z-40 bg-white border-b-2 border-brand px-6 py-8 flex flex-col gap-6 shadow-xl lg:hidden text-right"
           >
             <nav className="flex flex-col gap-1 text-base">

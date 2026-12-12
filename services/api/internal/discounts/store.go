@@ -21,5 +21,13 @@ type Store interface {
 	FindByCode(ctx context.Context, tenantID uuid.UUID, code string) (Discount, bool, error)
 }
 
-// NormalizeCode is how a code is compared and saved.
-func NormalizeCode(code string) string { return strings.ToUpper(strings.TrimSpace(code)) }
+// NormalizeCode is how a code is compared and saved. Arabic-Indic digits a customer types
+// (SAVE١٠) become Latin ones, so they find the code the merchant saved (SAVE10).
+func NormalizeCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r >= '٠' && r <= '٩' {
+			return '0' + (r - '٠')
+		}
+		return r
+	}, code)))
+}

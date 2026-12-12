@@ -1,4 +1,5 @@
-import { appPath, asset } from '../coco/paths';
+import { appPath } from '../coco/paths';
+import { safeHttpUrl } from '../utils/safe-url';
 import React from 'react';
 import { Instagram, Facebook, Phone } from 'lucide-react';
 import { getLiveStoreSettings, whatsappLink } from '../services/settingsService';
@@ -34,10 +35,10 @@ export const Footer: React.FC = () => {
     },
     {
       id: 'whatsapp',
-      label: 'WhatsApp Support',
+      label: 'واتساب',
       icon: <Phone className="w-3.5 h-3.5" />,
     },
-  ].filter((item) => links[item.id]);
+  ].filter((item) => safeHttpUrl(links[item.id]));
 
   return (
     <footer id="footer" className="relative z-10 w-full pt-4 sm:pt-6 pb-3 border-t border-white/[0.08]">
@@ -57,7 +58,7 @@ export const Footer: React.FC = () => {
               {socialIcons.map((item) => (
                 <a
                   key={item.id}
-                  href={links[item.id]}
+                  href={safeHttpUrl(links[item.id])}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.label}

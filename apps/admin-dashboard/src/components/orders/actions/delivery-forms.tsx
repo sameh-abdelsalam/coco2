@@ -163,7 +163,7 @@ export function DeliverForm({ order, errors, runRef }: ActionFormProps) {
           <Field label="المبلغ الذي حصّله" error={errors.amount}>
             <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
           </Field>
-          <ReasonField label="السبب" options={['خصم اتفقت عليه مع العميل', 'قطعة ناقصة', 'العميل أخذ جزءًا من الطلب']} value={reason} onChange={setReason} error={errors.reason} />
+          <ReasonField label="السبب" options={['خصم متفق عليه مع العميل', 'قطعة ناقصة', 'العميل أخذ جزءًا من الطلب']} value={reason} onChange={setReason} error={errors.reason} />
         </>
       )}
       <p className="text-[#555555]">المبلغ يظهر في صفحة التحصيلات حتى تورّده شركة الشحن أو المندوب.</p>

@@ -71,8 +71,16 @@ func (h *Handler) listPages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := make([]PageView, 0, len(list))
+	link := h.designs.StoreLink(r.Context(), auth.TenantID(r), h.storeHost) // once, not per page
 	for _, l := range list {
-		out = append(out, h.View(r, l))
+		v := PageView{Landing: l}
+		if link != "" {
+			v.URL = link + l.Slug
+			if l.HasDraft && l.token != "" {
+				v.PreviewURL = link + l.Slug + "?page_preview=" + l.token
+			}
+		}
+		out = append(out, v)
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
 }

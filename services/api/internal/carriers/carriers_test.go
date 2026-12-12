@@ -204,3 +204,29 @@ func TestCapabilitiesJSONNames(t *testing.T) {
 		}
 	}
 }
+
+// A blank or negative statement amount must never close a COD receivable, and money arriving
+// against a zero-expected receivable is a discrepancy for review, not a clean remittance.
+func TestStatementRefusesBlankAndNegativeAmounts(t *testing.T) {
+	for _, csvText := range []string{
+		"tracking,amount\nT-1,\n",
+		"tracking,amount\nT-1,-500\n",
+		"tracking,amount,fees\nT-1,500,-10\n",
+	} {
+		if _, err := ParseStatementCSV(strings.NewReader(csvText)); err == nil {
+			t.Fatalf("statement %q must be refused", csvText)
+		}
+	}
+	matched, _ := MatchStatement([]Receivable{{TrackingNumber: "T-1", Expected: 0}},
+		[]StatementLine{{TrackingNumber: "T-1", Amount: 50000}})
+	if len(matched) != 1 || matched[0].Status != "discrepancy" {
+		t.Fatalf("zero-expected match = %+v", matched)
+	}
+}
+
+// A company's negative or absurd decimal must not wrap into piasters.
+func TestPiastersRefusesCorruptValues(t *testing.T) {
+	if Piasters(-5) != 0 || Piasters(1e30) != 0 || Piasters(12.5) != 1250 {
+		t.Fatalf("Piasters = %d %d %d", Piasters(-5), Piasters(1e30), Piasters(12.5))
+	}
+}

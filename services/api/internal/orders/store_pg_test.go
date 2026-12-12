@@ -380,8 +380,15 @@ func TestListCustomerFiltersAndFlags(t *testing.T) {
 	if f, _ := cs.List(ctx, tid, customers.ParseListParams(url.Values{"search": {"Test"}})); f.Total != 1 {
 		t.Errorf("search by name: %d", f.Total)
 	}
+	// Purchases are delivered orders only (a cancelled or refused order is not spending).
+	var spent money.Piasters
+	for _, o := range pair {
+		if o.DeliveryStatus == "delivered" || o.DeliveryStatus == "partial_return" {
+			spent += o.Total
+		}
+	}
 	for _, c := range byPhone.Customers {
-		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != pair[0].Total+pair[1].Total || c.LastOrderDate != pair[0].Date) {
+		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != spent || c.LastOrderDate != pair[0].Date) {
 			t.Errorf("customer totals: %d orders, %v spent, last %q", c.OrdersCount, c.TotalSpent, c.LastOrderDate)
 		}
 	}
@@ -428,5 +435,83 @@ func TestLedgerRefusesSecondTransferReference(t *testing.T) {
 		return appendLedger(ctx, tx, tid, b.ID, []MoneyEntry{{Kind: "refund", Amount: 1000, Reference: "IP-DUP"}}, now)
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// After shipping, an edit may correct the address but never the money or the customer's number;
+// before shipping, a corrected number moves the open order to that customer's record.
+func TestEditAfterShippingAndPhoneCorrection(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	s.SetPricer(keepPricer{})
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	reqOf := func(v OrderView) UpdateRequest {
+		return UpdateRequest{CustomerName: v.CustomerName, CustomerPhone: v.CustomerPhone,
+			CustomerGovernorate: v.CustomerGovernorate, CustomerArea: v.CustomerArea,
+			CustomerAddress: v.CustomerAddress, Items: v.Items, ShippingFee: v.ShippingFee}
+	}
+	// Correcting the number before shipping moves the open order.
+	req := reqOf(o)
+	req.CustomerPhone = "01099998888"
+	if _, err := s.Update(ctx, tid, o.ID, req, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+	var oldOpen, newOpen int
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01012345678'),0),
+			COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01099998888'),0)`, tid).Scan(&oldOpen, &newOpen)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if oldOpen != 0 || newOpen != 1 {
+		t.Fatalf("open orders after a phone correction: old %d new %d", oldOpen, newOpen)
+	}
+	for _, step := range []string{"confirm", "process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, Actor{Name: "المالك", Member: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, Actor{Name: "المالك", Member: true}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	req = reqOf(got)
+	req.ShippingFee = 0
+	if _, err := s.Update(ctx, tid, o.ID, req, "المالك"); err == nil {
+		t.Fatal("the shipping fee of a shipped order must not change")
+	}
+	req = reqOf(got)
+	req.CustomerPhone = "01011112222"
+	if _, err := s.Update(ctx, tid, o.ID, req, "المالك"); err == nil {
+		t.Fatal("the phone of a shipped order must not change")
+	}
+	req = reqOf(got)
+	req.CustomerAddress = "عنوان مصحح"
+	if _, err := s.Update(ctx, tid, o.ID, req, "المالك"); err != nil {
+		t.Fatalf("correcting the address after shipping must stay possible: %v", err)
+	}
+}
+
+// Searching a customer's number as they wrote it (+20, Arabic digits) finds their order, and a
+// brand-new customer is not "high delivery".
+func TestListSearchPhoneFormsAndHighDelivery(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	for _, q := range []string{"01012345678", "+201012345678", "00201012345678", "٠١٠١٢٣٤٥٦٧٨"} {
+		page, err := s.List(ctx, tid, ListParams{Search: q, Tab: "all", PaymentStatus: "all", PaymentMethod: "all", Page: 1, Limit: 10})
+		if err != nil || page.Total != 1 || page.Orders[0].ID != o.ID {
+			t.Fatalf("search %q: total %d err %v", q, page.Total, err)
+		}
+	}
+	page, err := s.List(ctx, tid, ListParams{CustomerStatus: "high_delivery", Tab: "all", PaymentStatus: "all", PaymentMethod: "all", Page: 1, Limit: 10})
+	if err != nil || page.Total != 0 {
+		t.Fatalf("a new customer is not high delivery: total %d err %v", page.Total, err)
 	}
 }

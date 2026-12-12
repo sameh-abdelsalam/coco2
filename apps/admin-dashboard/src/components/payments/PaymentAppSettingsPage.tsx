@@ -1,9 +1,10 @@
 import { Card } from '@/components/ui/card';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { integrationsStore } from '@/lib/integrations-store';
+import { useCollection } from '@/lib/collection';
 import { saveAppSettings } from '@/lib/api/integrations-api';
 import { AppTile } from '@/components/payments/PaymentAppsPage';
 import { CocoPaySettingsPage } from '@/components/payments/CocoPaySettingsPage';
@@ -21,11 +22,24 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 /** Cash on delivery: its own fee and a maximum order value. */
 const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
   const navigate = useNavigate();
+  useCollection(integrationsStore);
   const app = integrationsStore.get(appId);
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
   const [extraFee, setExtraFee] = useState(toStr(app?.settings.extraFee));
   const [maxOrderValue, setMaxOrderValue] = useState(toStr(app?.settings.maxOrderValue));
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const available = Boolean(app?.installed && app.kind === 'payment');
+  const wasAvailable = useRef(available);
+  useEffect(() => {
+    if (available && !wasAvailable.current && app) {
+      setEnabled(app.enabled);
+      setExtraFee(toStr(app.settings.extraFee));
+      setMaxOrderValue(toStr(app.settings.maxOrderValue));
+    }
+    wasAvailable.current = available;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available]);
 
   if (!app || !app.installed || app.kind !== 'payment') {
     return (
@@ -38,8 +52,11 @@ const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
   }
 
   const handleSave = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     const error = await saveAppSettings(app, enabled, { extraFee: toNum(extraFee), maxOrderValue: toNum(maxOrderValue) });
+    savingRef.current = false;
     setSaving(false);
     if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
@@ -53,8 +70,8 @@ const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
         title={app.name}
         description={app.howItWorks}
         aside={
-          <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
-            {enabled ? 'مفعّلة' : 'موقوفة'}
+          <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+            {app.enabled ? 'مفعّلة' : 'موقوفة'}
           </span>
         }
       >

@@ -12,12 +12,17 @@ describe('phones', () => {
   it('accepts Egyptian mobiles only', () => {
     expect(isEgyptMobile('01012345678')).toBe(true);
     expect(isEgyptMobile('٠١٥١٢٣٤٥٦٧٨')).toBe(true);
+    expect(isEgyptMobile('+201012345678')).toBe(true);
+    expect(isEgyptMobile('00201012345678')).toBe(true);
+    expect(isEgyptMobile('1012345678')).toBe(true);
     expect(isEgyptMobile('01312345678')).toBe(false);
     expect(isEgyptMobile('0101234567')).toBe(false);
   });
   it('drops the country prefix', () => {
     expect(normalizePhone('+201012345678')).toBe('01012345678');
     expect(normalizePhone('00201012345678')).toBe('01012345678');
+    expect(normalizePhone('002001012345678')).toBe('01012345678');
+    expect(normalizePhone('1012345678')).toBe('01012345678');
   });
   it('builds an international WhatsApp link', () => expect(whatsappLink('01012345678', 'a b')).toBe('https://wa.me/201012345678?text=a%20b'));
 });

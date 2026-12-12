@@ -205,10 +205,10 @@ func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, 
 }
 
 func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error) {
-	var out []User
+	out := []User{}
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
-			`SELECT id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), role, active, number FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
+			`SELECT id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), role, active, number FROM users WHERE tenant_id = $1 AND removed_at IS NULL ORDER BY created_at ASC`,
 			tenantID,
 		)
 		if err != nil {

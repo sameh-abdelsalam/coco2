@@ -20,10 +20,11 @@ interface UseRowSelectionOptions<T> {
 export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSelectionOptions<T>) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
-  const availableKey = useMemo(() => availableRows.map(getId).join('|'), [availableRows, getId]);
+  const availableIds = useMemo(() => new Set(availableRows.map(getId)), [availableRows, getId]);
+  const availableKey = useMemo(() => JSON.stringify([...availableIds]), [availableIds]);
 
   useEffect(() => {
-    const allowed = new Set(availableKey ? availableKey.split('|') : []);
+    const allowed = new Set(JSON.parse(availableKey) as string[]);
     setSelected((prev) => {
       let changed = false;
       const next = new Set<string>();
@@ -35,21 +36,27 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
     });
   }, [availableKey]);
 
-  const pageIds = useMemo(() => pageRows.map(getId), [pageRows, getId]);
+  const pageIds = useMemo(() => [...new Set(pageRows.map(getId))], [pageRows, getId]);
+  // Even before the pruning effect runs, an unavailable id is never counted or acted on.
+  const selectedIds = useMemo(() => new Set([...selected].filter((id) => availableIds.has(id))), [selected, availableIds]);
 
-  const selectedOnPage = pageIds.filter((id) => selected.has(id)).length;
+  const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length;
   const headerState: HeaderCheckState = selectedOnPage === 0 ? 'unchecked' : selectedOnPage === pageIds.length ? 'checked' : 'indeterminate';
 
-  const isSelected = useCallback((id: string) => selected.has(id), [selected]);
+  const isSelected = useCallback((id: string) => selectedIds.has(id), [selectedIds]);
 
-  const toggle = useCallback((id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(
+    (id: string) => {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else if (availableIds.has(id)) next.add(id);
+        else return prev;
+        return next;
+      });
+    },
+    [availableIds],
+  );
 
   const togglePage = useCallback(() => {
     setSelected((prev) => {
@@ -62,12 +69,12 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
 
   const clear = useCallback(() => setSelected(new Set()), []);
 
-  const selectedRows = useMemo(() => availableRows.filter((r) => selected.has(getId(r))), [availableRows, selected, getId]);
+  const selectedRows = useMemo(() => availableRows.filter((r) => selectedIds.has(getId(r))), [availableRows, selectedIds, getId]);
 
   return {
-    selectedIds: selected,
+    selectedIds,
     selectedRows,
-    count: selected.size,
+    count: selectedIds.size,
     headerState,
     isSelected,
     toggle,

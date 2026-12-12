@@ -21,6 +21,7 @@ interface SearchSelectProps {
 export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, placeholder, emptyText, onSelect }) => {
   const [search, setSearch] = useState(value);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => setSearch(value), [value]);
@@ -39,6 +40,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
   const typed = search.trim().toLowerCase();
   const filtered = typed && typed !== value.toLowerCase() ? options.filter((o) => o.name.toLowerCase().includes(typed)) : options;
 
+  const listId = `${id || 'search-select'}-list`;
   const select = (name: string) => {
     setSearch(name);
     setOpen(false);
@@ -51,11 +53,33 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
       <input
         id={id}
         type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open && active >= 0 && filtered[active] ? `${listId}-${active}` : undefined}
+        autoComplete="off"
         value={search}
         onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setOpen(true);
+            setActive((a) => {
+              const next = e.key === 'ArrowDown' ? a + 1 : a - 1;
+              return Math.max(0, Math.min(filtered.length - 1, next));
+            });
+          } else if (e.key === 'Enter' && open && filtered[active]) {
+            e.preventDefault();
+            select(filtered[active].name);
+          } else if (e.key === 'Escape') {
+            setOpen(false);
+            setSearch(value);
+          }
+        }}
         onChange={(e) => {
           setSearch(e.target.value);
           setOpen(true);
+          setActive(-1);
         }}
         placeholder={placeholder}
         className="w-full pr-10 pl-9 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
@@ -66,14 +90,22 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
       />
 
       {open && (
-        <div className="absolute z-50 top-full right-0 left-0 mt-1.5 max-h-56 overflow-y-auto bg-[#171719] border border-white/15 rounded-xl shadow-2xl divide-y divide-white/5 text-xs">
+        <div
+          id={listId}
+          role="listbox"
+          className="absolute z-50 top-full right-0 left-0 mt-1.5 max-h-56 overflow-y-auto bg-[#171719] border border-white/15 rounded-xl shadow-2xl divide-y divide-white/5 text-xs"
+        >
           {filtered.length > 0 ? (
-            filtered.map((o) => (
+            filtered.map((o, i) => (
               <div
                 key={o.name}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={value === o.name}
+                onMouseEnter={() => setActive(i)}
                 onClick={() => select(o.name)}
                 className={`p-3 cursor-pointer flex items-center justify-between hover:bg-[#d8f946]/10 hover:text-[#d8f946] transition-colors ${
-                  value === o.name ? 'bg-[#d8f946]/15 text-[#d8f946] font-bold' : 'text-neutral-200'
+                  value === o.name || active === i ? 'bg-[#d8f946]/15 text-[#d8f946] font-bold' : 'text-neutral-200'
                 }`}
               >
                 <span>{o.name}</span>

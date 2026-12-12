@@ -186,8 +186,8 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,
   microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-coco.conf`.
-- Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d CoCo Orders /var/backups/coco/coco-db-<stamp>.dump`
-  (stop `coco-api`, `coco-worker` and `coco-done` first).
+- Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`
+  (stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done` first, and start them again after).
 
 ## Accounts
 

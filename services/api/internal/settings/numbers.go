@@ -63,7 +63,11 @@ func badChoice(section string, raw json.RawMessage) string {
 	var f struct {
 		PlatformRisky *string `json:"platformRisky"`
 	}
-	if json.Unmarshal(raw, &f) != nil || f.PlatformRisky == nil {
+	if json.Unmarshal(raw, &f) != nil {
+		// A non-string value (a number, an object) is a wrong rule, not a missing one.
+		return "قاعدة العميل الخطر على المنصة غير صالحة."
+	}
+	if f.PlatformRisky == nil {
 		return ""
 	}
 	switch *f.PlatformRisky {

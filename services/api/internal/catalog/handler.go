@@ -64,7 +64,7 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	var req Category
-	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil || strings.TrimSpace(req.Name) == "" {
+	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil || strings.TrimSpace(req.Name) == "" || !validCategoryStatus(req.Status) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات التصنيف غير صالحة.", map[string]string{"name": "اكتب اسم التصنيف."})
 		return
 	}
@@ -78,7 +78,7 @@ func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 	var req Category
-	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil {
+	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil || !validCategoryStatus(req.Status) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات التصنيف غير صالحة.", nil)
 		return
 	}
@@ -131,9 +131,15 @@ func (h *Handler) GetProduct(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": p})
 }
 
+// validCategoryStatus: a typo'd status must not save and then show (or hide) by accident.
+func validCategoryStatus(s string) bool { return s == "" || s == "published" || s == "hidden" }
+
 // validateProduct returns one message per field, matching how the dashboard shows errors under each field.
 func validateProduct(p Product) map[string]string {
 	errs := map[string]string{}
+	if p.Status != "" && p.Status != "published" && p.Status != "draft" {
+		errs["status"] = "حالة المنتج غير صحيحة."
+	}
 	if strings.TrimSpace(p.Name) == "" {
 		errs["name"] = "اكتب اسم المنتج."
 	}
@@ -143,12 +149,32 @@ func validateProduct(p Product) map[string]string {
 	if len(p.Variants) == 0 {
 		errs["variants"] = "أضف سعر المنتج وكميته."
 	}
+	seenID := map[string]bool{}
 	for _, v := range p.Variants {
 		if v.Price <= 0 {
 			errs["variants"] = "سعر البيع يجب أن يكون أكبر من صفر."
 		}
+		if v.CompareAtPrice != nil && *v.CompareAtPrice < 0 {
+			errs["variants"] = "السعر قبل الخصم لا يمكن أن يكون سالبًا."
+		}
+		if v.CostPrice != nil && *v.CostPrice < 0 {
+			errs["variants"] = "سعر التكلفة لا يمكن أن يكون سالبًا."
+		}
 		if v.Stock < 0 {
 			errs["variants"] = "الكمية لا يمكن أن تكون سالبة."
+		}
+		if id := strings.TrimSpace(v.ID); id != "" {
+			if seenID[id] {
+				errs["variants"] = "متغير مكرر في المنتج."
+			}
+			seenID[id] = true
+		}
+	}
+	if p.Shipping != nil {
+		for _, dim := range []*float64{p.Shipping.Weight, p.Shipping.Length, p.Shipping.Width, p.Shipping.Height} {
+			if dim != nil && *dim < 0 {
+				errs["shipping"] = "وزن المنتج وأبعاده لا يمكن أن تكون سالبة."
+			}
 		}
 	}
 	return errs

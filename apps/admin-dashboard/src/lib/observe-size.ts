@@ -4,6 +4,10 @@
  * undelivered notifications"; waiting one frame never does. Returns the function that stops it.
  */
 export function observeSize(el: Element, onResize: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined') {
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }
   let frame = 0;
   const ro = new ResizeObserver(() => {
     cancelAnimationFrame(frame);

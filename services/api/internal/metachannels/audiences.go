@@ -36,7 +36,7 @@ var audienceKinds = []struct {
 	{"refusers", "CoCo - رافضو الاستلام", "Customers who refuse orders, to exclude (CoCo Orders)",
 		`SELECT phone_digits FROM customers WHERE tenant_id = $1 AND tier IN ('risky', 'critical', 'blocked') AND phone_digits <> ''`},
 	{"carts", "CoCo - سلات متروكة 30 يوما", "Cart leavers of the last 30 days (CoCo Orders)",
-		`SELECT regexp_replace(phone, '[^0-9]', '', 'g') FROM abandoned_carts
+		`SELECT regexp_replace(phone, '[^0-9٠-٩]', '', 'g') FROM abandoned_carts
 			WHERE tenant_id = $1 AND status = 'abandoned' AND last_activity > NOW() - INTERVAL '30 days'`},
 }
 
@@ -49,11 +49,20 @@ const (
 
 // metaPhone turns stored digits into Meta's format (country code, no plus) or "" when not a phone.
 func metaPhone(d string) string {
+	// Arabic-Indic digits a customer typed in a cart become Latin ones first.
+	d = strings.Map(func(r rune) rune {
+		if r >= '٠' && r <= '٩' {
+			return '0' + (r - '٠')
+		}
+		return r
+	}, d)
 	switch {
 	case strings.HasPrefix(d, "0020"):
 		d = d[2:]
 	case len(d) == 11 && strings.HasPrefix(d, "01"):
 		d = "2" + d
+	case len(d) == 10 && strings.HasPrefix(d, "1"):
+		d = "20" + d // typed without the leading zero
 	}
 	if len(d) < 10 || len(d) > 15 {
 		return ""
@@ -260,9 +269,11 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 		}
 		audienceID = res.ID
 	}
-	if len(hashes) > 0 && (fp != oldFP || fresh) {
+	// An emptied list still replaces: without the call Meta keeps the old people for ever
+	// (expired carts, customers who stopped refusing) while the card says zero.
+	if fp != oldFP || fresh {
 		session := rand.Int64N(1 << 50)
-		for i := 0; i < len(hashes); i += audienceBatch {
+		for i := 0; i < max(len(hashes), 1); i += audienceBatch {
 			end := min(i+audienceBatch, len(hashes))
 			data := make([][]string, 0, end-i)
 			for _, h := range hashes[i:end] {

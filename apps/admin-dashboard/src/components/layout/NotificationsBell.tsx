@@ -12,7 +12,7 @@ import { useNotices } from '@/lib/notices';
  */
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
-  const { data, unread, reload } = useNotices('');
+  const { data, unread, reload, failed, loading } = useNotices('');
   const presence = usePresence(open || null);
   const close = () => setOpen(false);
 
@@ -25,7 +25,7 @@ export function NotificationsBell() {
           void reload();
         }}
         aria-label={unread ? `الإشعارات: ${unread} غير مقروءة` : 'الإشعارات'}
-        className="relative p-2 text-[#333333] hover:text-black bg-white hover:bg-[#EAF7F0] rounded-icon transition border border-[#A8A8A8] shadow-2xs cursor-pointer"
+        className="motion-micro relative p-2 text-[#333333] hover:text-[#0B5E3B] bg-white hover:bg-[#EAF7F0] rounded-icon border border-[#A8A8A8] shadow-2xs cursor-pointer"
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
@@ -35,11 +35,11 @@ export function NotificationsBell() {
         )}
       </button>
       {presence.mounted && (
-        <ModalOverlay onClose={close}>
+        <ModalOverlay onClose={presence.state === 'closed' ? undefined : close}>
           <div
             data-state={presence.state}
             className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-3 sm:p-6 z-[100] backdrop-blur-sm"
-            onClick={close}
+            onClick={presence.state === 'closed' ? undefined : close}
             role="presentation"
           >
             <div
@@ -56,7 +56,13 @@ export function NotificationsBell() {
                   <Bell className="w-4 h-4 text-[#0F9D58]" />
                   كل الإشعارات
                 </h2>
-                <button type="button" onClick={close} aria-label="إغلاق" className="motion-micro p-1.5 rounded-icon border border-[#C8C8C8] cursor-pointer">
+                <button
+                  type="button"
+                  disabled={presence.state === 'closed'}
+                  onClick={close}
+                  aria-label="إغلاق"
+                  className="motion-micro p-1.5 rounded-icon border border-[#C8C8C8] cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -67,6 +73,9 @@ export function NotificationsBell() {
                   page=""
                   onChanged={() => void reload()}
                   onOpen={close}
+                  failed={failed}
+                  loading={loading}
+                  onRetry={() => void reload()}
                   empty="لا توجد إشعارات بعد. تظهر هنا الطلبات وردود العملاء والشحن والمخزون والرسائل والاشتراك."
                 />
               </div>

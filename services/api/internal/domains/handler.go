@@ -50,7 +50,7 @@ func (h *Handler) view(r *http.Request, d row) Domain {
 	ips := platformIPs(r.Context(), h.resolver, h.platformHost)
 	out.DNS = Records(d.Domain, h.platformHost, ips)
 	if d.WithWWW {
-		out.DNS = append(out.DNS, Record{Type: "CNAME", Name: "www", Value: h.platformHost})
+		out.DNS = append(out.DNS, Record{Type: "CNAME", Name: relativeName("www." + d.Domain), Value: h.platformHost})
 	}
 	return out
 }

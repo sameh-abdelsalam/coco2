@@ -42,7 +42,7 @@ func ParseListParams(q url.Values) ListParams {
 			*v = "all"
 		}
 	}
-	p.Page = max(p.Page, 1)
+	p.Page = min(max(p.Page, 1), 100000) // (page-1)*limit must never overflow into a negative offset
 	p.Limit = min(max(p.Limit, 1), 200)
 	return p
 }
@@ -76,12 +76,12 @@ type Page struct {
 // the sidebar counter in internal/attention): every case that is not closed.
 func AttentionReason(c ReturnCase) string {
 	switch {
-	case c.Status == "closed":
-		return ""
 	case c.MoneyStatus == "refund_pending":
 		return "مبلغ مستحق للعميل"
 	case c.MoneyStatus == "collect_pending":
 		return "مبلغ مستحق على العميل"
+	case c.Status == "closed":
+		return ""
 	case c.Status == "received":
 		return "القطع وصلت وفُحصت، والحالة تنتظر الإغلاق"
 	case c.Status == "in_transit":
@@ -124,7 +124,8 @@ func (p ListParams) whereClause() (string, []any) {
 // tabSQL is the condition of a tab ("" for all).
 func tabSQL(tab string) string {
 	if tab == AttentionTab {
-		return "status <> 'closed'"
+		// Money still owed waits for the merchant even on a closed case.
+		return "(status <> 'closed' OR money_status IN ('refund_pending', 'collect_pending'))"
 	}
 	if StatusLabels[tab] != "" {
 		return "status = '" + tab + "'"

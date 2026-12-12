@@ -10,17 +10,37 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
  * list could not be read (a failed first load is not an empty list). While loading, the row keeps
  * the height of about ten rows, so the table does not jump from one short row to a full page.
  */
-export const EmptyTableRow: React.FC<{ colSpan: number; filtered: boolean; empty: string; noMatch: React.ReactNode; loading?: boolean; failed?: boolean }> = ({
-  colSpan,
-  filtered,
-  empty,
-  noMatch,
-  loading,
-  failed,
-}) => (
+export const EmptyTableRow: React.FC<{
+  colSpan: number;
+  filtered: boolean;
+  empty: string;
+  noMatch: React.ReactNode;
+  loading?: boolean;
+  failed?: boolean;
+  onRetry?: () => void;
+}> = ({ colSpan, filtered, empty, noMatch, loading, failed, onRetry }) => (
   <tr>
     <td colSpan={colSpan} className={loading ? 'h-[30rem] text-center align-middle' : 'py-12 text-center text-[#555555]'}>
-      {loading ? <DotsSpinner className="mx-auto text-[#0F9D58]" /> : failed ? 'تعذّر تحميل البيانات. أعد المحاولة.' : filtered ? noMatch : empty}
+      {loading ? (
+        <DotsSpinner className="mx-auto text-[#0F9D58]" />
+      ) : failed ? (
+        <span role="alert" className="inline-flex flex-col items-center gap-2">
+          تعذّر تحميل البيانات.
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+          )}
+        </span>
+      ) : filtered ? (
+        noMatch
+      ) : (
+        empty
+      )}
     </td>
   </tr>
 );

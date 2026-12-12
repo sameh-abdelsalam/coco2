@@ -21,6 +21,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const list: FieldErrors = {};
     if (!isEgyptMobile(normalizePhone(phone))) list.phone = PHONE_ERROR;
     if (!password) list.password = 'اكتب كلمة المرور.';

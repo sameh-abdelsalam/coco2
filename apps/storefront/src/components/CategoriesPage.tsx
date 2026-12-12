@@ -46,6 +46,15 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
           {categories.map((cat) => (
             <div
               key={cat.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`فتح فئة ${cat.name}`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectCategory(cat.id);
+                }
+              }}
               onClick={() => onSelectCategory(cat.id)}
               className="group relative rounded-3xl bg-[#171719] border border-white/[0.08] hover:border-[#d8f946]/50 p-5 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer shadow-xl flex flex-col justify-between overflow-hidden"
             >

@@ -94,7 +94,9 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 	}
 	// Inside the customer's 24 hours a marketing message goes free as an interactive message with the
 	// same text and its link button (utility templates cost nothing there already, so they stay).
-	if free && c.Category == CatMarketing && d.Values["url"] != "" {
+	// Only when the link is its one button: a cta_url message cannot carry the cancel or
+	// copy-code buttons, and dropping them silently took the customer's way out (and the code).
+	if free && c.Category == CatMarketing && d.Values["url"] != "" && len(c.Buttons) == 1 && c.Buttons[0].Kind == BtnURL {
 		btn := ""
 		for _, b := range c.Buttons {
 			if b.Kind == BtnURL {
@@ -141,7 +143,7 @@ func templateNotReady(name, status, reason string) error {
 	switch status {
 	case "REJECTED":
 		if reason != "" {
-			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reason))
+			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reasonText(reason)))
 		}
 		return final(fmt.Sprintf("رفضت Meta الرسالة %s", name))
 	case "PAUSED", "DISABLED":
@@ -164,6 +166,7 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 		Reason string `json:"rejected_reason"`
 	}
 	var all []tpl
+	complete := false
 	after := ""
 	for page := 0; page < 10; page++ {
 		var res struct {
@@ -184,6 +187,7 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 		}
 		all = append(all, res.Data...)
 		if res.Paging.Next == "" {
+			complete = true
 			break
 		}
 		after = res.Paging.Cursors.After
@@ -221,6 +225,19 @@ func syncTemplates(ctx context.Context, pool *pgxpool.Pool, token string, tid uu
 				if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, body, "/confirmation/templates", ""); err != nil {
 					return err
 				}
+			}
+		}
+		if complete {
+			// A template deleted on Meta (by the merchant, or Meta itself) must not stay
+			// "approved" here for ever: sends kept failing on it and ensure never recreated
+			// it, because the row said it existed. Gone from the full list = gone.
+			names := make([]string, 0, len(all))
+			for _, t := range all {
+				names = append(names, t.Name)
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name LIKE 'coco\_%' AND NOT (name = ANY($3))`,
+				tid, waba, names); err != nil {
+				return err
 			}
 		}
 		return nil

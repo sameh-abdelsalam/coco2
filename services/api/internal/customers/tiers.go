@@ -2,6 +2,7 @@ package customers
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -37,9 +38,10 @@ func RefreshTiers(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		return 0, err
 	}
 	changed := 0
+	var firstErr error
 	for _, tid := range tenants {
 		if ctx.Err() != nil {
-			return changed, ctx.Err()
+			return changed, errors.Join(firstErr, ctx.Err())
 		}
 		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			var n int
@@ -47,9 +49,9 @@ func RefreshTiers(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 			changed += n
 			return err
 		})
-		if err != nil {
-			return changed, err
+		if err != nil && firstErr == nil {
+			firstErr = err // one store's failure never leaves every later store stale
 		}
 	}
-	return changed, nil
+	return changed, firstErr
 }

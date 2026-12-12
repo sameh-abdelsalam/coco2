@@ -80,6 +80,10 @@ func numItems(items []Item) int {
 
 // Send posts the event to the platform with the store's setting.
 func (s *Sender) Send(ctx context.Context, platform string, px Pixel, ev Event) error {
+	if _, ok := eventNames[platform]; !ok {
+		// An unknown platform must fail loudly: returning nil marked the event sent unsent.
+		return &PermanentError{Msg: "منصة إعلانات غير معروفة: " + platform}
+	}
 	name := PlatformName(platform, ev.Name)
 	if name == "" {
 		return nil

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Lightbulb } from 'lucide-react';
 import { CART_STEPS, type CartCount, type CartStats } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
@@ -8,12 +9,17 @@ import { SOURCE_LABELS } from './carts-config';
 type Row = CartCount;
 
 /** The five biggest rows, with readable names. */
-const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k) => k) =>
-  [...(rows ?? [])]
-    .filter((r) => r.key !== '-')
-    .sort((a, b) => b.carts - a.carts)
-    .slice(0, 5)
-    .map((r) => ({ ...r, key: label(r.key) }));
+const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k) => k) => {
+  // Rows that read the same after labelling (several unknown steps) merge into one line.
+  const merged = new Map<string, Row>();
+  for (const r of rows ?? []) {
+    if (r.key === '-') continue;
+    const key = label(r.key);
+    const prev = merged.get(key);
+    merged.set(key, prev ? { key, carts: prev.carts + r.carts, recovered: prev.recovered + r.recovered, value: prev.value + r.value } : { ...r, key });
+  }
+  return [...merged.values()].sort((a, b) => b.carts - a.carts).slice(0, 5);
+};
 
 const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ title, hint, rows }) => (
   <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
@@ -47,6 +53,14 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
   const recoveredByMessages = stats?.recoveredByMessages ?? 0;
   const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
   const stopAtShipping = stats?.stopAtShipping ?? 0;
+  if (!stats)
+    return (
+      <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
+        <div className="flex justify-center py-6">
+          <DotsSpinner />
+        </div>
+      </Card>
+    );
   return (
     <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
       {/* The period's own numbers: they change with the data, so they sit in the body, not in the head. */}

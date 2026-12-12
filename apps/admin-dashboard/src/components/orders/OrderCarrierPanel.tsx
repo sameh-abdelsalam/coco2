@@ -16,10 +16,11 @@ export function OrderCarrierPanel({ order, onAssign }: { order: FullOrder; onAss
   const companies = options.filter((o) => o.group === 'company');
   const couriers = options.filter((o) => o.group === 'courier');
 
+  if (options.length === 0) return <p className="text-xs text-[#555555]">لا توجد شركة شحن مفعّلة. فعّل شركة من إدارة الشحن أولًا.</p>;
   return (
     <div className="space-y-2.5">
-      <StatusChanger inline title="إسناد الشحنة إلى شركة شحن" options={companies} value={order.carrier} onChange={pick} />
-      <StatusChanger inline title="إسناد الشحنة إلى مندوب المتجر" options={couriers} value={order.carrier} onChange={pick} />
+      {companies.length > 0 && <StatusChanger inline title="إسناد الشحنة إلى شركة شحن" options={companies} value={order.carrier} onChange={pick} />}
+      {couriers.length > 0 && <StatusChanger inline title="إسناد الشحنة إلى مندوب المتجر" options={couriers} value={order.carrier} onChange={pick} />}
     </div>
   );
 }

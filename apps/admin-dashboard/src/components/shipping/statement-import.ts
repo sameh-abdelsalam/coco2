@@ -12,7 +12,8 @@ import { sendCarrierStatement, type CarrierStatementLine } from '@/lib/api/carri
 
 const H = { tracking: 'رقم الشحنة', amount: 'المبلغ المحصل', fees: 'الرسوم', ref: 'المرجع' };
 
-function read(records: Record<string, string>[]): ImportRow<CarrierStatementLine>[] {
+export function readStatementRows(records: Record<string, string>[]): ImportRow<CarrierStatementLine>[] {
+  const seen = new Set<string>();
   return records.map((r, i) => {
     const tracking = (r[H.tracking] ?? '').trim();
     const amount = cleanMoney(r[H.amount] ?? '');
@@ -20,9 +21,16 @@ function read(records: Record<string, string>[]): ImportRow<CarrierStatementLine
     const line = i + 2;
     const label = tracking || 'بدون رقم شحنة';
     if (!tracking) return { line, label, error: 'رقم الشحنة فارغ' };
+    // The same shipment twice in one statement would settle it twice; the second row is refused.
+    if (seen.has(tracking)) return { line, label, error: 'رقم الشحنة مكرر في الكشف' };
+    seen.add(tracking);
     if (amount === undefined) return { line, label, error: 'المبلغ المحصل غير مفهوم' };
     // A fees cell that is not a number is an error, never silently dropped (the fees would be lost).
     if ((r[H.fees] ?? '').trim() && fees === undefined) return { line, label, error: 'الرسوم غير مفهومة' };
+    if (amount < 0) return { line, label, error: 'المبلغ المحصل لا يكون بالسالب' };
+    if ((fees ?? 0) < 0) return { line, label, error: 'الرسوم لا تكون بالسالب' };
+    // A zero amount with fees is a real net-zero handover; nothing at all settles nothing.
+    if (amount + (fees ?? 0) <= 0) return { line, label, error: 'المبلغ والرسوم صفر، فلا شيء يُسوَّى لهذه الشحنة' };
     return { line, label: `${tracking}: ${formatMoney(amount)}`, value: { tracking, amount, fees, ref: (r[H.ref] ?? '').trim() } };
   });
 }
@@ -41,6 +49,6 @@ export const statementImportSpec = (carrier: string, name: string): ImportSpec<C
     [H.fees]: ['رسوم الشحن', 'المصاريف', 'fees', 'fee', 'shipping fees', 'charges', 'deductions'],
     [H.ref]: ['رقم التوريد', 'رقم الدفعة', 'reference', 'ref', 'payout', 'settlement', 'cash cycle'],
   },
-  read,
+  read: readStatementRows,
   saveAll: (lines) => sendCarrierStatement(carrier, lines),
 });

@@ -28,6 +28,24 @@ export const validatePrepay = (p: PrepaySettings): FieldErrors => {
   return errs;
 };
 
+/**
+ * Checks for a transfer channel's accounts and money extras: the same account twice would show
+ * the customer the same number twice, and a zero or negative fee/limit is a typing mistake, not a rule.
+ */
+export const validateTransferChannel = (s: { accounts: string[]; extraFee: string; maxOrderValue: string }): FieldErrors => {
+  const errs: FieldErrors = {};
+  const seen = new Set<string>();
+  s.accounts.forEach((a, i) => {
+    const v = a.trim().toLowerCase();
+    if (!v) return;
+    if (seen.has(v)) errs['account-' + i] = 'هذا الرقم أو العنوان مكرر. احذف التكرار.';
+    seen.add(v);
+  });
+  if (s.extraFee !== '' && !(Number(s.extraFee) > 0)) errs.extraFee = 'الرسوم الإضافية تكون أكبر من صفر، أو اتركها فارغة.';
+  if (s.maxOrderValue !== '' && !(Number(s.maxOrderValue) > 0)) errs.maxOrderValue = 'أقصى قيمة للطلب تكون أكبر من صفر، أو اتركها فارغة.';
+  return errs;
+};
+
 /** How the deposit is described in a sentence. */
 const depositText = (p: PrepaySettings): string => {
   if (p.depositRule === 'fixed') return `${formatMoney(Number(p.depositValue) || 0)} عربونًا`;

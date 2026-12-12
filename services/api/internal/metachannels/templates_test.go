@@ -143,3 +143,23 @@ func TestMessageTitle(t *testing.T) {
 		}
 	}
 }
+
+// A value typed over two lines (an address, a product name) is cleaned, not refused by Meta.
+func TestSendComponentsCleansValues(t *testing.T) {
+	c, _ := FindCopy("order_confirm")
+	values := map[string]string{"link": "tok", "code": "NOOR10"}
+	for _, s := range c.Slots {
+		values[s] = example(s)
+	}
+	values["address"] = "12 شارع التحرير\nالدقي،\t  الجيزة"
+	comps, err := c.SendComponents(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := comps[0]["parameters"].([]map[string]string)
+	for _, p := range body {
+		if strings.ContainsAny(p["text"], "\n\t") || strings.Contains(p["text"], "  ") {
+			t.Fatalf("unclean value %q", p["text"])
+		}
+	}
+}

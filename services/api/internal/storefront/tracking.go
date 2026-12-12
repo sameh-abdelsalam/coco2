@@ -111,7 +111,7 @@ func (s *Service) orderByNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 	if err != nil {
 		return orders.OrderView{}, err
 	}
-	if want := customers.NormalizePhone(phone); want != "" && customers.NormalizePhone(v.CustomerPhone) != want && customers.NormalizePhone(v.CustomerAltPhone) != want {
+	if want := canonicalMobile(phone); want != "" && canonicalMobile(v.CustomerPhone) != want && canonicalMobile(v.CustomerAltPhone) != want {
 		return orders.OrderView{}, ErrNotFound
 	}
 	return v, nil
@@ -126,8 +126,8 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 		if err != nil {
 			return err
 		}
-		t = trackedOf(v, customers.NormalizePhone(phone) != "")
-		if t.AwaitingTransfer && customers.NormalizePhone(phone) != "" {
+		t = trackedOf(v, canonicalMobile(phone) != "")
+		if t.AwaitingTransfer && canonicalMobile(phone) != "" {
 			t.PayURL, err = orders.PayLinkInTx(ctx, tx, tid, v.ID)
 		}
 		return err
@@ -138,6 +138,11 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 // SubmitTransferReference records the transaction number the customer gave for their transfer;
 // matching then runs at once (the same path as the dashboard and the payment page).
 func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, number, phone, reference, senderPhone string) error {
+	// Unlike tracking, writing a transfer reference needs the order's own phone: the order
+	// number alone is guessable, and a stranger's reference could block or fake the payment.
+	if canonicalMobile(phone) == "" {
+		return ErrNotFound
+	}
 	var id string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		v, err := s.orderByNumber(ctx, tx, tid, number, phone)
@@ -147,6 +152,6 @@ func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, nu
 	if err != nil {
 		return err
 	}
-	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, senderPhone)
+	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, canonicalMobile(senderPhone))
 	return err
 }

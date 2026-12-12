@@ -26,7 +26,7 @@ class ReceiptNotificationService : NotificationListenerService() {
         if (pkg == packageName || n.isOngoing) return
         if (pkg == Telephony.Sms.getDefaultSmsPackage(this)) return
         val label = appLabel(this, pkg)
-        if (!NotificationApps.isChosen(this, pkg)) return
+        if (!NotificationApps.isChosen(this, pkg) || !CocoService.wanted(this)) return
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""

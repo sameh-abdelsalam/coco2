@@ -48,7 +48,24 @@ type SignupStore interface {
 	Put(ctx context.Context, key string, p PendingSignup, ttl time.Duration) error
 	Get(ctx context.Context, key string) (PendingSignup, bool, error)
 	Delete(ctx context.Context, key string) error
+	// CheckCode compares the code hash and counts a wrong guess in one atomic step, deleting
+	// the pending entry at max wrong guesses, so parallel guesses cannot share one count.
+	CheckCode(ctx context.Context, key, codeHash string, max int) (matched bool, attempts int, found bool, err error)
 }
+
+// checkCodeScript is CheckCode for Redis: compare, count, and delete at the limit, atomically.
+const checkCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {0, 0, 0} end
+local p = cjson.decode(raw)
+if p.codeHash == ARGV[1] then return {1, p.attempts or 0, 1} end
+p.attempts = (p.attempts or 0) + 1
+if p.attempts >= tonumber(ARGV[2]) then
+  redis.call('DEL', KEYS[1])
+else
+  redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+end
+return {0, p.attempts, 1}`
 
 // CodeSender delivers a 6-digit code to a mobile by WhatsApp (platformwa.Sender).
 type CodeSender interface {
@@ -87,6 +104,21 @@ func (s *RedisSignupStore) Get(ctx context.Context, key string) (PendingSignup, 
 
 func (s *RedisSignupStore) Delete(ctx context.Context, key string) error {
 	return s.rdb.Del(ctx, signupKey(key)).Err()
+}
+
+func (s *RedisSignupStore) CheckCode(ctx context.Context, key, codeHash string, max int) (bool, int, bool, error) {
+	res, err := s.rdb.Eval(ctx, checkCodeScript, []string{signupKey(key)}, codeHash, max).Result()
+	if err != nil {
+		return false, 0, false, err
+	}
+	vals, ok := res.([]any)
+	if !ok || len(vals) != 3 {
+		return false, 0, false, errors.New("auth: bad code check answer")
+	}
+	matched, _ := vals[0].(int64)
+	attempts, _ := vals[1].(int64)
+	found, _ := vals[2].(int64)
+	return matched == 1, int(attempts), found == 1, nil
 }
 
 // EnableSignup turns on sign-up and password reset by code: on WhatsApp through sender, or by
@@ -292,24 +324,42 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusGone, "code_expired", "انتهت صلاحية الكود. اطلب كودًا جديدًا.", map[string]string{"code": "انتهت صلاحية الكود. اطلب كودًا جديدًا."})
 		return
 	}
-	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(phone, code))) {
-		p.Attempts++
-		if p.Attempts >= codeMaxAttempts {
-			_ = h.signups.Delete(ctx, phone)
+	matched, attempts, found, err := h.signups.CheckCode(ctx, phone, h.codeHash(phone, code), codeMaxAttempts)
+	if err != nil {
+		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+		return
+	}
+	if !found {
+		httpx.Error(w, http.StatusGone, "code_expired", "انتهت صلاحية الكود. اطلب كودًا جديدًا.", map[string]string{"code": "انتهت صلاحية الكود. اطلب كودًا جديدًا."})
+		return
+	}
+	if !matched {
+		if attempts >= codeMaxAttempts {
 			httpx.Error(w, http.StatusGone, "code_expired", "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا.", map[string]string{"code": "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا."})
 			return
 		}
-		if err := h.signups.Put(ctx, phone, p, 0); err != nil {
-			httpx.Internal(w) // an uncounted wrong code would allow endless guesses
-			return
-		}
-		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-p.Attempts)
+		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}
 
+	// Banned since the code was sent (the store was blocked in between): no new store.
+	if bs, ok := h.store.(banStore); ok {
+		if banned, err := bs.Banned(ctx, p.Phone, p.Email, devicesOf(r)); err != nil {
+			httpx.Internal(w)
+			return
+		} else if banned {
+			_ = h.signups.Delete(ctx, phone)
+			httpx.Error(w, http.StatusForbidden, "signup_banned", BannedMsg, nil)
+			return
+		}
+	}
 	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Phone, p.Email, p.PasswordHash)
-	_ = h.signups.Delete(ctx, phone)
+	// A passing failure (database hiccup) keeps the code, so the same code can finish the
+	// sign-up; success and a real conflict spend it.
+	if err == nil || errors.Is(err, ErrPhoneExists) || errors.Is(err, ErrEmailExists) || errors.Is(err, ErrSlugExists) {
+		_ = h.signups.Delete(ctx, phone)
+	}
 
 	switch {
 	case errors.Is(err, ErrPhoneExists):

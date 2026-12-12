@@ -5,4 +5,4 @@ export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
 
 /** True when the file is a JPG, PNG or WebP image within the size limit. */
-export const isAcceptedImage = (file: File) => IMAGE_TYPES.includes(file.type) && file.size <= MAX_IMAGE_MB * 1024 * 1024;
+export const isAcceptedImage = (file: File) => IMAGE_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_IMAGE_MB * 1024 * 1024;

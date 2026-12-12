@@ -30,6 +30,7 @@ import {
   collectionsChanged,
   collectionsStore,
   fetchCollectionsPage,
+  heldTile,
   type CollectionItem,
   type CollectionTile,
   type CollectionsPage,
@@ -106,7 +107,7 @@ export const CollectionsManagementPage: React.FC = () => {
 
   // The tiles cover every amount of the store (what it waits for), from the server.
   const tiles = list.page?.summary;
-  const heldCompanies = tiles?.heldCompanies ?? NO_TILE;
+  const held = tiles ? heldTile(tiles) : NO_TILE;
   const notCollected = tiles?.notCollected ?? NO_TILE;
   const remittedThisMonth = tiles?.remittedThisMonth ?? NO_TILE;
 
@@ -160,12 +161,12 @@ export const CollectionsManagementPage: React.FC = () => {
     <div className="space-y-3 pb-4 w-full max-w-full">
       <Card
         icon={Banknote}
-        title="أموالك لدى شركات الشحن"
-        description="هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن."
+        title="المبالغ لدى شركات الشحن والمندوبين"
+        description="هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده شركة الشحن أو المندوب."
         bodyClassName="p-4 sm:p-5 space-y-3"
       >
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-3 gap-2">
-          <Stat label="لدى شركات الشحن" value={money(heldCompanies.amount)} sub={`${heldCompanies.count} طلب`} tone="text-amber-600" />
+          <Stat label="لدى شركات الشحن والمندوبين" value={money(held.amount)} sub={`${held.count} طلب`} tone="text-amber-600" />
           <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
           <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#0B5E3B]" />
         </div>

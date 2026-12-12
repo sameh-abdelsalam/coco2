@@ -51,8 +51,14 @@ func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier,
 		return nil, nil, "", errors.New("unknown carrier")
 	}
 	for _, env := range []string{"prod", "test"} {
-		if cr, err := h.store.Load(ctx, tid, id, env); err == nil {
+		cr, err := h.store.Load(ctx, tid, id, env)
+		if err == nil {
 			return c, cr, env, nil
+		}
+		if !errors.Is(err, ErrReconnect) {
+			// Stored credentials that cannot be read are not "no prod account": falling
+			// back to the test account would ship a real order under it silently.
+			return c, nil, "", err
 		}
 	}
 	return c, nil, "", ErrReconnect
@@ -126,24 +132,34 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	// One creation per order at a time (2026-12-01 review): two taps at once used to find no shipment
 	// each and create two at the company, both billed. The order's lock is held from the check until
 	// the new shipment is saved, so the second tap finds the first one.
-	var existing string
+	var existing, existingCarrier string
 	var sh Shipment
 	var callErr error
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('carrier-ship:' || $1::text || ':' || $2))`, tid, o.ID); err != nil {
 			return err
 		}
-		err := tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = coco_uuid($2) AND carrier = $3 AND status <> 'cancelled'`,
-			tid, o.ID, c.ID()).Scan(&existing)
+		err := tx.QueryRow(ctx, `SELECT carrier, tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = coco_uuid($2) AND status <> 'cancelled' ORDER BY created_at LIMIT 1`,
+			tid, o.ID).Scan(&existingCarrier, &existing)
 		if err == nil || !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		sh, callErr = h.createAtCompany(ctx, tid, c, cr, env, o)
+		if callErr == nil && strings.TrimSpace(sh.TrackingNumber) == "" {
+			callErr = errors.Join(ErrRejected, errors.New("لم ترجع الشركة رقم شحنة"))
+		}
 		if callErr != nil {
 			return nil
 		}
-		return saveShipment(ctx, tx, tid, c.ID(), o.ID, sh)
+		if sh.COD <= 0 {
+			sh.COD = o.COD // the receivable follows what the order must collect, not the echo
+		}
+		return saveShipment(ctx, tx, tid, c.ID(), o.ID, sh, o.COD)
 	})
+	if existing != "" && existingCarrier != c.ID() {
+		httpx.Error(w, http.StatusConflict, "already_shipped", "لهذا الطلب شحنة قائمة لدى شركة أخرى برقم "+existing+"، فلا تُنشأ شحنة ثانية.", nil)
+		return
+	}
 	if existing != "" {
 		httpx.JSON(w, http.StatusOK, map[string]any{"trackingNumber": existing, "existing": true})
 		return
@@ -186,7 +202,7 @@ func (h *Handler) createAtCompany(ctx context.Context, tid uuid.UUID, c Carrier,
 }
 
 // saveShipment keeps the company's shipment and the cash on delivery it should bring back.
-func saveShipment(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, orderID string, sh Shipment) error {
+func saveShipment(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, orderID string, sh Shipment, expectedCOD money.Piasters) error {
 	events, _ := json.Marshal([]Event{{At: time.Now().UTC(), Status: sh.Status}})
 	var id uuid.UUID
 	if err := tx.QueryRow(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, raw, cod_piasters, label, label_format, events)
@@ -194,11 +210,11 @@ func saveShipment(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, orderI
 		tid, orderID, carrier, sh.TrackingNumber, string(sh.Status), nullJSON(sh.Raw), int64(sh.COD), sh.Label, sh.LabelFormat, events).Scan(&id); err != nil {
 		return err
 	}
-	if sh.COD <= 0 {
+	if expectedCOD <= 0 {
 		return nil
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO cod_receivables (shipment_id, tenant_id, order_id, expected_cod_piasters) VALUES ($1, $2, $3::uuid, $4)`,
-		id, tid, orderID, int64(sh.COD))
+		id, tid, orderID, int64(expectedCOD))
 	return err
 }
 
@@ -216,9 +232,17 @@ func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	if !h.ownsShipment(ctx, tid, c.ID(), chi.URLParam(r, "tracking"), "") {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الشحنة غير موجودة.", nil)
+		return
+	}
 	pdf, format, err := c.Label(ctx, cr, env, []string{chi.URLParam(r, "tracking")})
 	if err != nil {
 		failure(w, err)
+		return
+	}
+	if len(pdf) == 0 {
+		httpx.Error(w, http.StatusBadGateway, "courier_unavailable", "لم ترجع الشركة بوليصة لهذه الشحنة.", nil)
 		return
 	}
 	if format == "url" {
@@ -244,17 +268,28 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 		err = ErrUnsupported
 	}
 	tracking := chi.URLParam(r, "tracking")
+	if err == nil && !h.ownsShipment(ctx, tid, c.ID(), tracking, string(Created)) {
+		httpx.Error(w, http.StatusConflict, "bad_state", "لا تُلغى إلا شحنة أنشئت هنا ولم تُسلّم للشركة بعد.", nil)
+		return
+	}
 	if err == nil {
 		err = c.Cancel(ctx, cr, env, tracking)
+		h.markIfReconnect(ctx, tid, c.ID(), env, err)
 	}
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE carrier_shipments SET status = 'cancelled', updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3`, tid, c.ID(), tracking)
+	if err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE carrier_shipments SET status = 'cancelled', updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 AND status = 'created'`, tid, c.ID(), tracking)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = errors.New("shipment state changed")
+		}
 		return err
-	})
+	}); err != nil {
+		httpx.Internal(w)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -303,4 +338,15 @@ func (h *Handler) shipments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+// ownsShipment says the store has this shipment (in the given status, when one is named), so a
+// label or a cancel never reaches another shipment in the same company account.
+func (h *Handler) ownsShipment(ctx context.Context, tid uuid.UUID, carrier, tracking, status string) bool {
+	var ok bool
+	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 AND ($4 = '' OR status = $4))`,
+			tid, carrier, tracking, status).Scan(&ok)
+	})
+	return err == nil && ok
 }

@@ -62,9 +62,18 @@ func (h *Handler) decode(w http.ResponseWriter, r *http.Request) (Design, bool) 
 	return d, true
 }
 
-// check validates a design without saving it (for AI tools and previews).
+// check validates a design without saving it (for AI tools and previews), including the
+// full-theme completeness and test render a publish would run.
 func (h *Handler) check(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.decode(w, r); ok {
+	d, ok := h.decode(w, r)
+	if !ok {
+		return
+	}
+	if problems, err := h.designs.Check(r.Context(), auth.TenantID(r), d); err != nil {
+		httpx.Internal(w)
+	} else if len(problems) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع قوالب الثيم.", problems)
+	} else {
 		httpx.JSON(w, http.StatusOK, map[string]any{"message": "القوالب سليمة"})
 	}
 }
@@ -72,6 +81,15 @@ func (h *Handler) check(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 	d, ok := h.decode(w, r)
 	if !ok {
+		return
+	}
+	// Saving straight to live runs the same all-or-nothing check as publishing a draft:
+	// an incomplete or unrenderable full theme never reaches customers.
+	if problems, err := h.designs.Check(r.Context(), auth.TenantID(r), d); err != nil {
+		httpx.Internal(w)
+		return
+	} else if len(problems) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "لم يُحفظ التصميم: فيه مشاكل يجب إصلاحها أولًا، والمتجر باقٍ على تصميمه الحالي.", problems)
 		return
 	}
 	if err := h.designs.Save(r.Context(), auth.TenantID(r), d); err != nil {

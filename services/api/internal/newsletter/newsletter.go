@@ -124,10 +124,10 @@ func (in *Input) Validate() map[string]string {
 	if len(in.Email) > 254 || !emailRe.MatchString(in.Email) {
 		f["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
-	if strings.TrimSpace(in.Phone) != "" {
-		if in.Phone = egypt.NormalizePhone(in.Phone); !egypt.IsMobile(in.Phone) {
-			f["phone"] = "اكتب رقم موبايل مصري صحيحًا من 11 رقمًا."
-		}
+	// A phone of spaces is no phone: stored as-is it would overwrite the saved number on a
+	// second sign-up. The +20 form is the same number as the local form.
+	if in.Phone = egypt.SignInPhone(strings.TrimSpace(in.Phone)); in.Phone != "" && !egypt.IsMobile(in.Phone) {
+		f["phone"] = "اكتب رقم موبايل مصري صحيحًا من 11 رقمًا."
 	}
 	if in.Source = strings.TrimSpace(in.Source); len([]rune(in.Source)) > 60 {
 		in.Source = string([]rune(in.Source)[:60])

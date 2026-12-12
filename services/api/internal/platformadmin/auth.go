@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/mail"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
 )
@@ -70,6 +72,21 @@ type pendingCode struct {
 
 func codeKey(email string) string { return "platform-code:" + email }
 
+// checkCodeScript compares the code hash and counts a wrong guess atomically, deleting the
+// pending code at the limit. It answers {matched, attempts, found}.
+const checkCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {0, 0, 0} end
+local p = cjson.decode(raw)
+if p.hash == ARGV[1] then return {1, p.attempts or 0, 1} end
+p.attempts = (p.attempts or 0) + 1
+if p.attempts >= tonumber(ARGV[2]) then
+  redis.call('DEL', KEYS[1])
+else
+  redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+end
+return {0, p.attempts, 1}`
+
 func (a *Auth) codeHash(email, code string) string {
 	m := hmac.New(sha256.New, []byte(a.secret))
 	m.Write([]byte("platform|" + email + "|" + code))
@@ -107,8 +124,9 @@ func (a *Auth) sendCode(w http.ResponseWriter, r *http.Request) {
 			err = a.sender.Send(r.Context(), m)
 		}
 		if err != nil {
-			httpx.Error(w, http.StatusBadGateway, "mail_failed", "تعذر إرسال الكود، حاول مرة أخرى.", nil)
-			return
+			// The same answer as a non-admin email: a mail failure must not reveal the admins.
+			// The code stays, in case the message did arrive.
+			slog.Error("platform admin code mail", "err", err)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"message": "إذا كان البريد مسجلًا لإدارة المنصة، يصل إليه كود خلال دقيقة."})
@@ -139,34 +157,26 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. حاول مرة أخرى بعد قليل.", nil)
 		return
 	}
-	raw, err := a.rdb.Get(r.Context(), codeKey(email)).Bytes()
-	if errors.Is(err, redis.Nil) || !a.allowed(email) {
+	if !a.allowed(email) {
 		wrong()
 		return
 	}
+	// Compare and count in one atomic step, so parallel guesses cannot share one count.
+	res, err := a.rdb.Eval(r.Context(), checkCodeScript, []string{codeKey(email)},
+		a.codeHash(email, egypt.NormalizePhone(req.Code)), maxAttempts).Result()
 	if err != nil {
+		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+		return
+	}
+	vals, ok := res.([]any)
+	if !ok || len(vals) != 3 {
 		httpx.Internal(w)
 		return
 	}
-	var p pendingCode
-	if json.Unmarshal(raw, &p) != nil {
+	if matched, _ := vals[0].(int64); matched != 1 {
 		wrong()
 		return
 	}
-	if !hmac.Equal([]byte(p.Hash), []byte(a.codeHash(email, strings.TrimSpace(req.Code)))) {
-		p.Attempts++
-		if p.Attempts >= maxAttempts {
-			_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
-		} else if next, err := json.Marshal(p); err == nil {
-			if err := a.rdb.SetArgs(r.Context(), codeKey(email), next, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err(); err != nil {
-				httpx.Internal(w) // an uncounted wrong code would allow endless guesses
-				return
-			}
-		}
-		wrong()
-		return
-	}
-	_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
 	hash, err := auth.HashSecret(req.Password)
 	if err != nil {
 		httpx.Internal(w)
@@ -174,15 +184,22 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.pool.Exec(r.Context(), `INSERT INTO platform_admins (email, password_hash) VALUES ($1, $2)
 		ON CONFLICT (email) DO UPDATE SET password_hash = $2, password_changed_at = NOW()`, email, hash); err != nil {
-		httpx.Internal(w)
+		httpx.Internal(w) // the code stays, so the same code can retry
 		return
 	}
+	_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
 	// Signed in a second later than the change, so the new session is not counted as older than it.
 	a.signIn(w, r, email, time.Now().Add(time.Second))
 }
 
 // dummyHash makes a missing admin cost the same bcrypt work as a wrong password.
 var dummyHash, _ = auth.HashSecret("coco platform timing")
+
+// loginLimitKey counts wrong sign-ins per admin and address together, so knowing an admin's
+// email is not enough to lock that admin out from everywhere.
+func loginLimitKey(email, remoteAddr string) string {
+	return "login-email-ip:" + email + "|" + remoteAddr
+}
 
 func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -194,7 +211,7 @@ func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := cleanEmail(req.Email)
-	if !a.allow(r, "login-ip:"+r.RemoteAddr, 10, 15*time.Minute) || !a.allow(r, "login-email:"+email, 10, 15*time.Minute) {
+	if !a.allow(r, "login-ip:"+r.RemoteAddr, 10, 15*time.Minute) || !a.allow(r, loginLimitKey(email, r.RemoteAddr), 10, 15*time.Minute) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة.", nil)
 		return
 	}

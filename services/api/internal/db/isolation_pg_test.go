@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -92,5 +93,86 @@ func TestTenantsCannotSeeEachOther(t *testing.T) {
 	}
 	if got := seen(b); len(got) != 1 || got[0] != "#ISO-B" {
 		t.Errorf("tenant B sees %v, want only #ISO-B", got)
+	}
+}
+
+// A child row may not name another store's parent (0104): row security checks the child's
+// own tenant, so the composite foreign key is what refuses a ledger line of store A on
+// store B's order. The same line on A's own order is fine.
+func TestChildCannotNameAnotherTenantsParent(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	a, b := uuid.New(), uuid.New()
+	for _, tid := range []uuid.UUID{a, b} {
+		if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`,
+			tid, "fk-"+tid.String()[:8]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	orderOf := func(tid uuid.UUID, number string) uuid.UUID {
+		var id uuid.UUID
+		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `INSERT INTO orders (tenant_id, order_number, order_date,
+				customer_name, customer_phone) VALUES ($1, $2, '', 'عميل', '01000000000') RETURNING id`,
+				tid, number).Scan(&id)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	own, other := orderOf(a, "OR-A"), orderOf(b, "OR-B")
+	ledger := func(orderID uuid.UUID) error {
+		return db.WithTenantTx(ctx, pool, a, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO order_money_ledger (tenant_id, order_id, kind, amount_piasters)
+				VALUES ($1, $2, 'transfer', 10000)`, a, orderID)
+			return err
+		})
+	}
+	if err := ledger(other); err == nil {
+		t.Fatal("ledger line of store A on store B's order was accepted")
+	}
+	if err := ledger(own); err != nil {
+		t.Fatalf("ledger line on the store's own order: %v", err)
+	}
+}
+
+// Every table with a tenant_id is either behind forced row security or is one of the
+// platform tables below, which are read before a store is known (a code, a domain, a
+// webhook route) or hold only ids and times for a worker. A new tenant table that forgets
+// row security fails here instead of leaking one store's rows to another; adding a name
+// below takes the same reason in its migration.
+func TestTenantTablesForceRowSecurityOrArePlatform(t *testing.T) {
+	pool := testdb.Open(t)
+	platform := map[string]bool{
+		"ad_link_codes": true, "ads_linked_tenants": true, "ai_tool_tokens": true,
+		"message_links": true, "meta_channel_routes": true, "meta_outbox": true,
+		"orders_sweep_due": true, "pay_codes": true, "phone_blocks": true,
+		"phone_outcomes": true, "platform_actions": true, "platform_bans": true,
+		"store_domains": true, "store_services_off": true, "subscription_notices": true,
+		"tenant_devices": true, "wa_click_tenants": true, "wa_outbox_due": true,
+	}
+	rows, err := pool.Query(context.Background(), `
+		SELECT c.relname FROM pg_class c
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+		  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		_ = rows.Scan(&name)
+		if !platform[name] {
+			t.Errorf("tenant table %s has no forced row security and is not a platform table", name)
+		}
+		delete(platform, name)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for name := range platform {
+		t.Errorf("platform table %s is gone or gained row security; update the list", name)
 	}
 }

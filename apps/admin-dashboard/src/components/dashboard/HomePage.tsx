@@ -57,6 +57,7 @@ function OverviewTab() {
       ) : (
         <>
           <HomeHero o={data} />
+          {profit.error && <div className={cn(loadingBox, 'text-xs text-rose-700')}>تعذّر تحميل أرقام الربح: {profit.error}</div>}
           {profitData && <ProfitCard p={profitData} periodLabel={period.label} />}
           <OverviewMetrics metrics={homeMetrics(data, period.label)} />
           {profitData && (

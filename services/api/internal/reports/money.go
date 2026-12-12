@@ -59,7 +59,13 @@ type MoneyReport struct {
 	Remitted money.Piasters   `json:"remitted"` // cash the carriers handed over in the period
 	Carriers []CarrierBalance `json:"carriers"`
 	Entries  []MoneyEntry     `json:"entries"` // newest first, at most 5000
+	// EntriesCapped: the period holds more movements than the cap, so Entries (and the CSV built
+	// from it) is the newest 5000 only. Said on the screen, never silently dropped.
+	EntriesCapped bool `json:"entriesCapped"`
 }
+
+// maxMoneyEntries caps the movements the report and its CSV carry.
+const maxMoneyEntries = 5000
 
 // Money reads the ledger lines of [start, end) (by the time the money moved) and the balances now.
 func (s *Store) Money(ctx context.Context, tid uuid.UUID, start, end time.Time) (MoneyReport, error) {
@@ -162,7 +168,7 @@ func (s *Store) balances(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Mon
 func (s *Store) entries(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *MoneyReport) error {
 	rows, err := tx.Query(ctx, `SELECT l.at, o.order_number, l.kind, l.channel, l.amount_piasters, l.fee_piasters, l.reference, l.actor_by
 		FROM order_money_ledger l JOIN orders o ON o.id = l.order_id
-		WHERE l.tenant_id = $1 AND l.at >= $2 AND l.at < $3 ORDER BY l.at DESC LIMIT 5000`, tid, start, end)
+		WHERE l.tenant_id = $1 AND l.at >= $2 AND l.at < $3 ORDER BY l.at DESC LIMIT 5001`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -174,7 +180,13 @@ func (s *Store) entries(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, en
 		}
 		out.Entries = append(out.Entries, e)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(out.Entries) > maxMoneyEntries {
+		out.Entries, out.EntriesCapped = out.Entries[:maxMoneyEntries], true
+	}
+	return nil
 }
 
 func (h *Handler) money(w http.ResponseWriter, r *http.Request) {

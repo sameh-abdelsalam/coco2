@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
@@ -35,6 +35,20 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
   const damaged = c.items.filter((i) => isDamaged(i.condition)).reduce((s, i) => s + i.quantity, 0);
   const pieces = c.items.reduce((s, i) => s + i.quantity, 0);
   const bal = customerBalance(c);
+  // One write at a time: a double click must not settle the money or change the status twice.
+  const busy = useRef(false);
+  const [writing, setWriting] = useState(false);
+  const writeOnce = (run: () => Promise<string | undefined>, done: () => void) => {
+    if (busy.current) return;
+    busy.current = true;
+    setWriting(true);
+    void run().then((error) => {
+      busy.current = false;
+      setWriting(false);
+      if (error) return reportFailure(error);
+      done();
+    });
+  };
   return (
     <React.Fragment>
       <tr {...leavingProps(c.id)} aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
@@ -165,13 +179,14 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      void settleReturnCase(c, 'carry_forward', undefined).then((error) => {
-                        if (error) return reportFailure(error);
-                        notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
-                      });
-                    }}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] font-bold cursor-pointer"
+                    disabled={writing}
+                    onClick={() =>
+                      writeOnce(
+                        () => settleReturnCase(c, 'carry_forward', undefined),
+                        () => notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` }),
+                      )
+                    }
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     أضفه على طلبه القادم
                   </button>
@@ -202,12 +217,11 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               onChange={(id) => {
                 const to = id as ReturnStatus;
                 if (!c.received && (to === 'received' || to === 'closed')) onInspect(to);
-                else {
-                  void setReturnStatus(c, to).then((error) => {
-                    if (error) return reportFailure(error);
-                    notify.success(statusOf(to).label, { description: c.orderNumber });
-                  });
-                }
+                else
+                  writeOnce(
+                    () => setReturnStatus(c, to),
+                    () => notify.success(statusOf(to).label, { description: c.orderNumber }),
+                  );
               }}
             />
           )}

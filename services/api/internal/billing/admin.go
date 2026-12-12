@@ -107,11 +107,19 @@ func (s *Store) StoreCounts(ctx context.Context) (map[string]int, error) {
 
 var ErrNoStore = errors.New("billing: no such store")
 
+// ErrStoreBlocked: a blocked store only opens through Unblock, which also lifts its bans.
+var ErrStoreBlocked = errors.New("billing: store is blocked")
+
 // SetStoreStatus stops (suspended) or restarts (active) a store; a stopped store's team cannot
-// sign in and its shop stops answering.
+// sign in and its shop stops answering. A blocked store is refused here: restarting it this way
+// would leave its bans and blocked_at behind and could make it deletable at once.
 func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1`, tid, status)
+	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1 AND status <> 'blocked'`, tid, status)
 	if err == nil && tag.RowsAffected() == 0 {
+		var current string
+		if qerr := s.pool.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1`, tid).Scan(&current); qerr == nil && current == "blocked" {
+			return ErrStoreBlocked
+		}
 		return ErrNoStore
 	}
 	if err == nil {
@@ -128,22 +136,27 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	if !ok {
 		return nil, errNoPlan
 	}
+	// The months and their record land together: if the record failed after the months were
+	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
-	err := s.pool.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
-		WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNoStore
-	}
-	if err != nil {
-		return nil, err
-	}
-	// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
-	// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
-	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
+			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoStore
+		}
+		if err != nil {
+			return err
+		}
+		// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
+		// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
+		_, err = tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
 			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3)`, tid, p.ID, p.Paid+p.Gift)
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 	if err == nil {
 		events.Publish(tid, "subscription.changed", nil)
 	}
@@ -256,9 +269,9 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 			return err
 		}
 		return tx.QueryRow(ctx, `SELECT
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::bigint,
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::bigint,
-				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid'), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters - refunded_piasters) FILTER (WHERE status = 'paid'), 0)::bigint,
 				COUNT(*) FILTER (WHERE `+openSQL("")+`)
 			FROM subscription_payments`).Scan(&o.PaidThisMonth, &o.PaidThisYear, &o.PaidTotal, &o.Pending)
 	})
@@ -273,7 +286,7 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 // deleted 30 days later (purge.go), and its owner's phone and email and its devices cannot open a new store.
 func (s *Store) Block(ctx context.Context, tid uuid.UUID) error {
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'blocked', blocked_at = NOW() WHERE id = $1`, tid)
+		tag, err := tx.Exec(ctx, `UPDATE tenants SET status = 'blocked', blocked_at = COALESCE(blocked_at, NOW()) WHERE id = $1`, tid)
 		if err != nil {
 			return err
 		}

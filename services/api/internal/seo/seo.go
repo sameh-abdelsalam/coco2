@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -75,7 +76,7 @@ func (h *Handler) host(r *http.Request) string {
 	if i := strings.IndexByte(host, ':'); i >= 0 {
 		host = host[:i]
 	}
-	return host
+	return strings.TrimSuffix(host, ".")
 }
 
 func (h *Handler) robots(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +159,9 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 			rows.Close()
 			return nil, err
 		}
-		out = append(out, urlEntry{Loc: base + "/category/" + slug})
+		if slug != "" {
+			out = append(out, urlEntry{Loc: base + "/category/" + url.PathEscape(slug)})
+		}
 	}
 	// A failed read must not pass as a short list (the products loop checks rows.Err too).
 	if err := rows.Err(); err != nil {
@@ -178,7 +181,7 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 			rows.Close()
 			return nil, err
 		}
-		out = append(out, urlEntry{Loc: base + "/" + slug, LastMod: at.UTC().Format("2006-01-02")})
+		out = append(out, urlEntry{Loc: base + "/" + url.PathEscape(slug), LastMod: at.UTC().Format("2006-01-02")})
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
@@ -218,7 +221,7 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 
 // platformIndex lists the sitemap of every active store on its subdomain (stores on their own domain list theirs there).
 func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> ''
+	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> '' AND `+db.StoreState+` <> 'closed'
 		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active') ORDER BY t.slug LIMIT 49000`)
 	if err != nil {
 		http.Error(w, "error", http.StatusInternalServerError)

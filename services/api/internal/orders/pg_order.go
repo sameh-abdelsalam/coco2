@@ -140,9 +140,9 @@ func insertOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		previous_due_piasters, discount_code, code_discount_piasters, currency, payment_method, payment_plan,
 		payment_channel, deposit_amount_piasters, delivery_status, confirmed_by, cancelled_by, stock_held, carrier,
 		carrier_label, tracking_number, transfer, confirmation, lost, attribution, notes,
-		status_view, payment_status, paid_amount_piasters, needs_action_reason, waits_for_transfer, pricing)
+		status_view, payment_status, paid_amount_piasters, needs_action_reason, waits_for_transfer, pricing, customer_tier, customer_platform_tier)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,
-		$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49)
+		$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51)
 		RETURNING id::text`,
 		tid, o.OrderNumber, o.Date, o.Channel, o.Source, o.SourceLabel,
 		o.SourceColor, o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
@@ -151,7 +151,7 @@ func insertOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		o.PreviousDue, o.DiscountCode, o.CodeDiscount, o.Currency, o.PaymentMethod, PaymentPlanOf(o),
 		o.PaymentChannel, o.DepositAmount, o.DeliveryStatus, nullIfEmpty(o.ConfirmedBy), nullIfEmpty(o.CancelledBy),
 		o.StockHeld, o.Carrier, o.CarrierLabel, o.TrackingNumber, o.Transfer, o.Confirmation, o.Lost, o.Attribution, o.Notes,
-		d.StatusView, d.PaymentStatus, d.PaidAmount, d.NeedsActionReason, d.WaitsForTransfer, o.Pricing,
+		d.StatusView, d.PaymentStatus, d.PaidAmount, d.NeedsActionReason, d.WaitsForTransfer, o.Pricing, o.CustomerTier, o.CustomerPlatformTier,
 	).Scan(&id)
 	return id, err
 }
@@ -167,7 +167,8 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		deposit_amount_piasters=$26, delivery_status=$27, confirmed_by=$28, cancelled_by=$29, stock_held=$30,
 		carrier=$31, carrier_label=$32, tracking_number=$33, transfer=$34, confirmation=$35, lost=$36,
 		attribution=$37, notes=$38, status_view=$39, payment_status=$40, paid_amount_piasters=$41,
-		needs_action_reason=$42, waits_for_transfer=$43, pricing=$44
+		needs_action_reason=$42, waits_for_transfer=$43, pricing=$44, customer_tier=$45, customer_platform_tier=$46,
+		customer_delivered_orders=$47, customer_refused_orders=$48, customer_open_orders=$49
 		WHERE tenant_id = $1 AND id = coco_uuid($2)`,
 		tid, o.ID, o.Channel, o.Source, o.SourceLabel, o.SourceColor,
 		o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
@@ -177,7 +178,8 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		o.DepositAmount, o.DeliveryStatus, nullIfEmpty(o.ConfirmedBy), nullIfEmpty(o.CancelledBy), o.StockHeld,
 		o.Carrier, o.CarrierLabel, o.TrackingNumber, o.Transfer, o.Confirmation, o.Lost,
 		o.Attribution, o.Notes, d.StatusView, d.PaymentStatus, d.PaidAmount,
-		d.NeedsActionReason, d.WaitsForTransfer, o.Pricing)
+		d.NeedsActionReason, d.WaitsForTransfer, o.Pricing, o.CustomerTier, o.CustomerPlatformTier,
+		o.CustomerDeliveredOrders, o.CustomerRefusedOrders, o.CustomerOpenOrders)
 	return err
 }
 

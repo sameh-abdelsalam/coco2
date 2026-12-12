@@ -297,3 +297,146 @@ func TestLostRefusesImpossibleAmounts(t *testing.T) {
 	small := 10.0
 	run(t, s, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &small, ShippingCost: 50})
 }
+
+// A member cannot write an automatic confirmation or cancellation into an order's history by
+// sending the system's channel or by value.
+func TestMemberCannotForgeAutomaticConfirmOrCancel(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "موظف", Member: true}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	got, err := s.RunAction(ctx, tid, o.ID, "confirm", ActionInput{Channel: "whatsapp"}, member)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ConfirmedBy != "manual" {
+		t.Fatalf("a member forged an automatic confirmation: %q", got.ConfirmedBy)
+	}
+	o2 := newCodOrder(t, s, tid, "قميص", 1)
+	got, err = s.RunAction(ctx, tid, o2.ID, "cancel", ActionInput{By: "auto", Reason: "سبب"}, member)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CancelledBy != "manual" {
+		t.Fatalf("a member forged an automatic cancellation: %q", got.CancelledBy)
+	}
+}
+
+// Compensation is capped at the carrier's agreed share and the same receipt is never recorded
+// twice; a negative refund fee is refused.
+func TestCompensationCapAndDuplicateReference(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	for _, step := range []string{"confirm", "process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	share := 100.0
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &share}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 60, Reference: "C-1"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 60, Reference: "C-2"}, member); err == nil {
+		t.Fatal("compensation above the carrier share must be refused")
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "compensation", ActionInput{Amount: 10, Reference: "C-1"}, member); err == nil {
+		t.Fatal("the same compensation receipt twice must be refused")
+	}
+}
+
+// A paid lost shipment needs its decision at once, and a refunded one is never also resent.
+func TestLostPaidNeedsResolutionAndNoResendAfterRefund(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	o := newWalletOrder(t, s, tid, 21000)
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000, Reference: "L-1", SenderPhone: "01098765432"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []string{"process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier"}, member); err == nil {
+		t.Fatal("a paid lost shipment without a resolution must be refused")
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier", Resolution: "refund"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ResendLost(ctx, tid, o.ID, member); err == nil {
+		t.Fatal("a shipment chosen for refund must not also be resent")
+	}
+}
+
+// The customer's open orders follow the order: lost closes it, the resend opens its own, and
+// reopening a closed order opens it again.
+func TestOpenOrdersFollowLostResendAndReopen(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	open := func() int {
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01012345678'`, tid).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	if open() != 1 {
+		t.Fatalf("open after create: %d", open())
+	}
+	for _, step := range []string{"confirm", "process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier", Resolution: "resend"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != 0 {
+		t.Fatalf("open after lost: %d", open())
+	}
+	if _, err := s.ResendLost(ctx, tid, o.ID, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != 1 {
+		t.Fatalf("open after resend: %d", open())
+	}
+	o2 := newCodOrder(t, s, tid, "قميص", 1)
+	if _, err := s.RunAction(ctx, tid, o2.ID, "cancel", ActionInput{Reason: "سبب"}, member); err != nil {
+		t.Fatal(err)
+	}
+	before := open()
+	if _, err := s.RunAction(ctx, tid, o2.ID, "reopen", ActionInput{Reason: "رجع العميل"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if open() != before+1 {
+		t.Fatalf("open after reopen: %d, want %d", open(), before+1)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -38,13 +39,17 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	var errs []error
 	for _, d := range due {
 		res := w.check(ctx, d)
 		if err := w.store.saveResult(ctx, d, res); err != nil {
-			return err
+			errs = append(errs, err) // one domain's failure never stops the others
 		}
 	}
-	return w.syncFiles(ctx)
+	if err := w.syncFiles(ctx); err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
 }
 
 // check decides one domain: is the DNS right, does it need a certificate (new, renewal, or a www
@@ -81,7 +86,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		if !wwwOK {
 			// The store keeps working on its domain; the merchant is told why www does not open,
 			// and the record is re-checked on the same backoff as a waiting DNS record.
-			return result{Status: StatusActive, Message: w.wwwMissing(), Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+			return result{Status: StatusActive, Message: w.wwwMissing(d.Domain), Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
 		}
 	}
 	names := []string{d.Domain}
@@ -103,7 +108,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 	if d.WithWWW && !wwwOK {
 		// The certificate does not cover www because the record is missing: the store works on
 		// its domain, www does not open, and the record is re-checked on the DNS backoff.
-		res.Message = w.wwwMissing()
+		res.Message = w.wwwMissing(d.Domain)
 		res.Attempts = 1
 		res.Next = now.Add(nextCheck(1))
 	}
@@ -111,9 +116,9 @@ func (w *Worker) check(ctx context.Context, d row) result {
 }
 
 // wwwMissing says the domain works but www does not, with the record that fixes it.
-func (w *Worker) wwwMissing() string {
-	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم www يشير إلى " +
-		w.platformHost + "."
+func (w *Worker) wwwMissing(domain string) string {
+	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم " +
+		relativeName("www."+domain) + " يشير إلى " + w.platformHost + "."
 }
 
 // certCovers reports whether the stored certificate's leaf covers host. A certificate that cannot
@@ -152,17 +157,19 @@ func (w *Worker) syncFiles(ctx context.Context) error {
 	}
 	keep := map[string]bool{}
 	for _, d := range list {
-		key, err := w.store.keyPEM(d)
-		if err != nil {
-			w.log.Error("certificate key unreadable", "domain", d.Domain, "error", err)
-			continue
-		}
 		hosts := []string{d.Domain}
 		if d.WithWWW {
 			hosts = append(hosts, "www."+d.Domain)
 		}
 		for _, h := range hosts {
-			keep[h] = true
+			keep[h] = true // kept even when the key cannot be read: the files on disk may still work
+		}
+		key, err := w.store.keyPEM(d)
+		if err != nil {
+			w.log.Error("certificate key unreadable", "domain", d.Domain, "error", err)
+			continue
+		}
+		for _, h := range hosts {
 			if err := writeFile(filepath.Join(w.certDir, h+".crt"), []byte(d.CertPEM)); err != nil {
 				return err
 			}
@@ -194,8 +201,23 @@ func writeFile(path string, data []byte) error {
 	if old, err := os.ReadFile(path); err == nil && string(old) == string(data) {
 		return nil
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+	// A unique temp name: every server runs a worker, and two writing the same certificate
+	// must not share one temp file.
+	f, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if err := f.Chmod(0o640); err != nil {
+		f.Close()
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)

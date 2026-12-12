@@ -14,7 +14,7 @@ F=/etc/coco/coco.env
 sudo cp $F $F.bak-before-system-token
 sudo sed -i '/^META_SYSTEM_TOKEN=/d' $F
 printf 'META_SYSTEM_TOKEN=%s\n' "$S" | sudo tee -a $F >/dev/null
-sudo systemctl restart coco-api coco-worker
+sudo systemctl restart coco-api coco-api-b coco-worker coco-worker-b
 echo "Saved. Services restarted."
 '@
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote.Replace("`r", "")))

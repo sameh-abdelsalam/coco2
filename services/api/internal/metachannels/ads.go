@@ -72,10 +72,24 @@ func (h *Handler) connectAds(ctx context.Context, tid uuid.UUID, token string) e
 		return err
 	}
 	var accountID, accountName, currency, pixelID string
+	// Reconnecting (a revoked token, a new login) must not wipe the account and pixel the
+	// merchant already chose: with several accounts the choice used to reset to none, deleting
+	// the spend history and audiences and clearing the official pixel until he chose again.
+	prev, hadPrev, _ := h.loadAdLink(ctx, tid)
 	if len(accounts) == 1 {
 		accountID, accountName, currency = accounts[0].ID, accounts[0].Name, accounts[0].Currency
+	} else if hadPrev {
+		for _, a := range accounts {
+			if a.ID == prev.accountID {
+				accountID, accountName, currency = a.ID, a.Name, a.Currency
+			}
+		}
+	}
+	if accountID != "" {
 		if px, err := adPixels(ctx, token, accountID); err == nil && len(px) == 1 {
 			pixelID = px[0].ID
+		} else if hadPrev && prev.accountID == accountID {
+			pixelID = prev.pixelID // several pixels, or Meta did not answer: keep the chosen one
 		}
 	}
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {

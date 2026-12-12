@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../api/api_client.dart';
 import '../auth/session.dart';
+import '../setup/device.dart' show localPhone;
 import '../theme/coco_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/appear.dart';
@@ -10,7 +11,7 @@ import '../widgets/contact_links.dart';
 import '../widgets/dots_spinner.dart';
 import '../widgets/coco_sheet.dart';
 
-/// Sign-in with the same email and password as the dashboard. Errors show under their field; the
+/// Sign-in with the same mobile number and password as the dashboard. Errors show under their field; the
 /// result (signing in, then success) shows in the bottom sheet.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.session});
@@ -21,27 +22,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
-  String? _emailError, _passwordError;
+  String? _phoneError, _passwordError;
   bool _hidden = true, _busy = false;
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
 
   bool _validate() {
-    final email = _email.text.trim();
+    final phone = localPhone(_phone.text);
     setState(() {
-      _emailError = email.isEmpty
-          ? 'اكتب البريد الإلكتروني.'
-          : (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email) ? 'البريد الإلكتروني غير صحيح.' : null);
+      _phoneError = _phone.text.trim().isEmpty
+          ? 'اكتب رقم الموبايل.'
+          : (!RegExp(r'^01[0125][0-9]{8}$').hasMatch(phone)
+              ? 'رقم الهاتف غير صحيح. رقم الهاتف المصري 11 رقمًا ويبدأ بأحد الأرقام 010 أو 011 أو 012 أو 015.'
+              : null);
       _passwordError = _password.text.isEmpty ? 'اكتب كلمة المرور.' : null;
     });
-    return _emailError == null && _passwordError == null;
+    return _phoneError == null && _passwordError == null;
   }
 
   Future<void> _submit() async {
@@ -53,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final sheet = ValueNotifier(const CocoSheet(tone: SheetTone.progress, title: 'جارٍ تسجيل الدخول', message: 'يتم التحقق من بيانات حسابك في المنصة.'));
     showLiveSheet(context, sheet);
     try {
-      await widget.session.signIn(_email.text, _password.text);
+      await widget.session.signIn(localPhone(_phone.text), _password.text);
       sheet.value = const CocoSheet(tone: SheetTone.success, title: 'تم تسجيل الدخول', message: 'أصبح هذا الهاتف مرتبطًا بمتجرك.');
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       nav.pop();
@@ -62,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       final fieldError = e.code == 'invalid_credentials' || e.fields.isNotEmpty;
       setState(() {
-        _emailError = e.fields['email'];
+        _phoneError = e.fields['phone'];
         _passwordError = e.fields['password'] ?? (e.code == 'invalid_credentials' ? e.message : null);
       });
       if (fieldError) {
@@ -102,21 +105,21 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 4),
               const Text('استخدم بيانات حسابك نفسها في لوحة تحكم المنصة.', style: TextStyle(color: CocoColors.text2, fontSize: 13)),
               const SizedBox(height: 20),
-              const _Label('البريد الإلكتروني'),
+              const _Label('رقم الموبايل'),
               TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
+                controller: _phone,
+                keyboardType: TextInputType.phone,
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 14),
                 // Keeps the field and the button under it above the keyboard (owner, 2026-11-26).
                 scrollPadding: const EdgeInsets.only(bottom: 180),
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.telephoneNumber],
                 textInputAction: TextInputAction.next,
-                onChanged: (_) => _emailError == null ? null : setState(() => _emailError = null),
+                onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
                 decoration: InputDecoration(
-                  hintText: 'name@example.com',
-                  errorText: _emailError,
-                  prefixIcon: const Icon(LucideIcons.mail, size: 18, color: CocoColors.muted),
+                  hintText: '01012345678',
+                  errorText: _phoneError,
+                  prefixIcon: const Icon(LucideIcons.smartphone, size: 18, color: CocoColors.muted),
                 ),
               ),
               const SizedBox(height: 16),

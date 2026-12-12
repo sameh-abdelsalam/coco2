@@ -151,7 +151,8 @@ type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: Se
 export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
   const [again, setAgain] = useState(0);
   const [sending, setSending] = useState('');
-  const state = useLastSeen('wa-templates', () => fetchWATemplates(), again + useLiveTick('meta')).data;
+  const seen = useLastSeen('wa-templates', () => fetchWATemplates(), again + useLiveTick('meta'));
+  const state = seen.data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
   const changed = () => setAgain((n) => n + 1);
@@ -166,7 +167,14 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     });
   };
   if (!state)
-    return (
+    return seen.error ? (
+      <div className="space-y-2">
+        <p className="text-xs text-rose-700">تعذّرت قراءة رسائل واتساب. {seen.error}</p>
+        <button type="button" onClick={changed} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          حاول مرة أخرى
+        </button>
+      </div>
+    ) : (
       <div className="flex justify-center py-6">
         <DotsSpinner />
       </div>

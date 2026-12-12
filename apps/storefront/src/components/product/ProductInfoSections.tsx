@@ -82,7 +82,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
             <InfoAccordion
               icon={<Truck className="w-4 h-4" />}
               title="سياسة الشحن ومواعيد التوصيل"
-              hint="الشحن لجميع المحافظات"
+              hint="تفاصيل الشحن والتوصيل"
               open={!!open.shipping}
               onToggle={() => toggle('shipping')}
             >

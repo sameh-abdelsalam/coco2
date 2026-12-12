@@ -6,7 +6,6 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadManagerAuthStatus, type ManagerAuthStatus } from '@/lib/api/manager-auth-api';
-import { notify } from '@/lib/notify';
 import { LinkAppCard } from './LinkAppCard';
 import { AuditLogCard } from './AuditLogCard';
 
@@ -44,15 +43,17 @@ function ProtectedActionsCard() {
 export function ManagerApprovalSettings() {
   const [status, setStatus] = useState<ManagerAuthStatus | null>(cached);
   const [version, setVersion] = useState(0);
+  const [failed, setFailed] = useState('');
   const isOwner = currentUser()?.role === 'owner';
 
   const reload = useCallback(async () => {
     try {
       cached = await loadManagerAuthStatus();
       setStatus(cached);
+      setFailed('');
       setVersion((v) => v + 1);
     } catch (e) {
-      notify.error('تعذّر تحميل حالة تطبيق المصادقة', { description: errorMessage(e) });
+      setFailed(errorMessage(e));
     }
   }, []);
 
@@ -63,9 +64,18 @@ export function ManagerApprovalSettings() {
   if (!status) {
     return (
       <Card icon={Smartphone} title="تطبيق المصادقة" description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة.">
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
+        {failed ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs text-rose-700">تعذّر تحميل حالة تطبيق المصادقة. {failed}</p>
+            <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+              حاول مرة أخرى
+            </button>
+          </div>
+        ) : (
+          <div className="flex justify-center py-6">
+            <DotsSpinner />
+          </div>
+        )}
       </Card>
     );
   }

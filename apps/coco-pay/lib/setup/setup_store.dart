@@ -47,24 +47,40 @@ class SetupStore extends ChangeNotifier {
         'templates': templates.map((t) => t.toJson()).toList(),
       };
 
+  static const _dirtyKey = 'coco_setup_dirty';
+  int _pushGen = 0;
+
+  /// Whether this phone changed its setup since the server last took it. Absent (a setup from
+  /// before this flag) counts as changed once, so an offline change still reaches the server.
+  Future<bool> _isDirty() async => (await SharedPreferences.getInstance()).getBool(_dirtyKey) ?? true;
+
   /// Saves the setup on the server; a failure (no internet) is retried on the next change or start.
   Future<void> push() async {
     final a = api;
     if (a == null || !(a.authorization ?? '').startsWith('Device ')) return;
+    final gen = ++_pushGen;
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_dirtyKey, true);
     try {
       await a.put('/admin/pay-devices/me/setup', toJson());
+      if (gen == _pushGen) await p.setBool(_dirtyKey, false);
     } on ApiError {
-      // kept on the phone; sent again later
+      // kept on the phone, marked changed; sent again later
     }
   }
 
   /// A phone with nothing set up takes the server's setup: its own (after a reinstall) or another
   /// phone's of the same store (senders and templates only: a SIM belongs to one phone).
-  /// A phone that already has a setup sends it instead.
+  /// A phone that already has a setup sends it only when it changed here: pushing on every
+  /// start would let a phone with an old setup overwrite a newer one from the store's
+  /// other phone.
   Future<void> syncWithServer() async {
     final a = api;
     if (a == null || !(a.authorization ?? '').startsWith('Device ')) return;
-    if (!isEmpty) return push();
+    if (!isEmpty) {
+      if (await _isDirty()) await push();
+      return;
+    }
     try {
       final res = await a.get('/admin/pay-devices/me/setup');
       final data = res['data'] as Map? ?? const {};
@@ -80,6 +96,7 @@ class SetupStore extends ChangeNotifier {
       await p.setStringList(_sendersKey, senders);
       templates = List.unmodifiable(((data['templates'] as List?) ?? const []).map((m) => ReceiptTemplate.fromJson(m as Map)));
       await p.setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
+      await p.setBool(_dirtyKey, false);
       notifyListeners();
     } on ApiError {
       // offline: the phone is set up by hand or on the next start
@@ -101,7 +118,12 @@ class SetupStore extends ChangeNotifier {
 
   bool get simDone => sims.isNotEmpty;
   bool get sendersDone => senders.isNotEmpty;
-  bool get templatesDone => receiptTemplates > 0;
+  /// Chosen senders with no receipt template yet: their transfers wait for marking, so
+  /// automatic confirmation is not ready while any is missing.
+  List<String> get sendersWithoutTemplate =>
+      senders.where((s) => !templates.any((t) => t.sender == s && !t.ignore)).toList();
+
+  bool get templatesDone => senders.isNotEmpty && sendersWithoutTemplate.isEmpty;
 
   /// Templates that read receipts (skipped "not a transfer" wordings left out).
   int get receiptTemplates => templates.where((t) => !t.ignore).length;
@@ -128,14 +150,32 @@ class SetupStore extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     await p.reload(); // the background reader and the screens run apart
+    // A damaged entry is dropped, never fatal: the reader must keep working.
+    List<T> entries<T>(String? raw, T Function(Map) read) {
+      if (raw == null) return const [];
+      try {
+        final decoded = jsonDecode(raw);
+        final list = decoded is List ? decoded : [decoded];
+        return List.unmodifiable([
+          for (final m in list)
+            if (m is Map)
+              ...() {
+                try {
+                  return [read(m)];
+                } catch (_) {
+                  return <T>[];
+                }
+              }(),
+        ]);
+      } catch (_) {
+        return const [];
+      }
+    }
+
     final list = p.getString(_simsKey);
-    final old = p.getString(_simKey);
-    sims = list != null
-        ? List.unmodifiable((jsonDecode(list) as List).map((m) => ChosenSim.fromJson(m as Map)))
-        : (old == null ? const [] : [ChosenSim.fromJson(jsonDecode(old) as Map)]);
+    sims = list != null ? entries(list, ChosenSim.fromJson) : entries(p.getString(_simKey), ChosenSim.fromJson);
     senders = p.getStringList(_sendersKey) ?? const [];
-    final tj = p.getString(_templatesKey);
-    templates = tj == null ? const [] : List.unmodifiable((jsonDecode(tj) as List).map((m) => ReceiptTemplate.fromJson(m as Map)));
+    templates = entries(p.getString(_templatesKey), ReceiptTemplate.fromJson);
     notifyListeners();
   }
 
@@ -171,6 +211,7 @@ class SetupStore extends ChangeNotifier {
     await p.remove(_simsKey);
     await p.remove(_sendersKey);
     await p.remove(_templatesKey);
+    await p.remove(_dirtyKey);
     templates = const [];
     sims = const [];
     senders = const [];

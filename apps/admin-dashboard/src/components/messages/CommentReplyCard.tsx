@@ -30,9 +30,11 @@ export function CommentReplyCard() {
 
   useEffect(() => {
     if (data) {
-      setForm(data);
+      // A live re-read never wipes typing in progress; cancelling returns to the newest saved rule.
+      setForm((f) => (JSON.stringify(f) === JSON.stringify(saved) ? data : f));
       setSaved(data);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
@@ -64,6 +66,9 @@ export function CommentReplyCard() {
         <div className="flex justify-center py-3">
           <DotsSpinner />
         </div>
+      ) : !data && error ? (
+        // The saved rule is unknown: an empty editable form would save over it.
+        <p className="text-xs text-rose-700">تعذّر تحميل الرد التلقائي على التعليقات، فهو مقفول حتى يُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : (
         <div className="space-y-4">
           <NeedsConnection ok={social} reason="الرد التلقائي مقفول لأنه لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط. اربطهما من «ربط القنوات».">

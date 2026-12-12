@@ -82,7 +82,6 @@ export function AiGuidePage() {
   const [md, setMd] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    document.title = 'CoCo Orders: store design for AI tools';
     fetch(GUIDE_URL)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then(setMd)

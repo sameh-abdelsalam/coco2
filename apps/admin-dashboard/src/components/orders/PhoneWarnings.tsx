@@ -39,7 +39,7 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   const recent = orders.filter((o) => {
     if (!ids.has(o.id) || o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship' || normalizePhone(o.customerPhone) !== p) return false;
     const at = parseOrderDate(o.date)?.getTime();
-    return at !== undefined && now - at <= DAY_MS;
+    return at !== undefined && at <= now && now - at <= DAY_MS;
   });
 
   if (!blocked && recent.length === 0) return null;

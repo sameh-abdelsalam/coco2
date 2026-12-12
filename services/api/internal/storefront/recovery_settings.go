@@ -1,6 +1,7 @@
 package storefront
 
 import (
+	"encoding/json"
 	"fmt"
 )
 
@@ -60,6 +61,16 @@ func DefaultRecoverySettings() RecoverySettings {
 		MinDeliveryRate: 50,
 		WeeklyLimit:     3,
 	}
+}
+
+// UnmarshalJSON starts from the defaults, so a setting saved before a field existed (or a
+// partial one) keeps the safe default — quiet hours on, a weekly limit — instead of the zero
+// value, which would mean messages at night with no limit. A field sent explicitly, even as
+// zero or off, still wins.
+func (s *RecoverySettings) UnmarshalJSON(raw []byte) error {
+	*s = DefaultRecoverySettings()
+	type plain RecoverySettings
+	return json.Unmarshal(raw, (*plain)(s))
 }
 
 // Normalize fills what a partial setting lacks, so the worker and the page always read a complete

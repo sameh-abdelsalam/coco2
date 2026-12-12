@@ -81,6 +81,18 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		if itemsChanged && IsShipped(o) {
 			errs["products"] = "خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك."
 		}
+		// After shipping (or cancellation) the money and the customer's number are history:
+		// changing the total rewrites what was collected, and changing the number cuts the
+		// order from its customer, its replies and its transfer. Name, address and notes may
+		// still be corrected for the courier.
+		if IsShipped(o) || o.DeliveryStatus == "cancelled_before_ship" {
+			if req.ShippingFee != o.ShippingFee {
+				errs["shippingFee"] = "خرج الطلب للشحن أو أُلغي، فلا يمكن تغيير رسوم شحنه أو إجماليه."
+			}
+			if customers.NormalizePhone(req.CustomerPhone) != customers.NormalizePhone(o.CustomerPhone) {
+				errs["phone"] = "خرج الطلب للشحن أو أُلغي، فلا يمكن تغيير رقم العميل."
+			}
+		}
 		if itemsChanged && o.StockHeld && errs["products"] == "" {
 			// The old pieces go back first, so the new ones are checked against the full stock.
 			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: actor}); err != nil {
@@ -100,6 +112,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			return &ValidationError{Fields: errs} // rolls back the stock swap too
 		}
 
+		oldPhone := o.CustomerPhone
 		o.CustomerName = strings.TrimSpace(req.CustomerName)
 		o.CustomerPhone = customers.NormalizePhone(req.CustomerPhone)
 		o.CustomerAltPhone = customers.NormalizePhone(req.CustomerAltPhone)
@@ -134,6 +147,25 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			p := *o.Pricing
 			p.Products, p.Shipping, p.FreeShipping, p.Total = products, o.ShippingFee, p.FreeShipping && o.ShippingFee == 0, o.Total
 			o.Pricing = &p
+		}
+
+		// A corrected number is a different customer record: the open order moves to it, its
+		// rating is taken again, and a confirmation sent to the old number no longer counts.
+		if customers.NormalizePhone(oldPhone) != o.CustomerPhone {
+			if o.DeliveryStatus == "new" || o.DeliveryStatus == "confirmed" || o.DeliveryStatus == "processing" {
+				if err := closeCustomerOrder(ctx, tx, tid, oldPhone); err != nil {
+					return err
+				}
+				if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+					return err
+				}
+				if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+					return err
+				}
+			}
+			if o.DeliveryStatus == "new" && o.Confirmation != nil && o.Confirmation.State != "manual" {
+				o.Confirmation = &ConfirmationCheck{State: "manual", CustomerNote: o.Confirmation.CustomerNote}
+			}
 		}
 
 		rc, err := s.ruleContext(ctx, tx, tid, []string{o.ID})

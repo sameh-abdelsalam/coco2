@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Undo2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api/client';
 import { createSignal } from '@/lib/signal';
 
@@ -67,8 +67,18 @@ export interface NoticesAnswer {
 
 const EMPTY: NoticesAnswer = { data: [], unread: 0, byPage: {} };
 
-/** A page's notifications (all of them for '' or home), and every page's unread count. */
-export const fetchNotices = (page: string) => api<NoticesAnswer>('GET', `/admin/notifications${page && page !== 'home' ? `?page=${encodeURIComponent(page)}` : ''}`);
+const inFlight = new Map<string, Promise<NoticesAnswer>>();
+
+/** A page's notifications (all of them for '' or home), and every page's unread count.
+ * The bell, the menu and the page tab ask together: one request answers all of them. */
+export const fetchNotices = (page: string) => {
+  const key = page === 'home' ? '' : page;
+  const running = inFlight.get(key);
+  if (running) return running;
+  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?page=${encodeURIComponent(key)}` : ''}`).finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+};
 
 /** Marks these notifications read, or with no ids every one of the page ('' or home: all). */
 export const markNoticesRead = (ids: number[], page = '') => api('POST', '/admin/notifications/read', { ids, page: page === 'home' ? '' : page });
@@ -76,11 +86,22 @@ export const markNoticesRead = (ids: number[], page = '') => api('POST', '/admin
 /** Reads a page's notifications and reads again on every live notification. */
 export function useNotices(page: string) {
   const [answer, setAnswer] = useState<NoticesAnswer>(EMPTY);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const ticket = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++ticket.current;
+    setLoading(true);
     try {
-      setAnswer(await fetchNotices(page));
+      const next = await fetchNotices(page);
+      if (mine !== ticket.current) return;
+      setAnswer(next);
+      setFailed(false);
     } catch {
-      // A member without access or a short network loss: the list stays as it was.
+      // A member without access or a short network loss: the list stays as it was, and says it failed.
+      if (mine === ticket.current) setFailed(true);
+    } finally {
+      if (mine === ticket.current) setLoading(false);
     }
   }, [page]);
   useEffect(() => {
@@ -91,5 +112,5 @@ export function useNotices(page: string) {
       off();
     };
   }, [load]);
-  return { ...answer, reload: load };
+  return { ...answer, failed, loading, reload: load };
 }

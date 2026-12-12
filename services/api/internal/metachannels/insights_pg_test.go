@@ -73,7 +73,7 @@ func TestMinorUnits(t *testing.T) {
 			t.Fatalf("%q: %d %v, want %d", in, got, err, want)
 		}
 	}
-	for _, bad := range []string{"", "x", "-1"} {
+	for _, bad := range []string{"", "x", "-1", "NaN", "+Inf", "1e30"} {
 		if _, err := minorUnits(bad); err == nil {
 			t.Fatalf("%q accepted", bad)
 		}

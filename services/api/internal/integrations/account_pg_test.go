@@ -242,6 +242,9 @@ func TestOpenAccountIsKept(t *testing.T) {
 	if _, err := s.UpdateSettings(ctx, tid, co.ID, true, IntegrationSettings{Billing: &ShippingBilling{Mode: ModeInvoice}}); !errors.Is(err, ErrAccountOpen) {
 		t.Fatalf("mode change with a balance: %v", err)
 	}
+	if _, err := s.Install(ctx, tid, co.ID, "shipping", "شركة", IntegrationSettings{Billing: &ShippingBilling{Mode: ModeInvoice}}); !errors.Is(err, ErrAccountOpen) {
+		t.Fatalf("reinstall mode change with a balance: %v", err)
+	}
 	if _, err := s.DeleteCompany(ctx, tid, co.ID); !errors.Is(err, ErrAccountOpen) {
 		t.Fatalf("delete with a balance: %v", err)
 	}

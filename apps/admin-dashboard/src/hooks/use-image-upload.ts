@@ -13,7 +13,14 @@ export function useImageUpload() {
   const [uploading, setUploading] = useState(0);
 
   const upload = async (files: File[]): Promise<string[]> => {
-    const accepted = files.filter(isAcceptedImage);
+    // The same file picked twice in one batch uploads once.
+    const seen = new Set<string>();
+    const accepted = files.filter((f) => {
+      const key = `${f.name}:${f.size}:${f.lastModified}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return isAcceptedImage(f);
+    });
     const skipped = files.length - accepted.length;
     if (skipped) notify.warning(`تم تجاهل ${skipped} ملف`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
     setUploading((n) => n + accepted.length);
@@ -22,7 +29,7 @@ export function useImageUpload() {
       try {
         urls.push(await uploadImage(file));
       } catch (e) {
-        notify.error('تعذّر رفع الصورة', { description: `${file.name}: ${errorMessage(e)}` });
+        notify.error('تعذّر رفع الصورة', { description: errorMessage(e) });
       } finally {
         setUploading((n) => n - 1);
       }

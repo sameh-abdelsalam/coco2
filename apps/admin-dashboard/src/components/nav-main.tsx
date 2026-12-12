@@ -39,16 +39,19 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
               const unseen = notices.byPage[noticePage(item.url)] ?? 0;
               const pending = waiting + unseen;
               return (
-                <SidebarMenuItem key={item.id}>
+                <SidebarMenuItem key={item.id} className="relative">
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
                     className="group/item relative text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
                   >
                     <a
+                      className={pending > 0 ? 'pl-8' : undefined}
                       href={item.url}
                       aria-label={item.title}
                       onClick={(e) => {
+                        // Ctrl/Cmd/middle click opens the page in a new tab, as any link does.
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                         e.preventDefault();
                         onSelect(item.id);
                       }}
@@ -58,25 +61,22 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                     >
                       <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
-                      {pending > 0 && (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => {
-                            // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
-                            // under each order). No hover window (owner, 2026-11-28).
-                            e.preventDefault();
-                            e.stopPropagation();
-                            navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
-                          }}
-                          aria-label={`${pending} تحتاج انتباهك`}
-                          className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
-                        >
-                          {pending > 99 ? '99+' : pending}
-                        </span>
-                      )}
                     </a>
                   </SidebarMenuButton>
+                  {pending > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
+                        // under each order). No hover window (owner, 2026-11-28).
+                        navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
+                      }}
+                      aria-label={`${item.title}: ${pending} تحتاج انتباهك`}
+                      className="motion-micro absolute left-2 top-1/2 -translate-y-1/2 min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:translate-y-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
+                    >
+                      {pending > 99 ? '99+' : pending}
+                    </button>
+                  )}
                 </SidebarMenuItem>
               );
             })}

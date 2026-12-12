@@ -134,9 +134,15 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
   useEffect(() => {
     if (c.unread > 0) void markRead(c.id);
   }, [c.id, c.unread]);
-  // The newest message stays in view inside the chat box only, never moving the page.
+  // The newest message stays in view inside the chat box only, never moving the page, and
+  // never yanking the merchant away from older messages being read.
+  const firstLoad = useRef(true);
   useEffect(() => {
-    box.current?.scrollTo({ top: box.current.scrollHeight });
+    const el = box.current;
+    if (!el || !thread.data) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (firstLoad.current || nearBottom) el.scrollTo({ top: el.scrollHeight });
+    firstLoad.current = false;
   }, [thread.data]);
 
   const send = async () => {

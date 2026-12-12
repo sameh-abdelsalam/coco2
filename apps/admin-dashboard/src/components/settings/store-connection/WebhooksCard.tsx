@@ -185,7 +185,7 @@ export function WebhooksCard() {
             </button>
           </div>
           <div className="space-y-1.5">
-            <span className="block text-xs text-[#555555]">سجل الإرسال (آخر 100)</span>
+            <span className="block text-xs text-[#555555]">سجل الإرسال (آخر 30)</span>
             {log.length === 0 ? (
               <p className="text-xs text-[#737373] text-center py-3">لم يُرسل شيء بعد.</p>
             ) : (
@@ -194,8 +194,8 @@ export function WebhooksCard() {
                 rows={log.slice(0, 30).map((d) => [
                   <span className="text-[#555555]">{timeFmt.format(new Date(d.createdAt))}</span>,
                   eventLabel(d.event),
-                  <span className={STATUS[d.status].tone} title={d.error}>
-                    {STATUS[d.status].label}
+                  <span className={(STATUS[d.status] ?? STATUS.pending).tone} title={d.error}>
+                    {(STATUS[d.status] ?? STATUS.pending).label}
                   </span>,
                   d.attempts,
                   d.responseCode ? <span dir="ltr">{d.responseCode}</span> : d.error ? <span className="text-[11px] text-[#555555]">{d.error}</span> : '-',

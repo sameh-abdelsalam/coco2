@@ -26,3 +26,16 @@ func TestPayRefusesBadInput(t *testing.T) {
 		t.Fatalf("not ready: %d", rec.Code)
 	}
 }
+
+func TestParseAmount(t *testing.T) {
+	for in, want := range map[string]float64{"10000.00": 10000, "10,000.00": 10000, " 5.5 ": 5.5, "0": 0} {
+		if got, err := parseAmount(in); err != nil || got != want {
+			t.Errorf("%q: %v %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"", "-100", "+100", "1e9", "NaN", "Inf", "99999999", "abc", "1.2.3"} {
+		if _, err := parseAmount(in); err == nil {
+			t.Errorf("%q accepted", in)
+		}
+	}
+}

@@ -72,11 +72,12 @@ func (s *Store) SetPrices(ctx context.Context, p map[string]int) error {
 }
 
 // planViews prices every plan for one store, inside its tenant transaction: a plan it paid for
-// before, whose plan locks the price, renews at that older price while it is lower.
+// before, whose plan locks the price, renews at that older price while it is lower. A payment
+// refunded in full locks nothing: its months were taken back with its money.
 func planViews(ctx context.Context, tx pgx.Tx, tid uuid.UUID, prices map[string]int) ([]PlanView, error) {
 	locked := map[string]int{}
 	rows, err := tx.Query(ctx, `SELECT DISTINCT ON (plan) plan, amount_piasters / 100 FROM subscription_payments
-		WHERE tenant_id = $1 AND status = 'paid' ORDER BY plan, paid_at DESC`, tid)
+		WHERE tenant_id = $1 AND status = 'paid' AND refunded_piasters < amount_piasters ORDER BY plan, paid_at DESC`, tid)
 	if err != nil {
 		return nil, err
 	}

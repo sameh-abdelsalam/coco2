@@ -7,15 +7,16 @@ source /etc/coco/ops.env
 STATE=/var/lib/coco/monitor
 mkdir -p "$STATE"
 now=$(date -u +%s)
-age() { [ -f "$1" ] && echo $(( now - $(tail -1 "$1") )) || echo 999999999; }
+age() { local v; v=$(tail -1 "$1" 2>/dev/null); case "$v" in (*[!0-9]*|"") echo 999999999;; (*) echo $(( now - v ));; esac; }
 
 problems=()
 # A service counts as down only if it still fails 30 s later, so a deploy restart (a few seconds)
 # never sends a false alarm (2026-11-30).
 up() { "$@" || { sleep 30; "$@"; }; }
 up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("الـ API لا يستجيب (coco-api)")
-up curl -fs -m 10 -o /dev/null http://127.0.0.1:8081/healthz || problems+=("النسخة الثانية من الـ API لا تستجيب (coco-api-b)")
+! systemctl -q is-enabled coco-api-b 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8081/healthz || problems+=("النسخة الثانية من الـ API لا تستجيب (coco-api-b)")
 up systemctl is-active --quiet coco-worker || problems+=("خدمة المهام متوقفة (coco-worker)")
+! systemctl -q is-enabled coco-worker-b 2>/dev/null || up systemctl is-active --quiet coco-worker-b || problems+=("خدمة المهام الثانية متوقفة (coco-worker-b)")
 # coco-done is parked (2026-12-08): checked only while enabled.
 ! systemctl -q is-enabled coco-done 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (coco-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
@@ -26,8 +27,8 @@ memfree=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int(a*100/t)}' /p
 [ "$memfree" -ge 10 ] || problems+=("الذاكرة المتاحة $memfree% فقط")
 load=$(awk '{print int($3)}' /proc/loadavg)
 [ "$load" -le $(( $(nproc) * 2 )) ] || problems+=("ضغط المعالج مرتفع منذ 15 دقيقة (load $load)")
-conns=$(sudo -u postgres psql -tAc "SELECT count(*) * 100 / current_setting('max_connections')::int FROM pg_stat_activity" 2>/dev/null || echo 0)
-[ "${conns:-0}" -lt 80 ] || problems+=("اتصالات قاعدة البيانات $conns% من الحد")
+conns=$(sudo -u postgres psql -tAc "SELECT count(*) * 100 / current_setting('max_connections')::int FROM pg_stat_activity" 2>/dev/null || echo fail)
+[ "$conns" != fail ] && [ "${conns:-0}" -lt 80 ] || problems+=("اتصالات قاعدة البيانات $conns% من الحد")
 rpass=$(awk '/^requirepass /{print $2}' /etc/redis/coco.conf 2>/dev/null)
 rmem=$(redis-cli -a "$rpass" --no-auth-warning info memory 2>/dev/null | awk -F: '/^used_memory:/{u=$2} /^maxmemory:/{m=$2} END{if(m>0) print int(u*100/m); else print 0}')
 [ "${rmem:-0}" -lt 80 ] || problems+=("ذاكرة Redis $rmem% من الحد")
@@ -49,13 +50,20 @@ send() {
 }
 
 body=$(printf '%s\n' "${problems[@]:-}")
+# Dedupe on the problem kinds, not the changing numbers inside them (disk 86% -> 87%
+# is the same problem, not a new mail every 5 minutes).
+key=$(printf '%s' "$body" | tr -d '0-9')
 if [ ${#problems[@]} -gt 0 ]; then
-  if [ "$(cat "$STATE/last" 2>/dev/null)" != "$body" ]; then
-    send "coco: تنبيه من السيرفر" "$(printf 'المشاكل الحالية:\n%s\n\nالوقت: %s UTC' "$body" "$(date -u '+%F %T')")"
-    printf '%s' "$body" > "$STATE/last"
+  if [ "$(cat "$STATE/last" 2>/dev/null)" != "$key" ]; then
+    # State is saved only after the mail actually leaves, so a sendmail failure
+    # retries next run instead of swallowing the alert for ever.
+    if send "coco: تنبيه من السيرفر" "$(printf 'المشاكل الحالية:\n%s\n\nالوقت: %s UTC' "$body" "$(date -u '+%F %T')")"; then
+      printf '%s' "$key" > "$STATE/last"
+    fi
   fi
 elif [ -s "$STATE/last" ]; then
-  send "coco: عاد كل شيء للعمل" "كل الفحوصات سليمة الآن. الوقت: $(date -u '+%F %T') UTC"
-  : > "$STATE/last"
+  if send "coco: عاد كل شيء للعمل" "كل الفحوصات سليمة الآن. الوقت: $(date -u '+%F %T') UTC"; then
+    : > "$STATE/last"
+  fi
 fi
 exit 0

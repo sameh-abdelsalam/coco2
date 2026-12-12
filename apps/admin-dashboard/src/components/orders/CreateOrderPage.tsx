@@ -74,7 +74,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
 
   const validate = () => {
     const e: FieldErrors = {};
-    if (!isEgyptMobile(c.phone)) e.phone = PHONE_ERROR;
+    if (!isEgyptMobile(normalizePhone(c.phone))) e.phone = PHONE_ERROR;
     if (!c.name.trim()) e.name = 'اكتب اسم العميل.';
     if (!c.governorate) e.governorate = 'اختر المحافظة.';
     if (!c.address.trim()) e.address = 'اكتب العنوان بالتفصيل.';

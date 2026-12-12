@@ -356,3 +356,30 @@ func TestReminderAtDeadlineRestartsInSamePass(t *testing.T) {
 		t.Fatalf("reminder at the deadline: %s, reminders %d", v.Transfer.State, outboxCount(t, s, tid, "transfer_reminder"))
 	}
 }
+
+// An old unused receipt from the customer's number with the same amount is money for something
+// else: it must never pay a new order by itself.
+func TestOldReceiptNeverPaysANewOrder(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 21000) // customer 01098765432
+	in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000,
+		Reference: "OLD-1", SenderPhone: "01098765432", ReceivedAt: time.Now().Add(-30 * 24 * time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OrderID != nil {
+		t.Fatal("a month-old receipt paid the new order")
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.Transfer.State == "matched" {
+		t.Fatal("the order was confirmed by old money")
+	}
+	// The same amount arriving now still matches.
+	in, err = s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000,
+		Reference: "NEW-1", SenderPhone: "01098765432"})
+	if err != nil || in.OrderID == nil || *in.OrderID != o.ID {
+		t.Fatalf("a fresh receipt must match: %v %v", in.OrderID, err)
+	}
+}

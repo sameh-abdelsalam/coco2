@@ -48,6 +48,11 @@ func newSender(cfg config, s *session, pub *publisher) *sender {
 
 func (snd *sender) enqueue(j sendJob) error {
 	select {
+	case <-snd.done:
+		return errNoSession // stopped (unlinked/restarting): never accept what will not be sent
+	default:
+	}
+	select {
 	case snd.jobs <- j:
 		return nil
 	default:

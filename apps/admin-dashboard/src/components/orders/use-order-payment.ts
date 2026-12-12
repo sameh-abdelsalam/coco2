@@ -57,7 +57,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
         // The price asks again only when something that changes it changes (2026-12-02: every key
         // of the phone, the transaction number and the transfer answer used to ask again): the phone
         // counts once it is a whole number (it finds amounts owed from earlier returns).
-        customerPhone: isEgyptMobile(draft.phone) ? normalizePhone(draft.phone) : '',
+        customerPhone: isEgyptMobile(normalizePhone(draft.phone)) ? normalizePhone(draft.phone) : '',
         customerGovernorate: draft.governorate,
         customerArea: draft.area,
         carrier: chosenCarrier,
@@ -95,7 +95,12 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
 
   /** The server's problems for the payment and shipping fields (a new order only). */
   const validate = (e: FieldErrors) => {
-    if (existing || !quote) return;
+    // Clearing the shipping price on an edit is not free shipping: 0 must be typed on purpose.
+    if (existing) {
+      if (shipping.trim() === '') e.shipping = 'اكتب سعر الشحن، أو اكتب 0 إذا كان الشحن مجانيًا.';
+      return;
+    }
+    if (!quote) return;
     for (const [k, msg] of Object.entries(quote.errors)) if (k !== 'products' || !e.products) e[k] = msg;
   };
 

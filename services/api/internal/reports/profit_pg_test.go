@@ -72,10 +72,10 @@ func TestProfit(t *testing.T) {
 		if d, err = order("delivered", nil, ""); err != nil {
 			return err
 		}
-		// a: sold at cost 28000 (saved). b: 2 pieces at today's cost 30000, one came back good.
+		// a: sold at cost 28000 (saved). b: 2 pieces on duplicate lines at today's cost 30000, one came back good (subtracted once, not per line).
 		// c: refused, no goods cost. d: a product without any cost.
 		for _, e := range []error{
-			item(a, "ساعة", 1, p(28000), true), item(b, "ساعة", 2, nil, true),
+			item(a, "ساعة", 1, p(28000), true), item(b, "ساعة", 1, nil, true), item(b, "ساعة", 1, nil, true),
 			item(c, "ساعة", 1, p(28000), true), item(d, "حقيبة", 1, nil, false),
 			// a: collected 50000, fee 6000 of which 4000 is the shipping kept by the company.
 			ledger(a, "cod_collected", 50000, 6000),

@@ -38,7 +38,8 @@ func (s *Store) RunBulk(ctx context.Context, tid uuid.UUID, ids []string, action
 	if action == "cancel" && in.Reason == "" {
 		return res, &StepError{Message: "اختر سبب الإلغاء."}
 	}
-	in.Collected = nil // full amount
+	in.Collected = nil   // full amount
+	ids = uniqueIDs(ids) // the same order twice must not get two reminders or two messages
 	rule, _ := RuleOf(action)
 	for _, id := range ids {
 		v, err := s.Get(ctx, tid, id)
@@ -69,12 +70,26 @@ func (s *Store) RunBulk(ctx context.Context, tid uuid.UUID, ids []string, action
 	return res, nil
 }
 
+// uniqueIDs keeps the first of each id, in order.
+func uniqueIDs(ids []string) []string {
+	seen := map[string]bool{}
+	out := ids[:0]
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // RunBulkShip hands many orders to one carrier; only orders being prepared can ship.
 func (s *Store) RunBulkShip(ctx context.Context, tid uuid.UUID, ids []string, carrier, carrierLabel string, actor Actor) (BulkResult, error) {
 	res := BulkResult{Succeeded: []BulkItem{}, Skipped: []BulkItem{}}
 	if carrier == "" {
 		return res, &StepError{Message: "اختر شركة الشحن أو المندوب."}
 	}
+	ids = uniqueIDs(ids)
 	for _, id := range ids {
 		v, err := s.Get(ctx, tid, id)
 		if errors.Is(err, ErrNotFound) {

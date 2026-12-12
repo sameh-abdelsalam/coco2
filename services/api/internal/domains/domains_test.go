@@ -8,6 +8,8 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -90,5 +92,45 @@ func TestRecords(t *testing.T) {
 func TestNextCheck(t *testing.T) {
 	if nextCheck(0) != time.Minute || nextCheck(1) != 2*time.Minute || nextCheck(20) != 30*time.Minute {
 		t.Fatalf("backoff: %v %v %v", nextCheck(0), nextCheck(1), nextCheck(20))
+	}
+}
+
+// A deeper subdomain's record name keeps every label left of the registered domain:
+// a.b.example.com is "a.b" in example.com's zone, not "a"; www of shop.example.com is
+// "www.shop"; a country domain's shop is just "shop".
+func TestRelativeName(t *testing.T) {
+	for domain, want := range map[string]string{
+		"example.com": "example.com", "shop.example.com": "shop", "a.b.example.com": "a.b",
+		"www.shop.example.com": "www.shop", "shop.example.com.eg": "shop",
+		"a.shop.example.com.eg": "a.shop", "www.example.com.eg": "www",
+	} {
+		wantName := want
+		if domain == "example.com" {
+			wantName = "@"
+		}
+		if got := relativeName(domain); got != wantName {
+			t.Errorf("relativeName(%q) = %q, want %q", domain, got, wantName)
+		}
+	}
+	if got := Records("a.b.example.com", "cocoorders.com", nil); len(got) != 1 || got[0].Name != "a.b" {
+		t.Fatalf("deep subdomain records: %+v", got)
+	}
+}
+
+func TestWriteFileReplaces(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "shop.example.com.crt")
+	if err := writeFile(path, []byte("one")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFile(path, []byte("two")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != "two" {
+		t.Fatalf("file = %q, %v", got, err)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Fatalf("temp files left behind: %v", entries)
 	}
 }

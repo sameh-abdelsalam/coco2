@@ -6,6 +6,7 @@ import { useEffect, type RefObject } from 'react';
 import { addToCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
 import { coco, CocoError } from './client';
+import { normalizeEgyptianPhone } from '../utils/validation';
 
 interface Handlers {
   onSelectProduct: (id: string) => void;
@@ -44,6 +45,9 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       const variant = btn.getAttribute('data-coco-variant') || '';
       if (!variant) return onSelectProduct(id);
       // Same answers as the built-in cards' cart button (useQuickAdd): a refused or failed add is said.
+      // A double tap adds once: the element is marked while its add is in flight.
+      if (btn.dataset.cocoAdding) return;
+      btn.dataset.cocoAdding = '1';
       try {
         const problem = await addToCart(id, variant, 1);
         if (problem) showToast(problem, 'warning');
@@ -51,6 +55,8 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         else showToast('تم إضافة المنتج للسلة بنجاح', 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
+      } finally {
+        delete btn.dataset.cocoAdding;
       }
     };
     el.addEventListener('click', onClick);
@@ -102,7 +108,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         button.disabled = true;
         note.textContent = '';
         try {
-          await coco.post('/newsletter', { email: email.value, phone: phone?.value || '', source: window.location.pathname });
+          await coco.post('/newsletter', { email: email.value.trim(), phone: phone?.value ? normalizeEgyptianPhone(phone.value) : '', source: window.location.pathname });
           box.setAttribute('data-done', '');
           note.textContent = box.getAttribute('data-done-text') || 'تم الاشتراك. شكرًا لك.';
         } catch (err) {

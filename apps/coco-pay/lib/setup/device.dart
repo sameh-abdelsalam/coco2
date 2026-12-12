@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../templates/receipt_template.dart' show latinDigits;
+
 /// What the phone itself knows (MainActivity.kt, channel "coco/device"): its SIM cards and who sends
 /// it SMS. Android only; elsewhere both lists are empty.
 
@@ -48,7 +50,7 @@ class SmsSender {
 
 /// Egyptian mobile in the stored form (01xxxxxxxxx): drops +20 / 20 and anything that is not a digit.
 String localPhone(String raw) {
-  var d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  var d = latinDigits(raw).replaceAll(RegExp(r'[^0-9]'), '');
   if (d.startsWith('0020')) d = d.substring(4);
   if (d.startsWith('20') && d.length == 12) d = d.substring(2);
   if (d.length == 10 && d.startsWith('1')) d = '0$d';

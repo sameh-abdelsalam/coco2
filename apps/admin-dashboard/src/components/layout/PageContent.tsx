@@ -9,13 +9,13 @@ const ProductDetailsPage = lazy(() => import('@/components/products/ProductDetai
 const CustomerDetailsPage = lazy(() => import('@/components/customers/CustomerDetailsPage').then((m) => ({ default: m.CustomerDetailsPage })));
 import { RecordGate } from '@/components/common/RecordGate';
 import { ordersStore } from '@/lib/orders-store';
-import { refreshOrder } from '@/lib/api/orders-api';
+import { loadOrderRecord } from '@/lib/api/orders-api';
 import { customersStore, remoteCustomers } from '@/lib/customers-store';
 import { damagedStore, remoteDamaged } from '@/lib/damaged-store';
 import { loadRecord } from '@/lib/api/records';
 
 /** How each record page reads a record the dashboard has not read yet. */
-const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: refreshOrder };
+const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: loadOrderRecord };
 const CUSTOMER_GATE = { has: (id: string) => !!customersStore.get(id), load: (id: string) => loadRecord(remoteCustomers, id) };
 const DAMAGED_GATE = { has: (id: string) => !!damagedStore.get(id), load: (id: string) => loadRecord(remoteDamaged, id) };
 const ProductsManagementPage = lazy(() => import('@/components/products/ProductsManagementPage').then((m) => ({ default: m.ProductsManagementPage })));
@@ -81,8 +81,22 @@ export function PageContent({
   const { activePage: page, editId, detailsId, appId, tab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
-  // A page the member has no permission for never opens, even from a typed address: home instead.
-  if (!pageAllowed(page)) return <HomePage homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />;
+  // A page the member has no permission for never opens, even from a typed address; it says so
+  // instead of silently showing home under the forbidden page's address and title.
+  if (!pageAllowed(page))
+    return (
+      <div className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-8 text-center space-y-3" role="alert">
+        <h2 className="text-base font-bold text-[#333333]">لا توجد صلاحية لفتح هذه الصفحة</h2>
+        <p className="text-sm text-[#555555]">اطلب من مالك المتجر منح الصلاحية من صفحة فريق العمل.</p>
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+        >
+          العودة للرئيسية
+        </button>
+      </div>
+    );
 
   switch (page) {
     case 'home':
@@ -202,12 +216,12 @@ export function PageContent({
     case 'payments':
       return <PaymentAppsPage />;
     case 'payments/app':
-      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : null;
+      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/payments" replace />;
     case 'shipping':
       return <ShippingAppsPage />;
     case 'shipping/app':
-      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : null;
+      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/shipping" replace />;
     default:
-      return null;
+      return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
   }
 }

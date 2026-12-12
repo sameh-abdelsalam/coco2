@@ -304,3 +304,60 @@ func TestOfficialNumberNeedsApprovedTemplate(t *testing.T) {
 		}
 	}
 }
+
+// An order the customer confirmed on WhatsApp and that waits for the merchant's call is never
+// auto-cancelled: the auto cancel is only for an order nobody answered.
+func TestAutoCancelNeverCancelsAConfirmedReply(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "ساعة", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 1, "callAbove": 200}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "ساعة", 1) // total 250 >= call amount 200
+	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, ""); err != nil {
+		t.Fatal(err)
+	}
+	markOutboxSent(t, pool, tid)
+	s.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.DeliveryStatus != "new" || got.Confirmation.State != "call_needed" {
+		t.Fatalf("a confirmed reply was auto-cancelled: %s %+v", got.StatusView, got.Confirmation)
+	}
+}
+
+// A customer who answers "confirm" after the merchant asked for a deposit does not waive it:
+// the order stays new, unheld, until the money arrives.
+func TestReplyConfirmDoesNotWaiveDeposit(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6}`)
+	ctx := context.Background()
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
+			('vodafone_cash', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	o := newCodOrder(t, s, tid, "قميص", 1)
+	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay",
+		ActionInput{Amount: 50, Channel: "vodafone_cash"}, Actor{Name: "المالك", Member: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, "أكدوا بسرعة"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.DeliveryStatus != "new" || got.StockHeld {
+		t.Fatalf("confirmed without the deposit: %s held %v", got.DeliveryStatus, got.StockHeld)
+	}
+	if got.Confirmation.CustomerNote != "أكدوا بسرعة" {
+		t.Fatalf("the customer's note was lost: %+v", got.Confirmation)
+	}
+}

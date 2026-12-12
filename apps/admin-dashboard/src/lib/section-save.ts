@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /**
  * One save button per container, each saving only its own fields (owner, 2026-12-04).
@@ -49,6 +49,9 @@ export function useSectionSaves<T>(opts: {
   send: (payload: T, scope: Scope<T>) => Promise<string | undefined>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  // The same guard, read at once: two containers pressed in the same moment both see the old
+  // `busy` state, so the state alone would let both saves go out.
+  const busyRef = useRef<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   /**
@@ -63,16 +66,26 @@ export function useSectionSaves<T>(opts: {
       saving: busy === id,
       note: done === id ? 'تم الحفظ.' : undefined,
       onSave: () => {
-        if (busy) return; // one save at a time; a second press while the first is on its way sends nothing
+        if (busyRef.current) return; // one save at a time; a second press while the first is on its way sends nothing
         if (validate && !validate()) return;
+        busyRef.current = id;
         setBusy(id);
         setDone(null);
-        void opts.send(scope(opts.draft, opts.saved), scope).then((error) => {
-          setBusy(null);
-          if (error) return;
-          setDone(id);
-          window.setTimeout(() => setDone((d) => (d === id ? null : d)), 2500);
-        });
+        void (async () => {
+          try {
+            const error = await opts.send(scope(opts.draft, opts.saved), scope);
+            if (!error) {
+              setDone(id);
+              window.setTimeout(() => setDone((d) => (d === id ? null : d)), 2500);
+            }
+          } catch {
+            // A send that throws instead of answering with its error must not leave every
+            // container's save button stuck on its spinner; the caller reports the failure.
+          } finally {
+            busyRef.current = null;
+            setBusy(null);
+          }
+        })();
       },
       onCancel: () => opts.setDraft(scope(opts.saved, opts.draft)),
     };

@@ -264,7 +264,7 @@ func (s *Designs) HasPrevious(ctx context.Context, tid uuid.UUID) (bool, error) 
 // ("" when the store is not found).
 func (s *Designs) StoreLink(ctx context.Context, tid uuid.UUID, storeHost string) string {
 	var slug, domain string
-	if err := s.pool.QueryRow(ctx, `SELECT t.slug, COALESCE((SELECT d.domain FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active'), '')
+	if err := s.pool.QueryRow(ctx, `SELECT t.slug, COALESCE((SELECT d.domain FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active' ORDER BY d.domain LIMIT 1), '')
 		FROM tenants t WHERE t.id = $1`, tid).Scan(&slug, &domain); err != nil {
 		return ""
 	}

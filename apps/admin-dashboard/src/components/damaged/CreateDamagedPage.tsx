@@ -11,6 +11,8 @@ import { Chips, FieldError, FormActions, integerDigits, scrollToFirstError, type
 import { notify } from '@/lib/notify';
 import { FloatingList } from '@/components/common/FloatingList';
 
+export const damagedUnitCost = (typed: number | undefined, suggested: number | undefined) => typed ?? suggested ?? 0;
+
 /** Register damaged goods by hand, or edit a record when `editId` is given. */
 export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => {
   const navigate = useNavigate();
@@ -45,9 +47,12 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
   };
 
   const handleSave = async () => {
+    if (saving) return;
     const list: FieldErrors = {};
     if (!productName.trim()) list.product ??= 'اختر المنتج أو اكتب اسمه.';
     if (!(Number(quantity) > 0)) list.quantity ??= 'اكتب الكمية التالفة.';
+    // Without a cost the loss reads as zero and profit is overstated; the field says to type it.
+    if (!(damagedUnitCost(unitCost, costOf(productName, variant)) > 0)) list.unitCost ??= 'اكتب تكلفة القطعة، فبها تُحسب الخسارة.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -57,7 +62,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       productName: productName.trim(),
       variant: variant || undefined,
       quantity: Number(quantity),
-      unitCost: unitCost ?? costOf(productName, variant) ?? 0,
+      unitCost: damagedUnitCost(unitCost, costOf(productName, variant)),
       source,
       reason: reason.trim() || undefined,
       status,
@@ -138,6 +143,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           <span className="text-[11px] text-[#737373]">
             {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
           </span>
+          <FieldError message={errors.unitCost} />
         </label>
       </Card>
 

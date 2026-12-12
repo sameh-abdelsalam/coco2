@@ -9,7 +9,7 @@ import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
-import { validateEgyptianPhone } from '../../utils/validation';
+import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../../utils/validation';
 import { track, trackPurchase } from '../../coco/tracking';
 
 export type Step = 1 | 2 | 3;
@@ -77,9 +77,9 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   // pressing any button still shows in the abandoned carts and can get the recovery message.
   useEffect(() => {
     if (!cart || !validateEgyptianPhone(phone).isValid) return;
-    if (cart.customerPhone === phone.trim() && cart.customerName === fullName.trim()) return;
+    if (cart.customerPhone === normalizeEgyptianPhone(phone) && cart.customerName === fullName.trim()) return;
     const t = window.setTimeout(() => {
-      patchCart({ customerName: fullName.trim(), customerPhone: phone.trim(), step: 'details' }).catch(() => undefined);
+      patchCart({ customerName: fullName.trim(), customerPhone: normalizeEgyptianPhone(phone), step: 'details' }).catch(() => undefined);
     }, 800);
     return () => window.clearTimeout(t);
     // Only the typed details matter here.
@@ -156,6 +156,12 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const removeCoupon = () => run(() => patchCart({ coupon: '' }));
 
   const goToDelivery = () => {
+    // A line the server already refused (sold out, more than the stock) stops here, where the
+    // customer can fix the quantity, not after typing every delivery detail.
+    if (cart?.problems.products) {
+      showToast(cart.problems.products, 'warning');
+      return;
+    }
     if (cart && cart.items.length > 0) {
       setStep(2);
       patchCart({ step: 'details' }).catch(() => undefined);
@@ -168,13 +174,11 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   };
 
   const validateDelivery = (): boolean => {
-    const errors: Record<string, string> = {};
-    if (!fullName.trim()) errors.name = 'اكتب الاسم بالكامل.';
+    const errors: Record<string, string> = { ...deliveryDetailErrors(fullName, address) };
     const phoneCheck = validateEgyptianPhone(phone);
     if (!phoneCheck.isValid) errors.phone = phoneCheck.errorMessage || 'رقم الهاتف غير صحيح';
     if (!governorates.some((g) => g.name === governorate)) errors.governorate = 'اختر المحافظة من القائمة.';
     if (governorateAreas.length > 0 && !governorateAreas.some((a) => a.name === area)) errors.area = 'اختر المنطقة من القائمة.';
-    if (!address.trim()) errors.address = 'اكتب العنوان بالتفصيل.';
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -184,11 +188,16 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     setStep(3);
     if (cart) track('AddPaymentInfo', { cartId: cart.id, value: cart.totals.total });
     // Name and phone reach the cart, so an unfinished order can be followed up from the dashboard.
-    patchCart({ customerName: fullName.trim(), customerPhone: phone.trim(), step: 'payment' }).catch(() => undefined);
+    patchCart({ customerName: fullName.trim(), customerPhone: normalizeEgyptianPhone(phone), step: 'payment' }).catch(() => undefined);
   };
 
   const submitOrder = async () => {
     if (!cart || submitting) return;
+    if (cart.problems.products) {
+      setStep(1);
+      setSubmitError(cart.problems.products);
+      return;
+    }
     if (!validateDelivery()) {
       setStep(2);
       return;
@@ -198,7 +207,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     try {
       const result = await checkoutCart({
         customerName: fullName.trim(),
-        customerPhone: phone.trim(),
+        customerPhone: normalizeEgyptianPhone(phone),
         governorate,
         area,
         address: address.trim(),
@@ -210,7 +219,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
         result.total,
         cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })),
       );
-      rememberOrder({ result, phone: phone.trim(), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
+      rememberOrder({ result, phone: normalizeEgyptianPhone(phone), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
       // A transfer is paid on the order's pay page (amount, numbers, live state).
       if (result.payUrl) return window.location.assign(result.payUrl);

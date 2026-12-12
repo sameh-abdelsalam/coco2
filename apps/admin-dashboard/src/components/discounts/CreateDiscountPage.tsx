@@ -38,6 +38,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
   }
 
   const handleSave = async () => {
+    if (saving) return;
     const list: FieldErrors = {};
     const c = code.trim();
     const v = Number(value);
@@ -45,7 +46,9 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
     if (discountsStore.getAll().some((d) => d.code === c && d.id !== editId)) list.code ??= 'يوجد كود خصم بنفس الاسم.';
     if (!(v > 0)) list.value ??= type === 'percent' ? 'اكتب نسبة الخصم.' : 'اكتب مبلغ الخصم.';
     if (type === 'percent' && v > 100) list.value ??= 'نسبة الخصم لا تزيد على 100%.';
+    if (maxUses !== '' && !(Number(maxUses) >= 1)) list.maxUses ??= 'أقصى عدد استخدامات مرة واحدة على الأقل، أو اتركه فارغًا ليعمل الكود بلا حد.';
     if (maxUses !== '' && existing && Number(maxUses) < existing.used) list.maxUses ??= `استُخدم الكود ${existing.used} مرة، فلا يمكن أن يقل الحد الأقصى عن ذلك.`;
+    if (minSubtotal !== '' && !(Number(minSubtotal) >= 0)) list.minSubtotal ??= 'الحد الأدنى لقيمة الطلب لا يكون أقل من صفر.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -115,7 +118,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
           <Field error={errors.value} label={type === 'percent' ? 'النسبة' : 'المبلغ'}>
             <UnitInput value={value} onChange={setValue} unit={type === 'percent' ? '%' : 'ج.م'} />
           </Field>
-          <Field label="أقل قيمة للمنتجات (اختياري)" hint="لا يعمل الكود إذا كان مجموع المنتجات أقل منها.">
+          <Field error={errors.minSubtotal} label="أقل قيمة للمنتجات (اختياري)" hint="لا يعمل الكود إذا كان مجموع المنتجات أقل منها.">
             <UnitInput value={minSubtotal} onChange={setMinSubtotal} unit="ج.م" />
           </Field>
           <Field error={errors.maxUses} label="أقصى عدد استخدامات (اختياري)" hint="اتركه فارغًا ليعمل الكود بلا حد.">

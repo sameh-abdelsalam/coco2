@@ -14,8 +14,11 @@ var trackingSecrets = [][2]string{
 // maskTracking hides the keys of a tracking section read from the database.
 func maskTracking(raw json.RawMessage) json.RawMessage {
 	var t map[string]any
-	if len(raw) == 0 || json.Unmarshal(raw, &t) != nil {
+	if len(raw) == 0 {
 		return raw
+	}
+	if json.Unmarshal(raw, &t) != nil {
+		return json.RawMessage("{}") // never hand back a section we could not mask
 	}
 	for _, s := range trackingSecrets {
 		obj, ok := t[s[0]].(map[string]any)
@@ -28,7 +31,7 @@ func maskTracking(raw json.RawMessage) json.RawMessage {
 	}
 	out, err := json.Marshal(t)
 	if err != nil {
-		return raw
+		return json.RawMessage("{}")
 	}
 	return out
 }

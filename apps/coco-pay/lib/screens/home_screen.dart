@@ -40,7 +40,7 @@ class HomeScreen extends StatelessWidget {
           ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة الاستلام', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
           ListRow(icon: LucideIcons.inbox, title: 'اختيار جهة الرسائل', subtitle: setup.sendersDone ? null : 'مثل فودافون كاش أو انستا باي', value: setup.sendersDone ? setup.senders.join('، ') : null, tag: setup.sendersDone ? 'تم' : null, onTap: () => openSendersScreen(context, setup)),
           ListRow(icon: LucideIcons.bellRing, title: 'تطبيقات الإشعارات', subtitle: 'مثل انستا باي وتطبيقات البنوك', tag: session.perms.granted[PermId.notificationAccess] == true ? 'مفعّلة' : null, onTap: () => openNotificationAppsScreen(context, setup, session.perms)),
-          ListRow(icon: LucideIcons.textSelect, title: 'تحديد المبلغ ورقم العملية', subtitle: setup.templatesDone ? null : 'من رسالة استلام حقيقية', value: setup.templatesDone ? 'قوالب محفوظة: ${setup.receiptTemplates}' : null, tag: setup.templatesDone ? 'تم' : null, onTap: () => setup.templatesDone ? openTemplatesScreen(context, setup) : openMarkScreen(context, setup)),
+          ListRow(icon: LucideIcons.textSelect, title: 'تحديد المبلغ ورقم العملية', subtitle: setup.templatesDone ? null : (setup.sendersWithoutTemplate.isEmpty ? 'من رسالة استلام حقيقية' : 'ينقص قالب لجهة: ${setup.sendersWithoutTemplate.join('، ')}'), value: setup.templatesDone ? 'قوالب محفوظة: ${setup.receiptTemplates}' : null, tag: setup.templatesDone ? 'تم' : null, onTap: () => setup.templatesDone ? openTemplatesScreen(context, setup) : openMarkScreen(context, setup)),
         ],
       ),
       const SizedBox(height: 12),
@@ -197,7 +197,7 @@ class _ReportCardState extends State<_ReportCard> {
     final today = (_log?.receipts ?? const <Receipt>[]).where((r) => r.receivedAt.year == now.year && r.receivedAt.month == now.month && r.receivedAt.day == now.day).toList();
     final confirmed = today.where((r) => r.state == ReceiptState.matched).toList();
     final open = today.where((r) => r.state == ReceiptState.sent || r.state == ReceiptState.waiting).toList();
-    double sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amount);
+    int sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amountPiasters);
     return CocoCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -219,7 +219,7 @@ class _ReportLine extends StatelessWidget {
   final Color color;
   final String label;
   final int count;
-  final double amount;
+  final int amount;
 
   @override
   Widget build(BuildContext context) => Row(children: [

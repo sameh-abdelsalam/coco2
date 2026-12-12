@@ -57,7 +57,19 @@ export function CarrierConnectionsCard() {
 
   if (!list || list.length === 0) return null;
 
+  // Opening a form starts empty: credentials typed for one company or account never carry to another.
+  const openForm = (c: Carrier, environment: 'prod' | 'test') => {
+    setValues({});
+    setErrors({});
+    setEnv(environment);
+    setOpen(open === c.id ? null : c.id);
+  };
+
   const connect = async (c: Carrier) => {
+    const missing: FieldErrors = {};
+    for (const f of c.capabilities.credentialField ?? []) if (!(values[f.key] ?? '').trim()) missing[f.key] = `اكتب ${f.label}.`;
+    setErrors(missing);
+    if (Object.keys(missing).length) return;
     setBusy(true);
     setErrors({});
     try {
@@ -95,6 +107,16 @@ export function CarrierConnectionsCard() {
                     استيراد كشف التحصيل
                   </button>
                 )}
+                {conn?.status === 'reconnect_required' && (
+                  <button
+                    type="button"
+                    onClick={() => openForm(c, conn.environment)}
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    إعادة الربط
+                  </button>
+                )}
                 {conn ? (
                   <button
                     type="button"
@@ -107,7 +129,7 @@ export function CarrierConnectionsCard() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setOpen(open === c.id ? null : c.id)}
+                    onClick={() => openForm(c, 'prod')}
                     className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
                   >
                     <Link2 className="w-3.5 h-3.5" />
@@ -118,7 +140,7 @@ export function CarrierConnectionsCard() {
               {!c.capabilities.cancel && c.capabilities.cancelNote && <p className="text-[11px] text-[#737373]">إلغاء الشحنة: {c.capabilities.cancelNote}</p>}
               {open === c.id && (
                 <div className="motion-enter space-y-3">
-                  <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => setEnv(v as 'prod' | 'test')} />
+                  <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => (setValues({}), setErrors({}), setEnv(v as 'prod' | 'test'))} />
                   {(c.capabilities.credentialField ?? []).map((f) => (
                     <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]} className="max-w-md">
                       <input

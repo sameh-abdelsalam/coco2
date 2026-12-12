@@ -38,10 +38,10 @@ place and `systemctl restart coco-api coco-worker`. Migrations are never undone 
 
 ## 4. Restoring the database
 
-- Daily backup 03:30 Cairo into `/var/backups/coco` (14 days), and an encrypted copy in Cloudflare R2
+- Backup every 6 hours into `/var/backups/coco` (14 days), and an encrypted copy in Cloudflare R2
   (rclone remote `coco-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
-- Restore, with the owner's yes: stop `coco-api`, `coco-worker` and `coco-done`, then
-  `sudo -u postgres pg_restore --clean --if-exists -d CoCo Orders /var/backups/coco/coco-db-<stamp>.dump`,
+- Restore, with the owner's yes: stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done`, then
+  `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`,
   then start them again. From R2: copy the file down with `rclone copy coco-offsite:<file> .` first.
 - The restored data is usable only with the same `APP_SECRET` (it opens the saved secrets); it is in
   the encrypted off-server copy of the settings file.

@@ -93,6 +93,9 @@ func TestWebhookAndStates(t *testing.T) {
 	if _, _, err := ParseWebhook([]byte(`{}`)); err == nil {
 		t.Fatal("a body without a tracking number must be refused")
 	}
+	if statusOf(99, "Not delivered") == carriers.Delivered || statusOf(99, "Undelivered - returned to business") != carriers.Returned {
+		t.Fatal("a not-delivered state must never read as delivered")
+	}
 	if statusOf(99, "Returned to business").Restocks() != true || statusOf(99, "Something new") != carriers.Unknown {
 		t.Fatal("named final states and unknown codes")
 	}

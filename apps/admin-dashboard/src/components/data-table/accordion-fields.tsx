@@ -13,16 +13,16 @@ export interface AccordionField {
  * labels in its header row and the values under them (`DetailsTable`).
  */
 export function AccordionFields({ fields }: { fields: AccordionField[] }) {
-  const empty = (v: React.ReactNode) => v === undefined || v === null || v === '';
+  const empty = (v: React.ReactNode) => v === undefined || v === null || v === '' || v === false;
   return (
     <DetailsTable
       headers={fields.map((f) => f.label)}
       rows={[
-        fields.map((f) =>
+        fields.map((f, i) =>
           empty(f.value) ? (
-            <NotAvailable key={f.label} />
+            <NotAvailable key={`${f.label}-${i}`} />
           ) : (
-            <span key={f.label} className="font-bold" dir={f.ltr ? 'ltr' : undefined}>
+            <span key={`${f.label}-${i}`} className="font-bold" dir={f.ltr ? 'ltr' : undefined}>
               {f.value}
             </span>
           ),

@@ -20,11 +20,15 @@ type Props = {
 
 /** Summary of the carts registered in the chosen period, with the period picker. */
 export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPeriod, onCustomRange }) => {
+  // While the report loads (or after it failed) the numbers are unknown: a dash, never a zero
+  // the merchant would read as "no carts in this period".
   const total = stats?.abandoned ?? 0;
   const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
   const bySelf = stats?.recoveredSelf ?? 0;
   const recovered = byWhatsApp + bySelf;
   const recoveryRate = total ? Math.round((recovered / total) * 100) : 0;
+  const num = (n: number) => (stats ? n : '-');
+  const sub = (n: number) => (stats ? money(n) : undefined);
 
   return (
     <Card
@@ -56,12 +60,12 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
       }
     >
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
-        <Stat label="سلات سُجّلت" value={total} />
-        <Stat label="ما زالت متروكة" value={total - recovered} sub={money(stats?.stillAbandonedValue ?? 0)} tone="text-amber-600" />
-        <Stat label="عادت وتحولت إلى طلب" value={recovered} sub={money((stats?.recoveredWhatsappValue ?? 0) + (stats?.recoveredSelfValue ?? 0))} tone="text-[#0B5E3B]" />
-        <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#0B5E3B]" />
-        <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp} sub={money(stats?.recoveredWhatsappValue ?? 0)} />
-        <Stat label="عادت تلقائيًا" value={bySelf} sub={money(stats?.recoveredSelfValue ?? 0)} />
+        <Stat label="سلات سُجّلت" value={num(total)} />
+        <Stat label="ما زالت متروكة" value={num(total - recovered)} sub={sub(stats?.stillAbandonedValue ?? 0)} tone="text-amber-600" />
+        <Stat label="عادت وتحولت إلى طلب" value={num(recovered)} sub={sub((stats?.recoveredWhatsappValue ?? 0) + (stats?.recoveredSelfValue ?? 0))} tone="text-[#0B5E3B]" />
+        <Stat label="نسبة الاسترجاع" value={stats ? `${recoveryRate}%` : '-'} tone="text-[#0B5E3B]" />
+        <Stat label="عادت بعد رسالة واتساب" value={num(byWhatsApp)} sub={sub(stats?.recoveredWhatsappValue ?? 0)} />
+        <Stat label="عادت تلقائيًا" value={num(bySelf)} sub={sub(stats?.recoveredSelfValue ?? 0)} />
       </div>
     </Card>
   );

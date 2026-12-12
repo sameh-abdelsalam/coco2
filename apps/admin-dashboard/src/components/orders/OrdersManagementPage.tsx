@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { ORDER_IMPORT } from './order-import';
 import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { todayISO } from '@/lib/order-dates';
 import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck, ClipboardList } from 'lucide-react';
 import type { FullOrder } from '@/types';
 import { ordersStore } from '@/lib/orders-store';
@@ -41,7 +41,7 @@ import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { deleteOrders, fetchAllOrders } from '@/lib/api/orders-api';
 
-const stamp = () => format(new Date(), 'yyyy-MM-dd');
+const stamp = () => todayISO();
 
 /** Orders list page: toolbar, filters card, status tabs, the orders table and its dialogs. */
 export const OrdersManagementPage: React.FC = () => {
@@ -93,6 +93,7 @@ export const OrdersManagementPage: React.FC = () => {
   const removeOrders = async (ids: string[]) => {
     try {
       await deleteOrders(ids, deletePin.current);
+      notify.success(ids.length === 1 ? 'تم حذف الطلب' : `تم حذف ${ids.length} طلب`);
     } catch (e) {
       notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });
     }
@@ -282,6 +283,7 @@ export const OrdersManagementPage: React.FC = () => {
         title={`حذف ${selection.count} طلب`}
         description={<>سيتم حذف {selection.count} طلب محدد نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} طلب`}
+        doneMessage={false}
         onConfirm={handleDeleteSelected}
         onCancel={() => setConfirmDeleteOpen(false)}
       />
@@ -296,6 +298,7 @@ export const OrdersManagementPage: React.FC = () => {
           </>
         }
         confirmLabel="حذف الطلب"
+        doneMessage={false}
         onConfirm={handleDeleteOne}
         onCancel={() => setDeletingOrder(null)}
       />

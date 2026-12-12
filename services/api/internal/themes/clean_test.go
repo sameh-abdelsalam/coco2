@@ -22,3 +22,10 @@ func TestCleanStripsScripts(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanBlankLinksGetNoopener(t *testing.T) {
+	out := Clean(`<a href="https://example.com" target="_blank">x</a>`)
+	if !strings.Contains(out, `rel="noopener noreferrer"`) {
+		t.Fatalf("blank link without noopener: %s", out)
+	}
+}

@@ -33,11 +33,16 @@ async function openMeta(kind: 'pages' | 'whatsapp', setOpening: (k: string) => v
   }
 }
 
-const statusCell = (c: MetaChannel, reconnect: () => void) =>
+const statusCell = (c: MetaChannel, reconnect: () => void, opening: boolean) =>
   c.status === 'connected' ? (
     <span className="text-[#15803D]">مربوط</span>
   ) : (
-    <button type="button" onClick={reconnect} className="motion-micro inline-flex items-center gap-1 text-amber-700 underline cursor-pointer">
+    <button
+      type="button"
+      onClick={reconnect}
+      disabled={opening}
+      className="motion-micro inline-flex items-center gap-1 text-amber-700 underline cursor-pointer disabled:opacity-50"
+    >
       <RefreshCw className="w-3 h-3" />
       يحتاج إعادة ربط
     </button>
@@ -125,12 +130,12 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
               <ChannelIcon kind="whatsapp" />
               {c.name}
             </span>,
-            statusCell(c, () => void openMeta('whatsapp', setOpening)),
+            statusCell(c, () => void openMeta('whatsapp', setOpening), !!opening || finishing),
             c.confirmations ? (
               <span className="inline-flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[#15803D]">
+                <span className={c.status === 'connected' ? 'inline-flex items-center gap-1 text-[#15803D]' : 'inline-flex items-center gap-1 text-amber-700'}>
                   <MessageSquareCheck className="w-3.5 h-3.5" />
-                  يُرسل منه التأكيد
+                  {c.status === 'connected' ? 'يُرسل منه التأكيد' : 'مختار للتأكيد، ويحتاج إعادة ربط'}
                 </span>
                 <button type="button" className={smallBtn} disabled={busy} onClick={() => setStopping(true)}>
                   إيقاف
@@ -187,7 +192,7 @@ export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChan
               {CHANNEL_LABEL[c.kind]}
             </span>,
             c.name || CHANNEL_LABEL[c.kind],
-            statusCell(c, () => void openMeta('pages', setOpening)),
+            statusCell(c, () => void openMeta('pages', setOpening), !!opening || finishing),
             dateFmt.format(new Date(c.connectedAt)),
             removeCell(c, setRemoving),
           ])}

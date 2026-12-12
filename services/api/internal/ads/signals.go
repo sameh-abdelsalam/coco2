@@ -76,35 +76,7 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 		return err
 	}
 	for _, o := range list {
-		want := map[string][]string{} // signal -> events to queue
-		want["placed"] = nil
-		if cfg.PurchaseAt == "ordered" {
-			want["placed"] = append(want["placed"], Purchase)
-		}
-		if confirmedStatuses[o.status] {
-			want["confirmed"] = nil
-			if cfg.ConfirmedOrders {
-				want["confirmed"] = append(want["confirmed"], OrderConfirmed)
-			}
-			if cfg.PurchaseAt == "confirmed" {
-				want["confirmed"] = append(want["confirmed"], Purchase)
-			}
-		}
-		if deliveredStatuses[o.status] {
-			want["delivered"] = nil
-			if cfg.DeliveredOrders {
-				want["delivered"] = append(want["delivered"], OrderDelivered)
-			}
-			if cfg.PurchaseAt == "delivered" {
-				want["delivered"] = append(want["delivered"], Purchase)
-			}
-		}
-		if o.plan == "wallet" && o.paymentStatus == "paid" && cfg.OnlinePaidOrders {
-			want["paid"] = []string{OrderPaid}
-		}
-		if failedStatuses[o.status] && cfg.PurchaseAt == "ordered" {
-			want["refund"] = []string{OrderRefund}
-		}
+		want := wantedSignals(o, cfg)
 		for signal, events := range want {
 			tag, err := tx.Exec(ctx, `INSERT INTO ad_signals (tenant_id, order_id, signal) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tid, o.id, signal)
 			if err != nil {
@@ -127,6 +99,40 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 	return nil
 }
 
+// wantedSignals is the signals of one order that queue an event under the store's current
+// switches. A signal whose event is switched off is NOT recorded: recording it consumed it for
+// ever, so turning the switch on later (while the order still moved) never sent anything.
+func wantedSignals(o orderRow, cfg Config) map[string][]string {
+	want := map[string][]string{}
+	add := func(signal, event string) { want[signal] = append(want[signal], event) }
+	if cfg.PurchaseAt == "ordered" {
+		add("placed", Purchase)
+	}
+	if confirmedStatuses[o.status] {
+		if cfg.ConfirmedOrders {
+			add("confirmed", OrderConfirmed)
+		}
+		if cfg.PurchaseAt == "confirmed" {
+			add("confirmed", Purchase)
+		}
+	}
+	if deliveredStatuses[o.status] {
+		if cfg.DeliveredOrders {
+			add("delivered", OrderDelivered)
+		}
+		if cfg.PurchaseAt == "delivered" {
+			add("delivered", Purchase)
+		}
+	}
+	if o.plan == "wallet" && o.paymentStatus == "paid" && cfg.OnlinePaidOrders {
+		add("paid", OrderPaid)
+	}
+	if failedStatuses[o.status] && cfg.PurchaseAt == "ordered" {
+		add("refund", OrderRefund)
+	}
+	return want
+}
+
 // orderEvent builds the event of an order. The purchase uses the id the store's browser pixel uses
 // ("purchase-<order number>"), so the platform counts the order once.
 func orderEvent(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orderRow, name string, now time.Time) (Event, error) {
@@ -142,7 +148,9 @@ func orderEvent(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orderRow, name 
 	if name == Purchase && o.createdAt.After(now.Add(-time.Hour)) {
 		ev.Time = o.createdAt
 	}
-	rows, err := tx.Query(ctx, `SELECT name, unit_price_piasters, quantity FROM order_items WHERE tenant_id = $1 AND order_id = $2 ORDER BY position`, tid, o.id)
+	// The item id is the variant id, the same id the catalog feed publishes (g:id): the product
+	// name never matched a catalog item, so catalog ads learned nothing from the purchase.
+	rows, err := tx.Query(ctx, `SELECT COALESCE(variant_id::text, ''), name, unit_price_piasters, quantity FROM order_items WHERE tenant_id = $1 AND order_id = $2 ORDER BY position`, tid, o.id)
 	if err != nil {
 		return ev, err
 	}
@@ -150,10 +158,13 @@ func orderEvent(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orderRow, name 
 	for rows.Next() {
 		var it Item
 		var price int64
-		if err := rows.Scan(&it.Name, &price, &it.Quantity); err != nil {
+		if err := rows.Scan(&it.ID, &it.Name, &price, &it.Quantity); err != nil {
 			return ev, err
 		}
-		it.ID, it.Price = it.Name, float64(price)/100
+		if it.ID == "" {
+			it.ID = it.Name // a manual item with no variant: the name is all there is
+		}
+		it.Price = float64(price) / 100
 		ev.Items = append(ev.Items, it)
 	}
 	return ev, rows.Err()

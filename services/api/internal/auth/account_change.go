@@ -121,7 +121,7 @@ func (h *Handler) ChangeEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
-	if at := strings.LastIndex(email, "@"); at < 1 || !strings.Contains(email[at:], ".") || len(email) > 254 || strings.ContainsAny(email, " \t\r\n") {
+	if !validEmail(email) {
 		msg := "اكتب بريدًا إلكترونيًا صحيحًا."
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"email": msg})
 		return

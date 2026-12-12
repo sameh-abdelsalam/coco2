@@ -60,7 +60,13 @@ export function OrderRow({
       <td className="py-3 px-1 text-center align-middle">
         <div className="flex items-center justify-center gap-1 mx-auto">
           <span className="font-bold text-[#333333] font-mono text-[11px]">{order.orderNumber}</span>
-          <button onClick={onCopyNumber} title="نسخ رقم الطلب" className="p-0.5 text-[#737373] hover:text-[#333333] rounded-icon transition cursor-pointer">
+          <button
+            type="button"
+            onClick={onCopyNumber}
+            title="نسخ رقم الطلب"
+            aria-label={`نسخ رقم الطلب ${order.orderNumber}`}
+            className="motion-micro p-0.5 text-[#737373] hover:text-[#333333] rounded-icon cursor-pointer"
+          >
             {copied ? <Check className="w-3 h-3 text-[#0F9D58]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>

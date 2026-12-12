@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
@@ -25,16 +25,32 @@ export const APPROVAL_NEEDED_MESSAGE = 'هذا الإجراء يحتاج كود 
  */
 export function usePinGate() {
   const [pending, setPending] = useState<Pending | null>(null);
+  // One approval at a time: a second press (or a second action) while the status loads or the
+  // window is open must not replace the action the code and reason were typed for.
+  const busy = useRef(false);
 
   const guard = (needsApproval: boolean | undefined, title: string, run: (actor: Actor) => void) => {
     const role = currentUser()?.role;
     if (!needsApproval || role === 'owner') return run(currentActor());
+    if (busy.current) return;
+    busy.current = true;
     void loadManagerAuthStatus()
-      .then((s) => (s.enabled ? setPending({ title, run }) : notify.error('يحتاج موافقة المدير', { description: APPROVAL_NEEDED_MESSAGE })))
+      .then((s) => {
+        if (s.enabled) setPending({ title, run });
+        else {
+          busy.current = false;
+          notify.error('يحتاج موافقة المدير', { description: APPROVAL_NEEDED_MESSAGE });
+        }
+      })
       .catch(() => setPending({ title, run }));
   };
 
-  const dialog = <ApprovalDialog pending={pending} onClose={() => setPending(null)} />;
+  const close = () => {
+    busy.current = false;
+    setPending(null);
+  };
+
+  const dialog = <ApprovalDialog pending={pending} onClose={close} />;
   return { guard, dialog };
 }
 
@@ -43,7 +59,17 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
   const [code, setCode] = useState('');
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<{ pin?: string; reason?: string }>({});
+  const [submitted, setSubmitted] = useState(false);
+  const submittedRef = useRef(false);
   const titleId = useId();
+  // A new action starts with an empty code and reason, never with the previous one's.
+  useEffect(() => {
+    setCode('');
+    setReason('');
+    setErrors({});
+    setSubmitted(false);
+    submittedRef.current = false;
+  }, [pending]);
   if (!presence.mounted) return null;
   const closing = presence.state === 'closed';
   const copy = APPROVAL_COPY.code;
@@ -60,7 +86,9 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
     if (code.trim().length !== 6) e.pin = 'الكود 6 أرقام.';
     if (!reason.trim()) e.reason = 'اكتب سبب الإجراء.';
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length || submittedRef.current) return;
+    submittedRef.current = true;
+    setSubmitted(true);
     presence.value.run({ ...currentActor(), approvedBy: 'المدير', reason: reason.trim(), pin: code.trim() });
     close();
   };
@@ -82,7 +110,13 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               {copy.title}
             </h3>
           </header>
-          <div className="p-4 space-y-3">
+          <form
+            className="p-4 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
             <p className="text-xs text-[#555555] leading-relaxed">
               «{presence.value.title}»: {copy.hint}
             </p>
@@ -101,12 +135,12 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
             <Field label="السبب" error={errors.reason}>
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />
             </Field>
-          </div>
+          </form>
           <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
             <button
               type="button"
               onClick={close}
-              disabled={closing}
+              disabled={closing || submitted}
               className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
             >
               إلغاء
@@ -114,7 +148,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
             <button
               type="button"
               onClick={submit}
-              disabled={closing}
+              disabled={closing || submitted}
               className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
             >
               موافقة

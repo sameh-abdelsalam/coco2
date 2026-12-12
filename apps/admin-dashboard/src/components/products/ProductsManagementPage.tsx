@@ -4,11 +4,12 @@ import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { PRODUCT_IMPORT } from './product-import';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Layers, Plus, Tag, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { deleteProducts, productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { useCollection } from '@/lib/collection';
 import { useCategories } from '@/lib/categories-store';
 import {
@@ -61,6 +62,9 @@ export const ProductsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
+  // A new search or filter starts from the first page, like every other list.
+  useEffect(() => setCurrentPage(1), [searchQuery, categoryFilter, stockFilter, activeTab]);
+
   const filteredProducts = useMemo(
     () => products.filter((p) => matchesProduct(p, { tab: activeTab, stock: stockFilter, category: categoryFilter, search: searchQuery })),
     [products, activeTab, stockFilter, categoryFilter, searchQuery],
@@ -96,7 +100,10 @@ export const ProductsManagementPage: React.FC = () => {
 
   const handleDeleteSelected = () => {
     const ids = selection.selectedIds;
-    void deleteProducts([...ids]).then(reportFailure);
+    void deleteProducts([...ids]).then((e) => {
+      if (e) reportFailure(e);
+      else notify.success(`تم حذف ${ids.size} منتج`);
+    });
     selection.clear();
     setConfirmBulkDelete(false);
   };
@@ -104,7 +111,10 @@ export const ProductsManagementPage: React.FC = () => {
   const handleDeleteOne = () => {
     if (!deleting) return;
     const id = deleting.id;
-    void deleteProducts([id]).then(reportFailure);
+    void deleteProducts([id]).then((e) => {
+      if (e) reportFailure(e);
+      else notify.success('تم حذف المنتج');
+    });
     if (selection.isSelected(id)) selection.toggle(id);
     setDeleting(null);
   };
@@ -224,6 +234,7 @@ export const ProductsManagementPage: React.FC = () => {
         title={`حذف ${selection.count} منتج`}
         description={<>سيتم حذف {selection.count} منتج محدد نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} منتج`}
+        doneMessage={false}
         onConfirm={handleDeleteSelected}
         onCancel={() => setConfirmBulkDelete(false)}
       />
@@ -234,6 +245,7 @@ export const ProductsManagementPage: React.FC = () => {
         title={`حذف ${deleting?.name ?? ''}`}
         description={<>سيتم حذف المنتج {deleting?.name} وكل متغيراته نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف المنتج"
+        doneMessage={false}
         onConfirm={handleDeleteOne}
         onCancel={() => setDeleting(null)}
       />

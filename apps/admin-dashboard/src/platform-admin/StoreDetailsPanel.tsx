@@ -9,11 +9,22 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 import { platformApi, type StoreDetails, type StoreService } from './api';
+import { integerDigits } from '@/components/common/form';
 
 export type StorePanel = 'store' | 'team' | 'payments' | 'log';
 
 const at = (iso: string | null) => (iso ? formatCairoTime(iso) : '');
 const cache = new Map<string, StoreDetails>();
+
+/** Signing out must not leave one admin's store details for the next sign-in on this page. */
+export const clearStoreDetailsCache = () => cache.clear();
+
+/** The refund amount as typed: whole pounds within what is left, never silently rounded. */
+export function refundAmount(amount: string, left: number): number | null {
+  if (!/^\d+$/.test(amount.trim())) return null;
+  const n = Number(amount.trim());
+  return n > 0 && n <= left ? n : null;
+}
 
 const ACTIONS: Record<string, string> = {
   paid: 'دفع اشتراك',
@@ -172,15 +183,15 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
               <p>يُرد المبلغ من لوحة EasyKash أولًا، ثم يُسجل هنا. الاسترداد الكامل يخصم مدة الباقة من الاشتراك، والجزئي يُسجل فقط.</p>
               <label className="block text-sm text-[#333333]">
                 المبلغ (المتبقي للاسترداد {formatMoney(refund?.left ?? 0)})
-                <Input type="number" min={1} max={refund?.left} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 max-w-sm" dir="ltr" />
+                <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(integerDigits(e.target.value))} className="mt-1 max-w-sm" dir="ltr" />
               </label>
             </div>
           }
           onConfirm={() => {
             const x = refund!;
-            const n = Math.round(Number(amount));
+            const n = refundAmount(amount, x.left);
+            if (n === null) return notify.error('اكتب مبلغًا صحيحًا من 1 إلى ' + x.left);
             setRefund(null);
-            if (!(n > 0 && n <= x.left)) return notify.error('اكتب مبلغًا من 1 إلى ' + x.left);
             void act(() => platformApi.refund(id, x.pid, n), 'تم تسجيل الاسترداد');
           }}
           onCancel={() => setRefund(null)}

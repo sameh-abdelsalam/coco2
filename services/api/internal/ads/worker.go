@@ -126,13 +126,26 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		return err
 	}
 	for _, q := range due {
-		px := cfg.Pixel(q.platform)
-		var sendErr error
 		if !cfg.SendsFromServer(q.platform) {
-			sendErr = &PermanentError{Msg: "الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ."}
-		} else {
-			sendErr = w.sender.Send(ctx, q.platform, px, q.ev)
+			// Switched off (or the token was removed) after queueing is not a refusal: the event
+			// waits and goes out when the merchant turns it back on. Only an event too old for
+			// the platforms to accept (7 days) fails, with the reason.
+			if q.ev.Time.Before(now.Add(-7 * 24 * time.Hour)) {
+				if err := w.record(ctx, tid, q, &PermanentError{Msg: "الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ، ومرّ على الحدث أكثر من 7 أيام."}, now); err != nil {
+					return err
+				}
+				continue
+			}
+			if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = $3, error = $4 WHERE tenant_id = $1 AND id = $2`,
+					tid, q.id, now.Add(30*time.Minute), "ينتظر: الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ.")
+				return err
+			}); err != nil {
+				return err
+			}
+			continue
 		}
+		sendErr := w.sender.Send(ctx, q.platform, cfg.Pixel(q.platform), q.ev)
 		if err := w.record(ctx, tid, q, sendErr, now); err != nil {
 			return err
 		}

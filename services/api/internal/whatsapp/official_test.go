@@ -147,6 +147,27 @@ func TestDeliverOfficial(t *testing.T) {
 	if err := w.deliverStore(ctx, tid); err != nil || status(fifth) != "failed" {
 		t.Fatalf("after the last try: %s %v", status(fifth), err)
 	}
+	// A chosen number that disconnected waits: the message is not failed, it goes out on reconnect.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var waiting string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'reply', '201077777777', 'x') RETURNING id::text`, tid).Scan(&waiting)
+	})
+	w.Park()
+	if err := w.deliverStore(ctx, tid); err != nil || status(waiting) != "queued" {
+		t.Fatalf("disconnected number: %s %v, want queued", status(waiting), err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'failed' WHERE id = $1::uuid`, waiting)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	// Without an official number and with CoCo Done parked, a message fails with the reason.
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1`, tid)

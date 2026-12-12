@@ -11,9 +11,12 @@ const appVersion = '0.1.0';
 
 /// An error the API answered with ({error, code, fields}); [message] is already Arabic.
 class ApiError implements Exception {
-  ApiError(this.message, {this.code = '', this.fields = const {}});
+  ApiError(this.message, {this.code = '', this.fields = const {}, this.status = 0});
   final String message;
   final String code;
+
+  /// The HTTP status, 0 when the server never answered (no internet, timeout).
+  final int status;
   final Map<String, String> fields;
   @override
   String toString() => message;
@@ -57,8 +60,9 @@ class ApiClient {
     }
     if (body is Map<String, dynamic> && body['error'] is String) {
       final fields = (body['fields'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? const <String, String>{};
-      throw ApiError(body['error'] as String, code: '${body['code'] ?? ''}', fields: fields);
+      throw ApiError(body['error'] as String, code: '${body['code'] ?? ''}', fields: fields, status: res.statusCode);
     }
-    throw ApiError('حدث خطأ غير متوقع.', code: 'internal_error');
+    throw ApiError(res.statusCode >= 500 ? 'الخادم لا يرد الآن. ستُحاول الرسائل مرة أخرى.' : 'حدث خطأ غير متوقع.',
+        code: 'internal_error', status: res.statusCode);
   }
 }

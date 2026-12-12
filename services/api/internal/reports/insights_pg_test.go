@@ -53,7 +53,7 @@ func TestInsights(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		b, err := order("01022222222", "الجيزة", "wallet", "partial_return", "sale10", 60000, 6000, 1)
+		b, err := order("+201022222222", "الجيزة", "wallet", "partial_return", "sale10", 60000, 6000, 1)
 		if err != nil {
 			return err
 		}
@@ -115,7 +115,7 @@ func TestInsights(t *testing.T) {
 	if len(r.Products) != 1 || r.Products[0].Count != 2 || len(r.Reasons) != 2 {
 		t.Fatalf("returns lists: %+v", r)
 	}
-	if c := got.Customers; c.Buyers != 2 || c.Returning != 1 || c.New != 1 || len(c.Top) != 2 || c.Top[0].Received != 60000 {
+	if c := got.Customers; c.Buyers != 2 || c.Returning != 1 || c.New != 1 || len(c.Top) != 2 || c.Top[0].Received != 60000 || c.Top[0].Phone != "01022222222" || c.Top[0].Orders != 2 {
 		t.Fatalf("customers: %+v", c)
 	}
 	// "SALE10" and "sale10" are one code.

@@ -37,7 +37,7 @@ if redis.call('PTTL', KEYS[1]) < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) 
 return c`)
 
 func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, int, time.Duration, error) {
-	if limit <= 0 {
+	if limit <= 0 || window <= 0 {
 		return true, 0, 0, nil
 	}
 	if time.Now().UnixMilli() < l.downUntil.Load() {

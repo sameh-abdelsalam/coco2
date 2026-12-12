@@ -1,6 +1,10 @@
 package collections
 
-import "coco/services/api/internal/platform/money"
+import (
+	"math/big"
+
+	"coco/services/api/internal/platform/money"
+)
 
 type CollectionItem struct {
 	ID            string         `json:"id"`
@@ -39,8 +43,12 @@ func SplitRemittance(amounts []money.Piasters, arrived, fees money.Piasters) (ar
 			break
 		}
 		if total > 0 {
-			arrivedOf[i] = money.Piasters(int64(arrived) * int64(a) / int64(total))
-			feesOf[i] = money.Piasters(int64(fees) * int64(a) / int64(total))
+			// big.Int: arrived*a overflows int64 for very large batches and would share
+			// wrapped, possibly negative, amounts across the lines.
+			share := func(v money.Piasters) money.Piasters {
+				return money.Piasters(new(big.Int).Div(new(big.Int).Mul(big.NewInt(int64(v)), big.NewInt(int64(a))), big.NewInt(int64(total))).Int64())
+			}
+			arrivedOf[i], feesOf[i] = share(arrived), share(fees)
 		}
 		givenArrived += arrivedOf[i]
 		givenFees += feesOf[i]

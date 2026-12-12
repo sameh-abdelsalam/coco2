@@ -103,16 +103,16 @@ func (s *Sender) syncStoreWAOrders(ctx context.Context, tid uuid.UUID) (int, err
 			"user_data":   map[string]any{"whatsapp_business_account_id": o.waba, "ctwa_clid": o.clid},
 			"custom_data": map[string]any{"currency": "EGP", "value": float64(o.total) / 100},
 		}}}, nil)
-		msg := ""
 		if sendErr != nil {
-			msg = sendErr.Error()
+			// Not recorded: the next pass tries again while the click window lasts, instead of
+			// one passing Meta error losing the purchase for ever. The event_id is stable, so
+			// a send Meta took but answered badly is still counted once.
 			errs = append(errs, fmt.Errorf("order %s: %w", o.orderID, sendErr))
-		} else {
-			n++
+			continue
 		}
-		// shortcut: a failed send is recorded and not retried; retry transient errors if reports show them.
+		n++
 		if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, `INSERT INTO meta_wa_order_events (tenant_id, order_id, error) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tid, o.orderID, msg)
+			_, err := tx.Exec(ctx, `INSERT INTO meta_wa_order_events (tenant_id, order_id, error) VALUES ($1, $2, '') ON CONFLICT DO NOTHING`, tid, o.orderID)
 			return err
 		}); err != nil {
 			errs = append(errs, err)

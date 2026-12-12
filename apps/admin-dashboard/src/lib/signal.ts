@@ -7,7 +7,15 @@ export interface Signal {
 export function createSignal(): Signal {
   const listeners = new Set<() => void>();
   return {
-    emit: () => listeners.forEach((l) => l()),
+    emit: () =>
+      listeners.forEach((l) => {
+        // One broken listener must not stop the others from hearing the change.
+        try {
+          l();
+        } catch {
+          /* the listener's own error; the signal still reaches everyone else */
+        }
+      }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

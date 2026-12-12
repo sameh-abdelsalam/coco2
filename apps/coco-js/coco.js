@@ -28,8 +28,8 @@
 
   function save(name, value) { try { localStorage.setItem(STORE + ':' + name, JSON.stringify(value)); } catch (e) { /* private mode */ } }
   function load(name) { try { return JSON.parse(localStorage.getItem(STORE + ':' + name) || 'null'); } catch (e) { return null; } }
-  function cookie(name) { var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
-  function uid() { return (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2); }
+  function cookie(name) { var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)')); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+  function uid() { return (window.crypto && crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2); }
 
   // Where the visit came from: an ad visit replaces an earlier one (last ad click wins).
   function captureAttribution() {
@@ -86,11 +86,16 @@
   function cartId() { return load('cart') || ''; }
 
   var cart = {
-    /** The current cart (created on first use). */
+    /** The current cart (created on first use). Concurrent calls share one request, so two
+        adds at once never create two carts and lose one of them. */
     get: function () {
+      if (cart._getting) return cart._getting;
       var id = cartId();
-      if (id) return call('GET', '/carts/' + encodeURIComponent(id)).catch(function (e) { if (e.status === 404) { save('cart', ''); return cart.get(); } throw e; });
-      return call('POST', '/carts', { items: [], attribution: attribution() }).then(function (c) { save('cart', c.id); return c; });
+      var work = id
+        ? call('GET', '/carts/' + encodeURIComponent(id)).catch(function (e) { if (e.status === 404) { save('cart', ''); cart._getting = null; return cart.get(); } throw e; })
+        : call('POST', '/carts', { items: [], attribution: attribution() }).then(function (c) { save('cart', c.id); return c; });
+      cart._getting = work.then(function (c) { cart._getting = null; return c; }, function (e) { cart._getting = null; throw e; });
+      return cart._getting;
     },
     /** Changes the cart: items, governorate, area, payment, plan, coupon, customerName, customerPhone. */
     update: function (patch) {
@@ -100,20 +105,34 @@
     },
     /** Adds pieces of a product (and variant) to the cart. */
     add: function (productId, variantId, quantity) {
+      var qty = Math.floor(Number(quantity)) || 1;
+      if (qty < 1) qty = 1;
+      if (qty > 99) qty = 99;
       return cart.get().then(function (c) {
         var items = (c.items || []).map(function (i) { return { productId: i.productId, variantId: i.variantId, quantity: i.quantity }; });
         var found = items.filter(function (i) { return i.productId === productId && (i.variantId || '') === (variantId || ''); })[0];
-        if (found) found.quantity += quantity || 1;
-        else items.push({ productId: productId, variantId: variantId || undefined, quantity: quantity || 1 });
-        track('AddToCart', { cartId: c.id, value: c.totals && c.totals.products });
-        return cart.update({ items: items });
+        if (found) found.quantity = Math.min(99, found.quantity + qty);
+        else items.push({ productId: productId, variantId: variantId || undefined, quantity: qty });
+        // Tracked after the server took the add, with the new cart's own totals: an add the
+        // server refused (sold out) never reports, and the value is never the stale one.
+        return cart.update({ items: items }).then(function (next) {
+          var line = (next.items || []).filter(function (i) { return i.productId === productId && (i.variantId || '') === (variantId || ''); })[0];
+          if (line && !(next.problems && next.problems.products))
+            track('AddToCart', { cartId: next.id, value: line.unitPrice * qty, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity: qty }] });
+          return next;
+        });
       });
     },
     /** Places the order: customerName, customerPhone, address (and optionally governorate, area, payment, plan, notes). */
     checkout: function (details) {
-      return cart.get().then(function (c) {
+      // A double click shares the one in-flight checkout (the server also returns the same
+      // order for an ordered cart, so no second order is ever made).
+      if (cart._checkingOut) return cart._checkingOut;
+      var work = cart.get().then(function (c) {
         return call('POST', '/carts/' + encodeURIComponent(c.id) + '/checkout', details).then(function (order) { save('cart', ''); return order; });
       });
+      cart._checkingOut = work.then(function (o) { cart._checkingOut = null; return o; }, function (e) { cart._checkingOut = null; throw e; });
+      return cart._checkingOut;
     },
   };
 

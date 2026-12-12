@@ -6,7 +6,7 @@ info:
     The public API every CoCo Orders store uses: CoCo Orders' own store, a theme, or any website built in any
     language (storefront plan S6). Amounts are in Egyptian pounds (EGP). Errors are
     `{"error": "<Arabic message>", "code": "...", "fields": {"<field>": "<message>"}}`.
-    The developer guide is docs/15_DEVELOPER_GUIDE.md. Every route below is checked against the
+    The developer guide is docs/13_DEVELOPER_GUIDE.md. Every route below is checked against the
     code by `TestOpenAPICoversStorefrontRoutes`, so this file never misses one.
 servers:
   - url: https://cocoorders.com/api/v1
@@ -146,9 +146,10 @@ paths:
       summary: Published products, page by page
       parameters:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
-        - { name: limit, in: query, schema: { type: integer, default: 30, maximum: 100 } }
+        - { name: limit, in: query, schema: { type: integer, default: 24, maximum: 100 } }
         - { name: category, in: query, schema: { type: string } }
-        - { name: search, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: Search words }
+        - { name: sort, in: query, schema: { type: string } }
       responses: { "200": { description: "{data, page, limit, total}" } }
   /storefront/products/{ref}:
     get:
@@ -172,7 +173,7 @@ paths:
                 value: { type: number }
                 items: { type: array, items: { type: object } }
                 attribution: { type: object }
-      responses: { "202": { description: Queued }, "429": { $ref: "#/components/responses/Problem" } }
+      responses: { "204": { description: Accepted, no body }, "429": { $ref: "#/components/responses/Problem" } }
   /storefront/newsletter:
     post:
       summary: Join the store's newsletter (a theme's data-coco-newsletter block); signing up again keeps the first date
@@ -187,6 +188,10 @@ paths:
                 phone: { type: string, description: "Optional Egyptian mobile" }
                 source: { type: string, description: "Where on the store it was signed (up to 60 characters)" }
       responses: { "200": { description: Subscribed }, "422": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } }
+  /storefront/ping:
+    get:
+      summary: Check a store key; answers the store and the key kind (public or secret)
+      responses: { "200": { description: "{store: {name, slug}, keyKind}" }, "401": { $ref: "#/components/responses/Problem" } }
   /storefront/carts:
     post:
       summary: Start a cart (optionally with items); the server prices it
@@ -215,12 +220,6 @@ paths:
       responses:
         "201": { description: The order, content: { application/json: { schema: { $ref: "#/components/schemas/OrderResult" } } } }
         "422": { $ref: "#/components/responses/Problem" }
-  /storefront/orders:
-    get:
-      summary: "The newest 20 orders of a phone (main or extra number), phone in full; never a name or address"
-      parameters:
-        - { name: phone, in: query, required: true, schema: { type: string } }
-      responses: { "200": { description: "{data: [tracked order]}" }, "404": { $ref: "#/components/responses/Problem" } }
   /storefront/orders/{number}:
     get:
       summary: "Track an order by its number; the phone is optional (when given it must be the order's and is shown in full, otherwise masked)"

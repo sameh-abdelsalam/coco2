@@ -6,6 +6,8 @@ import { formatEGP } from '../../coco/money';
 import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
+import { normalizeEgyptianPhone, normalizeOrderNumber } from '../../utils/validation';
+import { safePayUrl } from '../../utils/safe-url';
 
 interface OrderPageProps {
   /** Empty on /track: the customer types the order number too. */
@@ -72,10 +74,10 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const submitLookup = (e: React.FormEvent) => {
     e.preventDefault();
     const num = number.trim();
-    const ph = phone.trim();
+    const ph = normalizeEgyptianPhone(phone);
     if (num) {
       setLoading(true);
-      return load(num.toUpperCase(), ph);
+      return load(normalizeOrderNumber(num), ph);
     }
     setError('اكتب رقم الطلب كما وصلك في رسالة الواتساب.');
   };
@@ -131,6 +133,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
               onClick={copyNumber}
               className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white transition-colors cursor-pointer mr-1"
               title="نسخ رقم الطلب"
+              aria-label="نسخ رقم الطلب"
             >
               {copied ? <Check className="w-4 h-4 text-[#d8f946]" /> : <Copy className="w-4 h-4" />}
             </button>
@@ -145,6 +148,9 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 value={number}
                 onChange={(e) => setNumber(latinDigits(e.target.value))}
                 placeholder="رقم الطلب، مثل OR-10401"
+                aria-label="رقم الطلب"
+                autoComplete="off"
+                dir="ltr"
                 className="px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
               />
             )}
@@ -153,6 +159,10 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
               value={phone}
               onChange={(e) => setPhone(latinDigits(e.target.value))}
               placeholder="01xxxxxxxxx"
+              aria-label="رقم الهاتف"
+              autoComplete="tel"
+              inputMode="tel"
+              dir="ltr"
               className={`px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] ${orderNumber ? 'sm:col-span-2' : ''}`}
             />
             <button
@@ -175,8 +185,8 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
               <div className="p-5 rounded-2xl bg-[#131314] border border-[#d8f946]/30 space-y-3 text-right">
                 <h3 className="text-sm font-bold text-white">{transferState === 'failed' ? 'انتهت مهلة التحويل' : 'الطلب في انتظار التحويل'}</h3>
                 <p className="text-xs text-neutral-400">المبلغ المطلوب: {formatEGP(transferAmount)}. صفحة الدفع تعرض الأرقام وتتأكد من التحويل تلقائيًا.</p>
-                {payUrl ? (
-                  <a href={payUrl} className="block w-full text-center py-3 rounded-xl bg-[#d8f946] text-black text-sm font-extrabold">
+                {safePayUrl(payUrl) ? (
+                  <a href={safePayUrl(payUrl)} className="block w-full text-center py-3 rounded-xl bg-[#d8f946] text-black text-sm font-extrabold">
                     ادفع الآن
                   </a>
                 ) : (

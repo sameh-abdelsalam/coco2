@@ -215,16 +215,18 @@ func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 	// A buyer is a phone; returning when the same phone ordered before the period.
 	// By the phone digits: idx_orders_phone_digits answers each "ordered before" (load test 2026-12-08:
 	// over 30 s on a store of 300,000 orders with the plain phone).
-	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT customer_phone_digits AS d FROM orders
+	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
 			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone_digits <> '')
 		SELECT COUNT(*), COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM orders p WHERE p.tenant_id = $1
-			AND p.customer_phone_digits = b.d AND p.created_at < $2)) FROM b`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
+			AND p.customer_phone_digits = ANY(ARRAY[b.d, '2' || b.d, '002' || b.d,
+				CASE WHEN b.d ~ '^01[0125][0-9]{8}$' THEN substr(b.d, 2) ELSE b.d END])
+			AND p.created_at < $2)) FROM b`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
 		return err
 	}
 	c.New = c.Buyers - c.Returning
-	rows, err := tx.Query(ctx, `SELECT MAX(o.customer_name), o.customer_phone, COUNT(*), COALESCE(SUM(rcv.got), 0)::bigint AS got
-		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.customer_phone <> ''
-		GROUP BY o.customer_phone ORDER BY got DESC, 3 DESC LIMIT 10`, tid, start, end)
+	rows, err := tx.Query(ctx, `SELECT MAX(o.customer_name), `+canonicalPhoneDigits("o.customer_phone_digits")+`, COUNT(*), COALESCE(SUM(rcv.got), 0)::bigint AS got
+		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.customer_phone_digits <> ''
+		GROUP BY 2 ORDER BY got DESC, 3 DESC LIMIT 10`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -281,4 +283,13 @@ func (h *Handler) insights(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": in})
+}
+
+// canonicalPhoneDigits is a stored phone's digits in the local 01 form, so one customer who
+// ordered once as +20... and once as 01... is one buyer in the report.
+func canonicalPhoneDigits(col string) string {
+	return `(CASE WHEN ` + col + ` LIKE '0020%' AND length(` + col + `) = 14 THEN '0' || substr(` + col + `, 5)
+		WHEN ` + col + ` LIKE '20%' AND length(` + col + `) = 12 THEN '0' || substr(` + col + `, 3)
+		WHEN length(` + col + `) = 10 AND ` + col + ` ~ '^1[0125][0-9]{8}$' THEN '0' || ` + col + `
+		ELSE ` + col + ` END)`
 }

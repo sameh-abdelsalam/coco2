@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../auth/session.dart';
 import '../theme/coco_theme.dart';
 
-/// The signed-in store owner: name, role and email (owner, 2026-12-04: on the home page).
+/// The signed-in store owner: name, role and sign-in mobile (owner, 2026-12-04: on the home page).
 class AccountCard extends StatelessWidget {
   const AccountCard({super.key, required this.merchant});
   final Merchant merchant;
@@ -39,14 +39,14 @@ class AccountCard extends StatelessWidget {
         ]),
         const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: CocoColors.border)),
         Row(children: [
-          const Icon(LucideIcons.mail, size: 17, color: CocoColors.muted),
+          Icon(m.phone.isNotEmpty ? LucideIcons.smartphone : LucideIcons.mail, size: 17, color: CocoColors.muted),
           const SizedBox(width: 8),
-          const Text('البريد الإلكتروني', style: TextStyle(fontSize: 13, color: CocoColors.text2)),
+          Text(m.phone.isNotEmpty ? 'رقم الموبايل' : 'البريد الإلكتروني', style: const TextStyle(fontSize: 13, color: CocoColors.text2)),
           const SizedBox(width: 12),
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Text(m.email,
+              child: Text(m.phone.isNotEmpty ? m.phone : m.email,
                   textDirection: TextDirection.ltr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

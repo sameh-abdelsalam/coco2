@@ -144,3 +144,14 @@ func TestGateMatchesProtectedRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeCodeArabicDigits(t *testing.T) {
+	for in, want := range map[string]string{
+		"123456": "123456", "123 456": "123456", "١٢٣٤٥٦": "123456", "١٢٣ ٤٥٦": "123456",
+		"12345": "", "١٢٣٤٥": "", "abcdef": "",
+	} {
+		if got := normalizeCode(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}

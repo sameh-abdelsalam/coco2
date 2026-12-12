@@ -98,10 +98,10 @@ type commentRule struct {
 // matches: no words means every comment; otherwise one of the words (comma or new line separated)
 // appears in the comment, case ignored.
 func (r commentRule) matches(text string) bool {
-	text = strings.ToLower(text)
+	text = foldArabic(text)
 	any := false
 	for _, w := range strings.FieldsFunc(r.Words, func(c rune) bool { return c == ',' || c == '\n' || c == '،' }) {
-		w = strings.ToLower(strings.TrimSpace(w))
+		w = foldArabic(strings.TrimSpace(w))
 		if w == "" {
 			continue
 		}
@@ -111,6 +111,29 @@ func (r commentRule) matches(text string) bool {
 		}
 	}
 	return !any
+}
+
+// foldArabic folds the spellings customers actually type: ة/ه, ى/ي, hamza forms, diacritics,
+// tatweel and Arabic-Indic digits, so a rule on "السعر" still answers "السعــر؟" or "بكام" typed
+// "بكام" with any hamza. Case folds too.
+func foldArabic(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == 'ة':
+			return 'ه'
+		case r == 'ى' || r == 'ئ':
+			return 'ي'
+		case r == 'أ' || r == 'إ' || r == 'آ':
+			return 'ا'
+		case r == 'ؤ':
+			return 'و'
+		case r >= 'ً' && r <= 'ٟ' || r == 'ٰ' || r == 'ـ':
+			return -1
+		case r >= '٠' && r <= '٩':
+			return '0' + (r - '٠')
+		}
+		return r
+	}, strings.ToLower(s))
 }
 
 // answerComments answers each new comment of a webhook body once, by its store's rule.

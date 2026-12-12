@@ -248,9 +248,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           </>
         }
         confirmLabel="حذف الطلب"
+        doneMessage={false}
         onConfirm={async () => {
           try {
             await deleteOrders([order.id], deletePin.current);
+            notify.success('تم حذف الطلب');
             navigate('/orders');
           } catch (e) {
             notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });

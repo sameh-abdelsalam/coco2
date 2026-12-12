@@ -210,7 +210,11 @@ func (a *Adapter) Label(ctx context.Context, c carriers.Credentials, _ string, t
 		URL  string `json:"url"`
 	}
 	_ = json.Unmarshal(raw, &link)
-	if u := link.File + link.URL; strings.HasPrefix(u, "https://") {
+	u := link.File
+	if u == "" {
+		u = link.URL
+	}
+	if strings.HasPrefix(u, "https://") {
 		return []byte(u), "url", nil
 	}
 	return nil, "", fmt.Errorf("shipblu: label answer is not a PDF")

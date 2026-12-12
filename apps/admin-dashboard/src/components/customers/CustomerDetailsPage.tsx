@@ -12,10 +12,12 @@ import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import { useCustomerOrders } from './use-customer-orders';
 import { BlockCustomerButton } from './BlockCustomerButton';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 
 /**
  * Full page of one customer at /customers/<id> (owner, 2026-12-01, laid out like the order's page):
@@ -118,7 +120,11 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         </Card>
 
         <Card icon={ShoppingBag} title="طلبات العميل" description="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
-          {orders === null ? null : orders === 'failed' ? (
+          {orders === null ? (
+            <div className="flex justify-center py-6">
+              <DotsSpinner />
+            </div>
+          ) : orders === 'failed' ? (
             <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
           ) : orders.length === 0 ? (
             <p className="text-xs text-[#737373] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
@@ -142,10 +148,15 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         title={`حذف ${c.name}`}
         description={<>سيتم حذف العميل {c.name} نهائيًا، وتبقى طلباته كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف العميل"
+        doneMessage={false}
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteCustomers([c.id]).then(reportFailure);
-          navigate('/customers');
+          // Success and leaving the page wait for the server: a refused delete keeps the customer here.
+          void deleteCustomers([c.id]).then((e) => {
+            if (e) return reportFailure(e);
+            notify.success('تم حذف العميل');
+            navigate('/customers');
+          });
         }}
         onCancel={() => setConfirmDelete(false)}
       />

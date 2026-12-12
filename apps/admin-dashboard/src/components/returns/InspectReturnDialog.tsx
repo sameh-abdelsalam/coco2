@@ -7,7 +7,7 @@ import { Field } from '@/components/common/form';
 import { VariantTag } from '@/components/data-table';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { inspectReturnCase } from '@/lib/api/returns-api';
-import { CONDITION_LABELS, type ItemCondition, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
+import { CONDITION_LABELS, inspectionSurcharge, type ItemCondition, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
 import { notify } from '@/lib/notify';
 
 /** What opens the window: the case, and the status it moves to once checked. */
@@ -32,7 +32,7 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
-    const error = await inspectReturnCase(c, items, surcharge, request.status);
+    const error = await inspectReturnCase(c, items, inspectionSurcharge(items, surcharge), request.status);
     busy.current = false;
     setSaving(false);
     if (error) return void notify.error('تعذّر تسجيل وصول القطع', { description: error });

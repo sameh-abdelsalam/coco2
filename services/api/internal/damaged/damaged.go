@@ -80,6 +80,11 @@ func (d Item) validate() FieldErrors {
 	if StatusLabels[d.Status] == "" {
 		e["status"] = "اختر حالة القطعة."
 	}
+	if d.Date != "" {
+		if _, err := time.Parse("2006-01-02", d.Date); err != nil {
+			e["date"] = "اكتب التاريخ بصيغة صحيحة."
+		}
+	}
 	if d.UnitCost < 0 {
 		e["unitCost"] = "التكلفة لا تكون بالسالب."
 	} else if d.Quantity > 0 && d.UnitCost > money.Piasters(math.MaxInt64)/money.Piasters(d.Quantity) {

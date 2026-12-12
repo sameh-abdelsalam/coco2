@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"strconv"
 	"time"
 )
@@ -26,8 +27,13 @@ func loadConfig() config {
 		MinGap:       seconds("WA_MIN_GAP_SECONDS", 4),
 		MaxGap:       seconds("WA_MAX_GAP_SECONDS", 12),
 	}
-	if c.Token == "" || c.DatabaseURL == "" || c.RedisURL == "" {
-		log.Fatal("WA_TOKEN, DATABASE_URL and REDIS_URL are required")
+	if len(c.Token) < 32 || c.DatabaseURL == "" || c.RedisURL == "" {
+		log.Fatal("WA_TOKEN (at least 32 characters), DATABASE_URL and REDIS_URL are required")
+	}
+	// Internal only means loopback: a WA_ADDR typo must not expose the token-only API.
+	host, _, err := net.SplitHostPort(c.Addr)
+	if ip := net.ParseIP(host); err != nil || (host != "localhost" && (ip == nil || !ip.IsLoopback())) {
+		log.Fatalf("WA_ADDR %q is not a loopback address", c.Addr)
 	}
 	if c.MaxGap < c.MinGap {
 		c.MaxGap = c.MinGap

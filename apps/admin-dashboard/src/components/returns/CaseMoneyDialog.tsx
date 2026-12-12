@@ -9,7 +9,7 @@ import { refundCustomer } from '@/lib/order-flow/steps';
 import { settleReturnCase } from '@/lib/api/returns-api';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 import { formatMoney } from '@/lib/money';
-import { customerBalance, type ReturnCase } from '@/lib/returns-store';
+import { canRecordCaseRefund, customerBalance, type ReturnCase } from '@/lib/returns-store';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { notify } from '@/lib/notify';
 
@@ -44,7 +44,8 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
     let failed: string | undefined;
     try {
       if (refund) {
-        if (c.orderId) failed = await refundCustomer(c.orderId, { channel, to, reference, fee }, actor);
+        if (canRecordCaseRefund(c)) failed = await refundCustomer(c.orderId!, { channel, to, reference, fee }, actor);
+        else failed = 'هذه الحالة غير مرتبطة بطلب، فلا يمكن تسجيل رد المبلغ من هنا. يبقى المبلغ مستحقًا للعميل حتى يُسجَّل الرد على طلب مرتبط.';
       } else failed = await settleReturnCase(c, 'collect', { amount, channel, reference });
     } finally {
       busy.current = false;
@@ -56,6 +57,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
   };
 
   const save = () => {
+    if (refund && !canRecordCaseRefund(c)) return setError('هذه الحالة غير مرتبطة بطلب، فلا يمكن تسجيل رد المبلغ من هنا. يبقى المبلغ مستحقًا للعميل حتى يُسجَّل الرد على طلب مرتبط.');
     if (refund && !to.trim()) return setError('اكتب الرقم أو الحساب الذي رددت إليه المبلغ.');
     // Refunds need the owner's PIN when an employee uses the dashboard.
     pin.guard(refund, 'رد المبلغ للعميل', run);

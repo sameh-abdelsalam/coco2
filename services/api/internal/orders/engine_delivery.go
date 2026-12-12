@@ -3,6 +3,7 @@ package orders
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
@@ -28,6 +29,11 @@ func stepConfirm(s *step, in ActionInput) error {
 		}
 	}
 	channel := in.Channel
+	// Only the system confirms by WhatsApp, trust or payment: a member sending that channel
+	// from the dashboard must not write an automatic confirmation into the order's history.
+	if s.actor.Member && channel != "" && channel != "manual" && channel != "phone" {
+		channel = "manual"
+	}
 	if channel == "" {
 		channel = "manual"
 		if o.Confirmation != nil && o.Confirmation.Channel != "" && o.Confirmation.Channel != "whatsapp" {
@@ -211,7 +217,7 @@ func stepCancel(s *step, in ActionInput) error {
 	}
 	o.DeliveryStatus, o.StockHeld = "cancelled_before_ship", false
 	o.CancelledBy = "manual"
-	if in.By == "auto" {
+	if in.By == "auto" && !s.actor.Member { // only the system cancels automatically
 		o.CancelledBy = "auto"
 	}
 	if o.Transfer != nil && o.Transfer.State != "matched" {
@@ -243,6 +249,14 @@ func stepLost(s *step, in ActionInput) error {
 	}
 	if _, ok := bearerText[in.Bearer]; !ok {
 		return refuse("اختر من يتحمل الخسارة.")
+	}
+	if in.Resolution != "" && in.Resolution != "resend" && in.Resolution != "refund" {
+		return refuse("اختر: إعادة إرسال الشحنة أم رد المبلغ للعميل.")
+	}
+	if MoneySummary(*o).Net > 0 && in.Resolution == "" {
+		// Paid money with no decision is trapped: no refund is due and nothing tells the
+		// merchant the customer is waiting.
+		return refuse("العميل دفع مبلغًا: اختر إعادة إرسال الشحنة أم رد المبلغ له.")
 	}
 	var carrierAmount *money.Piasters
 	if in.Bearer == "split" {
@@ -289,6 +303,9 @@ func stepLost(s *step, in ActionInput) error {
 	o.Lost = &LostRecord{Kind: in.Kind, Bearer: in.Bearer, CarrierAmount: carrierAmount, GoodsCost: goodsCost,
 		ShippingCost: shippingCost, Resolution: in.Resolution}
 	o.DeliveryStatus = "lost"
+	if err := closeCustomerOrder(s.ctx, s.tx, s.tid, o.CustomerPhone); err != nil {
+		return err
+	}
 	text := fmt.Sprintf("سُجّلت الشحنة %s لدى %s، الخسارة %s %s", word, o.CarrierLabel, (goodsCost + shippingCost).Format(), bearerText[in.Bearer])
 	if carrierAmount != nil {
 		text += fmt.Sprintf(" (الشركة %s)", carrierAmount.Format())
@@ -319,6 +336,26 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
+	// Money that was refunded is owed again: the old matched transfer must not let the reopened
+	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
+	if t := s.order.Transfer; t != nil && MoneySummary(s.order).PrepaidMissing > 0 {
+		minutes := t.TimeoutMinutes
+		if minutes <= 0 || minutes > MaxTransferMinutes {
+			minutes = DefaultPrepay().TimeoutMinutes
+		}
+		next := *t
+		next.State, next.Reference, next.FailReason, next.RemindedAt = "awaiting", "", "", ""
+		next.StartedAt = s.now.UTC().Format(time.RFC3339)
+		next.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+		next.TimeoutMinutes = minutes
+		s.order.Transfer = &next
+	}
 	s.log("delivery", "أُعيد فتح الطلب")
-	return startConfirmation(s)
+	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
+		return err
+	}
+	if err := startConfirmation(s); err != nil {
+		return err
+	}
+	return sendPaymentLink(s)
 }

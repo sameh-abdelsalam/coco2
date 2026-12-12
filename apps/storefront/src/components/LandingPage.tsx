@@ -6,7 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
-import { coco } from '../coco/client';
+import { coco, CocoError } from '../coco/client';
 import { withPagePreview } from '../coco/preview';
 import { useThemeActions } from '../coco/theme-actions';
 import { applyLandingSeo } from '../coco/seo';
@@ -32,7 +32,8 @@ interface Props {
 }
 
 export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, onOpenCart, onOrderCompleted }) => {
-  const [page, setPage] = useState<Page | null | 'missing'>(null);
+  const [page, setPage] = useState<Page | null | 'missing' | 'error'>(null);
+  const [attempt, setAttempt] = useState(0);
   const [forms, setForms] = useState<HTMLElement[]>([]);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,12 +41,14 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
     let alive = true;
     coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
       (p) => alive && setPage(p),
-      () => alive && setPage('missing'),
+      // Only a real 404 is «not found»: a network blip on the customer's phone offers a retry
+      // instead of telling them the merchant's page does not exist.
+      (err) => alive && setPage(err instanceof CocoError && err.status === 404 ? 'missing' : 'error'),
     );
     return () => {
       alive = false;
     };
-  }, [slug]);
+  }, [slug, attempt]);
 
   useEffect(() => {
     if (!page || page === 'missing') return;
@@ -60,8 +63,29 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
 
   useThemeActions(ref, page, { onSelectProduct, onOpenCart });
 
-  if (page === null) return null;
+  if (page === null)
+    return (
+      <div dir="rtl" role="status" className="min-h-[50vh] flex items-center justify-center text-sm text-neutral-400">
+        جاري تحميل الصفحة...
+      </div>
+    );
   if (page === 'missing') return <NotFoundPage onGoHome={onGoHome} />;
+  if (page === 'error')
+    return (
+      <div dir="rtl" className="min-h-[50vh] flex flex-col items-center justify-center gap-4 text-center px-4">
+        <p className="text-sm text-neutral-300">تعذر تحميل الصفحة، تحقق من الإنترنت وحاول مرة أخرى.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setPage(null);
+            setAttempt((a) => a + 1);
+          }}
+          className="px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-bold text-sm cursor-pointer"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    );
   return (
     <>
       <div ref={ref} className="coco-page" data-coco-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
@@ -75,7 +99,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
           className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white"
         >
           <Eye className="size-4" />
-          'معاينة صفحة غير منشورة. لا يراها العملاء حتى تُنشر من لوحة التحكم.'
+          معاينة صفحة غير منشورة. لا يراها العملاء حتى تُنشر من لوحة التحكم.
         </div>
       )}
     </>

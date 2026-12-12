@@ -22,7 +22,7 @@ export const StatusTabs = <Id extends string>({
           aria-pressed={sel}
           onClick={() => onChange(t.id)}
           className={cn(
-            'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
+            'px-2.5 py-1 rounded-control text-xs font-bold motion-micro flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
             t.attention
               ? sel
                 ? 'bg-amber-500 text-white border-amber-600 shadow-xs'

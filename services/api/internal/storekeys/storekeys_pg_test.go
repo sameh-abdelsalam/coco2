@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -173,6 +174,38 @@ func TestStoreStateBySubscription(t *testing.T) {
 		}
 		if _, err := s.BySlug(ctx, slug); !errors.Is(err, c.want) {
 			t.Fatalf("paid_until %s: got %v, want %v", c.until, err, c.want)
+		}
+	}
+}
+
+// First views at the same moment make one public key between them, not one each.
+func TestConnectionConcurrentFirstView(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "race-"+suffix, "المالك", "", "race-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	ids := make([]uuid.UUID, 8)
+	var wg sync.WaitGroup
+	for i := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := s.Connection(ctx, u.TenantID)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			ids[i] = c.PublicKey.ID
+		}()
+	}
+	wg.Wait()
+	for _, id := range ids {
+		if id == uuid.Nil || id != ids[0] {
+			t.Fatalf("concurrent first views made different keys: %v", ids)
 		}
 	}
 }

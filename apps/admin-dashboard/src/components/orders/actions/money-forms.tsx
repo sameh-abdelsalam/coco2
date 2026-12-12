@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
 import { getIntegrationName, refundChannels, activeWallets } from '@/lib/order-flow/payment-options';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import * as engine from '@/lib/order-flow/steps';
 import { errorsOrNone, type ActionFormProps } from './action-form';
 
@@ -73,21 +73,25 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     if (!(n > 0) || n > order.total) e.amount = `اكتب مبلغًا من 1 إلى ${formatMoney(order.total)}.`;
     if (!channel) e.channel = 'اختر طريقة التحويل.';
     if (arrived && !reference.trim()) e.reference = 'اكتب رقم العملية.';
-    if (senderPhone.trim() && !isEgyptMobile(senderPhone)) e.senderPhone = PHONE_ERROR;
+    if (senderPhone.trim() && !isEgyptMobile(normalizePhone(senderPhone))) e.senderPhone = PHONE_ERROR;
     return (
       errorsOrNone(e) ??
-      engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() || undefined }, actor)
+      engine.requestPrepay(
+        order.id,
+        { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() ? normalizePhone(senderPhone) : undefined },
+        actor,
+      )
     );
   };
   if (wallets.length === 0) {
-    return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل عربون.</p>;
+    return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل الدفع الجزئي.</p>;
   }
   return (
     <div className="space-y-3 text-xs">
       <p className="text-[#555555]">
-        يتفق العميل على دفع جزء من المبلغ (عربون) أو الطلب كاملًا مقدمًا بالتحويل قبل الشحن، ويُحصَّل الباقي عند الاستلام. إجمالي الطلب {formatMoney(order.total)}.
+        يتفق العميل على دفع جزء من المبلغ (الدفع الجزئي) أو الطلب كاملًا مقدمًا بالتحويل قبل الشحن، ويُحصَّل الباقي عند الاستلام. إجمالي الطلب {formatMoney(order.total)}.
       </p>
-      <Field label="المبلغ المدفوع مقدمًا" hint="اكتب مبلغ العربون، أو إجمالي الطلب للدفع كاملًا مقدمًا." error={errors.amount}>
+      <Field label="المبلغ المدفوع مقدمًا" hint="اكتب مبلغ الدفع الجزئي، أو إجمالي الطلب للدفع كاملًا مقدمًا." error={errors.amount}>
         <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} autoFocus />
       </Field>
       <Chips label="طريقة التحويل" options={wallets.map((w) => ({ id: w.id, label: w.name }))} value={channel} onChange={setChannel} />
@@ -123,7 +127,7 @@ export function RefundForm({ order, errors, runRef }: ActionFormProps) {
   const [fee, setFee] = useState('');
   runRef.current = (actor) => {
     const e: Record<string, string> = {};
-    if (!to.trim()) e.to = 'اكتب الرقم أو الحساب الذي رددت إليه المبلغ.';
+    if (!to.trim()) e.to = 'اكتب الرقم أو الحساب الذي رُدّ إليه المبلغ.';
     return errorsOrNone(e) ?? engine.refundCustomer(order.id, { channel, to, reference, fee: Number(fee) || undefined }, actor);
   };
   return (

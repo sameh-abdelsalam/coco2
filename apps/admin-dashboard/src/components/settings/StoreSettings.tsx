@@ -148,7 +148,7 @@ export const StoreSettings: React.FC<{
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-[#0F9D58]" />
             <span className="flex-1 text-sm text-[#333333]">نطاق خاص (اختياري)</span>
-            <Status ok={domain?.status === 'active'} okText="يعمل" badText={domain ? 'قيد التفعيل' : 'غير مضاف'} />
+            <Status ok={domain?.status === 'active'} okText="يعمل" badText={domain?.status === 'failed' ? 'تعذّر التفعيل' : domain ? 'قيد التفعيل' : 'غير مضاف'} />
           </div>
           <CustomDomainPanel domain={domain} setDomain={setDomain} />
         </div>

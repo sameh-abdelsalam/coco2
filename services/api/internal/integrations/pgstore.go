@@ -112,6 +112,12 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 				b := *stored.Settings.Billing
 				settings.Billing = &b
 			}
+			// The same guard as a settings save: reinstalling must not change how the store
+			// pays a company while its account holds a balance or a debt (the amount would
+			// leave the screens, carried into a mode that never shows it).
+			if !modeChangeAllowed(stored.Settings.Billing, settings.Billing) {
+				return ErrAccountOpen
+			}
 			keepAccount(settings.Billing, stored.Settings.Billing)
 		}
 		// Installing turns the method on at once, so the one-method-per-governorate rule is

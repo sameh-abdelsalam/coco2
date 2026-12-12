@@ -25,13 +25,15 @@ export function StoreConnectionSettings() {
   const [conn, setConn] = useState<StoreConnection | null>(() => lastSeen<StoreConnection>('store-connection') ?? null);
   const [testing, setTesting] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [failed, setFailed] = useState('');
   const isOwner = currentUser()?.role === 'owner';
 
   const reload = useCallback(async () => {
     try {
       setConn(remember('store-connection', await loadStoreConnection()));
+      setFailed('');
     } catch (e) {
-      notify.error('تعذّر تحميل بيانات ربط المتجر', { description: errorMessage(e) });
+      setFailed(errorMessage(e));
     }
   }, []);
 
@@ -47,7 +49,14 @@ export function StoreConnectionSettings() {
     );
   }
   if (!conn) {
-    return (
+    return failed ? (
+      <div className="flex flex-wrap items-center justify-center gap-2 py-16">
+        <p className="text-xs text-rose-700">تعذّر تحميل بيانات ربط المتجر. {failed}</p>
+        <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          حاول مرة أخرى
+        </button>
+      </div>
+    ) : (
       <div className="flex justify-center py-16">
         <DotsSpinner />
       </div>

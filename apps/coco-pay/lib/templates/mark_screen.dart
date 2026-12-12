@@ -151,7 +151,7 @@ class _MarkScreenState extends State<MarkScreen> {
   /// Taps go in order: the amount, the mobile (when the message has one), the transaction number.
   void _tap(int i, String token) {
     if (_amountAt == null) {
-      if (amountOf(token) != null) setState(() => _amountAt = i);
+      if (piastersOf(token) != null) setState(() => _amountAt = i);
     } else if (_needsPhone && _phoneAt == null) {
       if (i != _amountAt && phoneOf(token) != null) setState(() => _phoneAt = i);
     } else if (_refAt == null && i != _amountAt && i != _phoneAt) {
@@ -182,7 +182,24 @@ class _MarkScreenState extends State<MarkScreen> {
 
   Future<void> _notTransfer() async {
     final m = _chosen;
-    if (m != null) await _store(ReceiptTemplate.skip(m.address, m.body), 'تم الحفظ', 'لن تظهر الرسائل بهذه الصياغة مرة أخرى.');
+    if (m == null) return;
+    // A wording a receipt template already reads may be a real receipt wording: skipping it
+    // stops those receipts too, so the merchant confirms knowing that.
+    if (readWith(widget.setup.templates, m.address, m.body) != null) {
+      final yes = await showCocoSheet<bool>(
+        context,
+        const CocoSheet(
+          tone: SheetTone.error,
+          icon: LucideIcons.triangleAlert,
+          title: 'هذه الصياغة تُقرأ كتحويل',
+          message: 'يوجد قالب يقرأ رسائل بهذه الصياغة كتحويلات. إذا حُفظت كليست تحويلًا فلن تُقرأ التحويلات بهذه الصياغة أيضًا.',
+          action: 'ليست رسالة تحويل',
+          secondary: 'إلغاء',
+        ),
+      );
+      if (yes != true || !mounted) return;
+    }
+    await _store(ReceiptTemplate.skip(m.address, m.body), 'تم الحفظ', 'لن تظهر الرسائل بهذه الصياغة مرة أخرى.');
   }
 
   void _back() {
@@ -308,7 +325,7 @@ class _MarkScreenState extends State<MarkScreen> {
         const SizedBox(height: 14),
         CocoCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Read(label: 'المبلغ', value: '${read?.amount.toStringAsFixed(2) ?? ''} ج.م'),
+            _Read(label: 'المبلغ', value: read == null ? '' : '${formatAmount(read.amountPiasters)} ج.م'),
             if (t.phone != null) ...[
               const Divider(height: 20, color: CocoColors.border),
               _Read(label: 'رقم المحوِّل', value: read?.phone ?? ''),

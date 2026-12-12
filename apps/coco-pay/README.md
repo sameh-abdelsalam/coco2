@@ -5,7 +5,7 @@ the payment SMS and notifications of the senders the merchant chose (Vodafone Ca
 reads the amount and the transaction number with the merchant's marked receipt templates, and sends
 them to the API (`POST /admin/transfers/incoming`), which matches them with waiting orders.
 
-- Sign-in: the dashboard account once, then the phone gets its own device key (`internal/paydevices`).
+- Sign-in: the dashboard account (mobile number and password) once, then the phone gets its own device key (`internal/paydevices`).
 - Its setup (wallet SIMs, senders, templates) is saved on the server and restored on a reinstall or a
   second phone (`/admin/pay-devices/me/setup`); a sent transfer is followed until it is matched
   (`/me/receipts`); the phone reports its health every 15 minutes and on every receipt (`/me/health`), shown on the dashboard's
@@ -17,8 +17,8 @@ them to the API (`POST /admin/transfers/incoming`), which matches them with wait
   `suspect` and the API never confirms an order with it (the merchant confirms by hand).
 - The reader runs in an always-on service (`android/.../CocoService.kt`) even when the app is closed;
   messages wait in a queue and a read receipt is saved before it is sent, so nothing is lost offline.
-- Font: Thmanyah Sans (OTF files in `assets/fonts`); static text uses the tatweel rule in
-  `lib/text/tatweel.dart`.
+- Font: Thmanyah Sans (OTF files in `assets/fonts`); titles use `ss01` (الحروف المرسلة),
+  and no tatweel anywhere (owner, 2026-12-04).
 
 Build and install (Flutter in `C:/src/flutter`, the phone connected with USB debugging):
 

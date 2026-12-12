@@ -33,6 +33,14 @@ func (s *Server) pageView(ctx context.Context, tid uuid.UUID, l themes.Landing) 
 	return map[string]any{"page": l, "url": s.designs.PageLink(ctx, tid, s.storeHost, l.Slug), "previewUrl": s.designs.PagePreviewLink(ctx, tid, s.storeHost, l)}
 }
 
+// pageSummary is one row of a list, as the tool promises: no body, style or draft text. Listing
+// every page in full flooded the AI's context with up to 200 templates and their drafts.
+func (s *Server) pageSummary(ctx context.Context, tid uuid.UUID, l themes.Landing) map[string]any {
+	return map[string]any{"id": l.ID, "slug": l.Slug, "title": l.Title, "productId": l.ProductID,
+		"published": l.Published, "hasDraft": l.HasDraft,
+		"url": s.designs.PageLink(ctx, tid, s.storeHost, l.Slug), "previewUrl": s.designs.PagePreviewLink(ctx, tid, s.storeHost, l)}
+}
+
 func pageErr(err error) (string, bool) {
 	switch {
 	case errors.Is(err, themes.ErrPageNotFound):
@@ -67,7 +75,7 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 		}
 		landing := make([]map[string]any, 0, len(list))
 		for _, l := range list {
-			landing = append(landing, s.pageView(ctx, tid, l))
+			landing = append(landing, s.pageSummary(ctx, tid, l))
 		}
 		return asJSON(map[string]any{
 			"themeTemplates": themes.FullPages,
@@ -82,7 +90,7 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 		}
 		out := make([]map[string]any, 0, len(list))
 		for _, l := range list {
-			out = append(out, s.pageView(ctx, tid, l))
+			out = append(out, s.pageSummary(ctx, tid, l))
 		}
 		return asJSON(out), false, true
 	case "get_page":

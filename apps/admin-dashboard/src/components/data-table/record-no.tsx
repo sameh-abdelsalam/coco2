@@ -1,5 +1,5 @@
 import { openPage } from '@/lib/notify';
-import { orderPageOf } from '@/lib/record-numbers';
+import { orderPageOf, pageOfNumber, parseNumber } from '@/lib/record-numbers';
 
 /**
  * A record's number in the unified numbering (CU-1001, PR-1001, ...), shown small under its name
@@ -7,10 +7,27 @@ import { orderPageOf } from '@/lib/record-numbers';
  */
 export function RecordNo({ number }: { number?: string }) {
   if (!number) return null;
+  const parsed = parseNumber(number);
+  const page = parsed ? pageOfNumber(parsed) : null;
+  if (!page)
+    return (
+      <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#737373] leading-tight">
+        {number}
+      </span>
+    );
   return (
-    <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#737373] leading-tight">
+    <button
+      type="button"
+      dir="ltr"
+      title={`فتح ${number}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        openPage(page);
+      }}
+      className="motion-micro block font-mono font-normal text-[10px] text-[#0B5E3B] underline underline-offset-2 leading-tight cursor-pointer"
+    >
       {number}
-    </span>
+    </button>
   );
 }
 

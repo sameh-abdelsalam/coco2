@@ -41,9 +41,9 @@ export function DesignRequestsPage() {
   const save = async () => {
     if (!editing) return;
     const r = editing;
-    setEditing(null);
     try {
       await designApi.answer(r.storeId, r.id, status, reply.trim());
+      setEditing(null);
       notify.success('تم حفظ الرد', { description: r.storeName });
       reload();
     } catch (e) {

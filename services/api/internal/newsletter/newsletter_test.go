@@ -14,3 +14,15 @@ func TestInputValidate(t *testing.T) {
 		}
 	}
 }
+
+// A phone of spaces is no phone, and +20 is the same number as the local form.
+func TestValidatePhoneForms(t *testing.T) {
+	in := Input{Email: "a@b.com", Phone: "   "}
+	if f := in.Validate(); len(f) > 0 || in.Phone != "" {
+		t.Fatalf("spaces phone: %v %q", f, in.Phone)
+	}
+	in = Input{Email: "a@b.com", Phone: "+201012345678"}
+	if f := in.Validate(); len(f) > 0 || in.Phone != "01012345678" {
+		t.Fatalf("+20 phone: %v %q", f, in.Phone)
+	}
+}

@@ -72,13 +72,14 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
     <button
       type="button"
       onClick={onOpenQr}
-      disabled={!c.numberAge || locked}
+      disabled={!c.numberAge || locked || section.dirty}
       className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#0F9D58] text-white text-sm font-bold hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <WhatsAppIcon className="w-4 h-4" />
       {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
     </button>
     {!c.numberAge && <p className="text-[11px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+    {c.numberAge && section.dirty && <p className="text-[11px] text-[#737373] -mt-2">احفظ عمر الرقم أولًا، ثم اربط الرقم.</p>}
     {locked && <p className="text-[11px] text-[#737373] -mt-2">التأكيد يعمل الآن بالربط المعتمد من Meta. أوقفه أولًا لاستخدام الربط السريع.</p>}
 
     <Box

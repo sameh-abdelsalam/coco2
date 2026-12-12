@@ -85,26 +85,37 @@ func Normalize(in string, platformHost string) (string, error) {
 
 // IsApex reports a bare domain (example.com, or example.com.eg style two-part country domains),
 // which cannot take a CNAME record and needs an A record instead.
-func IsApex(domain string) bool {
+func IsApex(domain string) bool { return len(strings.Split(domain, ".")) == apexLabels(domain) }
+
+// apexLabels is how many labels the registered domain itself takes: two (example.com), or
+// three under a country second level (example.com.eg, example.co.uk).
+func apexLabels(domain string) int {
 	labels := strings.Split(domain, ".")
-	if len(labels) == 2 {
-		return true
-	}
-	// example.com.eg, example.co.uk: a short second-level part under a country code.
-	if len(labels) == 3 && len(labels[2]) == 2 {
-		switch labels[1] {
+	if len(labels) >= 3 && len(labels[len(labels)-1]) == 2 {
+		switch labels[len(labels)-2] {
 		case "com", "net", "org", "co", "edu", "gov", "info", "biz", "name", "sci":
-			return true
+			return 3
 		}
 	}
-	return false
+	return 2
+}
+
+// relativeName is the DNS record name for domain inside its registered domain's zone:
+// "@" for the bare domain, "shop" for shop.example.com, "a.b" for a.b.example.com and
+// "www.shop" for www.shop.example.com.
+func relativeName(domain string) string {
+	labels := strings.Split(domain, ".")
+	if n := len(labels) - apexLabels(domain); n > 0 {
+		return strings.Join(labels[:n], ".")
+	}
+	return "@"
 }
 
 // Records are the DNS records to add for a domain: a CNAME to the platform's host for a sub domain,
 // or an A record for each of the platform's addresses for a bare domain.
 func Records(domain, platformHost string, platformIPs []string) []Record {
 	if !IsApex(domain) {
-		return []Record{{Type: "CNAME", Name: strings.SplitN(domain, ".", 2)[0], Value: platformHost}}
+		return []Record{{Type: "CNAME", Name: relativeName(domain), Value: platformHost}}
 	}
 	out := []Record{}
 	for _, ip := range platformIPs {

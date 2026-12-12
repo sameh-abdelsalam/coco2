@@ -159,8 +159,23 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 
 func applyReply(s *step, reply Reply, note string) error {
 	o := s.order
+	if note = strings.TrimSpace(note); note != "" {
+		c := ConfirmationCheck{Channel: "whatsapp"}
+		if s.order.Confirmation != nil {
+			c = *s.order.Confirmation
+		}
+		c.CustomerNote = note
+		s.order.Confirmation = &c
+		o = s.order
+	}
 	switch reply {
 	case ReplyConfirm:
+		if MoneySummary(o).PrepaidMissing > 0 {
+			// The merchant asked for a deposit after the message went out: the customer's
+			// "confirm" does not waive it, and stock is not held before the money arrives.
+			s.setConfirmation("manual", "أكد العميل عبر واتساب، وبانتظار تحويل العربون قبل التأكيد", nil)
+			return nil
+		}
 		if s.settings.CallAbove != nil && o.Total >= *s.settings.CallAbove {
 			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
 			return nil
@@ -286,7 +301,10 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		}
 		hours := now.Sub(start).Hours()
 		cs := st.settings
-		waitsMerchant := ConfirmationNeedsMerchant[c.State] || c.State == "waiting_reply"
+		// Only an order the customer never answered is auto-cancelled: call_needed means the
+		// customer confirmed and waits for the merchant's call, change_requested and declined
+		// mean they answered, and manual/send_failed mean the message may never have gone out.
+		waitsMerchant := c.State == "waiting_reply" || c.State == "no_reply"
 		switch {
 		case cs.AutoCancelHours > 0 && hours >= float64(cs.AutoCancelHours) && waitsMerchant:
 			reason := fmt.Sprintf("لم يؤكد العميل خلال %d ساعة (إلغاء تلقائي)", cs.AutoCancelHours)
@@ -335,8 +353,8 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if t.State != "awaiting" && t.State != "failed" {
 			continue // the customer wrote the number or it matched between the search and the lock
 		}
-		if st.order.DeliveryStatus == "cancelled_before_ship" {
-			continue // a cancelled order is never reminded
+		if !beforeShipping(st.order) {
+			continue // a cancelled or already shipped order is never reminded to pay
 		}
 		// The reminder runs before expireTransfers in the same pass: a deadline already passed counts as
 		// ended, so the customer never gets a reminder for a time that is over.

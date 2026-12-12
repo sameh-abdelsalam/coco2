@@ -163,7 +163,7 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 	case len(parts) == 1 && parts[0] == "products":
 		hd.Title, hd.URL = "المنتجات | "+store, base+path
 	case len(parts) == 1 && parts[0] != "":
-		pg, err := d.Landing(ctx, tid, parts[0], "")
+		pg, err := d.Landing(ctx, tid, seg(0), "")
 		if err != nil {
 			return hd, nil
 		}

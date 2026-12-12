@@ -36,6 +36,14 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if err != nil {
 		return FullOrder{}, err
 	}
+	if len(items) == 0 || credit < 0 || customerShare < 0 || surcharge < 0 {
+		return FullOrder{}, &StepError{Message: "بيانات طلب الاستبدال غير صحيحة."}
+	}
+	for _, it := range items {
+		if strings.TrimSpace(it.Name) == "" || it.Quantity <= 0 || it.UnitPrice < 0 {
+			return FullOrder{}, &StepError{Message: "بيانات قطع الاستبدال غير صحيحة."}
+		}
+	}
 	var value money.Piasters
 	orderItems := make([]OrderItem, len(items))
 	names := make([]string, len(items))
@@ -59,7 +67,10 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		CustomerCity: original.CustomerCity, CustomerGovernorate: original.CustomerGovernorate, CustomerArea: original.CustomerArea,
 		CustomerAddress: original.CustomerAddress, CustomerHasWhatsApp: original.CustomerHasWhatsApp,
 		DeliverySuccessRate: original.DeliverySuccessRate,
-		Items:               orderItems, ItemsCount: count, ItemsSummary: strings.Join(names, " + "),
+		CustomerTier:        original.CustomerTier, CustomerPlatformTier: original.CustomerPlatformTier,
+		CustomerDeliveredOrders: original.CustomerDeliveredOrders, CustomerRefusedOrders: original.CustomerRefusedOrders,
+		CustomerOpenOrders: original.CustomerOpenOrders,
+		Items:              orderItems, ItemsCount: count, ItemsSummary: strings.Join(names, " + "),
 		Total: total, Currency: money.Currency, PaymentMethod: "cod", PaymentChannel: "كاش",
 		PaymentPlan: "deposit", DepositAmount: usedCredit, ShippingFee: customerShare,
 		DeliveryStatus: "new", Confirmation: &ConfirmationCheck{State: "manual", Channel: "manual"},
@@ -85,11 +96,19 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if err != nil {
 		return FullOrder{}, err
 	}
+	// The customer's record as it stands now, and the replacement counts as an open order:
+	// without it, delivering or cancelling the replacement closes another order's count.
+	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+		return FullOrder{}, err
+	}
 	o, d := derive(o, rc)
 	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
 		return FullOrder{}, err
 	}
 	if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
+		return FullOrder{}, err
+	}
+	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
 		return FullOrder{}, err
 	}
 	if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
@@ -142,8 +161,14 @@ func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, a
 		if original.DeliveryStatus != "lost" {
 			return &StepError{Message: "إعادة الإرسال تكون للشحنة المفقودة أو التالفة فقط."}
 		}
-		if original.Lost != nil && original.Lost.ResendOrderID != "" {
+		if original.Lost == nil {
+			return &StepError{Message: "لا يوجد سجل فقدان لهذا الطلب."}
+		}
+		if original.Lost.ResendOrderID != "" {
 			return &StepError{Message: "أُنشئ طلب إعادة الإرسال لهذه الشحنة من قبل."}
+		}
+		if original.Lost.Resolution == "refund" {
+			return &StepError{Message: "اختير رد المبلغ للعميل لهذه الشحنة، فلا تُعاد إرسالها أيضًا."}
 		}
 		items := make([]ReplacementItem, len(original.Items))
 		for i, it := range original.Items {

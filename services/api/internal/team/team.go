@@ -146,12 +146,16 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	if perms == nil {
 		perms = auth.DefaultMemberPermissions
 	}
+	active := true
+	if req.Active != nil {
+		active = *req.Active
+	}
 	tid := auth.TenantID(r)
 	var m Member
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions)
-			VALUES ($1, $2, $3, $4, 'employee', $5) RETURNING id::text, number, name, phone, role, active, permissions`,
-			tid, strings.TrimSpace(req.Name), req.Phone, hash, auth.ValidPermissions(perms)).
+		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions, active)
+			VALUES ($1, $2, $3, $4, 'employee', $5, $6) RETURNING id::text, number, name, phone, role, active, permissions`,
+			tid, strings.TrimSpace(req.Name), req.Phone, hash, auth.ValidPermissions(perms), active).
 			Scan(&m.ID, &m.Number, &m.Name, &m.Phone, &m.Role, &m.Active, &m.Permissions)
 	})
 	if phoneTaken(err) {
@@ -181,14 +185,19 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	if req.Active != nil {
 		active = *req.Active
 	}
+	// No permissions field means "leave them", not "take them all away".
+	var perms []string
+	if req.Permissions != nil {
+		perms = auth.ValidPermissions(req.Permissions)
+	}
 	var role string
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		// The owner's own row keeps the owner's rights and sign-in mobile: only the name changes.
 		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, phone = CASE WHEN role = 'owner' THEN phone ELSE $4 END,
 			active = CASE WHEN role = 'owner' THEN true ELSE $5 END,
-			permissions = CASE WHEN role = 'owner' THEN permissions ELSE $6 END
-			WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING role`,
-			tid, id, strings.TrimSpace(req.Name), req.Phone, active, auth.ValidPermissions(req.Permissions)).Scan(&role)
+			permissions = CASE WHEN role = 'owner' OR $6::text[] IS NULL THEN permissions ELSE $6 END
+			WHERE tenant_id = $1 AND id = coco_uuid($2) AND removed_at IS NULL RETURNING role`,
+			tid, id, strings.TrimSpace(req.Name), req.Phone, active, perms).Scan(&role)
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -217,7 +226,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	}
 	var n int64
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2)`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
+		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2) AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
 		n = tag.RowsAffected()
 		return err
 	})

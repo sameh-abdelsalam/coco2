@@ -66,13 +66,15 @@ func MoneySummary(o FullOrder) MoneySummaryResult {
 		Refunded:        refunded,
 		Net:             transferred + collected - refunded,
 		PrepaidRequired: prepaidRequired,
-		PrepaidMissing:  max(prepaidRequired-transferred, 0),
-		DueOnDelivery:   max(o.Total-transferred-collected, 0),
-		HeldByCarrier:   max(collected-remittedGross, 0),
-		RemittedNet:     remittedGross - remittanceFees,
-		RemittanceFees:  remittanceFees,
-		Compensation:    compensation,
-		Charges:         charges,
+		// Refunded money is owed again: a paid order that was cancelled, refunded and reopened
+		// must not ship for free because an old transfer line still counts as paid.
+		PrepaidMissing: max(prepaidRequired-max(transferred-refunded, 0), 0),
+		DueOnDelivery:  max(o.Total-(transferred+collected-refunded), 0),
+		HeldByCarrier:  max(collected-remittedGross, 0),
+		RemittedNet:    remittedGross - remittanceFees,
+		RemittanceFees: remittanceFees,
+		Compensation:   compensation,
+		Charges:        charges,
 	}
 }
 
@@ -91,7 +93,10 @@ func PaymentPlanOf(o FullOrder) string {
 // waits for, same as derivePaymentStatus in ledger.ts.
 func DerivePaymentStatus(o FullOrder) string {
 	m := MoneySummary(o)
-	if m.Refunded > 0 {
+	// A partial refund on a live order is not "refunded": the rest is still paid or still due.
+	// It is refunded when nothing of the customer's money is kept, or the order closed by a
+	// return, refusal, exchange, loss or cancellation and the refund settled it.
+	if m.Refunded > 0 && (m.Net <= 0 || contains(FinalStatuses, o.DeliveryStatus)) {
 		return "refunded"
 	}
 	if m.PrepaidMissing > 0 && o.Transfer != nil {

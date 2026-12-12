@@ -11,6 +11,9 @@ describe('typed numbers', () => {
   it('keeps digits only, Arabic ones converted', () => {
     expect(integerDigits('١٢a3')).toBe('123');
     expect(decimalDigits('١٢.٥')).toBe('12.5');
+    expect(decimalDigits('١٢٫٥')).toBe('12.5');
+    expect(decimalDigits('12,5')).toBe('12.5');
+    expect(decimalDigits('1,250')).toBe('1250');
   });
 });
 
@@ -84,5 +87,28 @@ describe('each container saves only its own fields', () => {
     const { result } = setup(vi.fn());
     act(() => result.current.s.onCancel());
     expect(result.current.draft).toEqual({ name: 'a', phone: '2' });
+  });
+});
+
+describe('field accessibility and save guard', () => {
+  it('links hint and error to the control', () => {
+    render(
+      <Field label="الهاتف" hint="11 رقمًا" error="رقم غير صحيح">
+        <input aria-label="phone" />
+      </Field>,
+    );
+    const input = screen.getByLabelText('phone');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const described = input.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual(['11 رقمًا', 'رقم غير صحيح']);
+  });
+
+  it('a double press saves once', () => {
+    const onSave = vi.fn();
+    render(<FormActions saveLabel="حفظ" onSave={onSave} />);
+    const button = screen.getByRole('button', { name: /حفظ/ });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(onSave).toHaveBeenCalledOnce();
   });
 });

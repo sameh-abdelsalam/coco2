@@ -130,6 +130,9 @@ const MaxPaysPerHour = 5
 // ErrTooManyPays: the store opened MaxPaysPerHour payments in the last hour.
 var ErrTooManyPays = errors.New("billing: too many payments this hour")
 
+// ErrNoOwnerEmail: EasyKash needs the owner's email, and the account has none.
+var ErrNoOwnerEmail = errors.New("billing: owner has no email")
+
 // Start records a pending payment for a plan at the store's price for it (a locked price when it
 // has one) and returns its id, amount, the owner's name and email.
 func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
@@ -151,8 +154,11 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 				amount = v.Price
 			}
 		}
-		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(name, ''), COALESCE(email::text, '') FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
+		}
+		if email == "" {
+			return ErrNoOwnerEmail
 		}
 		// One payment opened at a time per store, so two clicks at once cannot both pass the count.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pay:' || $1::text))`, tid); err != nil {
@@ -171,22 +177,31 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 	return
 }
 
-// Pending returns the payment to ask EasyKash about, if any: the store's newest payment while it is
-// unpaid and inside its window, at most once a minute (checked_at, shared by every server and tab).
-// EasyKash's callback is the main path; this only catches a callback that never arrived.
+// Pending returns the payments to ask EasyKash about: every payment still unpaid and inside its
+// window, each at most once a minute (checked_at, shared by every server and tab). Not only the
+// newest: a merchant may pay an older Fawry code after opening a newer one, or pay two codes, and
+// a callback that never arrived must not leave that money uncounted. EasyKash's callback is the
+// main path; this only catches a callback that never arrived.
 func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var id uuid.UUID
-		err := tx.QueryRow(ctx, `UPDATE subscription_payments SET checked_at = NOW()
-			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1)
+		rows, err := tx.Query(ctx, `UPDATE subscription_payments SET checked_at = NOW()
+			WHERE id IN (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+`
 				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
-			RETURNING id`, tid).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+				ORDER BY created_at LIMIT 20)
+			RETURNING id`, tid)
+		if err != nil {
+			return err
 		}
-		ids = append(ids, id)
-		return err
+		defer rows.Close()
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			ids = append(ids, id)
+		}
+		return rows.Err()
 	})
 	return ids, err
 }
@@ -352,6 +367,10 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	}
 	tid := auth.TenantID(r)
 	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Plan, req.Method, mobile)
+	if errors.Is(err, ErrNoOwnerEmail) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "no_email", "أضف بريدًا إلكترونيًا إلى الحساب أولًا، فهو مطلوب لفتح صفحة الدفع.", nil)
+		return
+	}
 	if errors.Is(err, ErrTooManyPays) {
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_payments", "تم فتح 5 عمليات دفع خلال الساعة الأخيرة. يمكن دفع أي كود سابق خلال 3 ساعات من إنشائه، أو المحاولة بعد قليل.", nil)
 		return
@@ -378,7 +397,8 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "bad_signature", "invalid signature", nil)
 		return
 	}
-	if c.Status != "PAID" {
+	// DELIVERED is paid too, as settle() already treats EasyKash's inquiry answer.
+	if c.Status != "PAID" && c.Status != "DELIVERED" {
 		w.WriteHeader(http.StatusOK)
 		return
 	}

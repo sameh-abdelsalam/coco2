@@ -19,18 +19,35 @@ export function StatusChanger({
   value,
   onChange,
   inline,
+  disabled,
 }: {
   title: string;
   options: StatusOption[];
   value: string;
   onChange: (id: string) => void;
   inline?: boolean;
+  disabled?: boolean;
 }) {
   if (options.length === 0) return null; // an empty group (for example no couriers) shows nothing
   return (
     <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
       <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[11px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#0F9D58]/30'}>{title}</p>
-      <div role="radiogroup" aria-label={title} className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
+      <div
+        role="radiogroup"
+        aria-label={title}
+        className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}
+        onKeyDown={(e) => {
+          if (disabled || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+          const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+          const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          if (at < 0) return;
+          e.preventDefault();
+          const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? 1 : -1;
+          const next = buttons[(at + step + buttons.length) % buttons.length];
+          next.focus();
+          next.click();
+        }}
+      >
         {options.map((o) => {
           const active = value === o.id;
           return (
@@ -39,7 +56,8 @@ export function StatusChanger({
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => onChange(o.id)}
+              disabled={disabled}
+              onClick={() => !active && onChange(o.id)}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
                 active ? `${o.solid} text-white border-transparent` : 'bg-white text-[#333333] border-[#C8C8C8]',

@@ -101,4 +101,12 @@ func TestDeviceSetupHealthReceipts(t *testing.T) {
 	if got, err := s.receipts(ctx, u.TenantID, []string{uuid.NewString()}); err != nil || len(got) != 0 {
 		t.Fatalf("unknown receipts: %+v %v", got, err)
 	}
+	// A revoked phone's templates must not seed its replacement: they decide how wallet
+	// messages are read, so a lost phone could otherwise poison the next one's matching.
+	if _, err := s.Revoke(ctx, u.TenantID, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, from, err := s.loadSetup(ctx, u.TenantID, second.ID); err != nil || from != "" || len(got.Templates) != 0 {
+		t.Fatalf("revoked setup inherited: %+v %q %v", got, from, err)
+	}
 }

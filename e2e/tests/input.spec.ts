@@ -24,7 +24,8 @@ test('broken or wrong input never causes a server error', async () => {
       const res = await s.call(method, path, body);
       expect(res.status, `${method} ${path} ${JSON.stringify(body)?.slice(0, 60)}`).toBeLessThan(500);
     }
-    const raw = await fetch(`${process.env.API_URL || 'http://127.0.0.1:8080/api/v1'}${path}`, { method, body: '{"broken": ', headers: { 'Content-Type': 'application/json' } });
+    const raw = await fetch(`${process.env.API_URL || 'http://127.0.0.1:8080/api/v1'}${path}`, { method, body: '{"broken": ', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` } });
+    expect(raw.status, `${method} ${path} broken JSON`).not.toBe(401); // authenticated: the parser, not auth, answers
     expect(raw.status, `${method} ${path} broken JSON`).toBeLessThan(500);
   }
   // Nothing above created a record: the store still has its one order and one product.

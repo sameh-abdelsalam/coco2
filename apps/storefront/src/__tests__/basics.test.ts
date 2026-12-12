@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
-import { validateEgyptianPhone } from '../utils/validation';
+import { searchText } from '../utils/search-text';
+import { deliveryDetailErrors, normalizeEgyptianPhone, normalizeOrderNumber, validateEgyptianPhone } from '../utils/validation';
+import { safeHttpUrl, safePayUrl } from '../utils/safe-url';
 
 describe('store money', () => {
   it('formats pounds with a comma and at most two decimals', () => {
@@ -18,7 +20,58 @@ describe('what the customer types', () => {
     expect(latinDigits('abc 12')).toBe('abc 12');
   });
   it('accepts only Egyptian mobiles, the same rule as the server', () => {
-    for (const ok of ['01012345678', '011 1234 5678', '012-1234-5678', '٠١٥١٢٣٤٥٦٧٨']) expect(validateEgyptianPhone(ok).isValid).toBe(true);
-    for (const bad of ['', '01312345678', '0101234567', '010123456789', '+201012345678']) expect(validateEgyptianPhone(bad).isValid).toBe(false);
+    for (const ok of ['01012345678', '011 1234 5678', '012-1234-5678', '٠١٥١٢٣٤٥٦٧٨', '+201012345678', '+20 101 234 5678', '00201012345678', '1012345678'])
+      expect(validateEgyptianPhone(ok).isValid).toBe(true);
+    for (const bad of ['', '01312345678', '0101234567', '010123456789', '+201312345678', '20101234567']) expect(validateEgyptianPhone(bad).isValid).toBe(false);
+  });
+  it('turns every typed shape into the stored 01 form the server accepts', () => {
+    for (const typed of ['01012345678', '+201012345678', '0020 101 234 5678', '1012345678', '٠١٠١٢٣٤٥٦٧٨']) expect(normalizeEgyptianPhone(typed)).toBe('01012345678');
+  });
+});
+
+describe('delivery details a courier can use', () => {
+  it('refuses a one-word name and a one-letter address', () => {
+    expect(deliveryDetailErrors('أحمد', 'ا')).toEqual({
+      name: 'اكتب الاسم بالكامل (الاسم الأول واسم العائلة).',
+      address: 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم المبنى.',
+    });
+    expect(deliveryDetailErrors('', '')).not.toEqual({});
+  });
+  it('accepts a full name and a real address', () => {
+    expect(deliveryDetailErrors('أحمد محمد', 'مدينة نصر - شارع الطيران - عمارة 15')).toEqual({});
+  });
+});
+
+describe('Arabic search text', () => {
+  it('folds the shapes a customer types into the shapes a merchant saved', () => {
+    expect(searchText('حذاءً رياضي')).toBe(searchText('حذاء رياضي'));
+    expect(searchText('مدرسه')).toBe(searchText('مدرسة'));
+    expect(searchText('إكسسوار')).toBe(searchText('اكسسوار'));
+    expect(searchText('مقاس ٤٢')).toBe('مقاس 42');
+  });
+});
+
+describe('merchant-supplied links', () => {
+  it('renders only plain web addresses', () => {
+    expect(safeHttpUrl('https://instagram.com/shop')).toBe('https://instagram.com/shop');
+    expect(safeHttpUrl('javascript:alert(1)')).toBe('');
+    expect(safeHttpUrl('data:text/html;base64,x')).toBe('');
+    expect(safePayUrl('/pay/abc')).toBe('/pay/abc');
+    expect(safePayUrl('//evil.example/pay')).toBe('');
+    expect(safePayUrl('javascript:alert(1)')).toBe('');
+  });
+});
+
+describe('order number as copied by the customer', () => {
+  it('accepts the shapes people paste from WhatsApp', () => {
+    for (const typed of ['OR-10401', '10401', '#OR-10401', 'or 10401', 'OR10401', '١٠٤٠١']) expect(normalizeOrderNumber(typed)).toBe('OR-10401');
+  });
+});
+
+describe('price labels', () => {
+  it('never shows a zero-percent saving', async () => {
+    const { priceLabels } = await import('../services/productService');
+    expect(priceLabels(99900, 100000).discount).toBeUndefined();
+    expect(priceLabels(50000, 100000).discount).toBe('50%');
   });
 });

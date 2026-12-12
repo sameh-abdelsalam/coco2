@@ -73,9 +73,9 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                       <img
                         src={thumb(product.images[0]) || undefined}
                         alt={product.title}
-                        loading={catIdx < 2 || pIdx < 2 ? 'eager' : 'lazy'}
+                        loading={catIdx === 0 && pIdx < 4 ? 'eager' : 'lazy'}
                         decoding="async"
-                        {...({ fetchPriority: catIdx === 0 && pIdx < 4 ? 'high' : 'auto' } as any)}
+                        {...({ fetchPriority: catIdx === 0 && pIdx < 2 ? 'high' : 'auto' } as any)}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                       />

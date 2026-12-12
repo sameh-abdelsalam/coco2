@@ -31,7 +31,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
     <React.Fragment>
       <tr
         aria-selected={selected}
-        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
+        className={cn('motion-micro group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${d.code}`} />
@@ -66,7 +66,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             <span className="font-bold text-[#333333]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 motion-micro', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
         <td className="py-3 px-1.5 align-middle text-[#555555]">{periodLabel(d)}</td>

@@ -7,6 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/jackc/pgx/v5"
+
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -44,5 +47,30 @@ func TestLatePushDoesNotMoveStatusBack(t *testing.T) {
 	}
 	if s := status(); s != string(RTO) {
 		t.Fatalf("a poll must apply whatever the clock, got %s", s)
+	}
+}
+
+// The COD receivable follows the order's due amount even when the company echoes no COD, and a
+// label/cancel lookup only finds this store's own shipment in the named status.
+func TestSaveShipmentKeepsExpectedCOD(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid, oid := uuid.New(), uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "cod-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return saveShipment(ctx, tx, tid, "bosta", oid.String(), Shipment{TrackingNumber: "T9", Status: Created}, 75000)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected int64
+	if err := pool.QueryRow(ctx, `SELECT expected_cod_piasters FROM cod_receivables WHERE tenant_id = $1`, tid).Scan(&expected); err != nil || expected != 75000 {
+		t.Fatalf("expected COD = %d, %v", expected, err)
+	}
+	h := NewHandler(pool, NewRegistry(), nil)
+	if !h.ownsShipment(ctx, tid, "bosta", "T9", string(Created)) || h.ownsShipment(ctx, tid, "bosta", "T9", string(Delivered)) || h.ownsShipment(ctx, uuid.New(), "bosta", "T9", "") {
+		t.Fatal("ownsShipment must match tenant, carrier, tracking and status")
 	}
 }

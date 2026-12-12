@@ -25,7 +25,7 @@ class Receipt {
   const Receipt({
     required this.sender,
     required this.channel,
-    required this.amount,
+    required this.amountPiasters,
     required this.reference,
     required this.receivedAt,
     required this.state,
@@ -35,11 +35,15 @@ class Receipt {
     this.transferId = '',
     this.orderNumber = '',
     this.suspect = false,
+    this.error = '',
   });
 
   /// Came through another network message center than the template's sample: possibly forged, so
   /// the API keeps it for the merchant's review instead of confirming an order with it.
   final bool suspect;
+
+  /// Why the last send did not go through, in the server's words ('' when it did or never tried).
+  final String error;
 
   /// The transfer's id on the API, kept to ask later what became of it (matched on the dashboard).
   final String transferId;
@@ -54,7 +58,8 @@ class Receipt {
   final String phone;
   final String sender;
   final String channel;
-  final double amount;
+  /// The amount in whole piasters, never a double.
+  final int amountPiasters;
   final String reference;
   final DateTime receivedAt;
   final ReceiptState state;
@@ -62,10 +67,10 @@ class Receipt {
 
   String get key => '$channel|$reference';
 
-  Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber}) => Receipt(
+  Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber, String? error}) => Receipt(
         sender: sender,
         channel: channel,
-        amount: amount,
+        amountPiasters: amountPiasters,
         reference: reference,
         receivedAt: receivedAt,
         state: state ?? this.state,
@@ -75,12 +80,13 @@ class Receipt {
         transferId: transferId ?? this.transferId,
         orderNumber: orderNumber ?? this.orderNumber,
         suspect: suspect,
+        error: error ?? this.error,
       );
 
   Map<String, Object?> toJson() => {
         'sender': sender,
         'channel': channel,
-        'amount': amount,
+        'amountPiasters': amountPiasters,
         'reference': reference,
         'receivedAt': receivedAt.toIso8601String(),
         'state': state.name,
@@ -90,12 +96,14 @@ class Receipt {
         'transferId': transferId,
         'orderNumber': orderNumber,
         if (suspect) 'suspect': true,
+        if (error.isNotEmpty) 'error': error,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
         sender: '${m['sender']}',
         channel: '${m['channel']}',
-        amount: (m['amount'] as num).toDouble(),
+        // Receipts saved before piasters carried pounds as a double.
+        amountPiasters: (m['amountPiasters'] as num?)?.toInt() ?? (((m['amount'] as num?) ?? 0) * 100).round(),
         reference: '${m['reference']}',
         receivedAt: DateTime.parse('${m['receivedAt']}'),
         state: ReceiptState.values.byName('${m['state']}'),
@@ -105,12 +113,13 @@ class Receipt {
         transferId: '${m['transferId'] ?? ''}',
         orderNumber: '${m['orderNumber'] ?? ''}',
         suspect: m['suspect'] == true,
+        error: '${m['error'] ?? ''}',
       );
 }
 
 /// A message from a chosen sender that no template reads (the wording is new or changed).
 class Unread {
-  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms'});
+  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms', this.subId = -1});
   final String sender;
   final String body;
   final DateTime receivedAt;
@@ -119,13 +128,17 @@ class Unread {
   final String center;
   final String source;
 
-  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source};
+  /// The SIM an SMS arrived on (-1 for a notification or when the phone does not say).
+  final int subId;
+
+  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId};
   factory Unread.fromJson(Map m) => Unread(
         sender: '${m['sender']}',
         body: '${m['body']}',
         receivedAt: DateTime.parse('${m['receivedAt']}'),
         center: '${m['center'] ?? ''}',
         source: '${m['source'] ?? 'sms'}',
+        subId: (m['subId'] as num?)?.toInt() ?? -1,
       );
 }
 
@@ -142,10 +155,29 @@ class ReceiptLog {
     final p = await SharedPreferences.getInstance();
     await p.reload();
     final log = ReceiptLog();
-    final r = p.getString(_receiptsKey);
-    final u = p.getString(_unreadKey);
-    if (r != null) log.receipts = (jsonDecode(r) as List).map((m) => Receipt.fromJson(m as Map)).toList();
-    if (u != null) log.unread = (jsonDecode(u) as List).map((m) => Unread.fromJson(m as Map)).toList();
+    // One damaged entry (an interrupted write, a shape from another version) is dropped;
+    // it must never stop the reader from reading every later receipt.
+    List<T> entries<T>(String? raw, T Function(Map) read) {
+      if (raw == null) return [];
+      try {
+        return [
+          for (final m in jsonDecode(raw) as List)
+            if (m is Map)
+              ...() {
+                try {
+                  return [read(m)];
+                } catch (_) {
+                  return <T>[];
+                }
+              }(),
+        ];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    log.receipts = entries(p.getString(_receiptsKey), Receipt.fromJson);
+    log.unread = entries(p.getString(_unreadKey), Unread.fromJson);
     return log;
   }
 
@@ -171,8 +203,12 @@ class ReceiptLog {
   }
 }
 
-/// An amount as shown in the app: 450 or 450.50 (then ج.م).
-String formatAmount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+/// An amount in piasters as shown in the app: 450 or 450.50 (then ج.م).
+String formatAmount(int piasters) {
+  final whole = piasters ~/ 100;
+  final frac = piasters % 100;
+  return frac == 0 ? '$whole' : '$whole.${frac.toString().padLeft(2, '0')}';
+}
 
 /// The payment app a sender belongs to (the API's integration id), from its name.
 String channelOf(String sender, {String fallback = 'vodafone_cash'}) {

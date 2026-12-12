@@ -64,6 +64,8 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
             <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">
               <div className="flex items-center gap-1.5 sm:gap-2 border border-white/10 bg-[#171719] rounded-lg px-1.5 py-0.5 sm:px-2 sm:py-1">
                 <button
+                  type="button"
+                  aria-label={`تقليل كمية ${item.name}`}
                   onClick={() => checkout.changeQuantity(idx, item.quantity - 1)}
                   disabled={busy}
                   className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-white/5 hover:bg-white/10 text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
@@ -72,6 +74,8 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
                 </button>
                 <span className="text-xs font-bold text-white px-1">{item.quantity}</span>
                 <button
+                  type="button"
+                  aria-label={`زيادة كمية ${item.name}`}
                   onClick={() => checkout.changeQuantity(idx, item.quantity + 1)}
                   disabled={busy || item.quantity >= 99}
                   className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-white/5 hover:bg-white/10 text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
@@ -84,6 +88,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
                 onClick={() => checkout.removeItem(idx)}
                 disabled={busy}
                 title="حذف القطعة"
+                aria-label={`حذف ${item.name} من السلة`}
                 className="text-neutral-400 hover:text-red-400 p-1 sm:p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
@@ -101,6 +106,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
 
         <button
           onClick={checkout.goToDelivery}
+          disabled={!!cart.problems.products}
           className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-xs sm:text-sm transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
         >
           <span>متابعة إلى بيانات التوصيل</span>

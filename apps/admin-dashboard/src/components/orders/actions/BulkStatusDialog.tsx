@@ -7,6 +7,7 @@ import { FieldError } from '@/components/common/form';
 import type { ActionResult } from '@/components/data-table';
 import { currentActor } from '@/components/common/PinGate';
 import { availableActions, ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
+import { errorMessage } from '@/lib/api/client';
 import * as engine from '@/lib/order-flow/steps';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import type { FullOrder } from '@/types';
@@ -59,7 +60,7 @@ interface BulkStatusDialogProps {
   onDone: (result: ActionResult) => void;
 }
 
-function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closing: boolean } & Omit<BulkStatusDialogProps, 'orders'>) {
+function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder[]; closing: boolean; busyRef: { current: boolean } } & Omit<BulkStatusDialogProps, 'orders'>) {
   const counts = Object.fromEntries(BULK_STEPS.map((s) => [s.id, orders.filter((o) => !skipReason(o, s.id)).length])) as Record<OrderActionId, number>;
   const [step, setStep] = useState<OrderActionId | undefined>(BULK_STEPS.find((s) => counts[s.id] > 0)?.id);
   const [reason, setReason] = useState('');
@@ -75,16 +76,27 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
     if (!picked) return setError('اختر الخطوة التي تريد تطبيقها.');
     if (picked.id === 'cancel' && !reason.trim()) return setError('اختر سبب الإلغاء.');
     running.current = true;
+    busyRef.current = true;
     setBusy(true);
     const result: ActionResult = { title: picked.label, succeeded: [], failed: [] };
     // Each order goes through the engine on its own and is checked again right before it changes.
-    for (const o of orders) {
-      const why = skipReason(o, picked.id) ?? (await run(o, picked.id, reason.trim()));
-      if (why) result.failed.push({ id: o.id, label: o.orderNumber, reason: why });
-      else result.succeeded.push({ id: o.id, label: o.orderNumber });
+    // An unexpected error on one order is that order's reason; the window is always freed.
+    try {
+      for (const o of orders) {
+        let why: string | undefined;
+        try {
+          why = skipReason(o, picked.id) ?? (await run(o, picked.id, reason.trim()));
+        } catch (e) {
+          why = errorMessage(e);
+        }
+        if (why) result.failed.push({ id: o.id, label: o.orderNumber, reason: why });
+        else result.succeeded.push({ id: o.id, label: o.orderNumber });
+      }
+    } finally {
+      running.current = false;
+      busyRef.current = false;
+      setBusy(false);
     }
-    running.current = false;
-    setBusy(false);
     onDone(result);
   };
 
@@ -92,13 +104,15 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#333333]">تغيير حالة {orders.length} طلب</h3>
+          <h3 id="bulk-status-title" className="text-sm font-bold text-[#333333]">
+            تغيير حالة {orders.length} طلب
+          </h3>
           <p className="text-[11px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           aria-label="إغلاق"
           className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
         >
@@ -145,7 +159,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || busy}
           className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
         >
           إلغاء
@@ -169,18 +183,20 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
 /** Applies one simple step to many selected orders; orders whose status does not allow it are listed with the reason. */
 export function BulkStatusDialog({ orders, onClose, onDone }: BulkStatusDialogProps) {
   const presence = usePresence(orders);
+  const busyRef = useRef(false);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={() => !busyRef.current && onClose()}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="bulk-status-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body orders={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
+          <Body orders={presence.value} closing={presence.state === 'closed'} busyRef={busyRef} onClose={onClose} onDone={onDone} />
         </div>
       </div>
     </ModalOverlay>

@@ -15,7 +15,7 @@ export function Collapse({ open, className, innerClassName, children }: { open: 
   const presence = usePresence(open ? { children } : null);
   if (!presence.mounted) return null;
   return (
-    <div className={cn('motion-accordion !mt-0', className)} data-state={presence.state}>
+    <div className={cn('motion-accordion !mt-0', className)} data-state={presence.state} inert={presence.state === 'closed'} aria-hidden={presence.state === 'closed' || undefined}>
       <div>
         <div className={innerClassName}>{presence.value.children}</div>
       </div>

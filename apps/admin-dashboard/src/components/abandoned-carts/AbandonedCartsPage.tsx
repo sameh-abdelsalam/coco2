@@ -260,10 +260,12 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         title={`حذف ${selection.count} سلة`}
         description={<>سيتم حذف {selection.count} سلة محددة من القائمة نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} سلة`}
+        doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
           void deleteRecords(remoteCarts, [...ids]).then((e) => {
-            reportFailure(e);
+            if (e) reportFailure(e);
+            else notify.success(`تم حذف ${ids.size} سلة`);
             cartsChanged.emit();
           });
           selection.clear();
@@ -277,11 +279,13 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         title={`حذف سلة ${deleting?.customerName ?? ''}`}
         description={<>سيتم حذف هذه السلة من القائمة نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف السلة"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
           void deleteRecords(remoteCarts, [id]).then((e) => {
-            reportFailure(e);
+            if (e) reportFailure(e);
+            else notify.success('تم حذف السلة');
             cartsChanged.emit();
           });
           if (selection.isSelected(id)) selection.toggle(id);

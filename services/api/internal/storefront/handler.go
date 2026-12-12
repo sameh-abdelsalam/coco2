@@ -10,7 +10,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"coco/services/api/internal/customers"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
@@ -52,7 +51,7 @@ func (h *Handler) limit(name string, n int, window time.Duration) func(http.Hand
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if h.limiter != nil {
-				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + r.RemoteAddr
+				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + clientIP(r) // address only: the port changes every connection
 				if ok, _, retry, err := h.limiter.Allow(r.Context(), key, n, window); err == nil && !ok {
 					w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
 					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
@@ -258,7 +257,7 @@ func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPat
 		return true
 	}
 	base := "sf:cartphone:" + storekeys.TenantID(r).String() + ":" + clientIP(r)
-	if fresh, _, _, err := h.limiter.Allow(r.Context(), base+":"+customers.NormalizePhone(*p.Phone), 1, time.Hour); err != nil || !fresh {
+	if fresh, _, _, err := h.limiter.Allow(r.Context(), base+":"+canonicalMobile(*p.Phone), 1, time.Hour); err != nil || !fresh {
 		return true // a phone this address already used, or Redis down: never block a real buyer
 	}
 	if ok, _, retry, err := h.limiter.Allow(r.Context(), base, phonesPerAddress, time.Hour); err == nil && !ok {

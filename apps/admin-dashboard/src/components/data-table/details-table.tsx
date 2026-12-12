@@ -23,20 +23,29 @@ export function DetailsTable({
         <thead>
           <tr className="bg-[#EAF7F0] text-[11px] text-[#555555]">
             {headers.map((h, i) => (
-              <th key={i} className={cellCls}>
+              <th key={i} scope="col" className={cellCls}>
                 {h}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && (
+            <tr className="border-t border-[#C8C8C8]">
+              <td colSpan={Math.max(headers.length, 1)} className={cn(cellCls, 'text-[#737373]')}>
+                لا توجد بيانات
+              </td>
+            </tr>
+          )}
           {rows.map((cells, r) => (
             <tr key={r} className="border-t border-[#C8C8C8]">
-              {cells.map((c, i) => (
-                <td key={i} className={cn(cellCls, 'text-[#333333] whitespace-normal break-words')}>
-                  {c}
-                </td>
-              ))}
+              {headers
+                .map((_, i) => cells[i] ?? <NotAvailable key={`empty-${i}`} />)
+                .map((c, i) => (
+                  <td key={i} className={cn(cellCls, 'text-[#333333] whitespace-normal break-words')}>
+                    {c}
+                  </td>
+                ))}
             </tr>
           ))}
         </tbody>

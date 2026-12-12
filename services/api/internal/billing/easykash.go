@@ -107,9 +107,19 @@ func (e EasyKash) Inquire(ctx context.Context, customerReference string) (Inquir
 	return q, err
 }
 
-// parseAmount reads an amount as EasyKash writes it ("10000.00", possibly "10,000.00").
+// parseAmount reads an amount as EasyKash writes it ("10000.00", possibly "10,000.00"). Anything
+// else — a sign, scientific notation, NaN, or a sum no plan could cost — is refused, so a strange
+// signed amount can never overflow the piasters conversion or credit a fantasy sum.
 func parseAmount(s string) (float64, error) {
-	return strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(s), ",", ""), 64)
+	t := strings.ReplaceAll(strings.TrimSpace(s), ",", "")
+	if t == "" || strings.ContainsAny(t, "+-eE") {
+		return 0, errors.New("easykash: bad amount")
+	}
+	v, err := strconv.ParseFloat(t, 64)
+	if err != nil || !(v >= 0 && v <= 10_000_000) { // written this way so NaN fails too
+		return 0, errors.New("easykash: bad amount")
+	}
+	return v, nil
 }
 
 // Callback is EasyKash's server-to-server notice of a paid payment (values kept as sent).

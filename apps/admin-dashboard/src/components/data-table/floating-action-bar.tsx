@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Filter, X } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { floatingBarCls } from '@/components/ui/floating-bar';
 import { BottomBar } from '@/components/layout/BottomBars';
+import { notify } from '@/lib/notify';
 
 /* ------------------------------------------------------------------ */
 /* Floating action bar                                                 */
@@ -33,23 +34,15 @@ interface FloatingActionBarProps {
   filteredCount?: number;
 }
 
-const ActionButton: React.FC<{ action: TableAction; disabled?: boolean }> = ({ action, disabled }) => {
-  const [busy, setBusy] = useState(false);
+const ActionButton: React.FC<{ action: TableAction; busy: boolean; disabled?: boolean; onRun: (a: TableAction) => void }> = ({ action, busy, disabled, onRun }) => {
   const Icon = action.icon;
   return (
     <button
       type="button"
-      disabled={disabled || busy}
+      disabled={disabled}
       title={action.label}
       aria-label={action.label}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          await action.onRun();
-        } finally {
-          setBusy(false);
-        }
-      }}
+      onClick={() => onRun(action)}
       className={cn(
         'h-8 px-2.5 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
         action.variant === 'primary' && 'bar-primary bg-[#0F9D58] hover:bg-[#0B5E3B] text-white',
@@ -83,6 +76,23 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
   const visible = hasSelection || hasFilters;
   const selActions = selectionActions.filter((a) => !a.hidden);
   const fActions = filterActions.filter((a) => !a.hidden);
+  // One action at a time for the whole bar: a bulk delete and an export (or the same action
+  // twice) must never run together on the same selection.
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const run = async (action: TableAction) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyId(action.id);
+    try {
+      await action.onRun();
+    } catch (e) {
+      notify.error('تعذّر تنفيذ الإجراء', { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
+    }
+  };
 
   return (
     <BottomBar spacer="h-12 mt-3">
@@ -96,7 +106,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
         className={cn(
           // Full page width (owner, 2026-12-04): solid green bar, white buttons with dark text at the start (right), one close button at the end (left).
           floatingBarCls,
-          'w-full overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 transition-[opacity,transform] duration-200 ease-out',
+          'motion-appear w-full overflow-x-auto flex items-center justify-start gap-2 h-12 px-4',
           '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#333333] [&_button_svg]:!text-[#333333] [&_button:hover]:!bg-[#EAF7F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#333333] [&_.bar-chip_*]:!text-[#333333] [&_.bar-sep]:!bg-white/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}
@@ -105,7 +115,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           <div className="bar-group flex items-center gap-1">
             <span className="bar-chip px-2 h-7 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold flex items-center whitespace-nowrap">{selectedCount} محدد</span>
             {selActions.map((a) => (
-              <ActionButton key={a.id} action={a} disabled={!hasSelection} />
+              <ActionButton key={a.id} action={a} busy={busyId === a.id} disabled={!hasSelection || busyId !== null} onRun={(x) => void run(x)} />
             ))}
           </div>
         )}
@@ -120,7 +130,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
               {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#555555]">({filteredCount} نتيجة)</span>}
             </span>
             {fActions.map((a) => (
-              <ActionButton key={a.id} action={a} />
+              <ActionButton key={a.id} action={a} busy={busyId === a.id} disabled={busyId !== null} onRun={(x) => void run(x)} />
             ))}
           </div>
         )}
@@ -128,6 +138,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
         {/* Closing the bar clears both the selection and the filters, so nothing keeps it open. */}
         <button
           type="button"
+          disabled={busyId !== null}
           onClick={() => {
             if (hasSelection) onClearSelection();
             if (hasFilters) onClearFilters();

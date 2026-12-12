@@ -31,12 +31,14 @@ export function ApprovalPrompt() {
   // The open request, so a second refused request (two actions at once) cancels the first one
   // instead of leaving its caller waiting forever.
   const current = useRef<Pending | null>(null);
+  const finished = useRef(false);
 
   useEffect(() => {
     setApprover(
       (req) =>
         new Promise<string | null>((resolve) => {
           current.current?.resolve(null);
+          finished.current = false;
           current.current = { ...req, resolve };
           setValue('');
           setError(req.error ?? '');
@@ -57,6 +59,8 @@ export function ApprovalPrompt() {
   const copy = APPROVAL_COPY[req.kind];
 
   const finish = (result: string | null) => {
+    if (finished.current || closing) return;
+    finished.current = true;
     pending?.resolve(result);
     current.current = null;
     setPending(null);
@@ -105,7 +109,8 @@ export function ApprovalPrompt() {
                 autoComplete="one-time-code"
                 dir="ltr"
                 autoFocus
-                className={`${inputCls} text-center tracking-[0.3em] font-mono`}
+                disabled={closing}
+                className={`${inputCls} text-center tracking-[0.3em]`}
               />
             </Field>
           </form>

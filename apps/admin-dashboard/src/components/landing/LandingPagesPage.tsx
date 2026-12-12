@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Eye, EyeOff, Pencil, Plus, Send, Trash2, Check } from 'lucide-react';
-import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD } from '@/components/data-table';
+import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { TablePagination } from '@/components/common/table-pagination';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
 import { useLiveTick } from '@/lib/live-areas';
@@ -30,11 +31,15 @@ export function LandingPagesPage() {
   const pages = useLastSeen('landing-pages', fetchLandingPages, again + useLiveTick('pages'));
   const subscription = useLastSeen('subscription', fetchSubscription, useLiveTick('subscription'));
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<LandingPage | null>(null);
   const [busy, setBusy] = useState('');
   const { copy, isCopied } = useCopyToClipboard();
 
   const list = (pages.data ?? []).filter((p) => !search || p.title.includes(search) || p.slug.includes(search.toLowerCase()));
+  const totalPages = Math.max(1, Math.ceil(list.length / TABLE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const rows = list.slice((safePage - 1) * TABLE_PAGE_SIZE, safePage * TABLE_PAGE_SIZE);
 
   const act = async (p: LandingPage, a: PageAction) => {
     setBusy(p.id);
@@ -50,9 +55,15 @@ export function LandingPagesPage() {
   };
 
   const preview = async (p: LandingPage) => {
+    // Opened inside the click, so the browser does not block it; the address comes after.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
     try {
-      window.open(await renewPagePreview(p.id), '_blank', 'noopener');
+      const url = await renewPagePreview(p.id);
+      if (tab) tab.location.assign(url);
+      else window.open(url, '_blank', 'noopener');
     } catch (e) {
+      tab?.close();
       notify.error('تعذّر تجهيز رابط المعاينة', { description: errorMessage(e) });
     }
   };
@@ -61,7 +72,7 @@ export function LandingPagesPage() {
     <div className="space-y-3 pb-4 w-full max-w-full">
       <DataTableToolbar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(v) => (setSearch(v), setPage(1))}
         searchPlaceholder="ابحث بعنوان الصفحة أو رابطها..."
         primaryAction={{ label: 'صفحة جديدة', icon: Plus, onClick: () => navigate('/landing/new') }}
       />
@@ -88,7 +99,7 @@ export function LandingPagesPage() {
                 noMatch="لا توجد صفحة بهذا الاسم."
               />
             ) : (
-              list.map((p) => (
+              rows.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2 px-1.5">{p.title}</td>
                   <td className="py-2 px-1.5">
@@ -102,10 +113,10 @@ export function LandingPagesPage() {
                     <div className="flex items-center justify-center gap-1">
                       {p.hasDraft && (
                         <>
-                          <button type="button" className={btn} title="معاينة" aria-label="معاينة" onClick={() => void preview(p)}>
+                          <button type="button" className={btn} title="معاينة" aria-label={`معاينة ${p.title}`} onClick={() => void preview(p)}>
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          <button type="button" className={btn} title="نشر" aria-label="نشر" disabled={busy === p.id} onClick={() => void act(p, 'publish')}>
+                          <button type="button" className={btn} title="نشر" aria-label={`نشر ${p.title}`} disabled={busy === p.id} onClick={() => void act(p, 'publish')}>
                             <Send className="w-3.5 h-3.5" />
                           </button>
                         </>
@@ -115,17 +126,17 @@ export function LandingPagesPage() {
                           type="button"
                           className={btn}
                           title={p.published ? 'إخفاء' : 'إظهار'}
-                          aria-label={p.published ? 'إخفاء' : 'إظهار'}
+                          aria-label={`${p.published ? 'إخفاء' : 'إظهار'} ${p.title}`}
                           disabled={busy === p.id}
                           onClick={() => void act(p, p.published ? 'hide' : 'show')}
                         >
                           {p.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
                       )}
-                      <button type="button" className={btn} title="تعديل" aria-label="تعديل" onClick={() => navigate(`/landing/${p.id}/edit`)}>
+                      <button type="button" className={btn} title="تعديل" aria-label={`تعديل ${p.title}`} onClick={() => navigate(`/landing/${p.id}/edit`)}>
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button type="button" className={btn} title="حذف" aria-label="حذف" onClick={() => setDeleting(p)}>
+                      <button type="button" className={btn} title="حذف" aria-label={`حذف ${p.title}`} onClick={() => setDeleting(p)}>
                         <Trash2 className="w-3.5 h-3.5 text-rose-700" />
                       </button>
                     </div>
@@ -137,6 +148,7 @@ export function LandingPagesPage() {
         </table>
       </div>
 
+      {list.length > TABLE_PAGE_SIZE && <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={rows.length} total={list.length} noun="صفحة" />}
       <StatusNote tone="info" text="لا يرى العملاء أي صفحة أو تعديل قبل نشره. المعاينة تفتح الصفحة كما ستظهر." />
       <AiToolsCard subscribed={!!subscription.data?.active} />
 

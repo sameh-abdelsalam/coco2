@@ -152,7 +152,7 @@ export function StoresPage() {
                         <span
                           className={cn(
                             'inline-block px-2 py-0.5 rounded-control text-[11px] font-medium',
-                            s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
+                            s.status === 'blocked' || s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
                           )}
                         >
                           {s.status === 'blocked' ? 'محظور' : s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
@@ -239,7 +239,7 @@ export function StoresPage() {
         description={
           action?.kind === 'subscribe' ? (
             <div className="space-y-2">
-              <p>تبدأ المدة بعد نهاية الاشتراك الحالي، أو من اليوم إذا كان المتجر متوقفًا، ويعود المتجر للعمل فورًا.</p>
+              <p>{subscribeNote(action.store.status)}</p>
               <div role="radiogroup" aria-label="خطة الاشتراك" className="space-y-1.5">
                 {PLANS.map((p) => (
                   <label
@@ -260,7 +260,11 @@ export function StoresPage() {
           ) : action?.kind === 'unblock' ? (
             'يعود المتجر كما كان حسب اشتراكه، ويُرفع المنع عن رقم صاحبه وبريده وأجهزته.'
           ) : action?.kind === 'activate' ? (
-            'يعود صاحب المتجر وفريقه إلى لوحة التحكم، ويعود المتجر إلى استقبال الطلبات.'
+            action.store.subscribed ? (
+              'يعود صاحب المتجر وفريقه إلى لوحة التحكم، ويعود المتجر إلى استقبال الطلبات.'
+            ) : (
+              'يعود صاحب المتجر إلى صفحة الاشتراك فقط، لأن اشتراكه منتهٍ؛ لا يستقبل المتجر الطلبات حتى يُفعَّل اشتراك.'
+            )
           ) : (
             'يتوقف المتجر الآن كما عند انتهاء الاشتراك، دون استرداد للمبلغ: تُقفل لوحة التحكم عدا صفحة الاشتراك ويتوقف استقبال الطلبات، ويُغلق المتجر بعد 3 أيام، وتُحذف بياناته بعد 30 يومًا من الإغلاق (90 يومًا إذا دفع من قبل). يعود المتجر بدفع الاشتراك أو بتفعيل باقة.'
           )
@@ -270,4 +274,12 @@ export function StoresPage() {
       />
     </div>
   );
+}
+
+/** What activating a plan does to this store: it only extends the paid period (the server does
+ * not unblock or restart a store), so a blocked or stopped store stays as it is. */
+export function subscribeNote(status: string): string {
+  if (status === 'blocked') return 'تُضاف مدة الباقة إلى الاشتراك فقط، ويبقى المتجر محظورًا حتى يُفك الحظر.';
+  if (status === 'suspended') return 'تُضاف مدة الباقة إلى الاشتراك فقط، ويبقى المتجر متوقفًا حتى يُشغَّل.';
+  return 'تبدأ المدة بعد نهاية الاشتراك الحالي، أو من اليوم إذا كان المتجر متوقفًا، ويعود المتجر للعمل فورًا.';
 }

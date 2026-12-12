@@ -113,7 +113,8 @@ export default function App() {
       else if (hash.startsWith('#category-')) path = '/category/' + hash.replace('#category-', '');
       else if (hash.startsWith('#product-')) path = '/product/' + hash.replace('#product-', '');
       else if (hash === '#fonts') path = '/fonts';
-      window.history.replaceState(null, '', appPath(path));
+      // The query stays: it may carry the ad source or a cart recovery token.
+      window.history.replaceState(null, '', appPath(path) + window.location.search);
     }
 
     if (path === '/' || path === '') {
@@ -204,7 +205,8 @@ export default function App() {
   // Navigation helpers using HTML5 History API
   const navigateTo = (path: string, options?: { replace?: boolean }) => {
     if (options?.replace) {
-      window.history.replaceState(null, '', appPath(path));
+      // The query stays: it may carry the ad source or a cart recovery token.
+      window.history.replaceState(null, '', appPath(path) + window.location.search);
     } else {
       window.history.pushState(null, '', appPath(path));
     }
@@ -295,7 +297,11 @@ export default function App() {
               onContinueShopping={navigateToCategories}
               onSelectProduct={navigateToProductDetails}
             />
-          ) : viewMode === 'categories' || viewMode === 'search' ? (
+          ) : viewMode === 'search' ? (
+            // The built-in design has no search page of its own: results are the all-products
+            // page filtered by the words (a full theme draws its own search page above).
+            <CategoryProductsPage key={`search:${searchQuery}`} categoryId="all" onSelectProduct={(id) => navigateToProductDetails(id)} onBackToCategories={navigateToCategories} />
+          ) : viewMode === 'categories' ? (
             <CategoriesPage onSelectCategory={(id) => navigateToCategoryProducts(id)} onBack={navigateToHome} />
           ) : viewMode === 'category_products' ? (
             <>

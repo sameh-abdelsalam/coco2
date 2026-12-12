@@ -143,6 +143,8 @@ function ToastCard({
       ref={ref}
       role={t.type === 'error' ? 'alert' : 'status'}
       aria-live={t.type === 'error' ? 'assertive' : 'polite'}
+      inert={behind || t.closing}
+      aria-hidden={behind || t.closing || undefined}
       data-closing={t.closing ? 'true' : undefined}
       data-swiping={drag ? 'true' : undefined}
       dir="rtl"

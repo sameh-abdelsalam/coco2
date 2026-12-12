@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/hmac"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -115,7 +114,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	key := resetKey(phone)
-	p, ok, err := h.signups.Get(ctx, key)
+	_, ok, err := h.signups.Get(ctx, key)
 	if err != nil {
 		httpx.Internal(w)
 		return
@@ -125,18 +124,21 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 		return
 	}
-	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(key, egypt.NormalizePhone(req.Code)))) {
-		p.Attempts++
-		if p.Attempts >= codeMaxAttempts {
-			_ = h.signups.Delete(ctx, key)
+	matched, attempts, found, err := h.signups.CheckCode(ctx, key, h.codeHash(key, egypt.NormalizePhone(req.Code)), codeMaxAttempts)
+	if err != nil {
+		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+		return
+	}
+	if !found {
+		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
+		return
+	}
+	if !matched {
+		if attempts >= codeMaxAttempts {
 			httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 			return
 		}
-		if err := h.signups.Put(ctx, key, p, 0); err != nil {
-			httpx.Internal(w) // an uncounted wrong code would allow endless guesses
-			return
-		}
-		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-p.Attempts)
+		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}

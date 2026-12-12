@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -42,9 +43,11 @@ func TestJWT(t *testing.T) {
 }
 
 type memAuthStore struct {
-	users     map[string]User
-	slugs     map[string]uuid.UUID
-	lookupErr error // when set, FindUserByPhone fails like a broken database
+	users       map[string]User
+	slugs       map[string]uuid.UUID
+	lookupErr   error // when set, FindUserByPhone fails like a broken database
+	registerErr error // when set, RegisterTenantAndOwner fails like a broken database
+	banned      bool  // when set, Banned reports the sign-up as banned
 }
 
 func newMemAuthStore() *memAuthStore {
@@ -55,6 +58,9 @@ func newMemAuthStore() *memAuthStore {
 }
 
 func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, ownerName, phone, email, passwordHash string) (User, error) {
+	if s.registerErr != nil {
+		return User{}, s.registerErr
+	}
 	if _, ok := s.slugs[storeSlug]; ok {
 		return User{}, ErrSlugExists
 	}
@@ -67,6 +73,12 @@ func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, o
 	s.users[phone] = u
 	return u, nil
 }
+
+func (s *memAuthStore) Banned(_ context.Context, _, _ string, _ []string) (bool, error) {
+	return s.banned, nil
+}
+
+func (s *memAuthStore) SeeDevice(context.Context, uuid.UUID, string) error { return nil }
 
 func (s *memAuthStore) EmailTaken(_ context.Context, email string) (bool, error) {
 	for _, u := range s.users {
@@ -302,7 +314,10 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	}
 }
 
-type memSignupStore struct{ m map[string]PendingSignup }
+type memSignupStore struct {
+	mu sync.Mutex
+	m  map[string]PendingSignup
+}
 
 func newMemSignupStore() *memSignupStore { return &memSignupStore{m: map[string]PendingSignup{}} }
 
@@ -317,8 +332,29 @@ func (s *memSignupStore) Get(_ context.Context, email string) (PendingSignup, bo
 }
 
 func (s *memSignupStore) Delete(_ context.Context, email string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	delete(s.m, email)
 	return nil
+}
+
+func (s *memSignupStore) CheckCode(_ context.Context, key, codeHash string, max int) (bool, int, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.m[key]
+	if !ok {
+		return false, 0, false, nil
+	}
+	if p.CodeHash == codeHash {
+		return true, p.Attempts, true, nil
+	}
+	p.Attempts++
+	if p.Attempts >= max {
+		delete(s.m, key)
+	} else {
+		s.m[key] = p
+	}
+	return false, p.Attempts, true, nil
 }
 
 // memSender keeps the sent codes so the test can read them.
@@ -363,5 +399,101 @@ func TestSignupWrongCodeLimit(t *testing.T) {
 	// After too many wrong codes even the right one is refused until a new code is asked for.
 	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusGone {
 		t.Fatalf("right code after lock = %d", c)
+	}
+}
+
+// A passing database failure while creating the store does not spend the code: the same code
+// finishes the sign-up on the retry.
+func TestSignupCodeSurvivesTransientFailure(t *testing.T) {
+	store := newMemAuthStore()
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	outbox := &memSender{}
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
+	post := func(fn http.HandlerFunc, body any) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		rec := httptest.NewRecorder()
+		fn(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
+		t.Fatalf("start = %d", c)
+	}
+	code := outbox.lastCode(t)
+	store.registerErr = errors.New("database down")
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusInternalServerError {
+		t.Fatalf("verify during outage = %d", c)
+	}
+	store.registerErr = nil
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusCreated {
+		t.Fatalf("same code after outage = %d", c)
+	}
+}
+
+// Banned between sending the code and verifying it: the store is not created.
+func TestSignupBanRecheckedAtVerify(t *testing.T) {
+	store := newMemAuthStore()
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	outbox := &memSender{}
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
+	post := func(fn http.HandlerFunc, body any) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		rec := httptest.NewRecorder()
+		fn(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
+		t.Fatalf("start = %d", c)
+	}
+	store.banned = true
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": outbox.lastCode(t)}); c != http.StatusForbidden {
+		t.Fatalf("verify while banned = %d", c)
+	}
+	if len(store.users) != 0 {
+		t.Fatal("a store was created for a banned sign-up")
+	}
+}
+
+// Parallel wrong guesses each count once: after codeMaxAttempts counted guesses the code is gone,
+// however many arrived at the same moment.
+func TestCheckCodeCountsParallelGuesses(t *testing.T) {
+	s := newMemSignupStore()
+	_ = s.Put(context.Background(), "01012345678", PendingSignup{CodeHash: "right"}, codeTTL)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	counted := 0
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			matched, _, found, err := s.CheckCode(context.Background(), "01012345678", "wrong", codeMaxAttempts)
+			if err == nil && found && !matched {
+				mu.Lock()
+				counted++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if counted != codeMaxAttempts {
+		t.Fatalf("counted %d wrong guesses, want %d", counted, codeMaxAttempts)
+	}
+	if _, ok, _ := s.Get(context.Background(), "01012345678"); ok {
+		t.Fatal("code still there after the limit")
+	}
+}
+
+// A broken database at sign-in answers a server error, not "wrong password".
+func TestLoginBrokenLookup(t *testing.T) {
+	store := newMemAuthStore()
+	store.lookupErr = errors.New("database down")
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	var buf bytes.Buffer
+	_ = json.NewEncoder(&buf).Encode(map[string]string{"phone": "01012345678", "password": "secret1234"})
+	rec := httptest.NewRecorder()
+	h.Login(rec, httptest.NewRequest("POST", "/", &buf))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("login during outage = %d", rec.Code)
 	}
 }
