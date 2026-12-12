@@ -16,6 +16,12 @@ func TestOpenAPICoversStorefrontRoutes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// The other packages also hold dashboard routes: only their StorefrontRoutes and after are public.
+		if f != "handler.go" {
+			if k := strings.Index(string(part), "StorefrontRoutes("); k >= 0 {
+				part = part[k:]
+			}
+		}
 		code = append(code, part...)
 	}
 	spec, err := os.ReadFile("../../openapi.yaml")

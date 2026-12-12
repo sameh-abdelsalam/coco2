@@ -151,14 +151,14 @@ func TestSendComponentsCleansValues(t *testing.T) {
 	for _, s := range c.Slots {
 		values[s] = example(s)
 	}
-	values["address"] = "12 شارع التحرير\\nالدقي،\\t  الجيزة"
+	values["address"] = "12 شارع التحرير\nالدقي،\t  الجيزة"
 	comps, err := c.SendComponents(values)
 	if err != nil {
 		t.Fatal(err)
 	}
 	body := comps[0]["parameters"].([]map[string]string)
 	for _, p := range body {
-		if strings.ContainsAny(p["text"], "\\n\\t") || strings.Contains(p["text"], "  ") {
+		if strings.ContainsAny(p["text"], "\n\t") || strings.Contains(p["text"], "  ") {
 			t.Fatalf("unclean value %q", p["text"])
 		}
 	}

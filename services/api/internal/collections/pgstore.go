@@ -111,7 +111,7 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 		if byHand && c.Status != "held" {
 			return &RemitError{Message: "الطلب " + c.OrderNumber + " لم يُحصَّل مبلغه بعد."}
 		}
-		if byHand && len(lines) > 0 && c.Holder != lines[0].Holder || c.HolderType != lines[0].HolderType {
+		if byHand && len(lines) > 0 && (c.Holder != lines[0].Holder || c.HolderType != lines[0].HolderType) {
 			return &RemitError{Message: "التوريد الواحد يكون من جهة واحدة. اختر طلبات شركة واحدة أو مندوب واحد."}
 		}
 		lines = append(lines, c)

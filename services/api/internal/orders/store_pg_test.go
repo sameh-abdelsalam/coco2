@@ -380,8 +380,15 @@ func TestListCustomerFiltersAndFlags(t *testing.T) {
 	if f, _ := cs.List(ctx, tid, customers.ParseListParams(url.Values{"search": {"Test"}})); f.Total != 1 {
 		t.Errorf("search by name: %d", f.Total)
 	}
+	// Purchases are delivered orders only (a cancelled or refused order is not spending).
+	var spent money.Piasters
+	for _, o := range pair {
+		if o.DeliveryStatus == "delivered" || o.DeliveryStatus == "partial_return" {
+			spent += o.Total
+		}
+	}
 	for _, c := range byPhone.Customers {
-		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != pair[0].Total+pair[1].Total || c.LastOrderDate != pair[0].Date) {
+		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != spent || c.LastOrderDate != pair[0].Date) {
 			t.Errorf("customer totals: %d orders, %v spent, last %q", c.OrdersCount, c.TotalSpent, c.LastOrderDate)
 		}
 	}
@@ -436,6 +443,7 @@ func TestLedgerRefusesSecondTransferReference(t *testing.T) {
 func TestEditAfterShippingAndPhoneCorrection(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)
+	s.SetPricer(keepPricer{})
 	tid := newTenant(t, pool)
 	addProduct(t, s, tid, "قميص", 10)
 	ctx := context.Background()
@@ -452,8 +460,10 @@ func TestEditAfterShippingAndPhoneCorrection(t *testing.T) {
 		t.Fatal(err)
 	}
 	var oldOpen, newOpen int
-	if err := pool.QueryRow(ctx, `SELECT COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01012345678'),0),
-		COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01099998888'),0)`, tid).Scan(&oldOpen, &newOpen); err != nil {
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01012345678'),0),
+			COALESCE((SELECT open_orders FROM customers WHERE tenant_id=$1 AND phone='01099998888'),0)`, tid).Scan(&oldOpen, &newOpen)
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if oldOpen != 0 || newOpen != 1 {

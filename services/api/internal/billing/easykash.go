@@ -116,7 +116,7 @@ func parseAmount(s string) (float64, error) {
 		return 0, errors.New("easykash: bad amount")
 	}
 	v, err := strconv.ParseFloat(t, 64)
-	if err != nil || v < 0 || v > 10_000_000 {
+	if err != nil || !(v >= 0 && v <= 10_000_000) { // written this way so NaN fails too
 		return 0, errors.New("easykash: bad amount")
 	}
 	return v, nil

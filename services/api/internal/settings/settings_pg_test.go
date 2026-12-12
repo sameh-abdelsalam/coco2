@@ -3,7 +3,6 @@ package settings
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -32,7 +31,10 @@ func TestSaveDashboardKeepsConnectedMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(got.Tracking), `"id":"42"`) || !strings.Contains(string(got.Tracking), `"token":"SECRET"`) {
+	var tr struct {
+		Meta struct{ ID, Token string } `json:"meta"`
+	}
+	if err := json.Unmarshal(got.Tracking, &tr); err != nil || tr.Meta.ID != "42" || tr.Meta.Token != "SECRET" {
 		t.Fatalf("connected Meta lost on save: %s", got.Tracking)
 	}
 }

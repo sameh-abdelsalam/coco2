@@ -28,8 +28,8 @@ func TestStockNeverFallsBackToAnotherVariant(t *testing.T) {
 	p, err := s.CreateProduct(WithActor(ctx, "المالك"), tid, Product{Name: "قميص " + suffix, Code: "SH-" + suffix,
 		Category: Uncategorized, Status: "published", HasVariants: &yes,
 		Variants: []ProductVariant{
-			{Name: "أحمر", Price: 10000, Stock: 5},
-			{Name: "أزرق", Price: 10000, Stock: 5},
+			{Name: "أحمر", SKU: "SH-R-" + suffix, Price: 10000, Stock: 5},
+			{Name: "أزرق", SKU: "SH-B-" + suffix, Price: 10000, Stock: 5},
 		}})
 	if err != nil {
 		t.Fatal(err)

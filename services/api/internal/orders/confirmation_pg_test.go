@@ -338,6 +338,13 @@ func TestReplyConfirmDoesNotWaiveDeposit(t *testing.T) {
 	addProduct(t, s, tid, "قميص", 10)
 	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6}`)
 	ctx := context.Background()
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
+			('vodafone_cash', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	o := newCodOrder(t, s, tid, "قميص", 1)
 	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay",
 		ActionInput{Amount: 50, Channel: "vodafone_cash"}, Actor{Name: "المالك", Member: true}); err != nil {

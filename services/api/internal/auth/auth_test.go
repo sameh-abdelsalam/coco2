@@ -78,6 +78,8 @@ func (s *memAuthStore) Banned(_ context.Context, _, _ string, _ []string) (bool,
 	return s.banned, nil
 }
 
+func (s *memAuthStore) SeeDevice(context.Context, uuid.UUID, string) error { return nil }
+
 func (s *memAuthStore) EmailTaken(_ context.Context, email string) (bool, error) {
 	for _, u := range s.users {
 		if strings.EqualFold(u.Email, email) {

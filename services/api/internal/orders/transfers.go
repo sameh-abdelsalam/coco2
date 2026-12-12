@@ -240,9 +240,9 @@ func (r matchReceipt) candidates(tid uuid.UUID) []matchCandidate {
 		forms := []string{r.sender, "2" + r.sender}
 		out = append(out,
 			matchCandidate{kind: matchBySenderPhone, query: `SELECT id::text FROM orders WHERE tenant_id = $1 AND ` + openTransfer + `
-				AND COALESCE(transfer->>'channel', '') IN ('', $3) AND ` + plainDigits(`transfer->>'senderPhone'`) + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms, r.channel}},
+				AND ` + plainDigits(`transfer->>'senderPhone'`) + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms}},
 			matchCandidate{kind: matchByCustomerPhone, query: `SELECT id::text FROM orders WHERE tenant_id = $1 AND ` + openTransfer + `
-				AND COALESCE(transfer->>'channel', '') IN ('', $3) AND ` + plainDigits("customer_phone") + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms, r.channel}})
+				AND ` + plainDigits("customer_phone") + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms}})
 	}
 	return out
 }
@@ -292,12 +292,10 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 	if t == nil || st.order.DeliveryStatus == "cancelled_before_ship" {
 		return false, nil
 	}
-	if t.Channel != "" && t.Channel != r.channel {
-		return false, nil // money on another wallet never confirms this order, by any match
-	}
 	switch kind {
 	case matchByReference:
-		if (t.State != "checking" && t.State != "failed") || t.Reference != r.reference {
+		if (t.State != "checking" && t.State != "failed") || t.Reference != r.reference ||
+			(t.Channel != "" && t.Channel != r.channel) {
 			return false, nil
 		}
 	default:

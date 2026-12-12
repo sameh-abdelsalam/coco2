@@ -211,16 +211,6 @@ func TestPhoneMatchesWithoutReference(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The same phone and amount on the wrong wallet confirms nothing.
-	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 50000, Reference: "SMS-6", SenderPhone: "201098765432"}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Sweep(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := s.Get(ctx, tid, o1.ID); got.Transfer.State == "matched" {
-		t.Fatal("another wallet's receipt must not match by phone")
-	}
 	// The customer's own mobile: the receipt names no reference the orders know.
 	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 50000, Reference: "SMS-7", SenderPhone: "201098765432"}); err != nil {
 		t.Fatal(err)
