@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRowSelection } from '@/components/data-table/use-row-selection';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { notify } from '@/lib/notify';
+import { FloatingActionBar } from '@/components/data-table/floating-action-bar';
+import { BottomBarsHost } from '@/components/layout/BottomBars';
+import { Download, Trash2 } from 'lucide-react';
 
 afterEach(cleanup);
 
@@ -75,5 +78,37 @@ describe('delete confirms first', () => {
   it('renders nothing when closed', () => {
     const { container } = render(<ConfirmDialog open={false} title="t" description="d" confirmLabel="تأكيد" onConfirm={() => {}} onCancel={() => {}} />);
     expect(container.innerHTML).toBe('');
+  });
+});
+
+
+describe('floating action bar', () => {
+  it('runs one action at a time', async () => {
+    let finish!: () => void;
+    const del = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    const exp = vi.fn();
+    render(
+      <>
+        <BottomBarsHost />
+        <FloatingActionBar
+          selectedCount={2}
+          onClearSelection={() => {}}
+          selectionActions={[
+            { id: 'del', label: 'حذف المحدد', icon: Trash2, onRun: del },
+            { id: 'exp', label: 'تصدير المحدد', icon: Download, onRun: exp },
+          ]}
+          activeFilterCount={0}
+          onClearFilters={() => {}}
+          filterActions={[]}
+        />
+      </>,
+    );
+    const delButton = await screen.findByRole('button', { name: 'حذف المحدد' });
+    fireEvent.click(delButton);
+    fireEvent.click(delButton);
+    fireEvent.click(screen.getByRole('button', { name: 'تصدير المحدد' }));
+    expect(del).toHaveBeenCalledOnce();
+    expect(exp).not.toHaveBeenCalled();
+    await act(async () => finish());
   });
 });
