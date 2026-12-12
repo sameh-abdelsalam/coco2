@@ -142,8 +142,14 @@ func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, a
 		if original.DeliveryStatus != "lost" {
 			return &StepError{Message: "إعادة الإرسال تكون للشحنة المفقودة أو التالفة فقط."}
 		}
-		if original.Lost != nil && original.Lost.ResendOrderID != "" {
+		if original.Lost == nil {
+			return &StepError{Message: "لا يوجد سجل فقدان لهذا الطلب."}
+		}
+		if original.Lost.ResendOrderID != "" {
 			return &StepError{Message: "أُنشئ طلب إعادة الإرسال لهذه الشحنة من قبل."}
+		}
+		if original.Lost.Resolution == "refund" {
+			return &StepError{Message: "اختير رد المبلغ للعميل لهذه الشحنة، فلا تُعاد إرسالها أيضًا."}
 		}
 		items := make([]ReplacementItem, len(original.Items))
 		for i, it := range original.Items {

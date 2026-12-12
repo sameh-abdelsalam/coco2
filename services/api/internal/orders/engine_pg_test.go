@@ -357,3 +357,33 @@ func TestCompensationCapAndDuplicateReference(t *testing.T) {
 		t.Fatal("the same compensation receipt twice must be refused")
 	}
 }
+
+// A paid lost shipment needs its decision at once, and a refunded one is never also resent.
+func TestLostPaidNeedsResolutionAndNoResendAfterRefund(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	member := Actor{Name: "المالك", Member: true}
+	o := newWalletOrder(t, s, tid, 21000)
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000, Reference: "L-1", SenderPhone: "01098765432"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []string{"process"} {
+		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "ship", ActionInput{Carrier: "own"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier"}, member); err == nil {
+		t.Fatal("a paid lost shipment without a resolution must be refused")
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier", Resolution: "refund"}, member); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ResendLost(ctx, tid, o.ID, member); err == nil {
+		t.Fatal("a shipment chosen for refund must not also be resent")
+	}
+}

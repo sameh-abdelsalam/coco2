@@ -250,6 +250,14 @@ func stepLost(s *step, in ActionInput) error {
 	if _, ok := bearerText[in.Bearer]; !ok {
 		return refuse("اختر من يتحمل الخسارة.")
 	}
+	if in.Resolution != "" && in.Resolution != "resend" && in.Resolution != "refund" {
+		return refuse("اختر: إعادة إرسال الشحنة أم رد المبلغ للعميل.")
+	}
+	if MoneySummary(*o).Net > 0 && in.Resolution == "" {
+		// Paid money with no decision is trapped: no refund is due and nothing tells the
+		// merchant the customer is waiting.
+		return refuse("العميل دفع مبلغًا: اختر إعادة إرسال الشحنة أم رد المبلغ له.")
+	}
 	var carrierAmount *money.Piasters
 	if in.Bearer == "split" {
 		if in.CarrierAmount == nil || *in.CarrierAmount <= 0 {
