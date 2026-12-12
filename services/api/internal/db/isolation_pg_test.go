@@ -136,3 +136,43 @@ func TestChildCannotNameAnotherTenantsParent(t *testing.T) {
 		t.Fatalf("ledger line on the store's own order: %v", err)
 	}
 }
+
+// Every table with a tenant_id is either behind forced row security or is one of the
+// platform tables below, which are read before a store is known (a code, a domain, a
+// webhook route) or hold only ids and times for a worker. A new tenant table that forgets
+// row security fails here instead of leaking one store's rows to another; adding a name
+// below takes the same reason in its migration.
+func TestTenantTablesForceRowSecurityOrArePlatform(t *testing.T) {
+	pool := testdb.Open(t)
+	platform := map[string]bool{
+		"ad_link_codes": true, "ads_linked_tenants": true, "ai_tool_tokens": true,
+		"message_links": true, "meta_channel_routes": true, "meta_outbox": true,
+		"orders_sweep_due": true, "pay_codes": true, "phone_blocks": true,
+		"phone_outcomes": true, "platform_actions": true, "platform_bans": true,
+		"store_domains": true, "store_services_off": true, "subscription_notices": true,
+		"tenant_devices": true, "wa_click_tenants": true, "wa_outbox_due": true,
+	}
+	rows, err := pool.Query(context.Background(), `
+		SELECT c.relname FROM pg_class c
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+		  AND NOT (c.relrowsecurity AND c.relforcerowsecurity)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		_ = rows.Scan(&name)
+		if !platform[name] {
+			t.Errorf("tenant table %s has no forced row security and is not a platform table", name)
+		}
+		delete(platform, name)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for name := range platform {
+		t.Errorf("platform table %s is gone or gained row security; update the list", name)
+	}
+}

@@ -27,7 +27,6 @@ func TestLoadMigrations(t *testing.T) {
 	}
 }
 
-
 // A migration number is four digits and taken once: anything else sorts out of order or
 // applies in name order, so loading refuses it before a server can apply it.
 func TestLoadMigrationsRejectsBadNumbers(t *testing.T) {
