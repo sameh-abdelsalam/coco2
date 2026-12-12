@@ -269,9 +269,11 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 		}
 		audienceID = res.ID
 	}
-	if len(hashes) > 0 && (fp != oldFP || fresh) {
+	// An emptied list still replaces: without the call Meta keeps the old people for ever
+	// (expired carts, customers who stopped refusing) while the card says zero.
+	if fp != oldFP || fresh {
 		session := rand.Int64N(1 << 50)
-		for i := 0; i < len(hashes); i += audienceBatch {
+		for i := 0; i < max(len(hashes), 1); i += audienceBatch {
 			end := min(i+audienceBatch, len(hashes))
 			data := make([][]string, 0, end-i)
 			for _, h := range hashes[i:end] {
