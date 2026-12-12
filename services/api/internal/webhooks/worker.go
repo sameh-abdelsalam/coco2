@@ -75,7 +75,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT d.id, e.id, e.url, e.secret_sealed, d.event, d.payload, d.attempts FROM webhook_deliveries d
 			JOIN webhook_endpoints e ON e.id = d.endpoint_id
-			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
+			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 AND e.active ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
 		if err != nil {
 			return err
 		}
