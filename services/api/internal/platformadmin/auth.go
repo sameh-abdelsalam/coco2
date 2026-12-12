@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -123,8 +124,9 @@ func (a *Auth) sendCode(w http.ResponseWriter, r *http.Request) {
 			err = a.sender.Send(r.Context(), m)
 		}
 		if err != nil {
-			httpx.Error(w, http.StatusBadGateway, "mail_failed", "تعذر إرسال الكود، حاول مرة أخرى.", nil)
-			return
+			// The same answer as a non-admin email: a mail failure must not reveal the admins.
+			// The code stays, in case the message did arrive.
+			slog.Error("platform admin code mail", "err", err)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"message": "إذا كان البريد مسجلًا لإدارة المنصة، يصل إليه كود خلال دقيقة."})
@@ -175,7 +177,6 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		wrong()
 		return
 	}
-	_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
 	hash, err := auth.HashSecret(req.Password)
 	if err != nil {
 		httpx.Internal(w)
@@ -183,9 +184,10 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.pool.Exec(r.Context(), `INSERT INTO platform_admins (email, password_hash) VALUES ($1, $2)
 		ON CONFLICT (email) DO UPDATE SET password_hash = $2, password_changed_at = NOW()`, email, hash); err != nil {
-		httpx.Internal(w)
+		httpx.Internal(w) // the code stays, so the same code can retry
 		return
 	}
+	_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
 	// Signed in a second later than the change, so the new session is not counted as older than it.
 	a.signIn(w, r, email, time.Now().Add(time.Second))
 }
