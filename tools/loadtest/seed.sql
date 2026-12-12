@@ -6,6 +6,8 @@
 -- products big_products for a big store (default 2,000) and small_products for a small one (default
 -- 50), two variants each.
 \set ON_ERROR_STOP on
+-- Hard guard: refuse any database that is not the throwaway load-test one.
+DO $$ BEGIN IF current_database() <> 'coco_load' THEN RAISE EXCEPTION 'seed.sql refuses database % (only coco_load)', current_database(); END IF; END $$;
 \timing on
 
 -- Triggers (record numbers, foreign keys) are off while seeding; numbers are written here and
