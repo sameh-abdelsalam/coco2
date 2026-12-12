@@ -58,11 +58,16 @@ const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping
 	back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
 		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
 		WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good' GROUP BY 1, 2, 3),
-	g AS (SELECT i.order_id, SUM(GREATEST(i.quantity - COALESCE(b.quantity, 0), 0) * COALESCE(i.unit_cost_piasters, v.cost_price_piasters, 0)) AS goods
+	sold AS (SELECT i.order_id, i.name, i.variant, SUM(i.quantity) AS quantity,
+		SUM(i.quantity * COALESCE(i.unit_cost_piasters, v.cost_price_piasters, 0)) AS cost_value
 		FROM order_items i
 		LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
-		LEFT JOIN back b ON b.order_id = i.order_id AND b.name = i.name AND b.variant = i.variant
-		WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN ` + keptSQL + `)) GROUP BY i.order_id),
+		WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN ` + keptSQL + `))
+		GROUP BY i.order_id, i.name, i.variant),
+	g AS (SELECT s.order_id, SUM(ROUND(s.cost_value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)) AS goods
+		FROM sold s
+		LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant
+		GROUP BY s.order_id),
 	r AS (SELECT rc.order_id, SUM(rc.shipping_cost_piasters) AS trips FROM return_cases rc
 		WHERE rc.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) GROUP BY rc.order_id),
 	po AS (SELECT o.*, COALESCE(l.income, 0) AS income,

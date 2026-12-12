@@ -133,21 +133,29 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 // goods counts the cost of what the customers kept, and each product's margin.
 func (s *Store) goods(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
 	rows, err := tx.Query(ctx, `WITH o AS (`+periodOrdersSQL+`),
-		sold AS (SELECT i.order_id, i.name, i.variant, i.quantity, i.unit_price_piasters AS price,
-			COALESCE(i.unit_cost_piasters, v.cost_price_piasters) AS cost, i.unit_cost_piasters IS NULL AS today
+		sold AS (SELECT i.order_id, i.name, i.variant, SUM(i.quantity) AS quantity,
+			SUM(i.quantity * i.unit_price_piasters) AS value,
+			SUM(i.quantity * COALESCE(i.unit_cost_piasters, v.cost_price_piasters)) AS cost_value,
+			BOOL_OR(COALESCE(i.unit_cost_piasters, v.cost_price_piasters) IS NULL) AS no_cost,
+			BOOL_OR(i.unit_cost_piasters IS NULL AND v.cost_price_piasters IS NOT NULL) AS today
 			FROM order_items i
 			LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
 			-- ANY(ARRAY(...)): the period's orders looked up by index, never every item of the store (load test 2026-12-09).
-			WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN `+keptSQL+`))),
+			-- Duplicate lines of one piece are summed first, or a returned piece is subtracted
+			-- once per line and the kept quantity (and goods cost) falls too far.
+			WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN `+keptSQL+`))
+			GROUP BY i.order_id, i.name, i.variant),
 		back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
 			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
 			WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good'
 			GROUP BY 1, 2, 3),
-		line AS (SELECT s.name, s.price, s.cost, s.today,
-			GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept
+		line AS (SELECT s.name, s.no_cost, s.today,
+			GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept,
+			ROUND(s.value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)::bigint AS sales,
+			ROUND(COALESCE(s.cost_value, 0) * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)::bigint AS cost
 			FROM sold s LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant)
-		SELECT name, SUM(kept)::int, SUM(kept * price)::bigint, COALESCE(SUM(kept * cost), 0)::bigint,
-			COUNT(*) FILTER (WHERE kept > 0 AND cost IS NULL), COUNT(*) FILTER (WHERE kept > 0 AND today AND cost IS NOT NULL)
+		SELECT name, SUM(kept)::int, SUM(sales)::bigint, COALESCE(SUM(cost), 0)::bigint,
+			COUNT(*) FILTER (WHERE kept > 0 AND no_cost), COUNT(*) FILTER (WHERE kept > 0 AND today)
 		FROM line GROUP BY name HAVING SUM(kept) > 0 ORDER BY 3 DESC`, tid, start, end)
 	if err != nil {
 		return err
