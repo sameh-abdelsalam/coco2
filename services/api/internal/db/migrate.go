@@ -66,31 +66,46 @@ func LoadMigrations(fsys fs.FS) ([]Migration, error) {
 	return out, nil
 }
 
-// MigrateUp applies all pending migrations in order. One server applies them at a time: two
-// servers starting together used to apply the same migration and one failed to start (audit A1).
-func MigrateUp(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
+// migrationConn takes the one connection a migration run uses: the advisory lock every
+// server waits on (two servers starting together used to apply the same migration and one
+// failed to start, audit A1), and no statement/lock timeouts while it runs (a migration,
+// and the wait for another server's, may take longer than a request is allowed). The
+// returned func unlocks, restores the timeouts and releases the connection.
+func migrationConn(ctx context.Context, pool *pgxpool.Pool) (*pgxpool.Conn, func(), error) {
 	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	release := func() {
+		// A connection whose unlock failed is closed, so the lock never outlives the run.
+		if _, err := conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext('coco-migrations'))`); err != nil {
+			_ = conn.Conn().Close(context.WithoutCancel(ctx))
+		}
+		_, _ = conn.Exec(context.WithoutCancel(ctx), `RESET statement_timeout; RESET lock_timeout; RESET idle_in_transaction_session_timeout`)
+		conn.Release()
+	}
+	if _, err := conn.Exec(ctx, `SET statement_timeout = 0; SET lock_timeout = 0; SET idle_in_transaction_session_timeout = 0`); err != nil {
+		release()
+		return nil, nil, err
+	}
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtext('coco-migrations'))`); err != nil {
+		release()
+		return nil, nil, err
+	}
+	if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
+		release()
+		return nil, nil, err
+	}
+	return conn, release, nil
+}
+
+// MigrateUp applies all pending migrations in order, one server at a time.
+func MigrateUp(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
+	conn, release, err := migrationConn(ctx, pool)
 	if err != nil {
 		return err
 	}
-	defer conn.Release()
-	// A migration (and the wait for another server's) may take longer than a request is allowed
-	// (OpenPool's timeouts): none on this connection while it migrates, the defaults back after.
-	if _, err := conn.Exec(ctx, `SET statement_timeout = 0; SET lock_timeout = 0; SET idle_in_transaction_session_timeout = 0`); err != nil {
-		return err
-	}
-	defer func() {
-		_, _ = conn.Exec(context.WithoutCancel(ctx), `RESET statement_timeout; RESET lock_timeout; RESET idle_in_transaction_session_timeout`)
-	}()
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtext('coco-migrations'))`); err != nil {
-		return err
-	}
-	defer func() {
-		_, _ = conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext('coco-migrations'))`)
-	}()
-	if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`); err != nil {
-		return err
-	}
+	defer release()
 	migs, err := LoadMigrations(fsys)
 	if err != nil {
 		return err
@@ -122,8 +137,15 @@ func MigrateUp(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 	return nil
 }
 
-// MigrateDown rolls back applied migrations in reverse order.
+// MigrateDown rolls back applied migrations in reverse order, under the same lock and
+// timeouts as MigrateUp: a rollback racing a starting server, or cut by the 60 s statement
+// timeout, left the schema half rolled back.
 func MigrateDown(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
+	conn, release, err := migrationConn(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer release()
 	migs, err := LoadMigrations(fsys)
 	if err != nil {
 		return err
@@ -131,13 +153,13 @@ func MigrateDown(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 	for i := len(migs) - 1; i >= 0; i-- {
 		m := migs[i]
 		var exists bool
-		if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`, m.Version).Scan(&exists); err != nil {
+		if err := conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`, m.Version).Scan(&exists); err != nil {
 			return err
 		}
 		if !exists {
 			continue
 		}
-		tx, err := pool.Begin(ctx)
+		tx, err := conn.Begin(ctx)
 		if err != nil {
 			return err
 		}
