@@ -50,8 +50,19 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID) (Settings, error) {
 	return out, err
 }
 
+// SaveDashboard is Save for the settings page: the tracking section is merged with the stored
+// secrets inside the save's own transaction, under the row lock, so a Meta connect that lands
+// between the page reading and saving can never be rolled back to the old pixel and token.
+func (s *Store) SaveDashboard(ctx context.Context, tid uuid.UUID, in Settings) (Settings, error) {
+	return s.save(ctx, tid, in, true)
+}
+
 // Save replaces the sections that were sent; a missing section is kept as it was.
 func (s *Store) Save(ctx context.Context, tid uuid.UUID, in Settings) (Settings, error) {
+	return s.save(ctx, tid, in, false)
+}
+
+func (s *Store) save(ctx context.Context, tid uuid.UUID, in Settings, mergeSecrets bool) (Settings, error) {
 	section := func(raw json.RawMessage) any {
 		if len(raw) == 0 || string(raw) == "null" {
 			return nil
@@ -62,6 +73,13 @@ func (s *Store) Save(ctx context.Context, tid uuid.UUID, in Settings) (Settings,
 		_, err := tx.Exec(ctx, `INSERT INTO store_settings (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, tid)
 		if err != nil {
 			return err
+		}
+		if mergeSecrets && len(in.Tracking) > 0 && string(in.Tracking) != "null" {
+			var stored json.RawMessage
+			if err := tx.QueryRow(ctx, `SELECT tracking FROM store_settings WHERE tenant_id = $1 FOR UPDATE`, tid).Scan(&stored); err != nil {
+				return err
+			}
+			in.Tracking = mergeTracking(in.Tracking, stored)
 		}
 		_, err = tx.Exec(ctx, `UPDATE store_settings SET
 				store = COALESCE($2::jsonb, store),
@@ -129,15 +147,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if len(in.Tracking) > 0 && string(in.Tracking) != "null" {
-		old, err := h.store.Get(r.Context(), auth.TenantID(r))
-		if err != nil {
-			httpx.Internal(w)
-			return
-		}
-		in.Tracking = mergeTracking(in.Tracking, old.Tracking)
-	}
-	s, err := h.store.Save(r.Context(), auth.TenantID(r), in)
+	s, err := h.store.SaveDashboard(r.Context(), auth.TenantID(r), in)
 	if err != nil {
 		httpx.Internal(w)
 		return

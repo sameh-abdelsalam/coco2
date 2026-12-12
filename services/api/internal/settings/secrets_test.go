@@ -40,3 +40,9 @@ func TestMetaPixelOnlyFromConnect(t *testing.T) {
 		t.Fatalf("never connected: %s", got)
 	}
 }
+
+func TestMaskTrackingFailsClosed(t *testing.T) {
+	if got := string(maskTracking(json.RawMessage(`{"meta":{"token":"SECRET"`))); got != "{}" {
+		t.Fatalf("unmaskable tracking handed back: %s", got)
+	}
+}
