@@ -67,15 +67,18 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
   const [asking, setAsking] = useState<Ask | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
 
   const reload = useCallback(async () => {
     try {
       const [h, d] = await Promise.all([api<{ data: Entry[] }>('GET', '/admin/theme/history'), api<DraftState>('GET', '/admin/theme/draft')]);
       setList(h.data);
       setState(d);
+      setFailed('');
     } catch (e) {
-      setList([]);
-      notify.error('تعذّر تحميل سجل التعديلات', { description: errorMessage(e) });
+      // Keep what was known; with nothing known the card says it failed, never that the
+      // design never changed.
+      setFailed(errorMessage(e));
     }
   }, []);
   useEffect(() => void reload(), [reload, version]);
@@ -160,7 +163,14 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
 
   return (
     <Card icon={History} title="سجل التعديلات" description="كل تصميم للمتجر وتاريخه. التصميم الجديد ينتظر موافقتك في أول الجدول، وأي نسخة تُعاين قبل الرجوع إليها.">
-      {list === null ? (
+      {list === null && failed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-rose-700">تعذّر تحميل سجل التعديلات. {failed}</p>
+          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            حاول مرة أخرى
+          </button>
+        </div>
+      ) : list === null ? (
         <div className="flex justify-center py-3">
           <DotsSpinner />
         </div>
