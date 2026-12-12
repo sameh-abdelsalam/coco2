@@ -99,6 +99,9 @@ func HashPhone(phone string) string {
 		d = d[2:]
 	case strings.HasPrefix(d, "0"):
 		d = "2" + d
+	case len(d) == 10 && strings.HasPrefix(d, "1"):
+		// Typed without the leading zero (1012345678): the same mobile as 01012345678.
+		d = "20" + d
 	}
 	return Hash(d)
 }
