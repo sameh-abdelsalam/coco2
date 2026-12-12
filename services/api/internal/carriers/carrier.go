@@ -138,5 +138,12 @@ var ErrUnsupported = errors.New("COURIER_UNSUPPORTED")
 // ErrReconnect means the merchant's credentials no longer work.
 var ErrReconnect = errors.New("COURIER_RECONNECT_REQUIRED")
 
-// Piasters converts a company's decimal pounds to integer piasters at the boundary.
-func Piasters(egp float64) money.Piasters { return money.Piasters(math.Round(egp * 100)) }
+// Piasters converts a company's decimal pounds to integer piasters at the boundary. A negative,
+// NaN or absurd company value becomes 0 rather than wrapping into corrupt money.
+func Piasters(egp float64) money.Piasters {
+	p := math.Round(egp * 100)
+	if math.IsNaN(p) || p < 0 || p >= float64(1<<63) {
+		return 0
+	}
+	return money.Piasters(p)
+}

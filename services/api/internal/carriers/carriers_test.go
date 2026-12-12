@@ -223,3 +223,10 @@ func TestStatementRefusesBlankAndNegativeAmounts(t *testing.T) {
 		t.Fatalf("zero-expected match = %+v", matched)
 	}
 }
+
+// A company's negative or absurd decimal must not wrap into piasters.
+func TestPiastersRefusesCorruptValues(t *testing.T) {
+	if Piasters(-5) != 0 || Piasters(1e30) != 0 || Piasters(12.5) != 1250 {
+		t.Fatalf("Piasters = %d %d %d", Piasters(-5), Piasters(1e30), Piasters(12.5))
+	}
+}

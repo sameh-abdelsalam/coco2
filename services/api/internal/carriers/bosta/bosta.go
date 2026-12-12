@@ -72,6 +72,13 @@ func statusOf(code int, value string) carriers.Status {
 	}
 	v := strings.ToLower(value)
 	switch {
+	case strings.Contains(v, "not delivered"), strings.Contains(v, "undelivered"), strings.Contains(v, "failed"):
+		// "Not delivered" contains "delivered": it is an exception, never a delivery, and
+		// the returned/cancelled words below still win when the state carries them too.
+		if strings.Contains(v, "return") {
+			return carriers.Returned
+		}
+		return carriers.OnHold
 	case strings.Contains(v, "delivered"):
 		return carriers.Delivered
 	case strings.Contains(v, "returned"):
