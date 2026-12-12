@@ -70,6 +70,9 @@ class CocoService : Service() {
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "takeInbox" -> result.success(Inbox.take(applicationContext))
+                    "notificationAccess" -> result.success(
+                        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(applicationContext).contains(packageName)
+                    )
                     "status" -> { line = call.argument<String>("line") ?: ""; update(online); result.success(null) }
                     else -> result.notImplemented()
                 }

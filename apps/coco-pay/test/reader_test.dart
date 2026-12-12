@@ -109,4 +109,24 @@ void main() {
     expect(log.receipts.single.reference, '111');
     expect(log.unread, isEmpty);
   });
+
+  test('sent receipts are followed for a week, so a later manual match still shows', () {
+    Receipt sent(String id, DateTime at) => Receipt(
+          sender: 'VF-Cash',
+          channel: 'vodafone_cash',
+          amountPiasters: 45000,
+          reference: id,
+          receivedAt: at,
+          state: ReceiptState.sent,
+          transferId: id,
+        );
+    final now = DateTime.utc(2026, 12, 12, 12);
+    final log = ReceiptLog()
+      ..receipts = [
+        sent('two-days', now.subtract(const Duration(days: 2))),
+        sent('eight-days', now.subtract(const Duration(days: 8))),
+        sent('today', now),
+      ];
+    expect(openReceiptIds(log, now), ['today', 'two-days']);
+  });
 }

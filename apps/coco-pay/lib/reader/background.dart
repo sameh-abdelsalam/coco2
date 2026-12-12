@@ -32,6 +32,14 @@ void runBackgroundReader() {
   Timer.periodic(const Duration(minutes: 15), (_) => reader.run());
 }
 
+/// The sent receipts still worth asking the API about (see Reader._follow).
+List<String> openReceiptIds(ReceiptLog log, DateTime now) {
+  final since = now.subtract(const Duration(days: 7));
+  final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).toList()
+    ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+  return open.take(200).map((r) => r.transferId).toList();
+}
+
 class Reader {
   Reader({ApiClient? api, Future<String?> Function()? readAuth})
       : _api = api,
@@ -186,11 +194,10 @@ class Reader {
   }
 
   /// Receipts sent without a matching order may be matched later (the customer enters the number,
-  /// or the merchant matches it on the dashboard): their state is asked again for the platform's
-  /// longest transfer wait only (one hour, MaxTransferMinutes in the API; owner, 2026-12-04).
+  /// or the merchant matches it on the dashboard, which can be days later): their state is
+  /// asked again for a week, newest first, at most the API's 200 ids.
   Future<void> _follow(ApiClient api, ReceiptLog log) async {
-    final since = DateTime.now().subtract(const Duration(hours: 1));
-    final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).map((r) => r.transferId).take(200).toList();
+    final open = openReceiptIds(log, DateTime.now());
     if (open.isEmpty) return;
     try {
       final res = await api.get('/admin/pay-devices/me/receipts?ids=${open.join(',')}');
@@ -214,6 +221,7 @@ class Reader {
       perms['phone'] = await Permission.phone.isGranted;
       perms['notifications'] = await Permission.notification.isGranted;
       perms['battery'] = await Permission.ignoreBatteryOptimizations.isGranted;
+      perms['notificationAccess'] = await _bg.invokeMethod<bool>('notificationAccess') ?? false;
     } catch (_) {
       // permissions cannot be read from here: sent without them
     }
