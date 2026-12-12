@@ -81,7 +81,7 @@ export const ChannelsPage: React.FC = () => {
       <Summary
         items={[
           { label: 'واتساب', on: has((k) => k === 'whatsapp') },
-          { label: 'تأكيد الطلبات عبر واتساب', on: channels ? channels.some((c) => c.confirmations) : undefined },
+          { label: 'تأكيد الطلبات عبر واتساب', on: channels ? channels.some((c) => c.confirmations && c.status === 'connected') : undefined },
           { label: 'فيسبوك وإنستجرام', on: has((k) => k !== 'whatsapp') },
           ...PLATFORMS.map((p) => ({ label: `إعلانات ${PLATFORM_NAMES[p.key]}`, on: isConnected(t[p.key]) })),
         ]}
