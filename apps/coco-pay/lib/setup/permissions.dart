@@ -33,14 +33,17 @@ class PermissionsState extends ChangeNotifier {
   bool get allGranted => missing == 0;
 
   Future<void> refresh() async {
-    granted[PermId.phone] = await Permission.phone.isGranted;
-    granted[PermId.sms] = await Permission.sms.isGranted;
-    granted[PermId.notifications] = await Permission.notification.isGranted;
-    granted[PermId.battery] = await Permission.ignoreBatteryOptimizations.isGranted;
     try {
+      granted[PermId.phone] = await Permission.phone.isGranted;
+      granted[PermId.sms] = await Permission.sms.isGranted;
+      granted[PermId.notifications] = await Permission.notification.isGranted;
+      granted[PermId.battery] = await Permission.ignoreBatteryOptimizations.isGranted;
       granted[PermId.notificationAccess] = await _ch.invokeMethod<bool>('notificationAccess') ?? false;
     } on MissingPluginException {
-      granted[PermId.notificationAccess] = false;
+      // Not Android: reading receipts is not available, every permission stays ungranted.
+      for (final p in permList) {
+        granted[p.id] = false;
+      }
     }
     notifyListeners();
   }
@@ -48,7 +51,11 @@ class PermissionsState extends ChangeNotifier {
   /// Asks for one permission; one refused for good, and notification access, open the settings.
   Future<void> request(PermId id) async {
     if (id == PermId.notificationAccess) {
-      await _ch.invokeMethod<void>('openNotificationAccess');
+      try {
+        await _ch.invokeMethod<void>('openNotificationAccess');
+      } on MissingPluginException {
+        // Not Android: there is no such setting to open.
+      }
       return; // checked again when the app comes back
     }
     final p = switch (id) {
