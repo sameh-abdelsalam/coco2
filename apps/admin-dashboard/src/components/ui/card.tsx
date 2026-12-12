@@ -50,9 +50,9 @@ export const Card: React.FC<{
           {description && <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{description}</p>}
         </div>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {aside}
-        {onToggle && <ChevronDown className={cn('w-4 h-4 text-[#555555] transition-transform duration-200', open && 'rotate-180 text-[#0B5E3B]')} aria-hidden />}
+      <div className="relative flex items-center gap-2 shrink-0">
+        {aside && <span className="pointer-events-auto">{aside}</span>}
+        {onToggle && <ChevronDown className={cn('motion-micro w-4 h-4 text-[#555555]', open && 'rotate-180 text-[#0B5E3B]')} aria-hidden />}
       </div>
     </>
   );
@@ -60,9 +60,18 @@ export const Card: React.FC<{
   return (
     <section ref={containerRef} className={cn('motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs overflow-hidden', className)}>
       {onToggle ? (
-        <button type="button" onClick={onToggle} aria-expanded={!!open} className={cn(headCls, 'motion-micro cursor-pointer hover:bg-[#D9F2E4]')}>
-          {head}
-        </button>
+        <header className={cn(headCls, 'relative motion-micro hover:bg-[#D9F2E4]')}>
+          {/* The toggle covers the head behind its content, so an interactive aside keeps its own
+              click and the title stays a heading instead of living inside a button. */}
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={!!open}
+            aria-label={typeof title === 'string' ? title : 'فتح أو إغلاق القسم'}
+            className="absolute inset-0 cursor-pointer rounded-t-surface"
+          />
+          <div className="pointer-events-none contents">{head}</div>
+        </header>
       ) : (
         <header className={headCls}>{head}</header>
       )}
