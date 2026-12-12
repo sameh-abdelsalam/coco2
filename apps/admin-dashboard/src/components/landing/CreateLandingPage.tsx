@@ -70,7 +70,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
   const save = async (mode: 'publish' | 'preview') => {
     const list: FieldErrors = {};
     if (!title.trim()) list.title = 'اكتب عنوان الصفحة.';
-    if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) list.slug = 'الرابط حروف إنجليزية صغيرة وأرقام وشرطات فقط.';
+    if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) list.slug = 'الرابط حروف إنجليزية صغيرة وأرقام وشرطات بينها، ولا يبدأ ولا ينتهي بشرطة.';
     if (body.includes('product.') && !productId) list.productId = 'اختر منتج الصفحة، فالقالب يعرض بيانات منتج.';
     if (!body.trim()) list.body = 'قالب الصفحة مطلوب.';
     setErrors(list);

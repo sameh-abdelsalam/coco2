@@ -31,10 +31,14 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
   }
 
   const handleSave = async () => {
+    if (saving) return;
     const list: FieldErrors = {};
     const trimmed = name.trim();
     if (!trimmed) list.name ??= 'اكتب اسم الفئة.';
     if (categoriesStore.getAll().some((c) => c.name === trimmed && c.id !== editId)) list.name ??= 'توجد فئة بهذا الاسم بالفعل.';
+    const cleanSlug = slug.trim();
+    if (cleanSlug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cleanSlug)) list.slug ??= 'الرابط أحرف إنجليزية صغيرة وأرقام وشرطات بينها، ولا يبدأ ولا ينتهي بشرطة.';
+    if (cleanSlug && categoriesStore.getAll().some((c) => c.slug === cleanSlug && c.id !== editId)) list.slug ??= 'توجد فئة بهذا الرابط بالفعل.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -62,7 +66,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
           <Field error={errors.name} label="اسم الفئة">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: ملابس رياضية" className={inputCls} />
           </Field>
-          <Field label="الرابط في المتجر" hint="حروف إنجليزية وأرقام فقط. إذا تركته فارغًا يُنشأ تلقائيًا.">
+          <Field label="الرابط في المتجر" error={errors.slug} hint="حروف إنجليزية وأرقام فقط. إذا تركته فارغًا يُنشأ تلقائيًا.">
             <input
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}

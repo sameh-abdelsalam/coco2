@@ -120,13 +120,17 @@ export const validateProduct = (v: ProductFormValues): FieldErrors => {
         const label = `المتغير الفرعي ${j + 1} في المتغير ${i + 1}`;
         if (!s.name.trim() && m.subs.length > 1) list.variants ??= `اكتب اسم ${label}.`;
         if (!(Number(s.price) > 0)) list.variants ??= `اكتب سعر بيع ${label}.`;
+        if (s.compareAt !== '' && !(Number(s.compareAt) > Number(s.price))) list.variants ??= `السعر قبل الخصم في ${label} يجب أن يكون أكبر من سعر البيع.`;
         if (s.stock === '') list.variants ??= `اكتب مخزون ${label}.`;
       });
     });
     const skus = v.mains.flatMap((m, i) => m.subs.map((s, j) => s.sku.trim() || autoSubSku(v.code, m, i, j)));
     if (new Set(skus).size !== skus.length) list.variants ??= 'أكواد المتغيرات (SKU) يجب ألا تتكرر.';
+    const names = v.mains.flatMap((m) => m.subs.map((s) => (s.name.trim() ? `${m.name.trim()} / ${s.name.trim()}` : m.name.trim())));
+    if (new Set(names).size !== names.length) list.variants ??= 'أسماء المتغيرات يجب ألا تتكرر.';
   } else {
     if (!(Number(v.single.price) > 0)) list.price ??= 'اكتب سعر بيع المنتج.';
+    if (v.single.compareAt !== '' && !(Number(v.single.compareAt) > Number(v.single.price))) list.price ??= 'السعر قبل الخصم يجب أن يكون أكبر من سعر البيع.';
     if (v.single.stock === '') list.stock ??= 'اكتب مخزون المنتج.';
   }
   return list;
