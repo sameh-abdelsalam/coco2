@@ -41,8 +41,11 @@ export async function signUp(page: Page) {
   await page.goto('/?signup=1');
   await page.locator('input[autocomplete="organization"]').fill(owner.store);
   await page.locator('input[autocapitalize="none"]').fill(owner.slug);
+  // Sign-up is one step at a time (owner, 2026-12-13): store, you, sign-in, code.
+  await page.getByRole('button', { name: ar('التالي') }).click();
   await page.locator('input[autocomplete="name"]').fill(owner.name);
   await page.locator('input[autocomplete="tel"]').fill(owner.phone);
+  await page.getByRole('button', { name: ar('التالي') }).click();
   await page.locator('input[type="email"]').fill(owner.email);
   await page.locator('input[autocomplete="new-password"]').fill(owner.password);
   await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
