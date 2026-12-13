@@ -44,6 +44,7 @@ import (
 	"coco/services/api/internal/msglinks"
 	"coco/services/api/internal/newsletter"
 	"coco/services/api/internal/notify"
+	"coco/services/api/internal/oldlinks"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/paydevices"
 	"coco/services/api/internal/paypage"
@@ -202,6 +203,7 @@ func main() {
 	})
 	domainStore.ServeSubdomains(cfg.BaseDomain)
 	domainsHandler := domains.NewHandler(domainStore, cfg.DomainTarget)
+	oldLinks := oldlinks.NewStore(pool) // addresses of a store's previous website, answered by seo
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	// The design CSS and section images may load only from the store host and the image storage.
 	themes.AllowCSSHosts(cfg.StoreHost, cfg.Images.PublicURL)
@@ -305,7 +307,7 @@ func main() {
 	if storeIndex == "" {
 		storeIndex = "/var/www/coco/web/store/index.html"
 	}
-	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).Routes(r)
+	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).WithOldLinks(oldLinks).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
 		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang
@@ -399,7 +401,8 @@ func main() {
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // CoCo Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
-				metaHandler.InboxRoutes(r)  // WhatsApp, Messenger and Instagram chats (inbox.reply)
+				oldlinks.NewHandler(oldLinks).Routes(r)
+				metaHandler.InboxRoutes(r) // WhatsApp, Messenger and Instagram chats (inbox.reply)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

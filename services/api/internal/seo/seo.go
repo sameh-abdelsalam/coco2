@@ -23,9 +23,16 @@ import (
 	"coco/services/api/internal/domains"
 )
 
-// HostLookup finds the store whose active custom domain is a host.
+// HostLookup finds the store that opens at a host, and its own domain when it has a working one
+// ("" otherwise).
 type HostLookup interface {
-	ByHost(ctx context.Context, host string) (uuid.UUID, error)
+	Main(ctx context.Context, host string) (uuid.UUID, string, error)
+}
+
+// OldLinks finds the page an address of the store's previous website opens now ("" for none), and
+// the part of its query the new page keeps.
+type OldLinks interface {
+	Find(ctx context.Context, tid uuid.UUID, uri string) (target, query string, err error)
 }
 
 // Handler answers nginx for /robots.txt and the sitemaps (the request's Host and X-Original-URI).
@@ -35,6 +42,7 @@ type Handler struct {
 	platformHost string
 	pages        PageData // store pages with their head written (WithPages)
 	index        *indexFile
+	old          OldLinks
 }
 
 func NewHandler(pool *pgxpool.Pool, domains HostLookup, platformHost string) *Handler {
@@ -87,7 +95,7 @@ func (h *Handler) robots(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(PlatformRobots(h.platformHost)))
 		return
 	}
-	if _, err := h.domains.ByHost(r.Context(), host); err != nil {
+	if _, _, err := h.domains.Main(r.Context(), host); err != nil {
 		if errors.Is(err, domains.ErrNotFound) {
 			http.NotFound(w, r)
 			return
@@ -132,7 +140,7 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 		h.platformIndex(w, r)
 		return
 	}
-	tid, err := h.domains.ByHost(ctx, host)
+	tid, domain, err := h.domains.Main(ctx, host)
 	if err != nil {
 		if errors.Is(err, domains.ErrNotFound) {
 			http.NotFound(w, r)
@@ -140,6 +148,9 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Error(w, "error", http.StatusInternalServerError)
 		return
+	}
+	if domain != "" {
+		host = domain // the pages are known by the store's own domain
 	}
 	h.storeSitemap(w, r, tid, "https://"+host)
 }

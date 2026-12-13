@@ -29,13 +29,16 @@ func TestRobots(t *testing.T) {
 	}
 }
 
-// fakeHosts answers ByHost without a database: a known store, no store, or a broken lookup.
+// fakeHosts answers Main without a database: a known store, no store, or a broken lookup.
 type fakeHosts struct {
-	tid uuid.UUID
-	err error
+	domain string
+	tid    uuid.UUID
+	err    error
 }
 
-func (f fakeHosts) ByHost(_ context.Context, _ string) (uuid.UUID, error) { return f.tid, f.err }
+func (f fakeHosts) Main(context.Context, string) (uuid.UUID, string, error) {
+	return f.tid, f.domain, f.err
+}
 
 func serve(h *Handler, target, host string) *httptest.ResponseRecorder {
 	r := chi.NewRouter()

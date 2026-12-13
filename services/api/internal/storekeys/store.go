@@ -109,7 +109,7 @@ func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
 	p := PublicStore{}
 	var state string
 	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug, `+db.StoreState+` FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
-		WHERE d.status = 'active' AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
+		WHERE d.status IN ('active', 'ready') AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
 		ORDER BY d.domain = $1 DESC LIMIT 1`, h, strings.TrimPrefix(h, "www.")).Scan(&tid, &p.Name, &p.Slug, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicStore{}, ErrStoreNotFound
@@ -409,7 +409,7 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 		}
 		// The store's own domain once it works (store_domains, migration 0032); www is allowed with it.
 		var domain string
-		err = tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1 AND status = 'active'`, tid).Scan(&domain)
+		err = tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1 AND status IN ('active', 'ready')`, tid).Scan(&domain)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

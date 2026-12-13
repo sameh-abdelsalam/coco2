@@ -19,7 +19,28 @@ import (
 // used in production; tests use a fake.
 type Issuer interface {
 	Issue(ctx context.Context, names []string) (certPEM, keyPEM []byte, notAfter time.Time, err error)
+	// BeginTXT opens an order proved by TXT records, for a domain another website still uses;
+	// FinishTXT makes the certificate once they are in place. ErrOrderDead asks for a new order.
+	BeginTXT(ctx context.Context, names []string) (*PendingOrder, error)
+	FinishTXT(ctx context.Context, o *PendingOrder) (certPEM, keyPEM []byte, notAfter time.Time, err error)
 }
+
+// PendingOrder is a certificate order waiting for its TXT records (store_domains.dns_order).
+type PendingOrder struct {
+	URL     string    `json:"url"`
+	Names   []string  `json:"names"`
+	TXT     []TXT     `json:"txt"`
+	Expires time.Time `json:"expires"`
+}
+
+// TXT is one record that proves the merchant owns a name.
+type TXT struct {
+	Host  string `json:"host"`
+	Value string `json:"value"`
+}
+
+// ErrOrderDead is an order the certificate company refused or dropped: its records are no use.
+var ErrOrderDead = errors.New("certificate order is dead")
 
 // Challenges keeps the answers Let's Encrypt reads at /.well-known/acme-challenge/<token>. They
 // live in the database so whichever server receives the check can answer it.
@@ -110,7 +131,109 @@ func (a *ACMEIssuer) Issue(ctx context.Context, names []string) ([]byte, []byte,
 			return nil, nil, time.Time{}, fmt.Errorf("acme check for %s: %w", z.Identifier.Value, err)
 		}
 	}
-	if order, err = c.WaitOrder(ctx, order.URI); err != nil {
+	return finish(ctx, c, order.URI, names)
+}
+
+// BeginTXT opens the order and reads the record each name needs (a name proved lately needs none).
+func (a *ACMEIssuer) BeginTXT(ctx context.Context, names []string) (*PendingOrder, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	c, err := a.client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	order, err := c.AuthorizeOrder(ctx, acme.DomainIDs(names...))
+	if err != nil {
+		return nil, fmt.Errorf("acme order: %w", err)
+	}
+	out := &PendingOrder{URL: order.URI, Names: names, TXT: []TXT{}, Expires: order.Expires}
+	if out.Expires.IsZero() {
+		out.Expires = time.Now().Add(24 * time.Hour)
+	}
+	for _, u := range order.AuthzURLs {
+		z, err := c.GetAuthorization(ctx, u)
+		if err != nil {
+			return nil, err
+		}
+		if z.Status == acme.StatusValid {
+			continue
+		}
+		chal := dnsChallenge(z)
+		if chal == nil {
+			return nil, errors.New("acme: no dns-01 challenge")
+		}
+		value, err := c.DNS01ChallengeRecord(chal.Token)
+		if err != nil {
+			return nil, err
+		}
+		out.TXT = append(out.TXT, TXT{Host: "_acme-challenge." + z.Identifier.Value, Value: value})
+	}
+	return out, nil
+}
+
+func dnsChallenge(z *acme.Authorization) *acme.Challenge {
+	for _, ch := range z.Challenges {
+		if ch.Type == "dns-01" {
+			return ch
+		}
+	}
+	return nil
+}
+
+// FinishTXT proves each name with its TXT record and asks for the certificate.
+func (a *ACMEIssuer) FinishTXT(ctx context.Context, o *PendingOrder) ([]byte, []byte, time.Time, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	fail := func(err error) ([]byte, []byte, time.Time, error) {
+		var refused *acme.AuthorizationError
+		var order *acme.OrderError
+		var answer *acme.Error
+		if errors.As(err, &refused) || errors.As(err, &order) ||
+			(errors.As(err, &answer) && answer.StatusCode >= 400 && answer.StatusCode < 500 && answer.StatusCode != 429) {
+			err = errors.Join(ErrOrderDead, err)
+		}
+		return nil, nil, time.Time{}, err
+	}
+	c, err := a.client(ctx)
+	if err != nil {
+		return nil, nil, time.Time{}, err
+	}
+	order, err := c.GetOrder(ctx, o.URL)
+	if err != nil {
+		return fail(err)
+	}
+	for _, u := range order.AuthzURLs {
+		z, err := c.GetAuthorization(ctx, u)
+		if err != nil {
+			return fail(err)
+		}
+		if z.Status == acme.StatusValid {
+			continue
+		}
+		chal := dnsChallenge(z)
+		if chal == nil || z.Status != acme.StatusPending {
+			return fail(errors.Join(ErrOrderDead, errors.New("acme: authorization is "+z.Status)))
+		}
+		if chal.Status == acme.StatusPending { // already accepted by a check that was cut short: only wait
+			if _, err := c.Accept(ctx, chal); err != nil {
+				return fail(err)
+			}
+		}
+		if _, err := c.WaitAuthorization(ctx, u); err != nil {
+			return fail(err)
+		}
+	}
+	cert, key, notAfter, err := finish(ctx, c, o.URL, o.Names)
+	if err != nil {
+		return fail(err)
+	}
+	return cert, key, notAfter, nil
+}
+
+// finish asks for the certificate of an order whose names are proved.
+func finish(ctx context.Context, c *acme.Client, orderURL string, names []string) ([]byte, []byte, time.Time, error) {
+	order, err := c.WaitOrder(ctx, orderURL)
+	if err != nil {
 		return nil, nil, time.Time{}, fmt.Errorf("acme wait: %w", err)
 	}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)

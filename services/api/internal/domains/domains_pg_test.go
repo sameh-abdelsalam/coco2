@@ -3,6 +3,7 @@ package domains
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -28,9 +29,33 @@ func (f fakeResolver) LookupHost(_ context.Context, host string) ([]string, erro
 	return nil, errors.New("no such host")
 }
 
+// LookupTXT reads the same map under the record's own name.
+func (f fakeResolver) LookupTXT(ctx context.Context, host string) ([]string, error) {
+	return f.LookupHost(ctx, host)
+}
+
 type fakeIssuer struct {
-	names []string
-	cert  []byte
+	names  []string
+	cert   []byte
+	orders int
+	refuse bool // the next TXT check is refused
+}
+
+func (f *fakeIssuer) BeginTXT(_ context.Context, names []string) (*PendingOrder, error) {
+	f.orders++
+	o := &PendingOrder{URL: "order", Names: names, Expires: time.Now().Add(7 * 24 * time.Hour)}
+	for _, n := range names {
+		o.TXT = append(o.TXT, TXT{Host: "_acme-challenge." + n, Value: fmt.Sprintf("proof-%d", f.orders)})
+	}
+	return o, nil
+}
+
+func (f *fakeIssuer) FinishTXT(ctx context.Context, o *PendingOrder) ([]byte, []byte, time.Time, error) {
+	if f.refuse {
+		f.refuse = false
+		return nil, nil, time.Time{}, ErrOrderDead
+	}
+	return f.Issue(ctx, o.Names)
 }
 
 func (f *fakeIssuer) Issue(_ context.Context, names []string) ([]byte, []byte, time.Time, error) {
@@ -116,7 +141,7 @@ func TestDomainLifecycle(t *testing.T) {
 	}
 
 	res[domain] = []string{"198.51.100.1"}
-	if d = runUntilChecked(t, ctx, pool, s, w, u.TenantID); d.Status != StatusPending || !strings.Contains(d.Message, "198.51.100.1") {
+	if d = runUntilChecked(t, ctx, pool, s, w, u.TenantID); d.Status != StatusPending || !strings.Contains(d.Message, "TXT") {
 		t.Fatalf("wrong DNS: %+v", d)
 	}
 
@@ -293,4 +318,73 @@ func TestByHostShapes(t *testing.T) {
 			t.Errorf("%q must find nothing: %v", h, err)
 		}
 	}
+}
+
+// A store moving in: while its previous website has the domain, the TXT records make the
+// certificate; the store opens the moment the record changes, and only then do its other
+// addresses move to the domain.
+func TestDomainReadyBeforeSwitch(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	tid := register(t, ctx, pool, "move-", suffix)
+	s := newTestStore(t, pool)
+	s.ServeSubdomains("cocoorders.com")
+	domain := "move" + suffix + ".com"
+	if _, err := s.set(ctx, tid, domain, true); err != nil {
+		t.Fatal(err)
+	}
+	res := fakeResolver{"cocoorders.com": {"203.0.113.7"}, domain: {"198.51.100.1"}, "www." + domain: {"198.51.100.1"}}
+	issuer := &fakeIssuer{}
+	w := NewWorker(s, res, issuer, "cocoorders.com", t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	d := runUntilChecked(t, ctx, pool, s, w, tid)
+	if d.Status != StatusPending || d.Order == nil || len(d.Order.TXT) != 2 || d.CertPEM != "" {
+		t.Fatalf("waiting for the TXT records: %+v", d)
+	}
+	if _, err := s.ByHost(ctx, domain); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("an unproved domain opened: %v", err)
+	}
+	// One record of the two is not enough, and the order stays the same one.
+	res["_acme-challenge."+domain] = []string{"other", "proof-1"}
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Status != StatusPending || issuer.orders != 1 {
+		t.Fatalf("one record of two: %+v, %d orders", d, issuer.orders)
+	}
+	// A refused check asks for a new record.
+	res["_acme-challenge.www."+domain] = []string{"proof-1"}
+	issuer.refuse = true
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Status != StatusFailed || d.Order != nil {
+		t.Fatalf("refused: %+v", d)
+	}
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Order == nil || d.Order.TXT[0].Value != "proof-2" {
+		t.Fatalf("new record: %+v", d)
+	}
+	res["_acme-challenge."+domain], res["_acme-challenge.www."+domain] = []string{"proof-2"}, []string{"proof-2"}
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Status != StatusReady || d.CertPEM == "" || d.Order != nil {
+		t.Fatalf("ready: %+v", d)
+	}
+	main := func(host, want string) {
+		t.Helper()
+		if got, dom, err := s.Main(ctx, host); err != nil || got != tid || dom != want {
+			t.Fatalf("Main(%s) = %v %q %v, want %q", host, got, dom, err, want)
+		}
+	}
+	main(domain, "") // opens already, so the switch has no gap
+	main("www."+domain, "")
+	main("move-"+suffix+".cocoorders.com", "") // not moved while the previous website has the domain
+
+	// The record changes: active with the same certificate, and the other addresses move to it.
+	issuer.names = nil
+	res[domain], res["www."+domain] = []string{"203.0.113.7"}, []string{"203.0.113.7"}
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Status != StatusActive || issuer.names != nil {
+		t.Fatalf("after the switch: %+v, issued again for %v", d, issuer.names)
+	}
+	main("move-"+suffix+".cocoorders.com", domain)
+	main("www."+domain, domain)
+	// The record leaves again: the platform address opens the store itself, never a dead domain.
+	res[domain] = []string{"198.51.100.1"}
+	if d = runUntilChecked(t, ctx, pool, s, w, tid); d.Status != StatusActive {
+		t.Fatalf("away: %+v", d)
+	}
+	main("move-"+suffix+".cocoorders.com", "")
 }

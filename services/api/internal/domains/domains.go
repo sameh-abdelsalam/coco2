@@ -16,6 +16,7 @@ import (
 const (
 	StatusPending = "pending" // waiting for the DNS record
 	StatusIssuing = "issuing" // DNS is right, the certificate is being made
+	StatusReady   = "ready"   // the certificate is made, the previous website still has the domain
 	StatusActive  = "active"  // the store opens on the domain
 	StatusFailed  = "failed"  // the last try failed; Message says why
 )
@@ -31,11 +32,14 @@ type Domain struct {
 	CertExpiresAt *time.Time `json:"certExpiresAt,omitempty"`
 	// DNS is what the merchant adds at their domain company.
 	DNS []Record `json:"dns"`
+	// Verify are the TXT records that make the certificate while the domain's previous website
+	// still works, so moving the domain never stops the store.
+	Verify []Record `json:"verify,omitempty"`
 }
 
 // Record is one DNS record the merchant adds.
 type Record struct {
-	Type  string `json:"type"` // CNAME or A
+	Type  string `json:"type"` // CNAME, A or TXT
 	Name  string `json:"name"` // @ for the bare domain, or the sub part (shop)
 	Value string `json:"value"`
 }

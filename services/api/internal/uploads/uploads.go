@@ -42,7 +42,7 @@ type Putter interface {
 	Put(ctx context.Context, key, contentType, cacheControl string, body []byte) error
 }
 
-// Handler serves POST /admin/uploads/images.
+// Handler serves POST /admin/uploads/images and /admin/uploads/fetch (fetch.go).
 type Handler struct {
 	store     Putter
 	publicURL string
@@ -56,6 +56,7 @@ func NewHandler(store Putter, publicURL string, pool *pgxpool.Pool) *Handler {
 
 func (h *Handler) Routes(r chi.Router) {
 	r.Post("/uploads/images", h.image)
+	r.Post("/uploads/fetch", h.fetch)
 }
 
 // Image is the answer: the large image for product pages and the small one for lists.
