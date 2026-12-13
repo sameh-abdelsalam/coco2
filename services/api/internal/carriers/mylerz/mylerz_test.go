@@ -79,3 +79,17 @@ func TestAdapterAgainstLocalMylerz(t *testing.T) {
 		}
 	}
 }
+
+// The merchant types the host: one that leads to the platform's own machine is never reached.
+func TestPrivateHostRefused(t *testing.T) {
+	reached := false
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	defer srv.Close()
+	res, err := New().HTTP.Get(srv.URL)
+	if err == nil {
+		res.Body.Close()
+	}
+	if err == nil || reached {
+		t.Fatalf("a private address was reached (error %v)", err)
+	}
+}

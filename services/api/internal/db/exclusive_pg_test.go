@@ -23,6 +23,10 @@ func TestExclusive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A crash inside a job is an error, and its lock is free for the next turn.
+	if err := db.Exclusive(ctx, pool, "test-job", func() error { panic("bad row") }); err == nil {
+		t.Fatal("a crashed job reported no error")
+	}
 	if err := db.Exclusive(ctx, pool, "test-job", func() error { again = true; return nil }); err != nil {
 		t.Fatal(err)
 	}

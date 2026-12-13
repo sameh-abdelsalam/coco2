@@ -19,11 +19,18 @@ import (
 	"time"
 
 	"coco/services/api/internal/carriers"
+	"coco/services/api/internal/webhooks"
 )
 
 type Adapter struct{ HTTP *http.Client }
 
-func New() *Adapter { return &Adapter{HTTP: &http.Client{Timeout: 25 * time.Second}} }
+// New reaches public addresses only (redirects too): the merchant types the host, so it must never
+// lead to the platform's own services.
+func New() *Adapter {
+	t := webhooks.PublicTransport()
+	t.ResponseHeaderTimeout = 0 // the client's own limit below
+	return &Adapter{HTTP: &http.Client{Transport: t, Timeout: 25 * time.Second}}
+}
 
 func (a *Adapter) ID() string   { return "mylerz" }
 func (a *Adapter) Name() string { return "مايلرز" }

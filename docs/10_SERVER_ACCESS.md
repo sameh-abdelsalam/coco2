@@ -30,7 +30,7 @@ need `sudo`.
 
 ## The server
 
-Load test (2026-12-09, `tools/loadtest`, `docs/17`): PostgreSQL cluster `18/load` on port 5440 (stopped when not in use: `sudo pg_ctlcluster 18 load start`), files, env and Go in `/opt/coco-loadtest`; the test API runs as `coco-load-api` (systemd-run) on 127.0.0.1:8095.
+Load test (2026-12-09, `tools/loadtest`, `docs/17`): PostgreSQL cluster `18/load` on port 5440 (starts by hand only, `start.conf` manual since 2026-12-13, stopped when not in use: `sudo pg_ctlcluster 18 load start`), files, env and Go in `/opt/coco-loadtest`; the test API runs as `coco-load-api` (systemd-run) on 127.0.0.1:8095.
 
 
 Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
