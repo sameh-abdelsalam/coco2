@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { LINKS } from '../content';
@@ -7,19 +8,11 @@ import { NAV_TABS, useActiveTab, type NavTab } from '../nav-tabs';
 import { Logo } from './Logo';
 import { useLang } from '../i18n';
 
-// A tab is a router link; "الرئيسية" also scrolls back to the top when the page is already open.
+// A tab is a router link; App.tsx scrolls to its section (or to the top) on every click.
 function TabLink({ tab, active, className, onClick }: { tab: NavTab; active: boolean; className: string; onClick?: () => void }) {
   const { t } = useLang();
   return (
-    <Link
-      to={tab.href}
-      aria-current={active ? 'page' : undefined}
-      onClick={() => {
-        if (tab.id === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
-        onClick?.();
-      }}
-      className={className}
-    >
+    <Link to={tab.href} aria-current={active ? 'page' : undefined} onClick={onClick} className={className}>
       {t(tab.label)}
     </Link>
   );
@@ -33,7 +26,7 @@ export function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
@@ -80,7 +73,7 @@ export function Navbar() {
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -105,7 +98,7 @@ export function Navbar() {
             <a href={LINKS.login} className="border border-[#A8A8A8] text-[#333333] py-3 text-center text-sm">
               {t({ ar: 'تسجيل الدخول', en: 'Sign in' })}
             </a>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </>

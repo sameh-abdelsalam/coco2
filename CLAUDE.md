@@ -41,7 +41,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 ## 2. Language and copy
 
-- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The CoCo Pay intro screens are short Egyptian colloquial lines. Exception (owner, 2026-12-13): the intro site (`apps/landing-site`) is marketing in Egyptian colloquial, Arabic and English (`src/i18n.tsx`).
+- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The CoCo Pay intro screens are short Egyptian colloquial lines. Exception (owner, 2026-12-13): the intro site (`apps/landing-site`) is marketing in Egyptian colloquial, Arabic and English (`src/i18n.tsx`): polite and clear from the first read, never street words (ببلاش، جيبك، مضروب، على الفاضي).
 - Never the word فلوس: say المبلغ / المبالغ, حساب الطلب.
 - No copy may promise that a customer can stop the store's WhatsApp messages.
 - Brand icons (WhatsApp, Meta, Facebook, Instagram, Messenger, TikTok, Google, Snapchat) only from `src/components/common/BrandIcons.tsx`: official full-color logos (Iconify «logos», owner 2026-12-10); as a card icon through `BrandTile`.
@@ -50,7 +50,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Names and logo (owner, 2026-12-07): the platform is «كوكو أوردرز» in Arabic and `CoCo Orders` in English; the pay app is «كوكو باي» / `CoCo Pay`. The logo everywhere (dashboard, store, intro site, emails, pay page, CoCo Pay app) is the text logo «كوكو أوردرز» in Thmanyah Sans `ss01`, «كوكو» brand green and «أوردرز» dark (`BrandLogo` in the dashboard, `Logo.tsx` in the intro site). The favicon letter is C. Exception (owner, 2026-12-13): the intro site in English shows «CoCo Orders» the same way (`Logo.tsx`).
 - coco, never koko (owner, 2026-12-09, 2026-12-12): every new name is `coco`. Kept `koko` on purpose, never rename: seal purposes `koko/...` (saved secrets), applied migrations, R2 buckets `koko-images` / `koko-backups`, Android id `online.kokoorders.coco_pay`, the folder `D:/koko`. Full list: `docs/14` section 2.
 - Currency is Egyptian pound shown as `ج.م`. Exception (owner, 2026-12-10): Meta's WhatsApp message prices show both, pounds at today's rate and dollars as Meta lists them (`metachannels/prices.go`, `lib/meta-prices.ts`).
-- No tatweel anywhere (owner, 2026-12-04): never in copy, code or by any helper; `tools/copy-rules.mjs` refuses it. Arabic display only through the font (`ss01` on titles and the side menu). One exception (owner, 2026-12-13): the intro site's section titles, their descriptions and the payments heading through `apps/landing-site/src/kashida.ts`, the only file the check allows.
+- No tatweel anywhere (owner, 2026-12-04): never in copy, code or by any helper; `tools/copy-rules.mjs` refuses it. Arabic display only through the font (`ss01` on titles and the side menu). One exception (owner, 2026-12-13): the intro site's section titles, their descriptions, its feature cards (title and centered description), the hero's feature list and the payments heading through `apps/landing-site/src/kashida.ts`, the only file the check allows.
 
 ## 3. Visual system (details: `docs/14` section 3)
 

@@ -30,7 +30,13 @@ export function PaymentBadgesRow() {
             className="w-28 h-10 px-5 py-2 shrink-0 bg-[#fff] border border-white/20 shadow-sm inline-flex items-center justify-center"
             title={alt}
           >
-            <img src={`/icons/payments/${src}`} alt={alt} className={`h-full w-auto max-w-full object-contain ${cls ?? ''}`} />
+            <img
+              src={`${import.meta.env.BASE_URL}icons/payments/${src}`}
+              alt={alt}
+              loading="lazy"
+              decoding="async"
+              className={`h-full w-auto max-w-full object-contain ${cls ?? ''}`}
+            />
           </span>
         ))}
       </div>

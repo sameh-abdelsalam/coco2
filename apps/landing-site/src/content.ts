@@ -4,27 +4,43 @@ import type { ComponentType } from 'react';
 import type { T } from './i18n';
 import {
   BadgeCheck,
-  Banknote,
+  Ban,
   BarChart3,
   Bell,
+  BellRing,
+  ClipboardPlus,
   CreditCard,
+  FileChartColumn,
+  FileSpreadsheet,
   Globe,
+  HandCoins,
+  History,
+  KeyRound,
+  LayoutTemplate,
+  Link,
+  Link2,
+  Mail,
   Megaphone,
+  MessageSquareReply,
   MessagesSquare,
   Package,
+  PackageX,
   Printer,
   RotateCcw,
   Settings2,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Smartphone,
   Sparkles,
   Store,
+  Target,
   TicketPercent,
   TrendingUp,
   Truck,
   UserCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 
@@ -45,64 +61,98 @@ export type Feature = {
   whatsapp?: boolean;
 };
 
-// Marketing copy for the Egyptian merchant (owner, 2026-12-13): Arabic in Egyptian colloquial, English plain.
-export const highlights: Feature[] = [
+// Marketing copy for the Egyptian merchant (owner, 2026-12-13): Arabic in polite, clear Egyptian colloquial (no street words), English plain.
+/** How an order moves, from the store to the merchant's account. */
+export const steps: Feature[] = [
   {
-    icon: Store,
-    title: { ar: 'كل شغلك في مكان واحد', en: 'All your work in one place' },
+    icon: ShoppingCart,
+    title: { ar: 'العميل يطلب', en: 'The customer orders' },
     description: {
-      ar: 'المتجر والطلبات والتأكيد والتحويلات والشحن والمرتجعات في لوحة واحدة. من غير إكسيل ولا ورق ولا برامج متفرقة',
-      en: 'Store, orders, confirmation, transfers, shipping and returns in one dashboard. No spreadsheets, no paper, no scattered apps',
+      ar: 'يختار المنتج من متجرك، ويكتب بياناته، ويحدد طريقة الدفع',
+      en: 'They pick a product in your store, enter their details and choose how to pay',
     },
   },
   {
     icon: SiWhatsapp,
     whatsapp: true,
-    title: { ar: 'العميل بيأكد لوحده', en: 'Customers confirm by themselves' },
+    title: { ar: 'الطلب يتأكد', en: 'The order is confirmed' },
     description: {
-      ar: 'رسالة واتساب رسمية لكل عميل، يدوس «تأكيد الطلب» والطلب يتأكد لوحده. وداعًا لمكالمات التأكيد',
-      en: 'An official WhatsApp message to every customer, one tap on «Confirm order» and it is confirmed. Goodbye confirmation calls',
+      ar: 'العميل يأكد من رسالة واتساب، ولو حوّل المبلغ يتطابق التحويل مع طلبه تلقائيًا',
+      en: 'They confirm from a WhatsApp message, and a transfer is matched to its order automatically',
     },
   },
   {
-    icon: Banknote,
-    title: { ar: 'كل جنيه متسجل', en: 'Every pound on record' },
+    icon: Truck,
+    title: { ar: 'تشحن الطلب', en: 'You ship it' },
     description: {
-      ar: 'تعرف كل طلب اتحصل منه كام، وفاضل كام، ورجع للعميل كام، وشركة الشحن ماسكة كام',
-      en: 'Know for every order what was collected, what is left, what went back to the customer and what the carrier holds',
+      ar: 'تطبع البوليصة وتسلّم الطلب لشركة الشحن، والعميل توصله رسالة إن طلبه خرج',
+      en: 'Print the waybill, hand the order to the carrier, and the customer is told it is on the way',
+    },
+  },
+  {
+    icon: TrendingUp,
+    title: { ar: 'تستلم وتعرف ربحك', en: 'You get paid and see your profit' },
+    description: {
+      ar: 'تتابع المبلغ لحد ما يوصلك من شركة الشحن، وتشوف صافي ربحك بعد كل المصاريف',
+      en: 'Follow the amount until the carrier pays you, and see your net profit after all costs',
     },
   },
 ];
 
 export type FeatureGroup = { icon: Feature['icon']; title: T; features: Feature[] };
 
+// Six features a group: two full rows beside the group's title card (Features.tsx).
 export const featureGroups: FeatureGroup[] = [
   {
     icon: Store,
-    title: { ar: 'متجرك', en: 'Your store' },
+    title: { ar: 'متجرك الإلكتروني', en: 'Your online store' },
     features: [
       {
         icon: Sparkles,
-        title: { ar: 'متجر شكله احترافي في دقايق', en: 'A professional store in minutes' },
+        title: { ar: 'تصميم احترافي لمتجرك', en: 'A professional store design' },
         description: {
-          ar: 'صمم متجرك وصفحات الهبوط بالذكاء الاصطناعي من غير مبرمج ولا مصمم، ومع أي باقة سنوية التصميم بيتعملك جاهز',
-          en: 'Design your store and landing pages with AI, no developer or designer needed, and any yearly plan comes with the design done for you',
+          ar: 'صمم متجرك بالذكاء الاصطناعي، أو فريقنا يصممه لك بالشكل اللي يعجبك، هدية مع أي باقة',
+          en: 'Design your store with AI, or our team designs it in a style you like, as a gift with any plan',
+        },
+      },
+      {
+        icon: LayoutTemplate,
+        title: { ar: 'صفحات هبوط لإعلاناتك', en: 'Landing pages for your ads' },
+        description: {
+          ar: 'صفحة مخصوصة لكل منتج أو عرض، توصل العميل للطلب مباشرة',
+          en: 'A dedicated page for each product or offer that takes the customer straight to ordering',
         },
       },
       {
         icon: Globe,
         title: { ar: 'دومين باسم متجرك', en: 'A domain in your store name' },
         description: {
-          ar: 'اربط متجرك بالدومين بتاعك، فعميلك يشتري من اسمك انت مش من اسم حد تاني',
-          en: 'Connect your store to your own domain, so customers buy from your name, not someone else’s',
+          ar: 'اربط الدومين الخاص بك، ومتجرك يفتح باسمك ويكون جاهز للظهور في بحث جوجل',
+          en: 'Connect your own domain, so your store opens under your name and is ready for Google search',
         },
       },
       {
         icon: Package,
-        title: { ar: 'منتجات ومخزون مظبوط', en: 'Products and stock that add up' },
+        title: { ar: 'منتجات ومخزون منظم', en: 'Organized products and stock' },
         description: {
-          ar: 'مقاسات وألوان وأقسام، والمخزون بيتظبط لوحده مع كل طلب وكل مرتجع، فمتبيعش حاجة مش عندك',
-          en: 'Sizes, colors and categories, with stock that updates by itself on every order and return, so you never sell what you do not have',
+          ar: 'مقاسات وألوان وأقسام، والمخزون يتحدث تلقائيًا مع كل طلب مؤكد وكل مرتجع سليم',
+          en: 'Sizes, colors and categories, with stock that updates automatically on every confirmed order and sound return',
+        },
+      },
+      {
+        icon: FileSpreadsheet,
+        title: { ar: 'انقل بياناتك بسهولة', en: 'Bring your data easily' },
+        description: {
+          ar: 'استورد منتجاتك وطلباتك من ملف واحد، وراجعها قبل الحفظ، بدل ما تسجلها واحد واحد',
+          en: 'Import products and orders from a file and review them before saving, instead of entering them one by one',
+        },
+      },
+      {
+        icon: Link2,
+        title: { ar: 'عندك موقع بالفعل؟', en: 'Already have a website?' },
+        description: {
+          ar: 'اربط موقعك الحالي بالمنصة، وتوصلك طلباته في نفس لوحة التحكم',
+          en: 'Connect your current website and receive its orders in the same dashboard',
         },
       },
     ],
@@ -114,146 +164,266 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: SiWhatsapp,
         whatsapp: true,
-        title: { ar: 'واتساب رسمي من Meta', en: 'Official WhatsApp from Meta' },
+        title: { ar: 'تأكيد بواتساب الرسمي', en: 'Official WhatsApp confirmation' },
         description: {
-          ar: 'رقم متجرك بيتربط بالطريقة الرسمية بتاعة Meta، وتفضل شغال عليه من واتساب للأعمال عادي، والطلبات بتتأكد لوحدها',
-          en: "Your store's number connects the official Meta way, you keep using it in WhatsApp Business, and orders confirm by themselves",
+          ar: 'اربط رقم متجرك بالطريقة الرسمية من Meta، وكمّل استخدامه عادي من تطبيق واتساب للأعمال',
+          en: 'Connect your store number the official Meta way and keep using it in the WhatsApp Business app',
+        },
+      },
+      {
+        icon: BellRing,
+        title: { ar: 'متابعة تلقائية للعميل', en: 'Automatic customer updates' },
+        description: {
+          ar: 'تذكير لو العميل ما ردش، ورسالة لما الطلب يتأكد ويتشحن ويتسلم',
+          en: 'A reminder if the customer has not replied, and a message when the order is confirmed, shipped and delivered',
         },
       },
       {
         icon: CreditCard,
-        title: { ar: 'استلم بالطريقة اللي تريحك', en: 'Get paid the way you like' },
+        title: { ar: 'طرق دفع تناسب عملاءك', en: 'Payment that suits your customers' },
         description: {
-          ar: 'تحويل على فودافون كاش وانستا باي من غير عمولة وسيط، أو بوابة دفع بالفيزا والمحافظ، أو الدفع عند الاستلام، أو عربون',
-          en: 'Transfers by Vodafone Cash and InstaPay with no middleman fee, a gateway for cards and wallets, cash on delivery, or a deposit',
+          ar: 'الدفع عند الاستلام، أو تحويل على فودافون كاش وانستا باي يوصل لحسابك مباشرة',
+          en: 'Cash on delivery, or a Vodafone Cash or InstaPay transfer straight to your account',
+        },
+      },
+      {
+        icon: HandCoins,
+        title: { ar: 'عربون قبل الشحن', en: 'A deposit before shipping' },
+        description: {
+          ar: 'اطلب جزء من المبلغ مقدمًا والباقي عند الاستلام، وقلل الطلبات المرفوضة',
+          en: 'Ask for part of the amount in advance and the rest on delivery, and cut refused orders',
         },
       },
       {
         icon: Smartphone,
-        title: { ar: 'CoCo Pay يكشف التحويل المضروب', en: 'CoCo Pay catches fake transfers' },
+        title: { ar: 'مطابقة تلقائية للتحويلات', en: 'Automatic transfer matching' },
         description: {
-          ar: 'التطبيق بيقرا رسالة المحفظة على موبايلك ويطابقها مع الطلب لوحده، فمفيش سكرين شوت متعدلة هتعدي عليك',
-          en: 'The app reads the wallet message on your phone and matches it to the order, so no edited screenshot gets past you',
+          ar: 'تطبيق كوكو باي يقرأ رسالة المحفظة على موبايلك ويطابقها مع الطلب، فتتأكد إن المبلغ وصل فعلًا',
+          en: 'The CoCo Pay app reads the wallet message on your phone and matches it to the order, so you know the amount really arrived',
+        },
+      },
+      {
+        icon: Link,
+        title: { ar: 'لينك دفع لكل طلب', en: 'A payment link for every order' },
+        description: {
+          ar: 'العميل يفتح اللينك ويشوف المبلغ ورقم التحويل، ويتابع حالة الدفع لحظة بلحظة',
+          en: 'The customer opens the link, sees the amount and the number to transfer to, and follows the payment live',
         },
       },
     ],
   },
   {
     icon: Truck,
-    title: { ar: 'الشحن والتشغيل', en: 'Shipping and operations' },
+    title: { ar: 'الشحن والمرتجعات', en: 'Shipping and returns' },
     features: [
       {
         icon: Truck,
-        title: { ar: 'اشحن مع اللي يريحك', en: 'Ship with whoever suits you' },
+        title: { ar: 'شركات الشحن اللي تختارها', en: 'The carriers you choose' },
         description: {
-          ar: 'مناديبك أو أي شركة شحن بتتعامل معاها، وكل شحنة متسجلة بمندوبها وتكلفتها',
-          en: 'Your own couriers or any carrier you work with, with every shipment recorded with its courier and cost',
+          ar: 'ضيف شركات الشحن اللي بتتعامل معاها، وحدد سعر كل محافظة ومدة التوصيل',
+          en: 'Add the carriers you work with and set the price and delivery time for each governorate',
         },
       },
       {
         icon: Printer,
-        title: { ar: 'البوالص بضغطة', en: 'Waybills in one click' },
+        title: { ar: 'بوالص جاهزة للطباعة', en: 'Waybills ready to print' },
         description: {
-          ar: 'بوالص وكشوف مناديب جاهزة تطبعها على أي مقاس ورق، من غير ما تكتب حاجة بإيدك',
-          en: 'Waybills and courier sheets ready to print on any paper size, with nothing written by hand',
+          ar: 'اطبع بوالص الطلبات وكشف التسليم بضغطة واحدة، وعلى مقاس الورق المناسب لك',
+          en: 'Print waybills and the handover sheet in one click, on the paper size that suits you',
+        },
+      },
+      {
+        icon: Wallet,
+        title: { ar: 'حساب شركة الشحن', en: 'Your carrier account' },
+        description: {
+          ar: 'اعرف المبالغ اللي عند كل شركة، ومصاريف الشحن، واللي وصلك منها',
+          en: 'See what each carrier holds, the shipping costs and what has been paid to you',
         },
       },
       {
         icon: RotateCcw,
-        title: { ar: 'المرتجع والتحصيل تحت عينك', en: 'Returns and collection in sight' },
+        title: { ar: 'مرتجع واستبدال بخطوات واضحة', en: 'Clear returns and exchanges' },
         description: {
-          ar: 'رفض واسترجاع واستبدال وتالف متسجلين صح، وكل مبلغ مع شركة الشحن متابع لحد ما يوصلك',
-          en: 'Refusals, returns, exchanges and damaged goods recorded right, and every amount with the carrier followed until it reaches you',
+          ar: 'سجل المرتجع أو الاستبدال، والمنصة تحسب فرق السعر ومصاريف الشحن',
+          en: 'Record a return or an exchange and the platform works out the price difference and shipping costs',
+        },
+      },
+      {
+        icon: PackageX,
+        title: { ar: 'متابعة المنتجات التالفة', en: 'Damaged goods tracking' },
+        description: {
+          ar: 'كل منتج تالف متسجل بسببه وتكلفته، فتعرف خسارتك الفعلية',
+          en: 'Every damaged item is recorded with its reason and cost, so you know your actual loss',
+        },
+      },
+      {
+        icon: History,
+        title: { ar: 'سجل كامل لكل طلب', en: 'A full history for every order' },
+        description: {
+          ar: 'كل خطوة ومبلغ في الطلب متسجلين بالوقت واسم الموظف اللي نفذها',
+          en: 'Every step and amount is recorded with its time and the employee who did it',
+        },
+      },
+    ],
+  },
+  {
+    icon: MessagesSquare,
+    title: { ar: 'الرسائل والمبيعات', en: 'Messages and sales' },
+    features: [
+      {
+        icon: MessagesSquare,
+        title: { ar: 'كل المحادثات في مكان واحد', en: 'Every chat in one place' },
+        description: {
+          ar: 'رد على رسائل واتساب وماسنجر وانستجرام من شاشة واحدة',
+          en: 'Answer WhatsApp, Messenger and Instagram messages from one screen',
+        },
+      },
+      {
+        icon: MessageSquareReply,
+        title: { ar: 'رد تلقائي على التعليقات', en: 'Automatic comment replies' },
+        description: {
+          ar: 'العميل يسأل عن السعر في تعليق، ويوصله ردك تلقائيًا، وتقدر تخصص رد لكل منشور',
+          en: 'A customer asks for the price in a comment and gets your reply automatically, with a custom reply for any post',
+        },
+      },
+      {
+        icon: ClipboardPlus,
+        title: { ar: 'حوّل المحادثة لطلب', en: 'Turn a chat into an order' },
+        description: {
+          ar: 'سجل الطلب من داخل المحادثة، واسم العميل ورقمه يتكتبوا تلقائيًا',
+          en: 'Create the order from inside the chat with the customer name and number filled in',
+        },
+      },
+      {
+        icon: ShoppingCart,
+        title: { ar: 'استرجاع السلات المتروكة', en: 'Abandoned cart recovery' },
+        description: {
+          ar: 'العميل اختار منتجاته وما كملش الطلب؟ توصله رسالة تذكير ترجعه لنفس السلة',
+          en: 'A customer chose products but did not finish? A reminder takes them back to the same cart',
+        },
+      },
+      {
+        icon: TicketPercent,
+        title: { ar: 'أكواد خصم', en: 'Discount codes' },
+        description: {
+          ar: 'خصم بنسبة أو بمبلغ ثابت، بمدة وحد أدنى وعدد استخدامات تحددهم انت',
+          en: 'A percentage or fixed discount, with the period, minimum and number of uses you set',
+        },
+      },
+      {
+        icon: Mail,
+        title: { ar: 'قائمة بريدية لعملائك', en: 'A customer mailing list' },
+        description: {
+          ar: 'اجمع إيميلات المهتمين بمتجرك في قائمة واحدة جاهزة لعروضك الجديدة',
+          en: 'Collect the emails of people interested in your store in one list, ready for your new offers',
         },
       },
     ],
   },
   {
     icon: Megaphone,
-    title: { ar: 'التسويق والرسائل', en: 'Marketing and messages' },
+    title: { ar: 'الإعلانات والأرباح', en: 'Ads and profit' },
     features: [
-      {
-        icon: MessagesSquare,
-        title: { ar: 'كل الرسايل في مكان واحد', en: 'Every message in one place' },
-        description: {
-          ar: 'رسايل وتعليقات فيسبوك وانستجرام وواتساب في صندوق واحد، مع رد تلقائي على التعليقات',
-          en: 'Facebook, Instagram and WhatsApp messages and comments in one inbox, with auto replies to comments',
-        },
-      },
-      {
-        icon: ShoppingCart,
-        title: { ar: 'رجّع السلة المتروكة', en: 'Bring back abandoned carts' },
-        description: {
-          ar: 'العميل كتب رقمه ومكملش؟ رسالة تذكير بتروحله لوحدها وترجعلك بيعة كانت هتضيع',
-          en: 'A customer typed their number and left? A reminder goes out by itself and brings back a sale you would have lost',
-        },
-      },
-      {
-        icon: TicketPercent,
-        title: { ar: 'أكواد خصم ونشرة بريدية', en: 'Discount codes and newsletter' },
-        description: {
-          ar: 'اعمل عروض بأكواد خصم، وجمّع إيميلات عملائك عشان تبعتلهم الجديد',
-          en: 'Run offers with discount codes and collect your customers’ emails to send them what is new',
-        },
-      },
-    ],
-  },
-  {
-    icon: TrendingUp,
-    title: { ar: 'النمو والإعلانات', en: 'Growth and ads' },
-    features: [
-      {
-        icon: UserCheck,
-        title: { ar: 'اعرف عميلك قبل ما تشحن', en: 'Know your customer before shipping' },
-        description: {
-          ar: 'تقييم لكل عميل من تاريخه معاك، فتعرف مين بيستلم ومين بيرفض قبل ما تدفع شحن على الفاضي',
-          en: 'A rating for every customer from their history with you, so you know who accepts and who refuses before paying for shipping',
-        },
-      },
       {
         icon: Megaphone,
-        title: { ar: 'اعرف إعلانك جاب كام', en: 'Know what your ads bring' },
+        title: { ar: 'ربط منصات الإعلانات', en: 'Connected ad platforms' },
         description: {
-          ar: 'ربط مع Meta وتيك توك وسناب شات وجوجل، وتعرف كل حملة جابت كام طلب وصرفت كام',
-          en: 'Connected to Meta, TikTok, Snapchat and Google, so you know how many orders each campaign brought and what it cost',
+          ar: 'اربط متجرك مع Meta وتيك توك وسناب شات وجوجل، وتوصلهم بيانات الشراء بدقة',
+          en: 'Connect Meta, TikTok, Snapchat and Google and send them accurate purchase data',
         },
       },
       {
         icon: BarChart3,
-        title: { ar: 'مكسبك الحقيقي', en: 'Your real profit' },
+        title: { ar: 'نتيجة كل حملة', en: 'Results for every campaign' },
         description: {
-          ar: 'المبيعات والأرباح بعد الشحن والإعلانات والمرتجع، يوم بيوم ومنتج بمنتج',
-          en: 'Sales and profit after shipping, ads and returns, day by day and product by product',
+          ar: 'اعرف كل حملة جابت كام طلب اتسلم فعلًا، وتكلفة الطلب الواحد',
+          en: 'See how many delivered orders each campaign brought and the cost per order',
+        },
+      },
+      {
+        icon: Target,
+        title: { ar: 'جماهير جاهزة على Meta', en: 'Ready audiences on Meta' },
+        description: {
+          ar: 'استهدف عملاء شبه أفضل عملاءك، واستبعد اللي بيرفضوا الاستلام',
+          en: 'Target people similar to your best customers and exclude those who refuse delivery',
+        },
+      },
+      {
+        icon: Share2,
+        title: { ar: 'كتالوج منتجات للإعلانات', en: 'A product catalog for ads' },
+        description: {
+          ar: 'لينك جاهز لمنتجاتك تضيفه في منصات الإعلانات، ويتحدث مع متجرك',
+          en: 'A ready link to your products for the ad platforms that stays up to date with your store',
+        },
+      },
+      {
+        icon: TrendingUp,
+        title: { ar: 'صافي ربحك الحقيقي', en: 'Your real net profit' },
+        description: {
+          ar: 'أرباحك بعد تكلفة المنتج والشحن والإعلانات والمرتجعات، لكل يوم ولكل منتج',
+          en: 'Your profit after product cost, shipping, ads and returns, for every day and every product',
+        },
+      },
+      {
+        icon: FileChartColumn,
+        title: { ar: 'تقارير تساعدك تقرر', en: 'Reports that help you decide' },
+        description: {
+          ar: 'تقارير للمبيعات والمنتجات وشركات الشحن، تعرف منها إيه اللي ماشي كويس وإيه اللي محتاج تعديل',
+          en: 'Sales, product and carrier reports that show what works well and what needs a change',
         },
       },
     ],
   },
   {
     icon: Settings2,
-    title: { ar: 'الإدارة والأمان', en: 'Management and security' },
+    title: { ar: 'العملاء والإدارة', en: 'Customers and management' },
     features: [
       {
-        icon: Users,
-        title: { ar: 'فريقك شغال وانت مطمن', en: 'Your team works, you stay calm' },
+        icon: UserCheck,
+        title: { ar: 'تقييم لكل عميل', en: 'A rating for every customer' },
         description: {
-          ar: 'صلاحيات لكل موظف، وأي حاجة حساسة لازم توافق عليها انت',
-          en: 'Permissions for every employee, and anything sensitive needs your approval',
+          ar: 'اعرف نسبة استلام العميل لطلباته قبل ما تشحن له، وخد قرارك بثقة',
+          en: 'See how often a customer accepts their orders before you ship, and decide with confidence',
+        },
+      },
+      {
+        icon: Ban,
+        title: { ar: 'حماية من الطلبات غير الجادة', en: 'Protection from unserious orders' },
+        description: {
+          ar: 'تنبيه بالطلبات المكررة، وحظر للأرقام اللي رفضت الاستلام أكتر من مرة',
+          en: 'Alerts for duplicate orders and blocking of numbers that refused delivery several times',
+        },
+      },
+      {
+        icon: Users,
+        title: { ar: 'صلاحيات لفريقك', en: 'Permissions for your team' },
+        description: {
+          ar: 'حساب لكل موظف، يشوف ويعمل اللي تسمح له بيه بس، مع متابعة أداء الفريق',
+          en: 'An account for every employee with only the access you allow, and a view of team performance',
+        },
+      },
+      {
+        icon: KeyRound,
+        title: { ar: 'موافقتك على الخطوات المهمة', en: 'Your approval on key steps' },
+        description: {
+          ar: 'رد المبالغ أو حذف الطلبات ما يتمش إلا بكود موافقة من المدير',
+          en: 'Refunding or deleting an order needs an approval code from a manager',
         },
       },
       {
         icon: Bell,
-        title: { ar: 'كل جديد يوصلك لحظتها', en: 'Everything new reaches you live' },
+        title: { ar: 'إشعارات لحظية', en: 'Live notifications' },
         description: {
-          ar: 'طلب جديد، تحويل وصل، مرتجع رجع: كله بيظهرلك على طول من غير ما تعمل تحديث للصفحة',
-          en: 'A new order, a transfer in, a return back: it all shows up at once without reloading the page',
+          ar: 'طلب جديد أو تحويل وصل؟ يظهر لك فورًا من غير تحديث الصفحة',
+          en: 'A new order or a transfer? It appears at once without reloading the page',
         },
       },
       {
         icon: ShieldCheck,
-        title: { ar: 'بياناتك في أمان', en: 'Your data is safe' },
+        title: { ar: 'بياناتك محمية', en: 'Protected data' },
         description: {
-          ar: 'اتصال مشفر ونسخة احتياطية كل يوم، وبياناتك مش بتتباع لحد',
-          en: 'An encrypted connection and a backup every day, and your data is never sold',
+          ar: 'اتصال مشفر ونسخة احتياطية كل يوم، وبياناتك ما بتتباعش لأي جهة',
+          en: 'An encrypted connection and a daily backup, and your data is never sold',
         },
       },
     ],
@@ -266,49 +436,70 @@ export const faqs: Faq[] = [
   {
     question: { ar: 'يعني إيه CoCo Orders؟', en: 'What is CoCo Orders?' },
     answer: {
-      ar: 'منصة للتاجر المصري فيها متجرك الإلكتروني وكل شغل الطلبات: تأكيد على واتساب، ومطابقة التحويلات، والشحن، والمرتجعات، وحساب كل مبلغ',
-      en: 'A platform for Egyptian merchants with your online store and all your order work: WhatsApp confirmation, transfer matching, shipping, returns and every amount accounted for',
+      ar: 'منصة مصرية لأصحاب المتاجر، بتجمع لك متجر إلكتروني باسمك وإدارة كاملة لطلباتك: التأكيد على واتساب، والدفع، والشحن، والمرتجعات، والأرباح',
+      en: 'An Egyptian platform for store owners that brings together your own online store and full order management: WhatsApp confirmation, payment, shipping, returns and profit',
     },
   },
   {
     question: { ar: 'أبدأ إزاي؟', en: 'How do I start?' },
     answer: {
-      ar: 'دوس «افتح متجرك الآن»، هيوصلك كود على إيميلك، ضيف منتجاتك وابدأ تستقبل طلبات. التجربة 7 أيام ببلاش',
-      en: 'Tap «Open your store now», a code reaches your email, add your products and start taking orders. The trial is 7 days free',
+      ar: 'اضغط «افتح متجرك الآن»، وسجل برقم موبايلك وإيميلك، وهيوصلك كود تفعيل. بعدها ضيف منتجاتك وابدأ استقبال الطلبات',
+      en: 'Tap «Open your store now», sign up with your mobile and email, and enter the code you receive. Then add your products and start taking orders',
     },
   },
   {
-    question: { ar: 'تأكيد الواتساب بيشتغل إزاي؟', en: 'How does WhatsApp confirmation work?' },
+    question: { ar: 'محتاج خبرة تقنية؟', en: 'Do I need technical experience?' },
     answer: {
-      ar: 'بعد ما تربط رقم متجرك، كل عميل بتوصله رسالة فيها تفاصيل طلبه، يدوس «تأكيد الطلب» أو «إلغاء الطلب» والطلب يتأكد أو يتلغي لوحده',
-      en: "Once your store's number is connected, every customer gets a message with the order details, taps Confirm or Cancel, and the order is confirmed or cancelled by itself",
+      ar: 'لأ. لوحة التحكم بالعربي وخطواتها واضحة، ولو احتجت مساعدة فريق الدعم معاك على واتساب',
+      en: 'No. The dashboard is in Arabic with clear steps, and the support team is on WhatsApp if you need help',
     },
   },
   {
-    question: { ar: 'التحويلات بتتطابق مع الطلبات إزاي؟', en: 'How are transfers matched to orders?' },
+    question: { ar: 'التجربة المجانية فيها إيه؟', en: 'What does the free trial include?' },
     answer: {
-      ar: 'تطبيق CoCo Pay بيشتغل على موبايل Android اللي بتوصله رسايل المحفظة، ويطابق كل تحويل مع طلبه برقم العملية والمبلغ. والسكرين شوت لوحدها عمرها ما تأكد تحويل',
-      en: 'The CoCo Pay app runs on the Android phone that gets the wallet messages and matches each transfer to its order by transaction number and amount. A screenshot alone never confirms a transfer',
+      ar: '7 أيام تجرب فيها المتجر والطلبات والشحن والتقارير من غير ما تدفع أي مبلغ. تصميم المتجر بالذكاء الاصطناعي أو عن طريق فريقنا بيبدأ بعد الاشتراك',
+      en: '7 days to try the store, orders, shipping and reports without paying anything. Store design with AI or by our team starts after you subscribe',
     },
   },
   {
-    question: { ar: 'أدفع الاشتراك إزاي؟ وعملائي يدفعوا إزاي؟', en: 'How do I pay, and how do my customers pay?' },
+    question: { ar: 'تأكيد الطلبات على واتساب بيتم إزاي؟', en: 'How does WhatsApp confirmation work?' },
     answer: {
-      ar: 'الاشتراك بيتدفع أونلاين من بوابة إيزي كاش بالفيزا أو ماستركارد أو ميزة أو المحافظ أو فوري أو أمان. وعملاءك يدفعوا عند الاستلام، أو يحولوا كل المبلغ أو جزء منه على فودافون كاش وانستا باي',
-      en: 'The subscription is paid online through EasyKash by Visa, Mastercard, Meeza, mobile wallets, Fawry or Aman. Your customers pay on delivery, or transfer all or part of the amount by Vodafone Cash and InstaPay',
+      ar: 'بعد ما تربط رقم متجرك، كل عميل بتوصله رسالة بتفاصيل طلبه وفيها زر للتأكيد وزر للإلغاء. لما يضغط، حالة الطلب تتحدث عندك تلقائيًا',
+      en: 'Once your store number is connected, every customer gets a message with the order details and two buttons, confirm and cancel. When they tap, the order updates in your dashboard automatically',
     },
   },
   {
-    question: { ar: 'الأسعار كام؟', en: 'What does it cost?' },
+    question: { ar: 'أتأكد إزاي إن تحويل العميل وصل؟', en: 'How do I know a transfer really arrived?' },
     answer: {
-      ar: 'تلات باقات وكلها فيها كل المميزات: 3 شهور ب 3,900 ج.م، و6 شهور + شهر هدية ب 7,500 ج.م، و9 شهور + 3 شهور هدية ب 10,000 ج.م. ومن غير أي عمولة على طلباتك',
-      en: 'Three plans, all with every feature: 3 months for 3,900 EGP, 6 months + 1 free month for 7,500 EGP, and 9 months + 3 free months for 10,000 EGP. With no commission on your orders',
+      ar: 'تطبيق كوكو باي على موبايل Android بيقرأ رسالة المحفظة أول ما توصل، ويطابق المبلغ ورقم العملية مع الطلب. يعني التأكيد بيعتمد على وصول المبلغ نفسه، مش على صورة التحويل',
+      en: 'The CoCo Pay app on an Android phone reads the wallet message as it arrives and matches the amount and transaction number to the order. Confirmation depends on the amount arriving, not on a picture of the transfer',
+    },
+  },
+  {
+    question: { ar: 'عملائي يقدروا يدفعوا إزاي؟', en: 'How can my customers pay?' },
+    answer: {
+      ar: 'الدفع عند الاستلام، أو تحويل على فودافون كاش أو انستا باي، بالمبلغ كامل أو بعربون والباقي عند الاستلام. التحويل بيوصل لحسابك مباشرة',
+      en: 'Cash on delivery, or a transfer by Vodafone Cash or InstaPay, for the full amount or a deposit with the rest on delivery. Transfers go straight to your account',
+    },
+  },
+  {
+    question: { ar: 'الاشتراك بكام وأدفعه إزاي؟', en: 'What does it cost and how do I pay?' },
+    answer: {
+      ar: '3 شهور ب 3,900 ج.م، أو 6 شهور + شهر هدية ب 7,500 ج.م، أو 9 شهور + 3 شهور هدية ب 10,000 ج.م. وتدفع أونلاين عن طريق إيزي كاش بالبطاقة أو المحفظة أو فوري أو أمان',
+      en: '3 months for 3,900 EGP, 6 months + 1 free month for 7,500 EGP, or 9 months + 3 free months for 10,000 EGP. You pay online through EasyKash by card, wallet, Fawry or Aman',
+    },
+  },
+  {
+    question: { ar: 'في مصاريف تانية غير الاشتراك؟', en: 'Are there costs besides the subscription?' },
+    answer: {
+      ar: 'المنصة ما بتاخدش أي عمولة على طلباتك. رسائل واتساب الرسمية ليها سعر تحدده Meta، وسعر كل رسالة واضح لك في لوحة التحكم',
+      en: 'The platform takes no commission on your orders. Official WhatsApp messages have a price set by Meta, and the price of each message is shown in your dashboard',
     },
   },
   {
     question: { ar: 'بياناتي في أمان؟', en: 'Is my data safe?' },
     answer: {
-      ar: 'أيوه. الاتصال مشفر، وفيه نسخة احتياطية مشفرة كل يوم، وبياناتك مش بتتباع ولا بتستخدم في إعلانات',
+      ar: 'أيوه. الاتصال مشفر، وفي نسخة احتياطية مشفرة كل يوم، وبياناتك ما بتتباعش ولا بتستخدم في إعلانات',
       en: 'Yes. The connection is encrypted, there is an encrypted backup every day, and your data is never sold or used for ads',
     },
   },
