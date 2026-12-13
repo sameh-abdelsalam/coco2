@@ -54,15 +54,16 @@ type row struct {
 	CertExpiresAt *time.Time
 	UpdatedAt     time.Time
 	Order         *PendingOrder // waiting for its TXT records (acme.go)
+	Away          bool          // active, but its record no longer points at the platform
 }
 
 const rowColumns = `tenant_id, domain, status, message, with_www, attempts, next_check_at, checked_at,
-	cert_pem, key_sealed, cert_expires_at, updated_at, dns_order`
+	cert_pem, key_sealed, cert_expires_at, updated_at, dns_order, away`
 
 func scanRow(r pgx.Row) (row, error) {
 	var d row
 	err := r.Scan(&d.TenantID, &d.Domain, &d.Status, &d.Message, &d.WithWWW, &d.Attempts, &d.NextCheckAt, &d.CheckedAt,
-		&d.CertPEM, &d.KeySealed, &d.CertExpiresAt, &d.UpdatedAt, &d.Order)
+		&d.CertPEM, &d.KeySealed, &d.CertExpiresAt, &d.UpdatedAt, &d.Order, &d.Away)
 	return d, err
 }
 

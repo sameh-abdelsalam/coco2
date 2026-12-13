@@ -24,6 +24,10 @@ check "dashboard API health" "https://dashboard.$D/healthz" 200
 # variable) must answer 200 with its head written by the server. The test store was removed 2026-12-10.
 check "unknown store answers 404" "https://no-such-store-smoke.$D/" 404 "<html"
 [ -z "${SMOKE_STORE:-}" ] || check "store on its subdomain" "https://$SMOKE_STORE.$D/" 200 "<link rel=\"canonical\""
+[ -z "${SMOKE_STORE:-}" ] || check "missing store page answers 404" "https://$SMOKE_STORE.$D/no-such-page-smoke/x" 404 "<html"
+# Link checkers and search tools ask with HEAD: the same answer as GET, never 405.
+code=$(curl -sI -m 20 -o /dev/null -w '%{http_code}' "https://no-such-store-smoke.$D/")
+if [ "$code" = 404 ]; then echo "ok   store pages answer HEAD"; else echo "FAIL store pages answer HEAD: status $code"; fail=1; fi
 check "old store address closed" "https://$D/store/" 404
 check "AI guide page" "https://$D/ai" 200
 check "pay page font Regular" "https://$D/pay/fonts/thmanyahsans-Regular.woff2" 200 wOF2

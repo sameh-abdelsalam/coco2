@@ -51,10 +51,15 @@ func NewHandler(pool *pgxpool.Pool, domains HostLookup, platformHost string) *Ha
 
 // Routes: GET /seo/robots.txt, GET /seo/sitemap.xml and, with WithPages, GET /seo/page.
 func (h *Handler) Routes(r chi.Router) {
-	r.Get("/seo/robots.txt", h.robots)
-	r.Get("/seo/sitemap.xml", h.sitemap)
+	// HEAD too: link checkers, search tools and some link previews ask for the answer without its body.
+	both := func(path string, fn http.HandlerFunc) {
+		r.Get(path, fn)
+		r.Head(path, fn)
+	}
+	both("/seo/robots.txt", h.robots)
+	both("/seo/sitemap.xml", h.sitemap)
 	if h.pages != nil {
-		r.Get("/seo/page", h.page) // a store page with its search and share data (page.go)
+		both("/seo/page", h.page) // a store page with its search and share data (page.go)
 	}
 }
 
@@ -233,7 +238,7 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 // platformIndex lists the sitemap of every active store on its subdomain (stores on their own domain list theirs there).
 func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> '' AND `+db.StoreState+` <> 'closed'
-		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active') ORDER BY t.slug LIMIT 49000`)
+		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active' AND NOT d.away) ORDER BY t.slug LIMIT 49000`)
 	if err != nil {
 		http.Error(w, "error", http.StatusInternalServerError)
 		return

@@ -387,4 +387,8 @@ func TestDomainReadyBeforeSwitch(t *testing.T) {
 		t.Fatalf("away: %+v", d)
 	}
 	main("move-"+suffix+".cocoorders.com", "")
+	// A check that could not read the platform's own address changes nothing.
+	delete(res, "cocoorders.com")
+	runUntilChecked(t, ctx, pool, s, w, tid)
+	main("move-"+suffix+".cocoorders.com", "")
 }

@@ -18,6 +18,10 @@ const maxFetch = 8 << 20
 
 var errNotImage = errors.New("not an image")
 
+// fetching bounds the pictures one server reads at once (8 MB each), so many stores moving in
+// together wait their turn instead of filling its memory.
+var fetching = make(chan struct{}, 32)
+
 // fetcher reads pictures from public addresses only (webhooks.PublicTransport resolves each host
 // itself, redirects too), so an address in an import file can never reach the platform's servers.
 var fetcher = &http.Client{
@@ -46,6 +50,12 @@ func (h *Handler) fetch(w http.ResponseWriter, r *http.Request) {
 	if err := httpx.DecodeJSON(r, &in, 8<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات غير صحيحة.", nil)
 		return
+	}
+	select {
+	case fetching <- struct{}{}:
+		defer func() { <-fetching }()
+	case <-r.Context().Done():
+		return // the browser left
 	}
 	data, kind, err := readRemote(r.Context(), fetcher, strings.TrimSpace(in.URL))
 	if err != nil {

@@ -315,7 +315,12 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Each merchant: a payment method in Meta for the messages the store starts.
 - Real shipping prices and the real catalog (owner).
 
+**Next (owner approved 2026-12-13)**
+- Move a store's products by its link, on the server, with a review before saving: Shopify, WooCommerce, Easy Orders, Zid,
+  YouCan and Salla first; Wuilt, Odoo and Wix after; any other website by its search data (JSON-LD), else by file.
+
 **Before going live**
+- Move a real domain with a working website (TXT certificate, then the switch).
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.
 - Store speed measured on a real phone.

@@ -61,7 +61,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 	}
 	platform := platformIPs(ctx, w.resolver, w.platformHost)
 	if len(platform) == 0 {
-		return result{Status: d.Status, Message: d.Message, Attempts: d.Attempts, Next: now.Add(5 * time.Minute)}
+		return result{Status: d.Status, Message: d.Message, Attempts: d.Attempts, Next: now.Add(5 * time.Minute), Away: d.Away}
 	}
 	ok, elsewhere, why := pointsAt(ctx, w.resolver, d.Domain, platform)
 	if !ok {

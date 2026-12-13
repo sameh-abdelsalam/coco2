@@ -143,10 +143,10 @@ export const featureGroups: FeatureGroup[] = [
       },
       {
         icon: FileSpreadsheet,
-        title: { ar: 'انقل بياناتك بسهولة', en: 'Bring your data easily' },
+        title: { ar: 'انقل متجرك بسهولة', en: 'Move your store easily' },
         description: {
-          ar: 'استورد منتجاتك وطلباتك من ملف واحد، وراجعها قبل الحفظ، بدل ما تسجلها واحد واحد',
-          en: 'Import products and orders from a file and review them before saving, instead of entering them one by one',
+          ar: 'استورد طلباتك ومنتجاتك بصورها من ملف، وروابطك القديمة تفتح صفحاتها الجديدة على نفس الدومين',
+          en: 'Import your orders, and your products with their pictures, from a file, and your old links open their new pages on the same domain',
         },
       },
       {
@@ -448,8 +448,8 @@ export const faqs: Faq[] = [
     icon: FileSpreadsheet,
     question: { ar: 'عندي متجر، أنقله إزاي؟', en: 'Can I move my store?' },
     answer: {
-      ar: 'لو متجرك على منصة جاهزة، تستورد منتجاتك وطلباتك من ملف تجهزه على Excel، وتضيف الصور، وتربط الدومين الخاص بك. ولو موقعك برمجة خاصة، سيبه شغال زي ما هو: مبرمج موقعك يربطه بلوحة التحكم، وتوصلك طلباته فيها وتستفيد بمميزاتنا',
-      en: 'If your store is on a ready-made platform, import your products and orders from a file you prepare in Excel, add the pictures, and connect your own domain. If your website is custom built, keep it as it is: your developer connects it to our dashboard, its orders arrive there, and you use our features',
+      ar: 'لو متجرك على منصة جاهزة، تستورد طلباتك ومنتجاتك بصورها من ملف تجهزه على Excel، وموقعك القديم يفضل شغال لحد ما متجرك الجديد يجهز. ولما تنقل نفس الدومين، تقدر تخلي روابطك القديمة في جوجل والإعلانات تفتح صفحاتها الجديدة. ولو موقعك برمجة خاصة، سيبه شغال زي ما هو: مبرمج موقعك يربطه بلوحة التحكم، وتوصلك طلباته فيها وتستفيد بمميزاتنا',
+      en: 'If your store is on a ready-made platform, import your orders, and your products with their pictures, from a file you prepare in Excel, while your old website keeps working until the new store is ready. When you move the same domain, your old links on Google and in ads can open their new pages. If your website is custom built, keep it as it is: your developer connects it to our dashboard, its orders arrive there, and you use our features',
     },
   },
   {

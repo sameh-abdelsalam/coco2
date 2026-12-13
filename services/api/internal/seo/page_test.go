@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/catalog"
@@ -149,13 +150,17 @@ func TestPageRedirects(t *testing.T) {
 	}
 	for _, c := range cases {
 		h := NewHandler(nil, fakeHosts{tid: uuid.New(), domain: c.domain}, "cocoorders.com").WithPages(fakePages{}, f).WithOldLinks(old)
-		req := httptest.NewRequest(http.MethodGet, "/seo/page", nil)
-		req.Host = c.host
-		req.Header.Set("X-Original-URI", c.uri)
-		rec := httptest.NewRecorder()
-		h.page(rec, req)
-		if rec.Code != c.code || rec.Header().Get("Location") != c.location {
-			t.Errorf("%s%s: %d %q, want %d %q", c.host, c.uri, rec.Code, rec.Header().Get("Location"), c.code, c.location)
+		router := chi.NewRouter()
+		h.Routes(router)
+		for _, method := range []string{http.MethodGet, http.MethodHead} { // link checkers ask with HEAD
+			req := httptest.NewRequest(method, "/seo/page", nil)
+			req.Host = c.host
+			req.Header.Set("X-Original-URI", c.uri)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != c.code || rec.Header().Get("Location") != c.location {
+				t.Errorf("%s %s%s: %d %q, want %d %q", method, c.host, c.uri, rec.Code, rec.Header().Get("Location"), c.code, c.location)
+			}
 		}
 	}
 }
