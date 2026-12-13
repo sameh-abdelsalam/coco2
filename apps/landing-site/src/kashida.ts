@@ -1,4 +1,4 @@
-// Tatweel on the intro site's section titles, its cards' titles and descriptions, and the hero's feature list (owner, 2026-12-13: an exception to the no-tatweel rule; this is
+// Tatweel on the intro site's section titles, its cards' titles and descriptions, the common questions and the hero's feature list (owner, 2026-12-13: an exception to the no-tatweel rule; this is
 // the one file tools/copy-rules.mjs lets hold the character). Stretches the longest word of a title once, between
 // two letters that join, nearest its end.
 

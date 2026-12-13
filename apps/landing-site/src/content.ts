@@ -8,10 +8,12 @@ import {
   BarChart3,
   Bell,
   BellRing,
+  CalendarCheck,
   ClipboardPlus,
   CreditCard,
   FileChartColumn,
   FileSpreadsheet,
+  Gift,
   Globe,
   HandCoins,
   History,
@@ -430,77 +432,88 @@ export const featureGroups: FeatureGroup[] = [
   },
 ];
 
-export type Faq = { question: T; answer: T };
+export type Faq = { icon: Feature['icon']; question: T; answer: T };
 
+// What a merchant asks before paying. Questions stay short: each one is a single line on a phone.
 export const faqs: Faq[] = [
   {
-    question: { ar: 'يعني إيه CoCo Orders؟', en: 'What is CoCo Orders?' },
+    icon: Gift,
+    question: { ar: 'هستلم إيه لما أشترك؟', en: 'What do I get?' },
     answer: {
-      ar: 'منصة مصرية لأصحاب المتاجر، بتجمع لك متجر إلكتروني باسمك وإدارة كاملة لطلباتك: التأكيد على واتساب، والدفع، والشحن، والمرتجعات، والأرباح',
-      en: 'An Egyptian platform for store owners that brings together your own online store and full order management: WhatsApp confirmation, payment, shipping, returns and profit',
+      ar: 'متجر جاهز باسمك: تكتب لفريقنا الشكل اللي في بالك وهو يصممه لك هدية. ومعاه لوحة تحكم فيها تأكيد الطلبات والتحويلات والشحن والمرتجعات والأرباح. كل الباقات فيها نفس المميزات، والفرق في المدة بس',
+      en: 'A ready store under your name: tell our team the look you have in mind and they design it as a gift. With it, a dashboard for confirmation, transfers, shipping, returns and profit. Every plan has the same features, only the period differs',
     },
   },
   {
-    question: { ar: 'أبدأ إزاي؟', en: 'How do I start?' },
+    icon: FileSpreadsheet,
+    question: { ar: 'عندي متجر، أنقله إزاي؟', en: 'Can I move my store?' },
     answer: {
-      ar: 'اضغط «افتح متجرك الآن»، وسجل برقم موبايلك وإيميلك، وهيوصلك كود تفعيل. بعدها ضيف منتجاتك وابدأ استقبال الطلبات',
-      en: 'Tap «Open your store now», sign up with your mobile and email, and enter the code you receive. Then add your products and start taking orders',
+      ar: 'عندك طريقتين: تستورد منتجاتك وطلباتك من ملف تجهزه على Excel وتراجعها قبل الحفظ، أو تسيب موقعك شغال زي ما هو وتربطه بالمنصة، فتوصلك طلباته في نفس لوحة التحكم',
+      en: 'Two ways: import your products and orders from a file you prepare in Excel and review them before saving, or keep your website as it is and connect it, so its orders reach the same dashboard',
     },
   },
   {
-    question: { ar: 'محتاج خبرة تقنية؟', en: 'Do I need technical experience?' },
+    icon: PackageX,
+    question: { ar: 'أقلل رفض الاستلام إزاي؟', en: 'How do I cut refusals?' },
     answer: {
-      ar: 'لأ. لوحة التحكم بالعربي وخطواتها واضحة، ولو احتجت مساعدة فريق الدعم معاك على واتساب',
-      en: 'No. The dashboard is in Arabic with clear steps, and the support team is on WhatsApp if you need help',
+      ar: 'بأربع خطوات قبل الشحن: العميل يأكد طلبه بزر على واتساب، وتشوف نسبة استلامه لطلباته السابقة، وتطلب عربون لو حبيت، وتحظر الرقم اللي رفض الاستلام أكتر من مرة',
+      en: 'Four steps before shipping: the customer confirms with a WhatsApp button, you see how many past orders they received, you ask for a deposit if you like, and you block a number that keeps refusing',
     },
   },
   {
-    question: { ar: 'التجربة المجانية فيها إيه؟', en: 'What does the free trial include?' },
+    icon: SiWhatsapp,
+    question: { ar: 'واتساب متجري هيتأثر؟', en: 'Will WhatsApp change?' },
     answer: {
-      ar: '7 أيام تجرب فيها المتجر والطلبات والشحن والتقارير من غير ما تدفع أي مبلغ. تصميم المتجر بالذكاء الاصطناعي أو عن طريق فريقنا بيبدأ بعد الاشتراك',
-      en: '7 days to try the store, orders, shipping and reports without paying anything. Store design with AI or by our team starts after you subscribe',
+      ar: 'لأ. رقمك بيتربط بالطريقة الرسمية من Meta، وتفضل تستخدمه عادي من تطبيق واتساب للأعمال على موبايلك، والمحادثات تظهر لك كمان في لوحة التحكم',
+      en: 'No. Your number is connected the official Meta way, you keep using it in the WhatsApp Business app on your phone, and the chats also appear in your dashboard',
     },
   },
   {
-    question: { ar: 'تأكيد الطلبات على واتساب بيتم إزاي؟', en: 'How does WhatsApp confirmation work?' },
+    icon: HandCoins,
+    question: { ar: 'رسالة التأكيد بكام؟', en: 'Cost per message?' },
     answer: {
-      ar: 'بعد ما تربط رقم متجرك، كل عميل بتوصله رسالة بتفاصيل طلبه وفيها زر للتأكيد وزر للإلغاء. لما يضغط، حالة الطلب تتحدث عندك تلقائيًا',
-      en: 'Once your store number is connected, every customer gets a message with the order details and two buttons, confirm and cancel. When they tap, the order updates in your dashboard automatically',
+      ar: 'حوالي 20 قرش للرسالة بسعر Meta في 2026، يعني حوالي 100 ج.م لكل 500 طلب. بتدفعها لشركة Meta من حسابك عندها، والمنصة ما بتاخدش عليها أي زيادة ولا عمولة على طلباتك',
+      en: "About 0.20 EGP a message at Meta's 2026 price, so about 100 EGP for 500 orders. You pay Meta from your own account with them; the platform adds nothing and takes no commission on your orders",
     },
   },
   {
-    question: { ar: 'أتأكد إزاي إن تحويل العميل وصل؟', en: 'How do I know a transfer really arrived?' },
+    icon: BadgeCheck,
+    question: { ar: 'أتأكد من التحويل إزاي؟', en: 'Is the transfer real?' },
     answer: {
-      ar: 'تطبيق كوكو باي على موبايل Android بيقرأ رسالة المحفظة أول ما توصل، ويطابق المبلغ ورقم العملية مع الطلب. يعني التأكيد بيعتمد على وصول المبلغ نفسه، مش على صورة التحويل',
-      en: 'The CoCo Pay app on an Android phone reads the wallet message as it arrives and matches the amount and transaction number to the order. Confirmation depends on the amount arriving, not on a picture of the transfer',
+      ar: 'تطبيق كوكو باي على موبايل Android بيقرأ رسالة فودافون كاش أو انستا باي أول ما توصل، ويطابق المبلغ مع الطلب. يعني الطلب يتأكد لما المبلغ يوصل حسابك فعلًا، مش بصورة تحويل ممكن تكون متعدلة',
+      en: 'The CoCo Pay app on an Android phone reads the Vodafone Cash or InstaPay message as it arrives and matches the amount to the order. An order is confirmed when the amount really reaches your account, not by a picture that may be edited',
     },
   },
   {
-    question: { ar: 'عملائي يقدروا يدفعوا إزاي؟', en: 'How can my customers pay?' },
+    icon: Truck,
+    question: { ar: 'أشحن مع أنهي شركة؟', en: 'Which carriers?' },
     answer: {
-      ar: 'الدفع عند الاستلام، أو تحويل على فودافون كاش أو انستا باي، بالمبلغ كامل أو بعربون والباقي عند الاستلام. التحويل بيوصل لحسابك مباشرة',
-      en: 'Cash on delivery, or a transfer by Vodafone Cash or InstaPay, for the full amount or a deposit with the rest on delivery. Transfers go straight to your account',
+      ar: 'أي شركة بتتعامل معاها، وبنفس اتفاقك وأسعارك. تضيفها وتحدد سعر كل محافظة، وتطبع البوالص وكشف التسليم، وتعرف المبالغ اللي لسه عندها ليك',
+      en: 'Any carrier you already work with, on your own terms and prices. Add it, set a price for each governorate, print waybills and the handover sheet, and see the amounts it still holds for you',
     },
   },
   {
-    question: { ar: 'الاشتراك بكام وأدفعه إزاي؟', en: 'What does it cost and how do I pay?' },
+    icon: CalendarCheck,
+    question: { ar: 'التجربة المجانية فيها إيه؟', en: 'What is in the trial?' },
     answer: {
-      ar: '3 شهور ب 3,900 ج.م، أو 6 شهور + شهر هدية ب 7,500 ج.م، أو 9 شهور + 3 شهور هدية ب 10,000 ج.م. وتدفع أونلاين عن طريق إيزي كاش بالبطاقة أو المحفظة أو فوري أو أمان',
-      en: '3 months for 3,900 EGP, 6 months + 1 free month for 7,500 EGP, or 9 months + 3 free months for 10,000 EGP. You pay online through EasyKash by card, wallet, Fawry or Aman',
+      ar: '7 أيام تجرب فيها المتجر والطلبات والشحن والتقارير، من غير أي رسوم. سجل برقم موبايلك وإيميلك وابدأ على طول. تصميم المتجر الهدية بيبدأ بعد الاشتراك',
+      en: '7 days to try the store, orders, shipping and reports at no cost. Sign up with your mobile and email and start right away. The gift store design starts after you subscribe',
     },
   },
   {
-    question: { ar: 'في مصاريف تانية غير الاشتراك؟', en: 'Are there costs besides the subscription?' },
+    icon: RotateCcw,
+    question: { ar: 'في تجديد تلقائي؟', en: 'Does it auto-renew?' },
     answer: {
-      ar: 'المنصة ما بتاخدش أي عمولة على طلباتك. وتأكيد الطلبات على واتساب ضمن اشتراكك. سعر الرسالة بس بتدفعه لشركة Meta مباشرة من حسابك عندها، والمنصة ما بتاخدش عليه أي حاجة، وسعر كل رسالة واضح لك في لوحة التحكم',
-      en: 'The platform takes no commission on your orders. WhatsApp order confirmation is part of your subscription. You pay only the message price, straight to Meta from your own account with them; the platform adds nothing, and the price of each message is shown in your dashboard',
+      ar: 'لأ، التجديد بقرارك انت. وتقدر تلغي في أي وقت من غير رسوم، ومتجرك يفضل شغال لآخر المدة المدفوعة. المبلغ المدفوع مش بيترد تلقائيًا، فجرب الأسبوع المجاني الأول واشترك وانت مطمن',
+      en: 'No, renewing is your decision. You can cancel at any time with no fee, and your store works until the paid period ends. Payments are not refunded automatically, so use the free week first and subscribe when you are sure',
     },
   },
   {
-    question: { ar: 'بياناتي في أمان؟', en: 'Is my data safe?' },
+    icon: ShieldCheck,
+    question: { ar: 'لو الاشتراك خلص؟', en: 'What if my plan ends?' },
     answer: {
-      ar: 'أيوه. الاتصال مشفر، وفي نسخة احتياطية مشفرة كل يوم، وبياناتك ما بتتباعش ولا بتستخدم في إعلانات',
-      en: 'Yes. The connection is encrypted, there is an encrypted backup every day, and your data is never sold or used for ads',
+      ar: 'المتجر ولوحة التحكم بيقفوا مؤقتًا، وبياناتك تفضل محفوظة، وأول ما تجدد كل حاجة ترجع زي ما كانت. لو ما جددتش، بتتمسح بعد حوالي 3 شهور، ويوصلك تنبيه على إيميلك قبلها',
+      en: 'The store and dashboard pause, your data is kept, and everything returns as it was once you renew. If you do not renew, it is deleted after about 3 months, with an email warning before that',
     },
   },
 ];
