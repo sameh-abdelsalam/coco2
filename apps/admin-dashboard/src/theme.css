@@ -53,88 +53,87 @@ body {
   color: var(--c-text);
 }
 
-html:not(.light) {
-  /* Lime fills carry dark text, also on what sits inside them (white on lime cannot be read). */
-  :is([class^='bg-[var(--c-brand)] '], [class*=' bg-[var(--c-brand)] '], [class$=' bg-[var(--c-brand)]']) :is(.text-white, [class*='text-white/']) {
-    color: #0c0c0c;
-  }
-  .bg-emerald-600 {
-    background-color: #c6f432;
-    color: #0c0c0c;
-  }
-  .text-emerald-700,
-  .text-emerald-900 {
-    color: #c6f432;
-  }
-  .bg-emerald-50 {
-    background-color: #1f2410;
-  }
+/* Dark only (written flat, not nested: older phones drop nested rules). */
+/* Lime fills carry dark text, also on what sits inside them (white on lime cannot be read). */
+html:not(.light) :is([class^='bg-[var(--c-brand)] '], [class*=' bg-[var(--c-brand)] '], [class$=' bg-[var(--c-brand)]']) :is(.text-white, [class*='text-white/']) {
+  color: #0c0c0c;
+}
+html:not(.light) .bg-emerald-600 {
+  background-color: #c6f432;
+  color: #0c0c0c;
+}
+html:not(.light) .text-emerald-700,
+html:not(.light) .text-emerald-900 {
+  color: #c6f432;
+}
+html:not(.light) .bg-emerald-50 {
+  background-color: #1f2410;
+}
 
-  /* Status tones: the light washes become low tints on dark, their text lighter. */
-  .bg-rose-50,
-  .bg-rose-100 {
-    background-color: rgb(244 63 94 / 0.12);
-  }
-  .bg-amber-50,
-  .bg-amber-100 {
-    background-color: rgb(245 158 11 / 0.12);
-  }
-  .text-rose-700,
-  .text-rose-800,
-  .text-rose-600 {
-    color: #fb7185;
-  }
-  .text-amber-700,
-  .text-amber-800,
-  .text-amber-900,
-  .text-yellow-800,
-  .text-orange-900 {
-    color: #fbbf24;
-  }
-  .text-sky-800,
-  .text-sky-900,
-  .text-blue-700 {
-    color: #7dd3fc;
-  }
-  .text-violet-900 {
-    color: #c4b5fd;
-  }
-  .border-rose-200,
-  .border-rose-300 {
-    border-color: rgb(244 63 94 / 0.4);
-  }
-  .border-amber-200,
-  .border-amber-300,
-  .border-yellow-200 {
-    border-color: rgb(245 158 11 / 0.4);
-  }
-  .bg-sky-50,
-  .bg-sky-50\/60,
-  .bg-sky-100 {
-    background-color: rgb(14 165 233 / 0.12);
-  }
-  .border-sky-300,
-  .border-sky-200 {
-    border-color: rgb(14 165 233 / 0.4);
-  }
+/* Status tones: the light washes become low tints on dark, their text lighter. */
+html:not(.light) .bg-rose-50,
+html:not(.light) .bg-rose-100 {
+  background-color: rgb(244 63 94 / 0.12);
+}
+html:not(.light) .bg-amber-50,
+html:not(.light) .bg-amber-100 {
+  background-color: rgb(245 158 11 / 0.12);
+}
+html:not(.light) .text-rose-700,
+html:not(.light) .text-rose-800,
+html:not(.light) .text-rose-600 {
+  color: #fb7185;
+}
+html:not(.light) .text-amber-700,
+html:not(.light) .text-amber-800,
+html:not(.light) .text-amber-900,
+html:not(.light) .text-yellow-800,
+html:not(.light) .text-orange-900 {
+  color: #fbbf24;
+}
+html:not(.light) .text-sky-800,
+html:not(.light) .text-sky-900,
+html:not(.light) .text-blue-700 {
+  color: #7dd3fc;
+}
+html:not(.light) .text-violet-900 {
+  color: #c4b5fd;
+}
+html:not(.light) .border-rose-200,
+html:not(.light) .border-rose-300 {
+  border-color: rgb(244 63 94 / 0.4);
+}
+html:not(.light) .border-amber-200,
+html:not(.light) .border-amber-300,
+html:not(.light) .border-yellow-200 {
+  border-color: rgb(245 158 11 / 0.4);
+}
+html:not(.light) .bg-sky-50,
+html:not(.light) .bg-sky-50\/60,
+html:not(.light) .bg-sky-100 {
+  background-color: rgb(14 165 233 / 0.12);
+}
+html:not(.light) .border-sky-300,
+html:not(.light) .border-sky-200 {
+  border-color: rgb(14 165 233 / 0.4);
+}
 
-  /* More status tones (payment statuses): orange, violet and emerald washes as low tints on dark. */
-  .bg-orange-50 {
-    background-color: rgb(249 115 22 / 0.12);
-  }
-  .border-orange-300 {
-    border-color: rgb(249 115 22 / 0.4);
-  }
-  .bg-violet-50 {
-    background-color: rgb(139 92 246 / 0.14);
-  }
-  .border-violet-300 {
-    border-color: rgb(139 92 246 / 0.45);
-  }
-  .border-emerald-200,
-  .border-emerald-300 {
-    border-color: rgb(198 244 50 / 0.35);
-  }
+/* More status tones (payment statuses): orange, violet and emerald washes as low tints on dark. */
+html:not(.light) .bg-orange-50 {
+  background-color: rgb(249 115 22 / 0.12);
+}
+html:not(.light) .border-orange-300 {
+  border-color: rgb(249 115 22 / 0.4);
+}
+html:not(.light) .bg-violet-50 {
+  background-color: rgb(139 92 246 / 0.14);
+}
+html:not(.light) .border-violet-300 {
+  border-color: rgb(139 92 246 / 0.45);
+}
+html:not(.light) .border-emerald-200,
+html:not(.light) .border-emerald-300 {
+  border-color: rgb(198 244 50 / 0.35);
 }
 
 /* Sign-in and sign-up only: a lime glow on the page, a frosted card, steps that slide in. */

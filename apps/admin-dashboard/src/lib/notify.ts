@@ -163,6 +163,7 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
  */
 function unlessFieldError(id: string) {
   // Only the form the user acted in: an unrelated failure elsewhere on the page still shows its toast.
+  // shortcut: Safari does not focus a clicked button, so there the toast still shows; pass the form in if that matters.
   const scope = document.activeElement?.closest('form, section, [role="dialog"]');
   if (!scope) return id;
   window.setTimeout(() => {
