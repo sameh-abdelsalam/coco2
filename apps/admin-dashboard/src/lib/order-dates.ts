@@ -85,4 +85,6 @@ export const addDaysISO = (iso: string, days: number) => {
 
 /** An order date as the API writes it ("2026/11/28 14:05") shown in 12 hours: "2026/11/28 2:05 PM". */
 export const showOrderDate = (text?: string) =>
-  (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (_, h: string, m: string) => `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`);
+  /\b(AM|PM)\b/.test(text ?? '')
+    ? (text ?? '')
+    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (_, h: string, m: string) => `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`);

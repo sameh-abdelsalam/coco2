@@ -138,6 +138,8 @@ All motion tokens and utilities live in the "MOTION SYSTEM" section of `src/inde
 
 ## 6. Modules and data
 
+Products list (owner, 2026-12-13): no PR- number under the product name (it tells a merchant nothing there); search by the number still opens the product, and orders and customers keep theirs.
+
 - Every module has a list page, a separate full-width create page and the edit route above, built as copies of the existing modules (orders, products, categories, customers, discount codes). New modules follow the same structure.
 - Data is held in stores made with `createCollection` (`src/lib/collection.ts`) and read with `useCollection`; they are filled and saved through `src/lib/api/` (`sync.ts`). Pages never keep their own copy of the data in `useState`.
 - Production only (owner, 2026-11-28): the dashboard always runs on the API; there is no sample-data mode, no sample records and no fixed value the merchant should set (prices, companies, payment methods, names). Every filter and list shows only what the store really has, installed and turned on. Imports from Excel go through CSV (`ImportDialog`).

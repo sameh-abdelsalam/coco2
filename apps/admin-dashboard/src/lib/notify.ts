@@ -162,8 +162,11 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
  * then, so it never shows.
  */
 function unlessFieldError(id: string) {
+  // Only the form the user acted in: an unrelated failure elsewhere on the page still shows its toast.
+  const scope = document.activeElement?.closest('form, section, [role="dialog"]');
+  if (!scope) return id;
   window.setTimeout(() => {
-    const shown = [...document.querySelectorAll<HTMLElement>('[data-field-error]')].some((el) => el.offsetParent !== null);
+    const shown = [...scope.querySelectorAll<HTMLElement>('[data-field-error]')].some((el) => el.offsetParent !== null);
     if (shown) set(toasts.filter((t) => t.id !== id));
   }, 0);
   return id;
