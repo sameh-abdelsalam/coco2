@@ -114,6 +114,9 @@ type fakeOld map[string]string
 
 func (f fakeOld) Find(_ context.Context, _ uuid.UUID, uri string) (string, string, error) {
 	path, query, _ := strings.Cut(uri, "?")
+	if path == "/db-down" {
+		return "", "", errors.New("db down")
+	}
 	return f[path], query, nil
 }
 
@@ -136,6 +139,7 @@ func TestPageRedirects(t *testing.T) {
 		{"hala.com", "hala.com", "/product/p1", 200, ""}, // the store's own page wins
 		{"hala.com", "hala.com", "/product/nope", 404, ""},
 		{"hala.com", "hala.com", "/a/b/c", 404, ""},
+		{"hala.com", "hala.com", "/db-down", 500, ""}, // a failed lookup is never "no such page"
 		{"hala.com", "hala.com", "/cart", 200, ""},
 		{"hala.com", "hala.com", "/order-success/o1", 200, ""},
 		{"hala.com", "hala.com", "/draft?page_preview=x", 200, ""},

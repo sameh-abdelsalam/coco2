@@ -160,7 +160,7 @@ export const PRODUCT_IMPORT: ImportSpec<ImportedProduct> = {
     [H.description]: ['description', 'body', 'details'],
     [H.published]: ['published', 'active', 'visible'],
     [H.pictures]: ['الصور', 'الصورة', 'صور المنتج', 'image src', 'images', 'image', 'photo', 'picture'],
-    [H.oldLink]: ['رابط المنتج', 'الرابط', 'handle', 'product url', 'permalink', 'url', 'link', 'slug'],
+    [H.oldLink]: ['رابط المنتج', 'الرابط', 'handle', 'product url', 'product link', 'permalink'],
   },
   title: 'استيراد المنتجات من ملف',
   hint: 'سطر لكل متغير: السطور التي لها نفس اسم المنتج تصبح منتجًا واحدًا بمتغيراته، والسطر بدون متغير منتج بسعر واحد. الفئة غير الموجودة تُضاف تلقائيًا، والصور تُنسخ من روابطها. إذا كان متجرك على موقع آخر فاكتب رابط كل منتج فيه، لينتقل من يفتحه إلى المنتج هنا.',

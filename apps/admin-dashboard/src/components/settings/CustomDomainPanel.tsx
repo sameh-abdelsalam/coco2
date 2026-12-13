@@ -151,7 +151,10 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
               {domain.verify?.length ? (
                 <>
                   <Records title="الخطوة 1: أضف سجل التحقق، وموقعك الحالي يظل يعمل كما هو" records={domain.verify} />
-                  <p className="text-[#555555] leading-relaxed">الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل النطاق إلى متجرك. لا تغيّر سجل النطاق قبلها.</p>
+                  <p className="text-[#555555] leading-relaxed">
+                    الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل النطاق إلى متجرك. إذا كان موقعك يبيع الآن فلا تغيّر سجل النطاق قبلها.
+                  </p>
+                  <Records title="النطاق جديد ولا يعمل عليه موقع؟ أضف هذا السجل مباشرة دون الخطوة 1" records={domain.dns} />
                 </>
               ) : (
                 <Records

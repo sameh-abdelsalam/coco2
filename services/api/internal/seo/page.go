@@ -112,7 +112,11 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	if h.old != nil && (missing || path == "/" && query != "") {
 		target, rest, err := h.old.Find(r.Context(), tid, uri)
 		if err != nil {
-			slog.Error("old link lookup", "error", err) // the page itself still answers
+			slog.Error("old link lookup", "error", err)
+			if missing { // not "no such page": crawlers drop a 404 (nginx serves the plain file)
+				http.Error(w, "error", http.StatusInternalServerError)
+				return
+			}
 		}
 		if target != "" {
 			// Only a page that exists: never a redirect to nothing, and never a loop.
