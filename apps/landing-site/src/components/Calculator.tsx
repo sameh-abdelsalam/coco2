@@ -10,9 +10,9 @@ import { useLang, type T } from '../i18n';
 
 // Published prices read on 2026-12-13, in EGP (1 USD = 54.242): change them together with the year shown below.
 const USD = 54.242;
-/** A store platform's commission on every order, in EGP: the owner's average (EasyOrders' global page says 4 cents, 2.17). */
+/** A store platform's commission on every order, in EGP: the owner's average. */
 const ORDER_FEE = 2;
-/** A freelancer's theme on such a platform: the middle of 25 to 50 dollars, the usual project budgets on Mostaql. */
+/** A freelancer's theme on such a platform: the middle of 25 to 50 dollars, the usual budgets of such projects. */
 const THEME = 2000;
 /** Meta's price of one confirmation message (metachannels/prices.go). */
 const META = 0.0036 * USD;
