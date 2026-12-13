@@ -9,10 +9,10 @@ import { useLiveTick } from '@/lib/live-areas';
  * the DNS record, issues the certificate and renews it by itself; the dashboard shows where it is.
  */
 
-export type DomainStatus = 'pending' | 'issuing' | 'active' | 'failed';
+export type DomainStatus = 'pending' | 'issuing' | 'ready' | 'active' | 'failed';
 
 export interface DnsRecord {
-  type: 'CNAME' | 'A';
+  type: 'CNAME' | 'A' | 'TXT';
   name: string;
   value: string;
 }
@@ -26,6 +26,8 @@ export interface StoreDomain {
   nextCheckAt: string;
   certExpiresAt?: string;
   dns: DnsRecord[];
+  /** TXT records that make the certificate while the previous website still works. */
+  verify?: DnsRecord[];
 }
 
 const DOMAIN_KEY = 'store-domain';

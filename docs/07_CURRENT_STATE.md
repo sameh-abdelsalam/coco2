@@ -72,6 +72,8 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   check) through `storeAddress` in `lib/api/domain-api.ts`; the CoCo Orders link stays the store's id for feeds.
   One address per store (owner, 2026-12-09): `<slug>.cocoorders.com`, or the own domain once active; the old
   `cocoorders.com/store/<slug>` address is gone (no redirect: no users yet). Landing pages at `<store>/<slug>`.
+- Moving a store in (2026-12-13, `docs/02`): old links, pictures and the certificate before the switch are tested on GitHub only;
+  not tried yet with a real domain and Let's Encrypt. A list of visited old addresses that have no page is postponed until merchants move.
 - Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own host (subdomain or domain),
   with a sitemap index at `cocoorders.com/sitemap.xml`
   (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each

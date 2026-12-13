@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Collapse } from '@/components/ui/collapse';
-import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Megaphone, Phone, Power, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
+import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Link2, Megaphone, Phone, Power, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +13,7 @@ import { IMAGE_ACCEPT } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Card } from '@/components/ui/card';
 import { CustomDomainPanel } from './CustomDomainPanel';
+import { OldLinksPanel } from './OldLinksPanel';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 
 type StoreData = Settings['store'];
@@ -148,13 +149,28 @@ export const StoreSettings: React.FC<{
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-[#0F9D58]" />
             <span className="flex-1 text-sm text-[#333333]">نطاق خاص (اختياري)</span>
-            <Status ok={domain?.status === 'active'} okText="يعمل" badText={domain?.status === 'failed' ? 'تعذّر التفعيل' : domain ? 'قيد التفعيل' : 'غير مضاف'} />
+            <Status
+              ok={domain?.status === 'active'}
+              okText="يعمل"
+              badText={domain?.status === 'failed' ? 'تعذّر التفعيل' : domain?.status === 'ready' ? 'جاهز للنقل' : domain ? 'قيد التفعيل' : 'غير مضاف'}
+            />
           </div>
           <CustomDomainPanel domain={domain} setDomain={setDomain} />
         </div>
 
         <SectionActions saveLabel="حفظ تشغيل المتجر" section={runSection} />
       </Card>
+
+      <Section
+        id="old-links"
+        open={open}
+        setOpen={setOpen}
+        icon={Link2}
+        title="الروابط القديمة"
+        hint="لمن نقل متجره من موقع آخر: من يفتح رابطًا قديمًا من جوجل أو إعلان ينتقل إلى صفحته هنا."
+      >
+        <OldLinksPanel />
+      </Section>
 
       <Section id="info" open={open} setOpen={setOpen} icon={Store} title="بيانات المتجر" hint="الاسم والنبذة وشريط الإعلان التي تظهر لعملائك.">
         <Field label="اسم المتجر" error={errors.storeName}>

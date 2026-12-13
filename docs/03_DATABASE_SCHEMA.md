@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0106` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0107` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -99,7 +99,8 @@ erDiagram
 ### 3.8 Store connection (migration `0023_store_keys`, storefront plan S1)
 - **`store_keys`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `kind TEXT CHECK (kind IN ('public', 'secret'))`, `name TEXT`, `display TEXT NOT NULL` (the whole public key; the start of a secret key), `secret_hash BYTEA NOT NULL` (SHA-256 of the whole key), `created_at`, `last_used_at` (written at most once a minute), `revoked_at`. One live public key per store (partial unique index). Keys are `pk_live_` / `sk_live_` + tenant id without dashes + `_` + 32 random bytes.
 - **`storefront_carts`** (migration `0024`, plan S2): `id UUID PK` (the store keeps only this), `tenant_id`, `items JSONB` (`[{productId, variantId, quantity}]`, never prices), `governorate`, `area`, `payment_method`, `plan`, `coupon`, `customer_name`, `customer_phone`, `order_id`, `order_number` (set once the cart becomes an order), `created_at`, `updated_at`. Forced row-level security.
-- **`store_domains`** (migration 0032, platform table without row security, like `tenants`): `tenant_id UUID PK`, `domain CITEXT UNIQUE`, `status` (`pending`, `issuing`, `active`, `failed`), `message`, `with_www`, `attempts`, `next_check_at` (indexed), `checked_at`, `cert_pem`, `key_sealed BYTEA` (AES-GCM with a key from APP_SECRET), `cert_expires_at`, `created_at`, `updated_at`. **`acme_challenges`**: `token PK`, `key_auth`, `expires_at`. **`acme_account`**: one row, `key_sealed`.
+- **`store_domains`** (migration 0032, platform table without row security, like `tenants`): `tenant_id UUID PK`, `domain CITEXT UNIQUE`, `status` (`pending`, `issuing`, `ready`, `active`, `failed`; `ready` (0107): certificate made by TXT while the previous website still has the domain), `dns_order JSONB` (0107, the open certificate order with its TXT records), `away` (0107, an active domain whose record left the platform), `message`, `with_www`, `attempts`, `next_check_at` (indexed), `checked_at`, `cert_pem`, `key_sealed BYTEA` (AES-GCM with a key from APP_SECRET), `cert_expires_at`, `created_at`, `updated_at`. **`acme_challenges`**: `token PK`, `key_auth`, `expires_at`. **`acme_account`**: one row, `key_sealed`.
+- **`store_old_links`** (migration 0107, row security): addresses of a store's previous website. `tenant_id`, `id UUID`, `path TEXT` (as `oldlinks.Key` writes it: no host, decoded, lower case; at most 1000 bytes, unique in the store), `target TEXT` (a page of the store, one slash first), `created_at`; PK `(tenant_id, id)`.
 - **`store_origins`**: `tenant_id`, `host CITEXT` (`mystore.com` or `localhost:3000`, stored without `www.`), `created_at`; primary key `(tenant_id, host)`. Both tables force row-level security.
 
 ---

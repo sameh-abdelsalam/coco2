@@ -44,13 +44,16 @@ func Key(raw string) (string, bool) {
 	if p, err := url.PathUnescape(path); err == nil {
 		path = p
 	}
+	if !validUTF8(path) { // before ToLower, which would hide it
+		return "", false
+	}
 	path = "/" + strings.Trim(strings.ToLower(path), "/")
 	if path == "/" || isFile(path[strings.LastIndexByte(path, '/')+1:]) {
 		if q := pageQuery(query); q != "" {
 			path += "?" + q
 		}
 	}
-	if path == "/" || len(path) > maxPath || strings.ContainsAny(path, "\x00\r\n") || !validUTF8(path) {
+	if path == "/" || len(path) > maxPath || strings.ContainsAny(path, "\x00\r\n") {
 		return "", false
 	}
 	return path, true

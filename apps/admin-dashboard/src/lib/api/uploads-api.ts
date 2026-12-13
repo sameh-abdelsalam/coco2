@@ -30,8 +30,11 @@ async function resized(bitmap: ImageBitmap, maxSide: number): Promise<Blob> {
   return jpeg;
 }
 
+/** Copies a picture of another website to the store's own pictures and returns its address (moving a store in). */
+export const importImage = async (url: string) => uploadImage(await api<Blob>('POST', '/admin/uploads/fetch', { url }, { readOnly: true, blob: true }));
+
 /** Uploads one picked image and returns the address to save on the product or category. */
-export async function uploadImage(file: File): Promise<string> {
+export async function uploadImage(file: Blob): Promise<string> {
   const bitmap = await createImageBitmap(file);
   try {
     const [large, small] = await Promise.all([resized(bitmap, LARGE_SIDE), resized(bitmap, SMALL_SIDE)]);

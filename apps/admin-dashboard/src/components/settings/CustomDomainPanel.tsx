@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Globe2, Trash2, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, Clock, Globe2, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { cn } from 'cn';
 import { Field, FieldError, inputCls } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
@@ -7,17 +7,38 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ConfirmDialog } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
 import { notify } from '@/lib/notify';
-import { removeStoreDomain, saveStoreDomain, type DomainStatus, type StoreDomain } from '@/lib/api/domain-api';
+import { removeStoreDomain, saveStoreDomain, type DnsRecord, type DomainStatus, type StoreDomain } from '@/lib/api/domain-api';
 
 /** How each status reads, with its color and icon. */
 export const DOMAIN_STATUS: Record<DomainStatus, { label: string; tone: string; icon: typeof Clock }> = {
   pending: { label: 'في انتظار سجل DNS', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
   issuing: { label: 'جارٍ إصدار شهادة الأمان', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
+  ready: { label: 'جاهز للنقل', tone: 'text-[#15803D] bg-[#DCFCE7] border-[#BBF7D0]', icon: CheckCircle2 },
   active: { label: 'يعمل', tone: 'text-[#15803D] bg-[#DCFCE7] border-[#BBF7D0]', icon: CheckCircle2 },
   failed: { label: 'لم ينجح بعد', tone: 'text-rose-700 bg-rose-50 border-rose-200', icon: TriangleAlert },
 };
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '');
+
+/** DNS records to add, each with its value to copy. */
+const Records = ({ title, records }: { title: string; records: DnsRecord[] }) => (
+  <div className="space-y-2">
+    <span className="block text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{title}</span>
+    {records.map((r) => (
+      <div key={`${r.type}-${r.name}-${r.value}`} className="grid grid-cols-3 gap-2 text-center" dir="ltr">
+        <div>
+          <span className="block text-[11px] text-[#555555]">Type</span>
+          <span className="block font-mono text-[#333333]">{r.type}</span>
+        </div>
+        <div>
+          <span className="block text-[11px] text-[#555555]">Name</span>
+          <span className="block font-mono text-[#333333] break-all">{r.name}</span>
+        </div>
+        <CopyField value={r.value} label="Value" />
+      </div>
+    ))}
+  </div>
+);
 
 /**
  * The store's own domain inside Settings > إعدادات المتجر (custom domains, 2026-11-28): the merchant
@@ -63,6 +84,17 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
     setDomain(res.data!);
     setValue(res.data!.domain);
     notify.success('تم حفظ النطاق', { description: 'أضف سجل DNS الموضح، وسيُفعَّل النطاق تلقائيًا.' });
+  };
+
+  // Saving the same domain again asks the server to check its records now.
+  const check = async () => {
+    if (!domain) return;
+    setSaving(true);
+    const res = await saveStoreDomain(domain.domain, domain.withWww);
+    setSaving(false);
+    if (res.error) return void notify.error('تعذّر بدء الفحص', { description: res.error });
+    setDomain(res.data!);
+    notify.success('بدأ فحص السجل', { description: 'تتحدث الحالة هنا تلقائيًا بعد الفحص.' });
   };
 
   const status = domain ? (DOMAIN_STATUS[domain.status] ?? DOMAIN_STATUS.pending) : undefined;
@@ -115,22 +147,32 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             </p>
           ) : (
             <>
-              <span className="block text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">أضف هذا السجل في لوحة النطاق لدى شركة النطاق</span>
-              <div className="space-y-2">
-                {domain.dns.map((r) => (
-                  <div key={`${r.type}-${r.name}-${r.value}`} className="grid grid-cols-3 gap-2 text-center" dir="ltr">
-                    <div>
-                      <span className="block text-[11px] text-[#555555]">Type</span>
-                      <span className="block font-mono text-[#333333]">{r.type}</span>
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-[#555555]">Name</span>
-                      <span className="block font-mono text-[#333333]">{r.name}</span>
-                    </div>
-                    <CopyField value={r.value} label="Value" />
-                  </div>
-                ))}
-              </div>
+              {/* A domain with a working website: first the certificate by TXT, then the move. */}
+              {domain.verify?.length ? (
+                <>
+                  <Records title="الخطوة 1: أضف سجل التحقق، وموقعك الحالي يظل يعمل كما هو" records={domain.verify} />
+                  <p className="text-[#555555] leading-relaxed">الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل النطاق إلى متجرك. لا تغيّر سجل النطاق قبلها.</p>
+                </>
+              ) : (
+                <Records
+                  title={domain.status === 'ready' ? 'الخطوة 2: غيّر سجل النطاق إلى هذا السجل لينتقل العملاء إلى متجرك' : 'أضف هذا السجل في لوحة النطاق لدى شركة النطاق'}
+                  records={domain.dns}
+                />
+              )}
+              {domain.status === 'ready' && (
+                <p className="text-[#555555] leading-relaxed">
+                  أضف روابط موقعك السابق في «الروابط القديمة» قبل النقل، واترك موقعك السابق يعمل يومين بعده، فقد يصل إليه بعض العملاء حتى ينتشر التغيير.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => void check()}
+                disabled={saving}
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saving ? <DotsSpinner className="text-[#0F9D58]" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                افحص الآن
+              </button>
               <p className="text-[11px] text-[#737373]">
                 يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق،
                 ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
