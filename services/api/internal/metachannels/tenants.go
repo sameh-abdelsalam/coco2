@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
+
+	"coco/services/api/internal/db"
 )
 
 // tenantWorkers: stores worked at once by a Meta loop, so one slow Graph answer never holds the
@@ -43,7 +45,8 @@ func (s *Sender) forTenants(ctx context.Context, query string, fn func(context.C
 			break
 		}
 		g.Go(func() error {
-			done, err := fn(ctx, tid)
+			var done int
+			err := db.Guard("meta store", func() (err error) { done, err = fn(ctx, tid); return err })
 			mu.Lock()
 			defer mu.Unlock()
 			n += done

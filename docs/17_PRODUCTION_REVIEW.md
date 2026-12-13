@@ -41,3 +41,20 @@ on 127.0.0.1:8095 from `/opt/coco-loadtest` (Redis database 9), built there with
   stay on purpose: changing them would make every saved secret unreadable.
 - Theme limits: `for` and `capture` inside `{% raw %}` or `{% comment %}` are rewritten too (raw text would show ` limit: 500`); no theme uses raw. A list longer than 500 is cut at 500 in a theme loop (said in the theme rules of `/themes/spec`).
 - Not tested: real Meta, carriers, EasyKash, CoCo Pay on a phone (no test accounts).
+
+## Sweep of 2026-12-13
+
+Read: server (services, ports, firewall, SSH, certificates, backups, row security, logs of 48 hours), package audits,
+and the API for SQL built from text, commands, outgoing requests and weak randomness.
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| High | Mylerz: the merchant types the host and the server asked it with a plain client, so a redirect could reach services inside the server. No store uses Mylerz. | public addresses only, `TestPrivateHostRefused` |
+| Medium | A crash in one background job stopped the whole worker (orders, messages, transfers), again at each restart while the bad row stayed. Never seen in the logs. | `db.Guard`: the job logs an error and the others go on |
+| Medium | Store pages answered 405 to `HEAD` (link checkers, search tools). | PR 202, checked after every deploy |
+| Low | `vitest` 3 (tests only, never shipped) had known holes. | `vitest` 5 |
+| Low | `coco-api` and `coco-worker` kept rights they do not use. | closed in `deploy/server-setup.sh` and on the server |
+| Low | The load test database started with the server. | manual start |
+
+Clean: only ports 22, 80 and 443 open, no password sign-in, TLS 1.2 and up, no failed service, no pending update,
+0 errors in the logs but one from the database's own update on 2026-12-12, and no vulnerability in what ships.
