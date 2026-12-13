@@ -123,7 +123,7 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
         className="w-full h-6 mt-1 accent-brand cursor-pointer"
       />
       <fieldset className="mt-2">
-        <legend className="mb-1 text-[#333333]">{t({ ar: 'محتاج إيه لشغلك؟', en: 'What do you need?' })}</legend>
+        <legend className="mb-2 text-[#333333]">{t({ ar: 'محتاج إيه لشغلك؟', en: 'What do you need?' })}</legend>
         <div className="grid grid-cols-3 gap-2">
           {SERVICES.map(({ id: service, icon: Icon, text }) => {
             const on = picked.includes(service);
@@ -138,7 +138,7 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
                 </span>
                 <span className="my-auto">{t(text)}</span>
                 {on && (
-                  <span className="absolute top-1 left-1 w-4 h-4 flex items-center justify-center bg-brand text-white">
+                  <span className="absolute -top-2 -left-2 z-10 w-5 h-5 flex items-center justify-center bg-brand text-white">
                     <Check className="w-3 h-3" />
                   </span>
                 )}
