@@ -153,8 +153,8 @@ export const featureGroups: FeatureGroup[] = [
         icon: Link2,
         title: { ar: 'موقعك برمجة خاصة؟', en: 'A custom-built website?' },
         description: {
-          ar: 'مبرمج موقعك يربطه بالمنصة وتستفيد بمميزاتها، ومعاه إعادة تصميم هدية مع أي باقة',
-          en: 'Your developer connects it to the platform and you use its features, with a free redesign on any plan',
+          ar: 'اربطه بلوحة التحكم عن طريق مبرمج موقعك، واستفيد بمميزاتنا وموقعك زي ما هو',
+          en: 'Your developer connects it to our dashboard, and you use our features while your website stays as it is',
         },
       },
     ],
@@ -448,8 +448,8 @@ export const faqs: Faq[] = [
     icon: FileSpreadsheet,
     question: { ar: 'عندي متجر، أنقله إزاي؟', en: 'Can I move my store?' },
     answer: {
-      ar: 'لو متجرك على منصة جاهزة، تستورد منتجاتك وطلباتك من ملف تجهزه على Excel، وتضيف الصور، وتربط الدومين الخاص بك. ولو موقعك برمجة خاصة، سيبه شغال زي ما هو: مبرمج موقعك يربطه بالمنصة، وتستفيد بمميزاتها، وفريقنا يعمل لك إعادة تصميم هدية مع أي باقة',
-      en: 'If your store is on a ready-made platform, import your products and orders from a file you prepare in Excel, add the pictures, and connect your own domain. If your website is custom built, keep it as it is: your developer connects it, you use the platform features, and our team gives you a free redesign on any plan',
+      ar: 'لو متجرك على منصة جاهزة، تستورد منتجاتك وطلباتك من ملف تجهزه على Excel، وتضيف الصور، وتربط الدومين الخاص بك. ولو موقعك برمجة خاصة، سيبه شغال زي ما هو: مبرمج موقعك يربطه بلوحة التحكم، وتوصلك طلباته فيها وتستفيد بمميزاتنا',
+      en: 'If your store is on a ready-made platform, import your products and orders from a file you prepare in Excel, add the pictures, and connect your own domain. If your website is custom built, keep it as it is: your developer connects it to our dashboard, its orders arrive there, and you use our features',
     },
   },
   {
