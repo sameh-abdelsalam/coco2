@@ -11,18 +11,18 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #ffffff;
+    background-color: #07110c;
   }
   /* A link to a section (/#faq) stops below the fixed header, never under it. */
   section[id] {
     scroll-margin-top: 6rem;
   }
-  /* One font (Thmanyah Sans, src/fonts.css, Regular 400 and Medium 500), English digits, and every corner 7px. */
+  /* One font (Thmanyah Sans, src/fonts.css, Regular 400 and Medium 500), English digits, and every corner 30px (owner, 2026-12-13). */
   * {
     font-family: 'Thmanyah Sans', sans-serif !important;
     font-synthesis: none;
     font-variant-numeric: lining-nums;
-    border-radius: 7px !important;
+    border-radius: 30px !important;
   }
   body {
     @apply font-sans antialiased bg-white text-[#333333] font-normal;
@@ -90,4 +90,179 @@ h4,
 h5,
 h6 {
   font-feature-settings: 'ss01';
+}
+
+/* Dark glass theme (owner, 2026-12-13): dark green-black page, frosted glass surfaces, brand green accents.
+   Unlayered rules here override the light colors the components use. */
+body {
+  color: #e6efe9;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(15 157 88 / 0.28), transparent 60%), radial-gradient(50rem 35rem at 0% 40%, rgb(15 157 88 / 0.16), transparent 60%),
+    radial-gradient(45rem 30rem at 100% 100%, rgb(11 94 59 / 0.25), transparent 60%), #07110c;
+  background-attachment: fixed;
+}
+.bg-white,
+.bg-white\/95,
+.bg-white\/60,
+.bg-\[\#F4FBF7\],
+.bg-\[\#F3F4F6\] {
+  background-color: rgb(255 255 255 / 0.05);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.bg-brand-soft,
+.bg-\[\#EAF7F0\],
+.bg-\[\#D9F2E4\],
+.bg-\[\#DCFCE7\] {
+  background-color: rgb(15 157 88 / 0.16);
+}
+.text-\[\#333333\] {
+  color: #e6efe9;
+}
+.text-\[\#555555\] {
+  color: #b4c4ba;
+}
+.text-\[\#737373\] {
+  color: #8fa197;
+}
+.text-brand-dark,
+.text-\[\#0B5E3B\],
+.text-\[\#15803D\],
+.text-\[\#006A4E\] {
+  color: #4ade80;
+}
+.text-brand,
+.text-\[\#0F9D58\] {
+  color: #34d399;
+}
+.border-\[\#C8C8C8\],
+.border-\[\#C8C8C8\]\/60,
+.border-\[\#A8A8A8\] {
+  border-color: rgb(255 255 255 / 0.12);
+}
+.bg-brand {
+  box-shadow: 0 0 24px rgb(15 157 88 / 0.35);
+}
+.hover\:bg-\[\#F4FBF7\]:hover,
+.hover\:bg-brand-soft:hover {
+  background-color: rgb(15 157 88 / 0.16);
+}
+.hover\:text-brand-dark:hover {
+  color: #4ade80;
+}
+/* Fixed panels over moving content need a darker glass to stay readable. */
+.fixed.bg-white,
+.fixed.bg-white\/95,
+.fixed.bg-white\/60,
+.sticky.bg-white\/95 {
+  background-color: rgb(7 17 12 / 0.75);
+}
+/* The page frame is not glass: a blur on it breaks the fixed header (it stops sticking while scrolling). */
+.min-h-screen.bg-white {
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* Full-width frames (page, main, sections, footer) keep square edges; only cards and controls are rounded. */
+/* Inside the base layer: an important rule there outranks one outside it. */
+@layer base {
+  html,
+  body,
+  #root,
+  .min-h-screen,
+  main,
+  section {
+    border-radius: 0 !important;
+  }
+  /* The footer base layer is rounded on top only (owner, 2026-12-13). */
+  footer {
+    border-radius: 30px 30px 0 0 !important;
+  }
+}
+/* Icons and logos are never rounded: the 30px corner cropped them (owner, 2026-12-13). */
+@layer base {
+  svg,
+  svg *,
+  img {
+    border-radius: 0 !important;
+  }
+}
+/* Section titles (owner, 2026-12-13): the title sits in a glass box and its description hangs under it like a
+   notification card (the p right after .section-title). */
+.section-title {
+  display: table;
+  margin-inline: auto;
+  margin-bottom: 0 !important;
+  padding: 0.85rem 1.75rem;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  color: #ffffff;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 20px 50px -20px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+.section-title + p {
+  position: relative;
+  display: table;
+  max-width: 40rem;
+  margin: -0.25rem auto 2rem !important;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: #d5e3da;
+  background: rgb(10 24 17 / 0.85);
+  border: 1px solid rgb(15 157 88 / 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px -14px rgb(15 157 88 / 0.55);
+  animation: notice-drop 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes notice-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+/* Payment logos strip: scrolls forever, edges fade out (owner, 2026-12-13). */
+.logo-marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.logo-marquee-track {
+  animation: logo-marquee 30s linear infinite;
+}
+@keyframes logo-marquee {
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+/* Full-width strips (100vw counts the scrollbar) never add a sideways scroll. */
+html,
+body {
+  overflow-x: clip;
+}
+/* Every section ends with a glowing divider (owner, 2026-12-13); the old flat top borders give way to it.
+   The last section has none: the footer's own glowing edge follows it. */
+main > section {
+  position: relative;
+  border-top-width: 0 !important;
+}
+main > section:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  height: 1px;
+  background: rgb(74 222 128 / 0.6);
+  box-shadow: 0 0 14px 1px rgb(15 157 88 / 0.6);
+}
+/* No bounce when scrolling past the top or bottom of the page (owner, 2026-12-13). */
+html,
+body {
+  overscroll-behavior: none;
 }

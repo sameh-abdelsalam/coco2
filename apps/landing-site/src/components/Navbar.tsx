@@ -5,9 +5,11 @@ import { Menu, X } from 'lucide-react';
 import { LINKS } from '../content';
 import { NAV_TABS, useActiveTab, type NavTab } from '../nav-tabs';
 import { Logo } from './Logo';
+import { useLang } from '../i18n';
 
 // A tab is a router link; "الرئيسية" also scrolls back to the top when the page is already open.
 function TabLink({ tab, active, className, onClick }: { tab: NavTab; active: boolean; className: string; onClick?: () => void }) {
+  const { t } = useLang();
   return (
     <Link
       to={tab.href}
@@ -18,12 +20,13 @@ function TabLink({ tab, active, className, onClick }: { tab: NavTab; active: boo
       }}
       className={className}
     >
-      {tab.label}
+      {t(tab.label)}
     </Link>
   );
 }
 
 export function Navbar() {
+  const { t } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const active = useActiveTab();
@@ -37,8 +40,8 @@ export function Navbar() {
   return (
     <>
       <nav
-        className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-          scrolled ? 'bg-white/95 backdrop-blur-md border-b-2 border-brand py-3 shadow-sm' : 'bg-white/60 backdrop-blur-sm py-6'
+        className={`fixed top-3 inset-x-3 md:inset-x-8 mx-auto max-w-[1600px] z-50 border transition-all duration-300 ${
+          scrolled ? 'bg-white/95 backdrop-blur-md border-brand/40 py-3 shadow-lg' : 'bg-white/60 backdrop-blur-sm border-[#C8C8C8] py-4'
         }`}
       >
         <div className="page-wrap flex items-center justify-between">
@@ -57,10 +60,10 @@ export function Navbar() {
           </div>
           <div className="hidden lg:flex items-center gap-3">
             <a href={LINKS.login} className="border border-[#A8A8A8] bg-white text-[#333333] px-5 py-2 text-sm hover:border-brand transition-colors">
-              تسجيل الدخول
+              {t({ ar: 'تسجيل الدخول', en: 'Sign in' })}
             </a>
             <a href={LINKS.signup} className="bg-brand text-white px-5 py-2 text-sm hover:bg-brand-dark transition-colors">
-              افتح متجرك الآن
+              {t({ ar: 'افتح متجرك الآن', en: 'Open your store now' })}
             </a>
           </div>
           <button
@@ -68,7 +71,7 @@ export function Navbar() {
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-label={open ? t({ ar: 'إغلاق القائمة', en: 'Close menu' }) : t({ ar: 'فتح القائمة', en: 'Open menu' })}
           >
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -83,7 +86,7 @@ export function Navbar() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
             id="mobile-menu"
-            className="fixed inset-x-0 top-[70px] z-40 bg-white border-b-2 border-brand px-6 py-8 flex flex-col gap-6 shadow-xl lg:hidden text-right"
+            className="fixed inset-x-3 md:inset-x-8 top-[84px] z-40 bg-white border border-brand/40 px-6 py-8 flex flex-col gap-6 shadow-xl lg:hidden text-start"
           >
             <nav className="flex flex-col gap-1 text-base">
               {NAV_TABS.map((tab) => (
@@ -97,10 +100,10 @@ export function Navbar() {
               ))}
             </nav>
             <a href={LINKS.signup} className="bg-brand text-white py-3 text-center text-sm">
-              افتح متجرك الآن
+              {t({ ar: 'افتح متجرك الآن', en: 'Open your store now' })}
             </a>
             <a href={LINKS.login} className="border border-[#A8A8A8] text-[#333333] py-3 text-center text-sm">
-              تسجيل الدخول
+              {t({ ar: 'تسجيل الدخول', en: 'Sign in' })}
             </a>
           </motion.div>
         )}

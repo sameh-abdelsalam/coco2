@@ -1,0 +1,56 @@
+// The icon of a policy section, chosen from words in its title (Arabic or English); FileText when none match.
+import {
+  Baby,
+  Ban,
+  Building2,
+  CalendarClock,
+  Cookie,
+  CreditCard,
+  Database,
+  FileText,
+  Gavel,
+  Hourglass,
+  Lightbulb,
+  Lock,
+  Mail,
+  PackageCheck,
+  RefreshCcw,
+  Scale,
+  Share2,
+  ShieldAlert,
+  Trash2,
+  UserCheck,
+  Workflow,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
+
+const RULES: [RegExp, LucideIcon][] = [
+  [/طبيعة الخدمة|Nature of the Service/i, Building2],
+  [/الأهلية|Eligibility/i, UserCheck],
+  [/التزامات|Obligations/i, Ban],
+  [/الاشتراكات والرسوم|Subscriptions, Fees/i, CreditCard],
+  [/تسليم|Delivery/i, PackageCheck],
+  [/الملكية الفكرية|Intellectual/i, Lightbulb],
+  [/المسؤولية|Liability/i, ShieldAlert],
+  [/الإنهاء|إلغاء الاشتراك|Termination|Cancellation/i, XCircle],
+  [/القانون|Governing Law/i, Gavel],
+  [/غير المؤهلة|Ineligible/i, Scale],
+  [/رد المبالغ|استرداد|Refund/i, RefreshCcw],
+  [/التواصل|Contact/i, Mail],
+  [/تجمعها|collects/i, Database],
+  [/تُستخدم|is used/i, Workflow],
+  [/مشاركة|Sharing/i, Share2],
+  [/الحفظ والحماية|security/i, Lock],
+  [/الاحتفاظ|Retention/i, Hourglass],
+  [/حقوقك|rights/i, UserCheck],
+  [/الأطفال|Children/i, Baby],
+  [/الارتباط|Cookies/i, Cookie],
+  [/التغييرات|Changes/i, CalendarClock],
+  [/حذف|تُحذف|delet/i, Trash2],
+  [/المدة|Timing/i, CalendarClock],
+];
+
+export function policyIcon(title: string): LucideIcon {
+  return RULES.find(([re]) => re.test(title))?.[1] ?? FileText;
+}
