@@ -151,10 +151,10 @@ export const featureGroups: FeatureGroup[] = [
       },
       {
         icon: Link2,
-        title: { ar: 'عندك موقع بالفعل؟', en: 'Already have a website?' },
+        title: { ar: 'موقعك برمجة خاصة؟', en: 'A custom-built website?' },
         description: {
-          ar: 'اربط موقعك الحالي بالمنصة، وتوصلك طلباته في نفس لوحة التحكم',
-          en: 'Connect your current website and receive its orders in the same dashboard',
+          ar: 'مبرمج موقعك يربطه بالمنصة، وتوصلك طلباته في نفس لوحة التحكم',
+          en: 'Your developer connects it to the platform, and its orders reach the same dashboard',
         },
       },
     ],
@@ -448,8 +448,8 @@ export const faqs: Faq[] = [
     icon: FileSpreadsheet,
     question: { ar: 'عندي متجر، أنقله إزاي؟', en: 'Can I move my store?' },
     answer: {
-      ar: 'عندك طريقتين: تستورد منتجاتك وطلباتك من ملف تجهزه على Excel وتراجعها قبل الحفظ، أو تسيب موقعك شغال زي ما هو وتربطه بالمنصة، فتوصلك طلباته في نفس لوحة التحكم',
-      en: 'Two ways: import your products and orders from a file you prepare in Excel and review them before saving, or keep your website as it is and connect it, so its orders reach the same dashboard',
+      ar: 'لو متجرك على منصة جاهزة، تستورد منتجاتك وطلباتك من ملف تجهزه على Excel وتراجعها قبل الحفظ، وتربط الدومين الخاص بك. ولو موقعك برمجة خاصة، ممكن يفضل شغال زي ما هو ومبرمج موقعك يربطه بالمنصة، فتوصلك طلباته في لوحة التحكم',
+      en: 'If your store is on a ready-made platform, import your products and orders from a file you prepare in Excel, review them before saving, and connect your own domain. If your website is custom built, it can stay as it is: your developer connects it and its orders reach your dashboard',
     },
   },
   {
