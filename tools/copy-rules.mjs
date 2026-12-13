@@ -19,7 +19,8 @@ const RULES = [
   // Pictures shown as emoji; plain text marks such as a star are not emoji.
   { name: 'emoji', re: /\p{Emoji_Presentation}/u },
   { name: 'the dropped domain kokoorders.online', re: /kokoorders\.online/i },
-  { name: 'tatweel (owner, 2026-12-04: no tatweel anywhere)', re: /ـ/ },
+  // Only the intro site's small-title helper may hold it (owner, 2026-12-13).
+  { name: 'tatweel (owner, 2026-12-04: no tatweel anywhere)', re: /ـ/, skipLine: /landing-site[\\/]src[\\/]kashida\.ts$/ },
   { name: 'the platform name in English spelled other than CoCo Orders', re: /\b(Coco|COCO|coco) Orders\b/ }, // Arabic «كوكو أوردرز» is the name and logo too (owner, 2026-12-07)
 ];
 

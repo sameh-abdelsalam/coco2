@@ -2,17 +2,16 @@
 // current tab follows the section in view while scrolling.
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import type { T } from './i18n';
 
-export type NavTab = { id: string; label: string; href: string };
+export type NavTab = { id: string; label: T; href: string };
 
 export const NAV_TABS: NavTab[] = [
-  { id: 'home', label: 'الرئيسية', href: '/' },
-  { id: 'features', label: 'المميزات', href: '/#features' },
-  { id: 'plans', label: 'الخطط والأسعار', href: '/#plans' },
-  { id: 'faq', label: 'الأسئلة الشائعة', href: '/#faq' },
-  { id: 'contact', label: 'تواصل معنا', href: '/#contact' },
-  { id: 'terms', label: 'الشروط والأحكام', href: '/terms' },
-  { id: 'privacy', label: 'سياسة الخصوصية', href: '/privacy' },
+  { id: 'home', label: { ar: 'الرئيسية', en: 'Home' }, href: '/' },
+  { id: 'features', label: { ar: 'المميزات', en: 'Features' }, href: '/#features' },
+  { id: 'plans', label: { ar: 'الخطط والأسعار', en: 'Plans and pricing' }, href: '/#plans' },
+  { id: 'faq', label: { ar: 'الأسئلة الشائعة', en: 'FAQ' }, href: '/#faq' },
+  { id: 'contact', label: { ar: 'تواصل معنا', en: 'Contact us' }, href: '/#contact' },
 ];
 
 const SECTION_IDS = ['features', 'plans', 'faq', 'contact'];
