@@ -8,7 +8,7 @@ import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-api';
 import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
-import { formatCairoTime } from '@/lib/order-dates';
+import { formatCairoTime, cairoFormat } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 import { useLiveTick } from '@/lib/live-areas';
@@ -64,8 +64,7 @@ export function CocoPayDevicesCard() {
     const at = d.health?.lastReceiptAt;
     return at ? formatCairoTime(at, { dateStyle: 'short', timeStyle: 'short' }) : '';
   };
-  const seen = (d: PayDevice) =>
-    d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد';
+  const seen = (d: PayDevice) => (d.lastSeenAt ? cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(d.lastSeenAt)) : 'لم يتصل بعد');
 
   return (
     <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
@@ -76,19 +75,19 @@ export function CocoPayDevicesCard() {
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق CoCo Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[var(--c-text-2)]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق CoCo Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
-        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
+        <div className="rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-[#555555]" />
+                <Smartphone size={16} className="text-[var(--c-text-2)]" />
                 <div>
-                  <span className="font-bold text-[#333333]">{d.name || 'جهاز'}</span>
+                  <span className="font-bold text-[var(--c-text)]">{d.name || 'جهاز'}</span>
                   <RecordNo number={d.number} />
                 </div>
               </div>
-              <span className="text-[#555555]">
+              <span className="text-[var(--c-text-2)]">
                 {d.userName} - آخر اتصال: {seen(d)}
                 {lastReceipt(d) && ` - آخر تحويل: ${lastReceipt(d)}`}
               </span>
@@ -101,7 +100,7 @@ export function CocoPayDevicesCard() {
                     <button
                       type="button"
                       onClick={() => setStopping(d)}
-                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-white text-rose-700 text-[11px] font-bold cursor-pointer"
+                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-[11px] font-bold cursor-pointer"
                     >
                       إيقاف
                     </button>

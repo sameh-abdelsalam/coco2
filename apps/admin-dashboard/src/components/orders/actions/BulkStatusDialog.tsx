@@ -102,19 +102,19 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
         <div>
-          <h3 id="bulk-status-title" className="text-sm font-bold text-[#333333]">
+          <h3 id="bulk-status-title" className="text-sm font-bold text-[var(--c-text)]">
             تغيير حالة {orders.length} طلب
           </h3>
-          <p className="text-[11px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
+          <p className="text-[11px] text-[var(--c-text-2)]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           disabled={closing || busy}
           aria-label="إغلاق"
-          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+          className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -137,30 +137,35 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
                 }}
                 className={cn(
                   'motion-micro w-full text-right rounded-container border p-3 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                  on ? 'bg-[#0F9D58] border-transparent text-white' : 'bg-white border-[#C8C8C8] text-[#333333]',
+                  on ? 'bg-[var(--c-brand)] border-transparent text-[var(--c-on-brand)]' : 'bg-[var(--c-surface)] border-[var(--c-line)] text-[var(--c-text)]',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-bold">{s.label}</span>
-                  <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', on ? 'bg-white text-[#333333]' : 'bg-[#EAF7F0] text-[#555555]')}>
+                  <span
+                    className={cn(
+                      'px-2 py-0.5 rounded-badge text-[11px] font-bold',
+                      on ? 'bg-[var(--c-surface)] text-[var(--c-text)]' : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
+                    )}
+                  >
                     {n} من {orders.length}
                   </span>
                 </span>
-                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[#737373]')}>{s.hint}</span>
+                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[var(--c-muted)]')}>{s.hint}</span>
               </button>
             );
           })}
         </div>
         {step === 'cancel' && <ReasonField label="لماذا تُلغى الطلبات؟" options={CANCEL_REASONS} value={reason} onChange={setReason} />}
         <FieldError message={error} />
-        <p className="text-[#555555]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
+        <p className="text-[var(--c-text-2)]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing || busy}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           إلغاء
         </button>
@@ -170,7 +175,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
           disabled={closing || busy || !picked}
           className={cn(
             'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer disabled:opacity-50',
-            step === 'cancel' ? 'bg-rose-600' : 'bg-[#0F9D58] hover:bg-[#0B5E3B]',
+            step === 'cancel' ? 'bg-rose-600' : 'bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)]',
           )}
         >
           {picked ? `تطبيق على ${counts[picked.id]} طلب` : 'تطبيق'}
@@ -194,7 +199,7 @@ export function BulkStatusDialog({ orders, onClose, onDone }: BulkStatusDialogPr
           aria-labelledby="bulk-status-title"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <Body orders={presence.value} closing={presence.state === 'closed'} busyRef={busyRef} onClose={onClose} onDone={onDone} />
         </div>

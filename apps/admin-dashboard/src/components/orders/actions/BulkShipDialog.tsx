@@ -66,12 +66,12 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
         <div>
-          <h3 id="bulk-ship-title" className="text-sm font-bold text-[#333333]">
+          <h3 id="bulk-ship-title" className="text-sm font-bold text-[var(--c-text)]">
             تسليم لشركة الشحن
           </h3>
-          <p className="text-[11px] text-[#555555]">
+          <p className="text-[11px] text-[var(--c-text-2)]">
             {ready.length} من {orders.length} طلب جاهز للشحن
           </p>
         </div>
@@ -80,7 +80,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
           onClick={onClose}
           disabled={closing || busy}
           aria-label="إغلاق"
-          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+          className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -90,17 +90,17 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
         <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
         <FieldError message={error} />
         {ready.length < orders.length && <p className="rounded-container bg-amber-50 text-amber-800 p-3">الطلبات التي ليست «قيد التجهيز» لن تُشحن، وتظهر أسبابها بعد الحفظ.</p>}
-        <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 font-bold text-center">
+        <div className="rounded-container bg-[var(--c-brand-soft)] text-[var(--c-brand)] p-3 font-bold text-center">
           {toCollect > 0 ? `يحصّل المندوب من العملاء ${formatMoney(toCollect)} إجمالًا` : 'الطلبات مدفوعة، ولا يوجد مبلغ للتحصيل'}
         </div>
-        <p className="text-[#555555]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>
+        <p className="text-[var(--c-text-2)]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing || busy}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           إلغاء
         </button>
@@ -108,7 +108,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
           type="button"
           onClick={save}
           disabled={closing || busy || ready.length === 0}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50"
         >
           تسليم {ready.length} طلب
         </button>
@@ -131,7 +131,7 @@ export function BulkShipDialog({ orders, onClose, onDone }: BulkShipDialogProps)
           aria-labelledby="bulk-ship-title"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <Body orders={presence.value} closing={presence.state === 'closed'} busyRef={busyRef} onClose={onClose} onDone={onDone} />
         </div>

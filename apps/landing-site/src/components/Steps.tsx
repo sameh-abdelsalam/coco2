@@ -1,4 +1,5 @@
 // How an order moves in four steps, so a first-time visitor understands the platform at once (owner, 2026-12-13).
+import { PhoneDeck } from './PhoneDeck';
 import { ChevronLeft } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { steps } from '../content';
@@ -25,6 +26,8 @@ export function Steps() {
               transition={{ delay: idx * 0.08 }}
               className="relative p-5 sm:p-7 text-center bg-white border border-[#C8C8C8]"
             >
+              {/* The step number, so the order of the journey reads at once (owner, 2026-12-13). */}
+              <span className="absolute top-3 start-3 w-8 h-8 flex items-center justify-center bg-brand text-sm">{idx + 1}</span>
               <span className="mx-auto mb-5 w-14 h-14 flex items-center justify-center bg-brand/15 border border-brand/40">
                 <FeatureIcon feature={step} className="w-7 h-7 text-[#4ADE80]" />
               </span>
@@ -35,6 +38,7 @@ export function Steps() {
             </m.li>
           ))}
         </ol>
+        <PhoneDeck />
       </div>
     </section>
   );

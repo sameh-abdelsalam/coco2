@@ -1,16 +1,16 @@
 @import 'tailwindcss';
 
-/* CoCo Orders colors: brand green #0F9D58, hover and green text #0B5E3B, light green #EAF7F0. */
+/* Intro site colors (owner, 2026-12-13): lime #C6F432 (hover #A8D41F), near-black #0C0C0C, white. */
 @theme {
-  --color-brand: #0f9d58;
-  --color-brand-dark: #0b5e3b;
-  --color-brand-soft: #eaf7f0;
+  --color-brand: #c6f432;
+  --color-brand-dark: #a8d41f;
+  --color-brand-soft: #1c2208;
   --font-sans: 'Thmanyah Sans', sans-serif;
 }
 
 @layer base {
   html {
-    background-color: #07110c;
+    background-color: #0c0c0c;
   }
   /* A link to a section (/#faq) stops below the fixed header, never under it. */
   section[id] {
@@ -91,10 +91,10 @@ h6 {
   font-feature-settings: 'ss01';
 }
 
-/* Dark glass theme (owner, 2026-12-13): dark green-black page, frosted glass surfaces, brand green accents.
+/* Dark glass theme (owner, 2026-12-13): near-black page, frosted glass surfaces, lime accents.
    Unlayered rules here override the light colors the components use. */
 body {
-  color: #e6efe9;
+  color: #f2f2f2;
   background: none;
 }
 /* The page background on its own fixed layer: the same look as background-attachment: fixed, which repaints the whole
@@ -107,8 +107,8 @@ body::before {
   will-change: transform;
   border-radius: 0;
   background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(15 157 88 / 0.28), transparent 60%), radial-gradient(50rem 35rem at 0% 40%, rgb(15 157 88 / 0.16), transparent 60%),
-    radial-gradient(45rem 30rem at 100% 100%, rgb(11 94 59 / 0.25), transparent 60%), #07110c;
+    radial-gradient(60rem 40rem at 85% -10%, rgb(198 244 50 / 0.28), transparent 60%), radial-gradient(50rem 35rem at 0% 40%, rgb(198 244 50 / 0.16), transparent 60%),
+    radial-gradient(45rem 30rem at 100% 100%, rgb(198 244 50 / 0.08), transparent 60%), #0c0c0c;
 }
 .bg-white,
 .bg-white\/95,
@@ -121,41 +121,38 @@ body::before {
 .bg-\[\#EAF7F0\],
 .bg-\[\#D9F2E4\],
 .bg-\[\#DCFCE7\] {
-  background-color: rgb(15 157 88 / 0.16);
+  background-color: rgb(198 244 50 / 0.16);
 }
 .text-\[\#333333\] {
-  color: #e6efe9;
+  color: #f2f2f2;
 }
 .text-\[\#555555\] {
-  color: #b4c4ba;
+  color: #bdbdbd;
 }
 .text-\[\#737373\] {
-  color: #8fa197;
+  color: #8a8a8a;
 }
 .text-brand-dark,
 .text-\[\#0B5E3B\],
 .text-\[\#15803D\],
 .text-\[\#006A4E\] {
-  color: #4ade80;
+  color: #c6f432;
 }
 .text-brand,
 .text-\[\#0F9D58\] {
-  color: #34d399;
+  color: #c6f432;
 }
 .border-\[\#C8C8C8\],
 .border-\[\#C8C8C8\]\/60,
 .border-\[\#A8A8A8\] {
   border-color: rgb(255 255 255 / 0.12);
 }
-.bg-brand {
-  box-shadow: 0 0 24px rgb(15 157 88 / 0.35);
-}
 .hover\:bg-\[\#F4FBF7\]:hover,
 .hover\:bg-brand-soft:hover {
-  background-color: rgb(15 157 88 / 0.16);
+  background-color: rgb(198 244 50 / 0.16);
 }
 .hover\:text-brand-dark:hover {
-  color: #4ade80;
+  color: #c6f432;
 }
 /* Fixed panels over moving content need a darker glass to stay readable. Only they blur what is behind them: cards
    and sections sit on a plain soft background, where a blur shows nothing and slows scrolling badly. */
@@ -163,7 +160,7 @@ body::before {
 .fixed.bg-white\/95,
 .fixed.bg-white\/60,
 .sticky.bg-white\/95 {
-  background-color: rgb(7 17 12 / 0.75);
+  background-color: rgb(12 12 12 / 0.75);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
@@ -195,34 +192,26 @@ body::before {
     border-radius: 0 !important;
   }
 }
-/* Section titles (owner, 2026-12-13): the title sits in a glass box and its description hangs under it like a
-   notification card (the p right after .section-title). */
+/* Section titles (owner, 2026-12-13): the title and its description are plain text, no box around either
+   (the p right after .section-title is the description). */
 .section-title {
-  display: table;
   margin-inline: auto;
-  margin-bottom: 0 !important;
-  padding: 0.85rem 1.75rem;
+  margin-bottom: 0.5rem !important;
+  padding: 0;
   font-size: clamp(1.5rem, 2.6vw, 2.1rem);
   line-height: 1.3;
   color: #ffffff;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow:
-    0 20px 50px -20px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  text-align: center;
 }
 .section-title + p {
   position: relative;
-  display: table;
   max-width: 40rem;
-  margin: -0.25rem auto 2rem !important;
-  padding: 0.6rem 1.1rem;
+  margin: 0 auto 2rem !important;
+  padding: 0;
   font-size: 0.85rem;
   line-height: 1.7;
-  color: #d5e3da;
-  background: rgb(10 24 17 / 0.85);
-  border: 1px solid rgb(15 157 88 / 0.45);
-  box-shadow: 0 14px 34px -14px rgb(15 157 88 / 0.55);
+  color: #d4d4d4;
+  text-align: center;
   animation: notice-drop 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes notice-drop {
@@ -267,8 +256,8 @@ main > section:not(:last-child)::after {
   width: 100vw;
   transform: translateX(-50%);
   height: 1px;
-  background: rgb(74 222 128 / 0.6);
-  box-shadow: 0 0 14px 1px rgb(15 157 88 / 0.6);
+  background: rgb(198 244 50 / 0.6);
+  box-shadow: 0 0 14px 1px rgb(198 244 50 / 0.6);
 }
 /* No bounce when scrolling past the top or bottom of the page (owner, 2026-12-13). */
 html,
@@ -295,28 +284,55 @@ body {
     zoom: 0.88;
   }
 }
-/* Phones (owner, 2026-12-13: too much scrolling): a group of cards is one row swiped sideways, the edge of the next
-   card showing that there is more. From 40rem up the same element is the normal grid. */
+/* Phones (owner, 2026-12-13): a group of cards is a deck (PhoneDeck.tsx): one card in the center, the ones before and
+   after it smaller behind it on each side, a swipe swaps them. From 40rem up the same element is the normal grid.
+   Only translate, scale and filter move here: the cards' own entry animation owns transform and opacity. */
 @media (width < 40rem) {
   .phone-row {
-    display: flex;
-    gap: 0.75rem;
-    margin-inline: -1rem;
-    /* Room under the cards for their glow: a scrolling box cuts whatever leaves it, which looked like a cover. The
-       margin gives the space back. */
-    padding: 4px 1rem 5.5rem;
-    margin-bottom: -5.25rem;
-    overflow-x: auto;
-    /* Cards rise into place as they appear: that must not make the row scroll up and down under the finger. */
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 1rem;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    display: grid;
+    touch-action: pan-y;
+    user-select: none;
   }
   .phone-row > * {
-    flex: 0 0 80%;
-    scroll-snap-align: start;
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: 78%;
+    /* Solid, not glass: the cards lie on top of each other, and a see-through card showed the ones behind it. */
+    background-color: #161616;
+  }
+  /* Cards take their first place at once; only later swaps animate (PhoneDeck sets data-ready after the first). */
+  .phone-row[data-ready] > * {
+    transition:
+      translate 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .phone-row > [data-pos='0'] {
+    z-index: 2;
+  }
+  .phone-row > [data-pos='-1'],
+  .phone-row > [data-pos='1'] {
+    z-index: 1;
+    scale: 0.82;
+    filter: brightness(0.55) blur(2px);
+    pointer-events: none;
+  }
+  /* In Arabic the next card waits on the left. */
+  .phone-row > [data-pos='1'] {
+    translate: -30% 0;
+  }
+  .phone-row > [data-pos='-1'] {
+    translate: 30% 0;
+  }
+  .phone-row:dir(ltr) > [data-pos='1'] {
+    translate: 30% 0;
+  }
+  .phone-row:dir(ltr) > [data-pos='-1'] {
+    translate: -30% 0;
+  }
+  .phone-row > [data-pos='hidden'] {
+    visibility: hidden;
+    scale: 0.7;
   }
 }
 /* The calculator's service tiles are small, so their corners are 10px (owner, 2026-12-13). */
@@ -326,9 +342,21 @@ body {
     border-radius: 10px !important;
   }
 }
+/* An open menu (owner, 2026-12-13): the header and the panel under it are two solid dark cards, rounded, no glass. */
+nav[data-menu-open='true'],
+#mobile-menu {
+  background-color: #161616 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 /* The 30px corners would cut a box that scrolls, and bend the lines between the plan features. */
 @layer base {
   .phone-row,
+  /* A scrolling box is see-through: a rounded corner on it only cut what sits at its edge (owner, 2026-12-13). */
+  [class*='overflow-x-auto'],
+  /* Full-screen see-through layers (the open menu's backdrop) too: their corners showed over the page. */
+  .fixed.inset-0,
+  #splash,
   .plan-features tr {
     border-radius: 0 !important;
   }
@@ -342,4 +370,20 @@ body {
    the first color. */
 [class*='bg-gradient-to-'] {
   background-origin: border-box;
+}
+/* Lime fills carry dark text: white on lime cannot be read. */
+:is(.bg-brand, .from-brand.to-brand-dark),
+:is(.bg-brand, .from-brand.to-brand-dark) * {
+  color: #0c0c0c !important;
+}
+.text-\[\#4ADE80\],
+.text-\[\#0f9d58\],
+.text-\[\#0b5e3b\] {
+  color: #c6f432;
+}
+.bg-\[\#1F2A24\],
+.bg-\[\#0E2018\]\/95,
+.bg-\[\#0b1a12\]\/80,
+.bg-\[\#07110c\]\/80 {
+  background-color: #161616;
 }

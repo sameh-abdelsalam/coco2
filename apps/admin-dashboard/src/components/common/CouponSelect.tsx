@@ -21,12 +21,12 @@ export const CouponSelect: React.FC<{ label: string; value?: string; onChange: (
   ];
   return (
     <div className="flex flex-col gap-1.5 max-w-sm">
-      <span className="text-xs font-bold text-[#555555]">{label}</span>
+      <span className="text-xs font-bold text-[var(--c-text-2)]">{label}</span>
       <SearchSelect value={value ?? ''} onChange={onChange} options={options} label={label} placeholder="ابحث بالكود" />
       {!discounts.some((d) => discountStateOf(d) === 'active') && !current && (
-        <span className="text-[11px] text-[#737373]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
+        <span className="text-[11px] text-[var(--c-muted)]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
       )}
-      {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
+      {hint && <span className="text-[11px] text-[var(--c-muted)]">{hint}</span>}
     </div>
   );
 };

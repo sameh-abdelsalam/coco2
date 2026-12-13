@@ -30,16 +30,16 @@ export interface Notice {
 
 /** Each kind's icon and colors; the server's kinds are in internal/notify/notify.go. */
 export const NOTICE_KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
-  store_order: { icon: ShoppingBag, tone: 'text-[#0B5E3B] bg-[#EAF7F0]' },
-  order_confirmed: { icon: CheckCircle2, tone: 'text-[#15803D] bg-[#DCFCE7]' },
-  order_paid: { icon: CircleDollarSign, tone: 'text-[#15803D] bg-[#DCFCE7]' },
-  order_delivered: { icon: PackageCheck, tone: 'text-[#15803D] bg-[#DCFCE7]' },
+  store_order: { icon: ShoppingBag, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
+  order_confirmed: { icon: CheckCircle2, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
+  order_paid: { icon: CircleDollarSign, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
+  order_delivered: { icon: PackageCheck, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
   order_cancelled: { icon: Ban, tone: 'text-rose-700 bg-rose-50' },
   order_returned: { icon: Undo2, tone: 'text-amber-700 bg-amber-50' },
   order_failed: { icon: AlertTriangle, tone: 'text-rose-700 bg-rose-50' },
   low_stock: { icon: PackageMinus, tone: 'text-amber-700 bg-amber-50' },
   out_of_stock: { icon: PackageX, tone: 'text-rose-700 bg-rose-50' },
-  message: { icon: MessageCircle, tone: 'text-[#0B5E3B] bg-[#EAF7F0]' },
+  message: { icon: MessageCircle, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
   channel: { icon: PlugZap, tone: 'text-rose-700 bg-rose-50' },
   billing: { icon: CalendarClock, tone: 'text-amber-700 bg-amber-50' },
 };

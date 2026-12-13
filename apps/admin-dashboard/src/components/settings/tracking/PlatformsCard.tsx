@@ -14,7 +14,7 @@ import type { BrandIcon } from '@/components/common/BrandIcons';
 import { testPlatform } from '@/lib/api/ads-api';
 
 const ltr = cn(inputCls, 'text-right font-mono');
-const switchBox = 'p-2.5 rounded-container bg-white border border-[#C8C8C8]';
+const switchBox = 'p-2.5 rounded-container bg-[var(--c-surface)] border border-[var(--c-line)]';
 
 /** One ad platform as its own card (owner, 2026-12-10): its logo, what it does, whether it is connected, its settings. */
 function PlatformCard({
@@ -93,7 +93,7 @@ function SecretField({
           <button
             type="button"
             onClick={onClear}
-            className="motion-micro shrink-0 px-3 py-2 rounded-control border border-rose-300 text-rose-700 bg-white text-xs font-bold cursor-pointer"
+            className="motion-micro shrink-0 px-3 py-2 rounded-control border border-rose-300 text-rose-700 bg-[var(--c-surface)] text-xs font-bold cursor-pointer"
           >
             حذف
           </button>
@@ -204,12 +204,12 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               <button
                 type="button"
                 onClick={() => testPlatform(p.key)}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs font-bold text-[var(--c-text)] cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5 text-[#0F9D58]" />
+                <Send className="w-3.5 h-3.5 text-[var(--c-brand)]" />
                 إرسال حدث تجريبي
               </button>
-              <span className="text-[11px] text-[#737373]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
+              <span className="text-[11px] text-[var(--c-muted)]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
             </div>
             <SectionActions saveLabel={`حفظ ${p.name}`} section={sectionOf(p.key, [p.key], () => validate(p.key))} />
           </PlatformCard>

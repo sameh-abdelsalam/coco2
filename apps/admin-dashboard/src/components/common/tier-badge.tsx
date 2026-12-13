@@ -26,7 +26,7 @@ export function TierBadge({ tier, rating, rate, compact }: { tier?: CustomerTier
   return (
     <span className="inline-flex flex-col items-center gap-0.5">
       <span className={cn('text-xs whitespace-nowrap', TIER_TONES[t])}>{TIER_LABELS[t]}</span>
-      {line && !compact && <span className="text-[10px] text-[#555555] whitespace-nowrap">{line}</span>}
+      {line && !compact && <span className="text-[10px] text-[var(--c-text-2)] whitespace-nowrap">{line}</span>}
     </span>
   );
 }
@@ -36,10 +36,10 @@ export function RecommendationBadge({ tier }: { tier: CustomerTier }) {
   const danger = tier === 'risky' || tier === 'critical' || tier === 'blocked';
   return (
     <div className="flex items-start gap-2 text-xs">
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-[#C8C8C8] bg-[#F4FBF7] px-2 py-0.5 font-medium text-[#0B5E3B]">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-[var(--c-line)] bg-[var(--c-surface-2)] px-2 py-0.5 font-medium text-[var(--c-brand)]">
         <Lightbulb className="h-3 w-3" /> التوصية
       </span>
-      <span className={cn('pt-0.5 leading-relaxed', danger ? 'text-rose-700' : 'text-[#555555]')}>{TIER_ADVICE[tier]}</span>
+      <span className={cn('pt-0.5 leading-relaxed', danger ? 'text-rose-700' : 'text-[var(--c-text-2)]')}>{TIER_ADVICE[tier]}</span>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function PlatformBadge({ rating, tier, compact }: { rating?: PlatformRati
   return (
     <span className="inline-flex flex-col items-center gap-0.5">
       <span className={cn('text-xs whitespace-nowrap', PLATFORM_TONES[t])}>{PLATFORM_LABELS[t]}</span>
-      {line && !compact && <span className="text-[10px] text-[#555555] whitespace-nowrap">{line}</span>}
+      {line && !compact && <span className="text-[10px] text-[var(--c-text-2)] whitespace-nowrap">{line}</span>}
     </span>
   );
 }

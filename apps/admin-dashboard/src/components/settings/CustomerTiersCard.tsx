@@ -12,7 +12,7 @@ function NumberSetting({ label, hint, unit, value, onChange }: { label: string; 
     <Field label={label} hint={hint}>
       <div className="relative">
         <input value={String(value)} onChange={(e) => onChange(Number(integerDigits(e.target.value)) || 0)} inputMode="numeric" className={`${inputCls} pl-14`} />
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{unit}</span>
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">{unit}</span>
       </div>
     </Field>
   );
@@ -74,12 +74,12 @@ export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Par
           onChange={(v) => setF({ rateWindowMonths: Math.max(v, 1) })}
         />
       </div>
-      <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
+      <div className="rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
         {TIER_RULES.map((r) => (
           <div key={r.tier} className="flex flex-wrap items-center gap-2 p-2.5">
             <TierBadge tier={r.tier} compact />
-            <span className="text-[#333333] flex-1 min-w-[12rem]">{r.rule}</span>
-            <span className="text-[#0B5E3B]">{TIER_ACTIONS[r.tier]}</span>
+            <span className="text-[var(--c-text)] flex-1 min-w-[12rem]">{r.rule}</span>
+            <span className="text-[var(--c-brand)]">{TIER_ACTIONS[r.tier]}</span>
           </div>
         ))}
       </div>

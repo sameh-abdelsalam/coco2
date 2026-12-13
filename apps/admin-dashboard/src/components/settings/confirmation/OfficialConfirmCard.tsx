@@ -45,9 +45,9 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
       ) : on ? (
         <div className="space-y-2.5">
           <div className="flex items-center gap-1.5 text-sm">
-            <Phone className="w-4 h-4 shrink-0 text-[#0F9D58]" />
-            <span className="text-[#555555]">الرقم المستخدم</span>
-            <span className="font-bold text-[#333333]" dir="ltr">
+            <Phone className="w-4 h-4 shrink-0 text-[var(--c-brand)]" />
+            <span className="text-[var(--c-text-2)]">الرقم المستخدم</span>
+            <span className="font-bold text-[var(--c-text)]" dir="ltr">
               {data.channels.find((c) => c.id === data.channelId)?.name ?? ''}
             </span>
           </div>
@@ -58,7 +58,7 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
           {data.channels.length === 0 && <ConnectFirst text="لا يوجد رقم واتساب مربوط. اربطه من «ربط القنوات»، ثم اختره هنا أو هناك لتأكيد الطلبات." />}
           {data.channels.length > 0 && (
             <div role="radiogroup" aria-label="رقم التأكيد" className="space-y-2">
-              <span className="block text-sm font-bold text-[#333333]">رقم مربوط بالفعل عبر Meta، استخدمه للتأكيد</span>
+              <span className="block text-sm font-bold text-[var(--c-text)]">رقم مربوط بالفعل عبر Meta، استخدمه للتأكيد</span>
               {data.channels.map((c) => (
                 <button
                   key={c.id}
@@ -66,12 +66,17 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
                   role="radio"
                   aria-checked={chosen === c.id}
                   onClick={() => setPick(c.id)}
-                  className={`motion-micro w-full text-start px-3 py-2 rounded-control border text-sm cursor-pointer ${chosen === c.id ? 'border-[#0F9D58] bg-[#EAF7F0] text-[#0B5E3B]' : 'border-[#C8C8C8] text-[#333333]'}`}
+                  className={`motion-micro w-full text-start px-3 py-2 rounded-control border text-sm cursor-pointer ${chosen === c.id ? 'border-[var(--c-brand)] bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'border-[var(--c-line)] text-[var(--c-text)]'}`}
                 >
                   {c.name}
                 </button>
               ))}
-              <button type="button" disabled={busy || !chosen} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`} onClick={() => use(chosen)}>
+              <button
+                type="button"
+                disabled={busy || !chosen}
+                className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}
+                onClick={() => use(chosen)}
+              >
                 استخدم هذا الرقم للتأكيد
               </button>
             </div>

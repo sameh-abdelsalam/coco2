@@ -25,8 +25,8 @@ export function AdReturnsCard({ t, set, section }: TrackingCardProps) {
       title="كم تجلب إعلاناتك؟"
       description="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة هذا الشهر لترى تكلفة الطلب المسلّم والعائد على الإعلان."
     >
-      <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
-        <div className={`${GRID} bg-[#EAF7F0] text-[11px] font-bold text-[#555555] text-center border-b border-[#A8A8A8]`}>
+      <div className="rounded-container border border-[var(--c-line)] overflow-hidden">
+        <div className={`${GRID} bg-[var(--c-brand-soft)] text-[11px] font-bold text-[var(--c-text-2)] text-center border-b border-[var(--c-line-strong)]`}>
           <span>المنصة</span>
           <span>الإنفاق هذا الشهر</span>
           <span>المسلّم</span>
@@ -40,8 +40,8 @@ export function AdReturnsCard({ t, set, section }: TrackingCardProps) {
           const value = row?.kept ?? 0;
           const spend = t.spend[p.key];
           return (
-            <div key={p.key} className={`${GRID} items-center text-xs text-center border-b border-[#C8C8C8] last:border-b-0`}>
-              <span className="flex items-center justify-center gap-1.5 font-bold text-[#333333]">
+            <div key={p.key} className={`${GRID} items-center text-xs text-center border-b border-[var(--c-line)] last:border-b-0`}>
+              <span className="flex items-center justify-center gap-1.5 font-bold text-[var(--c-text)]">
                 {p.icon}
                 <span className="hidden md:inline">{p.name.split(' ')[0]}</span>
               </span>
@@ -57,7 +57,7 @@ export function AdReturnsCard({ t, set, section }: TrackingCardProps) {
                   <span className="font-bold">{delivered}</span>
                   <span className="font-bold">{money(value)}</span>
                   <span className="font-bold">{spend && delivered ? money(spend / delivered) : '-'}</span>
-                  <span className={cn('font-bold', spend && value / spend >= 1 ? 'text-[#0B5E3B]' : 'text-rose-600')}>{spend ? `${(value / spend).toFixed(1)}x` : '-'}</span>
+                  <span className={cn('font-bold', spend && value / spend >= 1 ? 'text-[var(--c-brand)]' : 'text-rose-600')}>{spend ? `${(value / spend).toFixed(1)}x` : '-'}</span>
                 </>
               )}
             </div>

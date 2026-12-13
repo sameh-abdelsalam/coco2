@@ -20,9 +20,9 @@ export const EmptyTableRow: React.FC<{
   onRetry?: () => void;
 }> = ({ colSpan, filtered, empty, noMatch, loading, failed, onRetry }) => (
   <tr>
-    <td colSpan={colSpan} className={loading ? 'h-[30rem] text-center align-middle' : 'py-12 text-center text-[#555555]'}>
+    <td colSpan={colSpan} className={loading ? 'h-[30rem] text-center align-middle' : 'py-12 text-center text-[var(--c-text-2)]'}>
       {loading ? (
-        <DotsSpinner className="mx-auto text-[#0F9D58]" />
+        <DotsSpinner className="mx-auto text-[var(--c-brand)]" />
       ) : failed ? (
         <span role="alert" className="inline-flex flex-col items-center gap-2">
           تعذّر تحميل البيانات.
@@ -30,7 +30,7 @@ export const EmptyTableRow: React.FC<{
             <button
               type="button"
               onClick={onRetry}
-              className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
             >
               إعادة المحاولة
             </button>

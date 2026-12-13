@@ -70,7 +70,12 @@ const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
         title={app.name}
         description={app.howItWorks}
         aside={
-          <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+          <span
+            className={cn(
+              'px-2 py-0.5 rounded-badge text-[11px] font-bold',
+              app.enabled ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
+            )}
+          >
             {app.enabled ? 'مفعّلة' : 'موقوفة'}
           </span>
         }
@@ -89,7 +94,7 @@ const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
           onChange={setEnabled}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
 
         {/* The save sits inside the container it saves (owner, 2026-12-04), at its end, on the left. */}

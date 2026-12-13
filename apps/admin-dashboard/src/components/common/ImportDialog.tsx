@@ -95,7 +95,7 @@ export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; 
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <Body
             key={(presence.value as ImportSpec<T>).templateName}
@@ -228,16 +228,16 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
   };
 
   const rowsList = (rows: ImportRow<unknown>[]) => (
-    <ul className="max-h-64 overflow-y-auto divide-y divide-[#C8C8C8] border border-[#C8C8C8] rounded-container">
+    <ul className="max-h-64 overflow-y-auto divide-y divide-[var(--c-line)] border border-[var(--c-line)] rounded-container">
       {rows.map((r, i) => (
         <li key={`${r.line}-${r.label}-${i}`} className="px-3 py-2 text-xs flex items-start justify-between gap-3">
-          <span className="text-[#333333]">
-            <span className="text-[#737373] font-mono">سطر {r.line}</span> {r.label}
+          <span className="text-[var(--c-text)]">
+            <span className="text-[var(--c-muted)] font-mono">سطر {r.line}</span> {r.label}
           </span>
           {r.error ? (
             <span className="text-rose-700 text-left">{r.error}</span>
           ) : ready(r) ? (
-            <span className="text-[#15803D] shrink-0">جاهز</span>
+            <span className="text-[var(--c-brand)] shrink-0">جاهز</span>
           ) : (
             <span className="text-rose-700 shrink-0">لن يُحفظ</span>
           )}
@@ -249,8 +249,8 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
   const busy = phase.kind === 'saving' || opening;
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-        <h3 id={titleId} className="text-sm text-[#333333]">
+      <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
+        <h3 id={titleId} className="text-sm text-[var(--c-text)]">
           {spec.title}
         </h3>
         <button
@@ -258,7 +258,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
           onClick={onClose}
           disabled={closing || busy}
           aria-label="إغلاق"
-          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer disabled:opacity-50"
+          className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -267,19 +267,24 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       <div className="p-4 space-y-3 overflow-y-auto">
         {phase.kind === 'pick' && (
           <>
-            <p className="text-xs text-[#555555] leading-relaxed">{spec.hint}</p>
-            <p className="text-[11px] text-[#737373]">الأعمدة: {spec.headers.join('، ')}.</p>
+            <p className="text-xs text-[var(--c-text-2)] leading-relaxed">{spec.hint}</p>
+            <p className="text-[11px] text-[var(--c-muted)]">الأعمدة: {spec.headers.join('، ')}.</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={closing || opening}
                 onClick={() => downloadCsvTemplate(spec.templateName, spec.headers, spec.example)}
-                className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+                className={`${btn} bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]`}
               >
                 <Download className="w-4 h-4" />
                 تحميل ملف القالب
               </button>
-              <button type="button" disabled={closing || opening} onClick={() => input.current?.click()} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+              <button
+                type="button"
+                disabled={closing || opening}
+                onClick={() => input.current?.click()}
+                className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}
+              >
                 <FileUp className="w-4 h-4" />
                 اختيار ملف Excel أو CSV
               </button>
@@ -291,7 +296,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                 onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))}
               />
             </div>
-            <p className="text-[11px] text-[#737373]">أي ترتيب أو أسماء للأعمدة: يتعرف CoCo Orders عليها، ويسألك فقط عن عمود لم يعرفه.</p>
+            <p className="text-[11px] text-[var(--c-muted)]">أي ترتيب أو أسماء للأعمدة: يتعرف CoCo Orders عليها، ويسألك فقط عن عمود لم يعرفه.</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -306,15 +311,19 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                 aria-label="رابط Google Sheets"
                 disabled={closing || opening}
                 placeholder="أو الصق رابط Google Sheets"
-                className="flex-1 h-9 px-3 rounded-control border border-[#C8C8C8] text-xs"
+                className="flex-1 h-9 px-3 rounded-control border border-[var(--c-line)] text-xs"
               />
-              <button type="submit" disabled={closing || opening || !link.trim()} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+              <button
+                type="submit"
+                disabled={closing || opening || !link.trim()}
+                className={`${btn} bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]`}
+              >
                 فتح الرابط
               </button>
             </form>
             {opening && (
-              <p className="flex items-center gap-2 text-xs text-[#555555]" role="status">
-                <DotsSpinner className="text-[#0F9D58]" /> جارٍ قراءة الملف
+              <p className="flex items-center gap-2 text-xs text-[var(--c-text-2)]" role="status">
+                <DotsSpinner className="text-[var(--c-brand)]" /> جارٍ قراءة الملف
               </p>
             )}
           </>
@@ -322,11 +331,11 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
 
         {phase.kind === 'map' && (
           <>
-            <p className="text-xs text-[#555555] leading-relaxed">{phase.file}: اختر من أعمدة ملفك العمود المقابل لكل حقل. الحقول التي عليها * مطلوبة.</p>
+            <p className="text-xs text-[var(--c-text-2)] leading-relaxed">{phase.file}: اختر من أعمدة ملفك العمود المقابل لكل حقل. الحقول التي عليها * مطلوبة.</p>
             <div className="space-y-2">
               {fields.map((f) => (
                 <label key={f.key} className="flex items-center gap-3 text-xs">
-                  <span className="w-36 shrink-0 text-[#333333]">
+                  <span className="w-36 shrink-0 text-[var(--c-text)]">
                     {f.label}
                     {f.required && <span className="text-rose-700"> *</span>}
                   </span>
@@ -341,7 +350,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                 </label>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#333333]">
+            <label className="flex items-center gap-2 text-xs text-[var(--c-text)]">
               <input type="checkbox" checked={phase.save} onChange={(e) => setPhase({ ...phase, save: e.target.checked })} />
               احفظ هذا الربط للملفات التي لها نفس الأعمدة
             </label>
@@ -350,7 +359,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
 
         {phase.kind === 'review' && (
           <>
-            <p className="text-xs text-[#555555]">
+            <p className="text-xs text-[var(--c-text-2)]">
               {phase.file}: {phase.rows.filter(ready).length} جاهز للحفظ
               {phase.rows.some((r) => !ready(r)) && `، و${phase.rows.filter((r) => !ready(r)).length} به مشكلة لن يُحفظ`}.
             </p>
@@ -359,21 +368,21 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
         )}
 
         {phase.kind === 'saving' && (
-          <div className="flex items-center gap-3 text-xs text-[#555555] py-4">
-            <DotsSpinner className="text-[#0F9D58]" />
+          <div className="flex items-center gap-3 text-xs text-[var(--c-text-2)] py-4">
+            <DotsSpinner className="text-[var(--c-brand)]" />
             جارٍ الحفظ: {phase.done} من {phase.total}
           </div>
         )}
 
         {phase.kind === 'done' && (
           <>
-            <p className="text-xs text-[#333333]">
+            <p className="text-xs text-[var(--c-text)]">
               تم حفظ {phase.saved} {spec.noun}.{phase.failed.length > 0 && ` تعذّر حفظ ${phase.failed.length}:`}
             </p>
             {phase.failed.length > 0 && rowsList(phase.failed)}
             {!!phase.notes?.length && (
               <>
-                <p className="text-xs text-[#333333]">تم حفظ هذه العناصر، ويبقى إكمالها:</p>
+                <p className="text-xs text-[var(--c-text)]">تم حفظ هذه العناصر، ويبقى إكمالها:</p>
                 {rowsList(phase.notes)}
               </>
             )}
@@ -381,18 +390,23 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
         )}
       </div>
 
-      <footer className="p-4 border-t border-[#C8C8C8] flex items-center justify-end gap-2">
+      <footer className="p-4 border-t border-[var(--c-line)] flex items-center justify-end gap-2">
         {phase.kind === 'map' && (
           <>
             <button
               type="button"
               onClick={() => setPhase({ kind: 'pick' })}
               disabled={closing}
-              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+              className={`${btn} bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]`}
             >
               ملف آخر
             </button>
-            <button type="button" onClick={() => confirmMap(phase)} disabled={closing} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+            <button
+              type="button"
+              onClick={() => confirmMap(phase)}
+              disabled={closing}
+              className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}
+            >
               متابعة
             </button>
           </>
@@ -403,7 +417,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
               type="button"
               onClick={() => setPhase({ kind: 'pick' })}
               disabled={closing}
-              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+              className={`${btn} bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]`}
             >
               ملف آخر
             </button>
@@ -412,19 +426,24 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
               type="button"
               onClick={() => setPhase({ kind: 'map', file: phase.file, headers: phase.headers, records: phase.records, mapping: phase.mapping, save: true })}
               disabled={closing}
-              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+              className={`${btn} bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]`}
             >
               تعديل ربط الأعمدة
             </button>
           </>
         )}
         {phase.kind === 'review' && (
-          <button type="button" onClick={() => void run(phase.rows)} disabled={closing || !phase.rows.some(ready)} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+          <button
+            type="button"
+            onClick={() => void run(phase.rows)}
+            disabled={closing || !phase.rows.some(ready)}
+            className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}
+          >
             حفظ {phase.rows.filter(ready).length} {spec.noun}
           </button>
         )}
         {phase.kind === 'done' && (
-          <button type="button" onClick={onClose} disabled={closing} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+          <button type="button" onClick={onClose} disabled={closing} className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}>
             تم
           </button>
         )}
@@ -441,7 +460,7 @@ export function ImportButton<T>({ spec }: { spec: ImportSpec<T> }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="motion-micro motion-press w-full md:w-auto justify-center bg-white hover:bg-[#EAF7F0] border border-[#A8A8A8] text-[#333333] text-xs px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer"
+        className="motion-micro motion-press w-full md:w-auto justify-center bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] border border-[var(--c-line-strong)] text-[var(--c-text)] text-xs px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer"
       >
         <FileUp className="w-3.5 h-3.5" />
         <span>استيراد من ملف</span>

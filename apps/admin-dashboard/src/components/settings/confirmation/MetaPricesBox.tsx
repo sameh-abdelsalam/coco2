@@ -4,7 +4,7 @@ import { PRICE_HINTS, useMetaPrices } from '@/lib/meta-prices';
 import { formatMoney } from '@/lib/money';
 import { Box } from './confirmation-parts';
 
-const link = 'text-[#0F9D58] underline';
+const link = 'text-[var(--c-brand)] underline';
 
 /** What Meta charges per message on the official way, by message type, in pounds and dollars. */
 export const MetaPricesBox: React.FC = () => {
@@ -43,21 +43,21 @@ export const MetaPricesBox: React.FC = () => {
     <Box
       title="أسعار الرسائل لدى Meta"
       hint="السعر لكل رسالة تصل إلى عميل في مصر، ويُدفع المبلغ إلى Meta مباشرة."
-      icon={<CircleDollarSign className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}
+      icon={<CircleDollarSign className="w-4 h-4 text-[var(--c-brand)] shrink-0 mt-0.5" />}
     >
       <div className="grid grid-cols-2 gap-2">
         {m.prices.map((p) => (
-          <div key={p.category} className="rounded-container border border-[#C8C8C8] bg-white p-2.5">
-            <p className="text-sm font-bold text-[#333333]">{PRICE_HINTS[p.category].title}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[#555555]">{PRICE_HINTS[p.category].hint}</p>
+          <div key={p.category} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] p-2.5">
+            <p className="text-sm font-bold text-[var(--c-text)]">{PRICE_HINTS[p.category].title}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--c-text-2)]">{PRICE_HINTS[p.category].hint}</p>
             <p className="mt-1.5">
-              <span className="text-base font-bold text-[#333333]">{p.egp ? formatMoney(p.egp) : `${p.usd} دولار`}</span>
-              {p.egp > 0 && <span className="ms-1.5 text-[11px] text-[#737373]">{p.usd} دولار</span>}
+              <span className="text-base font-bold text-[var(--c-text)]">{p.egp ? formatMoney(p.egp) : `${p.usd} دولار`}</span>
+              {p.egp > 0 && <span className="ms-1.5 text-[11px] text-[var(--c-muted)]">{p.usd} دولار</span>}
             </p>
           </div>
         ))}
       </div>
-      <ul className="space-y-1 text-[11px] text-[#737373]">
+      <ul className="space-y-1 text-[11px] text-[var(--c-muted)]">
         {notes.map((n, i) => (
           <li key={i} className="flex items-start gap-1.5">
             {n.icon}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Field, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
+import { Field, PasswordInput, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -70,10 +70,10 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
+    <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-[var(--c-surface)] border border-[var(--c-line)] rounded-surface shadow-xs p-6 space-y-4">
       <div className="text-center space-y-1">
-        <h1 className="text-xl text-[#333333]">استعادة كلمة المرور</h1>
-        <p className="text-xs text-[#555555]">{sent ? 'اكتب الكود الذي وصل وكلمة المرور الجديدة.' : 'اكتب رقم موبايل حسابك ليصلك كود الاستعادة.'}</p>
+        <h1 className="text-xl text-[var(--c-text)]">استعادة كلمة المرور</h1>
+        <p className="text-xs text-[var(--c-text-2)]">{sent ? 'اكتب الكود الذي وصل وكلمة المرور الجديدة.' : 'اكتب رقم موبايل حسابك ليصلك كود الاستعادة.'}</p>
       </div>
       <Field label="رقم الموبايل" error={errors.phone}>
         <input type="tel" inputMode="numeric" dir="ltr" autoComplete="username" value={phone} disabled={sent} onChange={(e) => setPhone(e.target.value)} className={inputCls} />
@@ -92,14 +92,14 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
             />
           </Field>
           <Field label="كلمة المرور الجديدة" hint="8 أحرف على الأقل." error={errors.password}>
-            <input type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+            <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
         </>
       )}
       <button
         type="submit"
         disabled={busy}
-        className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm rounded-control cursor-pointer"
+        className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-70 text-sm rounded-control cursor-pointer"
       >
         {busy ? <DotsSpinner /> : sent ? 'تغيير كلمة المرور' : 'إرسال الكود'}
       </button>
@@ -114,7 +114,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
                 .catch((err) => fail('تعذّر إرسال الكود', err))
                 .finally(() => setBusy(false));
             }}
-            className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] disabled:text-[#737373] cursor-pointer"
+            className="motion-micro text-xs font-bold text-[var(--c-brand)] hover:text-[var(--c-brand)] disabled:text-[var(--c-muted)] cursor-pointer"
           >
             {wait > 0 ? `إعادة إرسال الكود بعد ${wait} ثانية` : 'إعادة إرسال الكود'}
           </button>
@@ -122,14 +122,14 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
             type="button"
             disabled={busy}
             onClick={() => (setSent(false), setCode(''), setErrors({}))}
-            className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] disabled:text-[#737373] cursor-pointer"
+            className="motion-micro text-xs font-bold text-[var(--c-brand)] hover:text-[var(--c-brand)] disabled:text-[var(--c-muted)] cursor-pointer"
           >
             تغيير رقم الموبايل
           </button>
         </p>
       )}
       <p className="text-center text-xs">
-        <button type="button" onClick={onDone} className="motion-micro text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+        <button type="button" onClick={onDone} className="motion-micro text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer">
           العودة لتسجيل الدخول
         </button>
       </p>

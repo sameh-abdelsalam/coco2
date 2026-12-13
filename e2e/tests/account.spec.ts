@@ -11,8 +11,11 @@ test('a wrong code is refused and no store is opened', async ({ page }) => {
   const email = `wrong-${Date.now()}@e2e.test`;
   await page.locator('input[autocomplete="organization"]').fill('متجر خطأ');
   await page.locator('input[autocapitalize="none"]').fill(`wrong-${Date.now()}`);
+  // Sign-up is one step at a time (owner, 2026-12-13): store, you, sign-in, code.
+  await page.getByRole('button', { name: ar('التالي') }).click();
   await page.locator('input[autocomplete="name"]').fill('تاجر');
   await page.locator('input[autocomplete="tel"]').fill(uniquePhone());
+  await page.getByRole('button', { name: ar('التالي') }).click();
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[autocomplete="new-password"]').fill('Strong-pass-123');
   await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();

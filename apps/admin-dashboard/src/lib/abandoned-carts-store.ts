@@ -9,7 +9,7 @@ export type CartStatus = 'abandoned' | 'recovered_self' | 'recovered_whatsapp';
 
 export const CART_STATUSES: { id: CartStatus; label: string; color: string; solid: string }[] = [
   { id: 'abandoned', label: 'ما زالت متروكة', color: 'text-amber-600', solid: 'bg-amber-500' },
-  { id: 'recovered_whatsapp', label: 'عادت بعد رسالة واتساب', color: 'text-[#15803D]', solid: 'bg-[#16A34A]' },
+  { id: 'recovered_whatsapp', label: 'عادت بعد رسالة واتساب', color: 'text-[var(--c-brand)]', solid: 'bg-[var(--c-brand)]' },
   { id: 'recovered_self', label: 'عادت تلقائيًا', color: 'text-sky-600', solid: 'bg-sky-600' },
 ];
 

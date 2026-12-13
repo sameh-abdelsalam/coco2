@@ -21,11 +21,11 @@ export function PurchaseMomentCard({ t, set, section }: TrackingCardProps) {
               onClick={() => set({ purchaseAt: id })}
               className={cn(
                 'motion-micro text-right p-3 rounded-container border cursor-pointer',
-                active ? 'bg-[#EAF7F0] border-[#0F9D58]' : 'bg-white border-[#C8C8C8] hover:bg-[#F4FBF7]',
+                active ? 'bg-[var(--c-brand-soft)] border-[var(--c-brand)]' : 'bg-[var(--c-surface)] border-[var(--c-line)] hover:bg-[var(--c-surface-2)]',
               )}
             >
-              <span className={cn('block text-sm font-bold', active ? 'text-[#0B5E3B]' : 'text-[#333333]')}>{label}</span>
-              <span className="block text-xs text-[#555555] mt-1">{hint}</span>
+              <span className={cn('block text-sm font-bold', active ? 'text-[var(--c-brand)]' : 'text-[var(--c-text)]')}>{label}</span>
+              <span className="block text-xs text-[var(--c-text-2)] mt-1">{hint}</span>
             </button>
           );
         })}
@@ -35,7 +35,7 @@ export function PurchaseMomentCard({ t, set, section }: TrackingCardProps) {
         onChange={(on) => set({ serverSide: on })}
         label={`الإرسال من المنصة (${PLATFORM_NAME})`}
         description={t.serverSide ? 'مفعّل: يُرسل الشراء من المنصة أيضًا، فلا يضيع مع مانعات الإعلانات.' : 'متوقف: يُرسل الشراء من متصفح العميل فقط.'}
-        className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+        className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
       />
 
       {section && <SectionActions saveLabel="حفظ لحظة الشراء" section={section} />}

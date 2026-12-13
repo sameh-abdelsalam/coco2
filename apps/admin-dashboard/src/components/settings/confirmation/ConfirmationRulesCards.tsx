@@ -47,7 +47,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
             .filter(([k]) => !(official && k === 'sendResultHours'))
             .map(([k, label, hint]) => (
               <label key={k} className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#555555]">{label}</span>
+                <span className="text-xs font-bold text-[var(--c-text-2)]">{label}</span>
                 <div className="relative">
                   <input
                     value={String(c[k] ?? 6)}
@@ -55,15 +55,17 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
                     inputMode="numeric"
                     className={cn(inputCls, 'pl-14')}
                   />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">ساعة</span>
                 </div>
-                <span className="text-[11px] text-[#737373]">{hint}</span>
+                <span className="text-[11px] text-[var(--c-muted)]">{hint}</span>
               </label>
             ))}
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
+            <span className="text-xs font-bold text-[var(--c-text-2)]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
             <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />
-            <span className="text-[11px] text-[#737373]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
+            <span className="text-[11px] text-[var(--c-muted)]">
+              الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.
+            </span>
           </label>
         </div>
 

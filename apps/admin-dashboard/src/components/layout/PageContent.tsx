@@ -56,7 +56,7 @@ type ActivePage = ReturnType<typeof useActivePage>;
 /** Shown only on the very first open, while that page's file arrives (see `page-files.ts`). */
 export const PageLoading = () => (
   <div className="flex h-[30rem] items-center justify-center">
-    <DotsSpinner className="text-[#0F9D58]" />
+    <DotsSpinner className="text-[var(--c-brand)]" />
   </div>
 );
 
@@ -85,13 +85,13 @@ export function PageContent({
   // instead of silently showing home under the forbidden page's address and title.
   if (!pageAllowed(page))
     return (
-      <div className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-8 text-center space-y-3" role="alert">
-        <h2 className="text-base font-bold text-[#333333]">لا توجد صلاحية لفتح هذه الصفحة</h2>
-        <p className="text-sm text-[#555555]">اطلب من مالك المتجر منح الصلاحية من صفحة فريق العمل.</p>
+      <div className="bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-8 text-center space-y-3" role="alert">
+        <h2 className="text-base font-bold text-[var(--c-text)]">لا توجد صلاحية لفتح هذه الصفحة</h2>
+        <p className="text-sm text-[var(--c-text-2)]">اطلب من مالك المتجر منح الصلاحية من صفحة فريق العمل.</p>
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer"
         >
           العودة للرئيسية
         </button>

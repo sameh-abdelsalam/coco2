@@ -3,7 +3,7 @@ import { KeyRound, Power, ShieldCheck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
-import { Field, FormActions, RecordNotFound, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { Field, FormActions, PasswordInput, RecordNotFound, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNo } from '@/components/data-table';
@@ -167,21 +167,14 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
             />
           </Field>
           <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
-            <input
-              value={form.password}
-              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              dir="ltr"
-              type="password"
-              autoComplete="new-password"
-              className={inputCls}
-            />
+            <PasswordInput value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="new-password" />
           </Field>
         </div>
       </Card>
 
       <Card icon={ShieldCheck} title="ماذا يستطيع أن يفعل؟" description="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
         {isOwner ? (
-          <p className="text-xs text-[#555555]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
+          <p className="text-xs text-[var(--c-text-2)]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
         ) : !catalog && catalogFailed ? (
           <p className="text-xs text-rose-600">تعذّر تحميل الصلاحيات. أعد فتح الصفحة.</p>
         ) : !catalog ? (
@@ -198,20 +191,20 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   onClick={() => ((permissionsTouched.current = true), setForm((f) => ({ ...f, permissions: r.permissions })))}
                   className={cn(
                     'motion-micro text-right p-3 rounded-container border cursor-pointer',
-                    role?.key === r.key ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#C8C8C8] bg-white',
+                    role?.key === r.key ? 'border-[var(--c-brand)] bg-[var(--c-brand-soft)]' : 'border-[var(--c-line)] bg-[var(--c-surface)]',
                   )}
                 >
-                  <span className="block text-sm font-bold text-[#333333]">{r.label}</span>
-                  <span className="block text-[11px] text-[#555555] mt-0.5">{r.hint}</span>
+                  <span className="block text-sm font-bold text-[var(--c-text)]">{r.label}</span>
+                  <span className="block text-[11px] text-[var(--c-text-2)] mt-0.5">{r.hint}</span>
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[#555555]">
+            <p className="text-xs text-[var(--c-text-2)]">
               {role ? `الدور: ${role.label}` : 'صلاحيات مخصصة'} - {form.permissions.length} من {catalog.data.length} صلاحية مفعّلة.
             </p>
             {groups.map(([group, perms]) => (
-              <div key={group} className="rounded-container border border-[#C8C8C8] p-3 space-y-3">
-                <p className="text-xs font-bold text-[#333333]">{group}</p>
+              <div key={group} className="rounded-container border border-[var(--c-line)] p-3 space-y-3">
+                <p className="text-xs font-bold text-[var(--c-text)]">{group}</p>
                 {perms.map((p) => (
                   <Switch key={p.key} checked={form.permissions.includes(p.key)} onChange={(on) => toggle(p.key, on)} label={p.label} description={p.hint} />
                 ))}
@@ -222,7 +215,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                 {errors.permissions}
               </p>
             )}
-            <p className="text-[11px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
+            <p className="text-[11px] text-[var(--c-muted)]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
       </Card>

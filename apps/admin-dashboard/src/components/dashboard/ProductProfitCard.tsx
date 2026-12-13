@@ -9,7 +9,7 @@ export function ProductProfitCard({ products }: { products: ProductProfit[] }) {
   return (
     <Card icon={PackageSearch} title="مكسب كل منتج" description="القطع التي بقيت مع العملاء، وسعر بيعها، وتكلفتها، والفرق قبل الشحن والرسوم والإعلانات.">
       {products.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-6">لم تصل منتجات إلى العملاء في هذه الفترة بعد.</p>
+        <p className="text-xs text-[var(--c-muted)] text-center py-6">لم تصل منتجات إلى العملاء في هذه الفترة بعد.</p>
       ) : (
         <DetailsTable
           headers={['المنتج', 'القطع', 'المبيعات', 'التكلفة', 'المكسب']}
@@ -18,7 +18,7 @@ export function ProductProfitCard({ products }: { products: ProductProfit[] }) {
             p.quantity,
             formatMoney(p.sales),
             p.missingCost ? 'بلا تكلفة' : formatMoney(p.cost),
-            p.missingCost ? 'غير معروف' : <span className={p.margin >= 0 ? 'text-[#15803D] font-bold' : 'text-rose-700 font-bold'}>{formatMoney(p.margin)}</span>,
+            p.missingCost ? 'غير معروف' : <span className={p.margin >= 0 ? 'text-[var(--c-brand)] font-bold' : 'text-rose-700 font-bold'}>{formatMoney(p.margin)}</span>,
           ])}
         />
       )}

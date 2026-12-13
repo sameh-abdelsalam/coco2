@@ -6,6 +6,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { TablePagination } from '@/components/common/table-pagination';
 import { api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
+import { cairoFormat } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
 interface Entry {
   id: string;
@@ -31,12 +33,12 @@ const LABELS: Record<Entry['label'], string> = {
   save: 'تغيير التصميم',
 };
 
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const iconBtn =
-  'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 const publishBtn =
-  'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50';
 
 type Ask = { kind: 'restore'; entry: Entry } | { kind: 'publish' | 'discard' | 'reset' };
 
@@ -117,7 +119,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
 
   const d = state.draft;
   const rows = (list ?? []).map((e) => [
-    timeFmt.format(new Date(e.at)),
+    <DateLines key="at" text={timeFmt.format(new Date(e.at))} />,
     e.label === 'original' && !e.builtIn ? 'التصميم قبل بدء السجل' : (LABELS[e.label] ?? e.label),
     e.current ? 'المنشور الآن' : e.builtIn ? 'التصميم الأصلي للمتجر' : `${e.sections} قسم`,
     <a key="p" href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
@@ -125,7 +127,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
       معاينة
     </a>,
     e.current ? (
-      <span key="r" className="text-[#737373]">
+      <span key="r" className="text-[var(--c-muted)]">
         الحالية
       </span>
     ) : (
@@ -137,7 +139,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
   ]);
   if (d)
     rows.unshift([
-      timeFmt.format(new Date(d.savedAt)),
+      <DateLines key="at" text={timeFmt.format(new Date(d.savedAt))} />,
       'تصميم جديد ينتظر موافقتك',
       'لا يراه العملاء قبل النشر',
       <button key="p" type="button" className={iconBtn} disabled={busy} onClick={() => void previewDraft()}>
@@ -166,7 +168,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
       {list === null && failed ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-rose-700">تعذّر تحميل سجل التعديلات. {failed}</p>
-          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
             حاول مرة أخرى
           </button>
         </div>
@@ -175,7 +177,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
           <DotsSpinner />
         </div>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-[#555555]">لم يتغير تصميم المتجر بعد. يظهر هنا كل تغيير بتاريخه.</p>
+        <p className="text-xs text-[var(--c-text-2)]">لم يتغير تصميم المتجر بعد. يظهر هنا كل تغيير بتاريخه.</p>
       ) : (
         <>
           {d && <StatusNote tone="waiting" text="يوجد تصميم جديد ينتظر موافقتك. العملاء يرون التصميم الحالي حتى تنشره." />}

@@ -60,7 +60,7 @@ export function PolicyBlock({ policy, extra }: { policy: Policy; extra?: PolicyS
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-4 mb-2">
-        <span className="w-14 h-14 shrink-0 flex items-center justify-center bg-brand/15 border border-brand/40 text-[#4ADE80] shadow-[0_0_30px_-6px_rgb(15_157_88/0.6)]">
+        <span className="w-14 h-14 shrink-0 flex items-center justify-center bg-brand/15 border border-brand/40 text-[#4ADE80]">
           <FileText className="w-7 h-7" />
         </span>
         <div>

@@ -14,7 +14,7 @@ import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 
 const btnCls =
-  'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
+  'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach CoCo Orders,
@@ -44,7 +44,7 @@ export function StoreConnectionSettings() {
   if (!isOwner) {
     return (
       <Card icon={Link2} title="ربط المتجر" description="ربط متجرك الخارجي أو تطبيقك بالمنصة لاستقبال الطلبات.">
-        <p className="text-xs text-[#555555]">ربط المتجر متاح لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">ربط المتجر متاح لمالك المتجر فقط.</p>
       </Card>
     );
   }
@@ -52,7 +52,7 @@ export function StoreConnectionSettings() {
     return failed ? (
       <div className="flex flex-wrap items-center justify-center gap-2 py-16">
         <p className="text-xs text-rose-700">تعذّر تحميل بيانات ربط المتجر. {failed}</p>
-        <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
           حاول مرة أخرى
         </button>
       </div>
@@ -159,7 +159,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
               <button
                 type="button"
                 onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-300 bg-white text-rose-700 text-xs font-bold cursor-pointer"
+                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-xs font-bold cursor-pointer"
               >
                 حذف
               </button>

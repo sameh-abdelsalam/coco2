@@ -156,10 +156,27 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
   );
 }
 
+/**
+ * No side toast for a problem the page already shows under its field (owner, 2026-12-13): an error or warning whose
+ * form now shows a field error is dropped. Checked after React has drawn that error; the toast is still fading in
+ * then, so it never shows.
+ */
+function unlessFieldError(id: string) {
+  // Only the form the user acted in: an unrelated failure elsewhere on the page still shows its toast.
+  // shortcut: Safari does not focus a clicked button, so there the toast still shows; pass the form in if that matters.
+  const scope = document.activeElement?.closest('form, section, [role="dialog"]');
+  if (!scope) return id;
+  window.setTimeout(() => {
+    const shown = [...scope.querySelectorAll<HTMLElement>('[data-field-error]')].some((el) => el.offsetParent !== null);
+    if (shown) set(toasts.filter((t) => t.id !== id));
+  }, 0);
+  return id;
+}
+
 export const notify = {
   success: (title: string, opts?: NotifyOptions) => add('success', title, opts),
-  error: (title: string, opts?: NotifyOptions) => add('error', title, opts),
-  warning: (title: string, opts?: NotifyOptions) => add('warning', title, opts),
+  error: (title: string, opts?: NotifyOptions) => unlessFieldError(add('error', title, opts)),
+  warning: (title: string, opts?: NotifyOptions) => unlessFieldError(add('warning', title, opts)),
   info: (title: string, opts?: NotifyOptions) => add('info', title, opts),
   loading: (title: string, opts?: NotifyOptions) => add('loading', title, opts),
   update,

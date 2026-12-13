@@ -64,7 +64,7 @@ export function HeroMockup() {
   return (
     <div className="hero-phone-area hidden lg:block relative w-full max-w-[560px] mx-auto text-start">
       {/* Soft green light behind the phone. */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(closest-side,rgb(15_157_88/0.45),transparent)]" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(closest-side,rgb(198_244_50/0.45),transparent)]" aria-hidden />
 
       <m.div
         initial={{ opacity: 0, y: 30 }}

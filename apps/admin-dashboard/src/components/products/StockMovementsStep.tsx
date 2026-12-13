@@ -5,6 +5,8 @@ import { DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { api } from '@/lib/api/client';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { cairoFormat } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
 interface Movement {
   id: number;
@@ -24,7 +26,7 @@ const REASONS: Record<Movement['reason'], string> = {
   edit: 'تعديل المخزون',
   initial: 'مخزون أول',
 };
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /**
  * The product's stock movement log (owner, 2026-11-29): every piece that left or came back, why,
@@ -51,17 +53,17 @@ export function StockMovementsStep({ productId }: { productId: string }) {
       ) : list === 'failed' ? (
         <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
+        <p className="text-xs text-[var(--c-muted)] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
       ) : (
         <DetailsTable
           headers={['الوقت', 'المتغير', 'الحركة', 'السبب', 'الطلب', 'المتاح بعدها']}
           rows={list.map((m) => [
-            <span className="text-[#555555]">
-              {timeFmt.format(new Date(m.at))}
+            <span className="text-[var(--c-text-2)]">
+              <DateLines text={timeFmt.format(new Date(m.at))} />
               {m.by ? ` · ${m.by}` : ''}
             </span>,
             m.variantName || 'أساسي',
-            <span className={m.change < 0 ? 'text-rose-700' : 'text-[#15803D]'} dir="ltr">
+            <span className={m.change < 0 ? 'text-rose-700' : 'text-[var(--c-brand)]'} dir="ltr">
               {m.change > 0 ? `+${m.change}` : m.change}
             </span>,
             REASONS[m.reason] ?? m.reason,

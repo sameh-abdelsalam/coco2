@@ -37,18 +37,19 @@ export const WA_KIND_LABEL: Record<string, string> = {
 
 export const WA_STATUS: Record<WaLogStatus, { label: string; cls: string }> = {
   waiting: { label: 'في انتظار الإرسال', cls: 'text-amber-700' },
-  sent: { label: 'أُرسلت', cls: 'text-[#15803D]' },
+  sent: { label: 'أُرسلت', cls: 'text-[var(--c-brand)]' },
   failed: { label: 'لم تُرسل', cls: 'text-rose-700' },
 };
 
 export const fetchWaLog = (tab: WaLogTab, page: number) => api<WaLogPage>('GET', `/admin/whatsapp/messages?page=${page}${tab === 'all' ? '' : `&status=${tab}`}`);
 
-/** "2026/11/30 14:05" with English digits. */
+/** "2026/11/30 2:05 PM" with English digits, 12 hours (owner, 2026-12-13). */
 export const formatWaTime = (iso?: string) =>
   iso
     ? new Date(iso)
-        .toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+        .toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true })
         .replace(',', '')
+        .replace(/am|pm/, (p) => p.toUpperCase())
     : '';
 
 /** Shows a stored international number (2010...) as the local one (010...). */

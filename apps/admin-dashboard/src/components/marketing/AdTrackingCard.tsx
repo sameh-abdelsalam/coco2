@@ -6,21 +6,22 @@ import { DetailsTable } from '@/components/data-table';
 import { loadAdLog, useAdLog } from '@/lib/api/ads-api';
 import { useCollection } from '@/lib/collection';
 import { settingsStore, type AdPlatform } from '@/lib/settings-store';
+import { cairoFormat } from '@/lib/order-dates';
 
 const NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' };
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function Result({ status, error }: { status: string; error?: string }) {
   if (status === 'sent')
     return (
-      <span className="inline-flex items-center gap-1 text-[#15803D]">
+      <span className="inline-flex items-center gap-1 text-[var(--c-brand)]">
         <CheckCircle2 className="w-3.5 h-3.5" />
         وصل
       </span>
     );
   if (status === 'pending')
     return (
-      <span className="inline-flex items-center gap-1 text-[#555555]">
+      <span className="inline-flex items-center gap-1 text-[var(--c-text-2)]">
         <Clock className="w-3.5 h-3.5" />
         بانتظار الإرسال
       </span>
@@ -57,7 +58,7 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
   const count = (n: number) => (log.loaded ? n : '-');
   const t = settings[0]?.tracking;
   const on = (Object.keys(NAMES) as AdPlatform[]).filter((p) => t?.[p]?.enabled && t[p].id);
-  const stat = 'rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3';
+  const stat = 'rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3';
 
   return (
     <Card
@@ -69,7 +70,7 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
         <button
           type="button"
           onClick={() => navigate('/ads/events')}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           الأحداث والسجل الكامل
           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -78,20 +79,20 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
     >
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">وصلت للمنصات (آخر يوم)</span>
-          <span className="block text-lg text-[#15803D]">{count(log.health.sent)}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)]">وصلت للمنصات (آخر يوم)</span>
+          <span className="block text-lg text-[var(--c-brand)]">{count(log.health.sent)}</span>
         </div>
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">بانتظار الإرسال</span>
-          <span className="block text-lg text-[#333333]">{count(log.health.pending)}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)]">بانتظار الإرسال</span>
+          <span className="block text-lg text-[var(--c-text)]">{count(log.health.pending)}</span>
         </div>
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">فشل إرسالها</span>
-          <span className={log.health.failed ? 'block text-lg text-rose-700' : 'block text-lg text-[#333333]'}>{count(log.health.failed)}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)]">فشل إرسالها</span>
+          <span className={log.health.failed ? 'block text-lg text-rose-700' : 'block text-lg text-[var(--c-text)]'}>{count(log.health.failed)}</span>
         </div>
       </div>
       {log.events.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center">
+        <p className="text-xs text-[var(--c-muted)] text-center">
           {!log.loaded
             ? tried
               ? 'تعذّر تحميل السجل.'

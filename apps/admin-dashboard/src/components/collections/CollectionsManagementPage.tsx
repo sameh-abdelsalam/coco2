@@ -168,7 +168,7 @@ export const CollectionsManagementPage: React.FC = () => {
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-3 gap-2">
           <Stat label="لدى شركات الشحن والمندوبين" value={money(held.amount)} sub={`${held.count} طلب`} tone="text-amber-600" />
           <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#0B5E3B]" />
+          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[var(--c-brand)]" />
         </div>
       </Card>
 
@@ -206,7 +206,7 @@ export const CollectionsManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل المبالغ في هذه الصفحة" />
               </th>
@@ -217,7 +217,7 @@ export const CollectionsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {list.loading || pageRows.length === 0 ? (
               <EmptyTableRow
                 colSpan={8}

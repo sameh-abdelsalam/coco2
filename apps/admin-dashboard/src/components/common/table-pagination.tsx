@@ -15,7 +15,7 @@ export const TablePagination: React.FC<{
   const pages = Math.max(totalPages, 1);
   const current = Math.min(Math.max(page, 1), pages);
   return (
-    <div className="p-3.5 border-t border-[#A8A8A8] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
+    <div className="p-3.5 border-t border-[var(--c-line-strong)] bg-[var(--c-brand-soft)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--c-text-2)] gap-3">
       <span className={summaryClassName}>
         عرض {shown} من أصل {total} {noun}
         {suffix}

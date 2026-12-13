@@ -102,11 +102,11 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-sm w-full overflow-hidden"
         >
-          <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />
-            <h3 id={titleId} className="text-sm font-bold text-[#333333]">
+          <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[var(--c-brand)]" />
+            <h3 id={titleId} className="text-sm font-bold text-[var(--c-text)]">
               {copy.title}
             </h3>
           </header>
@@ -117,7 +117,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               submit();
             }}
           >
-            <p className="text-xs text-[#555555] leading-relaxed">
+            <p className="text-xs text-[var(--c-text-2)] leading-relaxed">
               «{presence.value.title}»: {copy.hint}
             </p>
             <Field label={copy.label} error={errors.pin}>
@@ -136,12 +136,12 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />
             </Field>
           </form>
-          <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+          <footer className="px-4 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-between gap-2">
             <button
               type="button"
               onClick={close}
               disabled={closing || submitted}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
             >
               إلغاء
             </button>
@@ -149,7 +149,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               type="button"
               onClick={submit}
               disabled={closing || submitted}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer"
             >
               موافقة
             </button>

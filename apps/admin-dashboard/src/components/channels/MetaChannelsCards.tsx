@@ -16,9 +16,9 @@ import { notify } from '@/lib/notify';
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
 
 const primaryBtn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50';
 const smallBtn =
-  'motion-micro motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-control border border-[#C8C8C8] bg-white text-xs text-[#333333] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 
 type Props = { channels?: MetaChannel[]; error?: string; finishing: boolean; onChanged: () => void };
 
@@ -35,7 +35,7 @@ async function openMeta(kind: 'pages' | 'whatsapp', setOpening: (k: string) => v
 
 const statusCell = (c: MetaChannel, reconnect: () => void, opening: boolean) =>
   c.status === 'connected' ? (
-    <span className="text-[#15803D]">مربوط</span>
+    <span className="text-[var(--c-brand)]">مربوط</span>
   ) : (
     <button
       type="button"
@@ -53,7 +53,7 @@ const removeCell = (c: MetaChannel, onRemove: (c: MetaChannel) => void) => (
     type="button"
     onClick={() => onRemove(c)}
     aria-label={`إلغاء ربط ${c.name}`}
-    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+    className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
   >
     <Trash2 className="w-3.5 h-3.5" />
   </button>
@@ -133,7 +133,7 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
             statusCell(c, () => void openMeta('whatsapp', setOpening), !!opening || finishing),
             c.confirmations ? (
               <span className="inline-flex items-center gap-2">
-                <span className={c.status === 'connected' ? 'inline-flex items-center gap-1 text-[#15803D]' : 'inline-flex items-center gap-1 text-amber-700'}>
+                <span className={c.status === 'connected' ? 'inline-flex items-center gap-1 text-[var(--c-brand)]' : 'inline-flex items-center gap-1 text-amber-700'}>
                   <MessageSquareCheck className="w-3.5 h-3.5" />
                   {c.status === 'connected' ? 'يُرسل منه التأكيد' : 'مختار للتأكيد، ويحتاج إعادة ربط'}
                 </span>

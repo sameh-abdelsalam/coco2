@@ -57,7 +57,7 @@ export function SettingsPage() {
     <Card icon={BadgeDollarSign} title="أسعار الباقات" description="المبلغ الذي يدفعه المتجر عن كل باقة. يسري على الدفعات الجديدة فقط.">
       {saved === null && !error ? (
         <div className="flex justify-center py-6">
-          <DotsSpinner className="text-[#0F9D58]" />
+          <DotsSpinner className="text-[var(--c-brand)]" />
         </div>
       ) : (
         <div className="space-y-4">
@@ -78,7 +78,7 @@ export function SettingsPage() {
               type="button"
               onClick={save}
               disabled={busy || saved === null || same}
-              className="motion-micro motion-press h-10 px-6 flex items-center justify-center bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-60 text-sm font-medium rounded-control cursor-pointer disabled:cursor-not-allowed"
+              className="motion-micro motion-press h-10 px-6 flex items-center justify-center bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-60 text-sm font-medium rounded-control cursor-pointer disabled:cursor-not-allowed"
             >
               {busy ? <DotsSpinner /> : 'حفظ'}
             </button>

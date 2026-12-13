@@ -26,7 +26,9 @@ export function ProductCategoryStep({ form, error }: { form: ProductForm; error?
               }}
               className={cn(
                 'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-                active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+                active
+                  ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent'
+                  : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)] hover:bg-[var(--c-brand-soft)]',
               )}
             >
               {c}

@@ -3,7 +3,7 @@
 export function BrandLogo({ className = '' }: { className?: string }) {
   return (
     <span className={`whitespace-nowrap font-medium [font-feature-settings:'ss01'] ${className}`}>
-      <span className="text-[#0F9D58]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
+      <span className="text-[var(--c-brand)]">كوكو</span> <span className="text-[var(--c-text)]">أوردرز</span>
     </span>
   );
 }

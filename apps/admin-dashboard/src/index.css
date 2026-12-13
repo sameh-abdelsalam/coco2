@@ -71,44 +71,43 @@
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #EAF7F0
-   Primary borders: #C8C8C8 | Strong borders: #A8A8A8
-   Primary text: #333333 | Secondary text: #555555 | Muted: #737373
-   Brand color: #0F9D58 | Light brand background: #EAF7F0
+   The intro site look (owner, 2026-12-13): page #0C0C0C | surfaces #161616 | lime #C6F432 (hover #A8D41F)
+   Text #F2F2F2 / #BDBDBD / muted #8A8A8A | borders white 12% / 22%. Pages keep their old color classes;
+   src/theme.css turns each into its dark value.
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --radius: 7px; /* shadcn base; every rounded corner is 7px (owner, 2026-11-28) */
-    --background: #ffffff;
-    --foreground: #333333;
-    --card: #ffffff;
-    --card-foreground: #333333;
-    --popover: #ffffff;
-    --popover-foreground: #333333;
-    --primary: #0f9d58;
-    --primary-foreground: #ffffff;
-    --secondary: #eaf7f0;
-    --secondary-foreground: #333333;
-    --muted: #eaf7f0;
-    --muted-foreground: #555555;
-    --accent: #eaf7f0;
-    --accent-foreground: #0b5e3b;
+    --radius: 15px; /* shadcn base; every rounded corner inside the dashboard is 15px (owner, 2026-12-13) */
+    --background: var(--c-page);
+    --foreground: var(--c-text);
+    --card: var(--c-surface);
+    --card-foreground: var(--c-text);
+    --popover: var(--c-surface);
+    --popover-foreground: var(--c-text);
+    --primary: var(--c-brand);
+    --primary-foreground: var(--c-on-brand);
+    --secondary: var(--c-brand-soft);
+    --secondary-foreground: var(--c-text);
+    --muted: var(--c-brand-soft);
+    --muted-foreground: var(--c-text-2);
+    --accent: var(--c-brand-soft);
+    --accent-foreground: var(--c-brand);
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
-    --border: #c8c8c8;
-    --border-strong: #a8a8a8;
-    --input: #c8c8c8;
-    --ring: #0f9d58;
+    --border: var(--c-line);
+    --border-strong: var(--c-line-strong);
+    --input: var(--c-line);
+    --ring: var(--c-brand);
 
     /* Sidebar Theme */
-    --sidebar: #ffffff;
-    --sidebar-foreground: #333333;
-    --sidebar-primary: #0f9d58;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eaf7f0;
-    --sidebar-accent-foreground: #0b5e3b;
-    --sidebar-border: #c8c8c8;
-    --sidebar-ring: #0f9d58;
+    --sidebar: var(--c-sidebar);
+    --sidebar-foreground: var(--c-text);
+    --sidebar-primary: var(--c-brand);
+    --sidebar-primary-foreground: var(--c-on-brand);
+    --sidebar-accent: var(--c-brand-soft);
+    --sidebar-accent-foreground: var(--c-brand);
+    --sidebar-border: var(--c-line);
+    --sidebar-ring: var(--c-brand);
   }
 }
 
@@ -191,8 +190,8 @@ pre,
 }
 
 body {
-  background-color: #ffffff;
-  color: #333333;
+  background-color: var(--c-page);
+  color: var(--c-text);
   min-height: 100vh;
   margin: 0;
   font-family: var(--app-font) !important;
@@ -205,7 +204,7 @@ h4,
 h5,
 h6 {
   font-family: var(--app-font) !important;
-  color: #333333;
+  color: var(--c-text);
   /* الحروف المرسلة (owner, 2026-12-04): the font's stylistic set 1, on titles only. */
   font-feature-settings: 'ss01';
 }
@@ -215,14 +214,14 @@ h6 {
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge / -bar */
-  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs */
-  --radius-container: 7px; /* table containers, search fields, dropdowns, popovers */
-  --radius-control: 7px; /* buttons, filter chips, compact controls */
-  --radius-icon: 7px; /* small icon containers, icon buttons */
-  --radius-badge: 7px; /* badges, counters */
+  --radius-surface: 15px; /* large surfaces, primary cards, sections, dialogs */
+  --radius-container: 15px; /* table containers, search fields, dropdowns, popovers */
+  --radius-control: 15px; /* buttons, filter chips, compact controls */
+  --radius-icon: 15px; /* small icon containers, icon buttons */
+  --radius-badge: 15px; /* badges, counters */
   --radius-bar: 24px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-12-04: rounder) */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
-  --radius-xs: 7px;
+  --radius-xs: 15px;
   --radius-sm: var(--radius-badge);
   --radius-md: var(--radius-icon);
   --radius-lg: var(--radius-control);
@@ -230,16 +229,16 @@ h6 {
   --radius-2xl: var(--radius-surface);
   --radius-3xl: var(--radius-surface);
   --radius-4xl: var(--radius-surface);
-  --color-canvas: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-secondary: #eaf7f0;
-  --color-border-subtle: #c8c8c8;
-  --color-border-strong: #a8a8a8;
-  --color-brand: #0f9d58;
-  --color-brand-light: #eaf7f0;
-  --color-text-primary: #333333;
-  --color-text-secondary: #555555;
-  --color-text-muted: #737373;
+  --color-canvas: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-surface-secondary: var(--c-brand-soft);
+  --color-border-subtle: var(--c-line);
+  --color-border-strong: var(--c-line-strong);
+  --color-brand: var(--c-brand);
+  --color-brand-light: var(--c-brand-soft);
+  --color-text-primary: var(--c-text);
+  --color-text-secondary: var(--c-text-2);
+  --color-text-muted: var(--c-muted);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -580,4 +579,9 @@ tr[data-leaving] {
 /* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row. */
 [data-notices-open] ~ :not(.notices-panel) {
   display: none !important;
+}
+/* Edge's own eye on password boxes shows only while typing; PasswordInput (form.tsx) has its own, always there. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }

@@ -75,20 +75,20 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                 <button
                   type="button"
                   onClick={() => addProduct(r.productId, r.variant)}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs text-right hover:bg-[#EAF7F0] cursor-pointer"
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs text-right hover:bg-[var(--c-brand-soft)] cursor-pointer"
                 >
                   <span className="min-w-0 flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-[#333333]">{r.name}</span>
+                    <span className="font-bold text-[var(--c-text)]">{r.name}</span>
                     {r.variant !== 'أساسي' && <VariantTag name={r.variant} />}
                     {r.sku && (
-                      <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
+                      <span dir="ltr" className="font-mono text-[11px] text-[var(--c-muted)]">
                         {r.sku}
                       </span>
                     )}
                   </span>
                   <span className="shrink-0 flex items-center gap-3">
-                    <span className={r.stock > 0 ? 'text-[#555555]' : 'text-rose-700'}>{r.stock > 0 ? `المتاح ${r.stock}` : 'نفد'}</span>
-                    <span className="font-bold text-[#333333]">{money(r.price)}</span>
+                    <span className={r.stock > 0 ? 'text-[var(--c-text-2)]' : 'text-rose-700'}>{r.stock > 0 ? `المتاح ${r.stock}` : 'نفد'}</span>
+                    <span className="font-bold text-[var(--c-text)]">{money(r.price)}</span>
                   </span>
                 </button>
               </li>
@@ -97,7 +97,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
         }
       >
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
           <input
             value={productQuery}
             onChange={(e) => setProductQuery(e.target.value)}
@@ -106,21 +106,21 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
           />
         </div>
       </FloatingList>
-      {productQuery.trim() && searchResults.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>}
+      {productQuery.trim() && searchResults.length === 0 && <p className="mt-1.5 text-xs text-[var(--c-muted)]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>}
 
       {lines.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-3">لم تتم إضافة منتجات بعد.</p>
+        <p className="text-xs text-[var(--c-muted)] text-center py-3">لم تتم إضافة منتجات بعد.</p>
       ) : (
         <div className="space-y-2">
           {lines.map((l, i) => (
             <div
               key={i}
-              className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+              className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
             >
-              <div className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center" aria-hidden="true">
-                <Package className="w-4 h-4 text-[#737373]" />
+              <div className="w-10 h-10 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center" aria-hidden="true">
+                <Package className="w-4 h-4 text-[var(--c-muted)]" />
               </div>
-              <span className="text-xs font-bold text-[#333333]">{l.name}</span>
+              <span className="text-xs font-bold text-[var(--c-text)]">{l.name}</span>
               <SearchSelect
                 value={l.variant ?? ''}
                 onChange={(variant) => {
@@ -139,7 +139,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: Math.max(1, l.quantity - 1) })}
                   aria-label="تقليل الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[var(--c-line-strong)] bg-[var(--c-surface)] flex items-center justify-center cursor-pointer hover:bg-[var(--c-brand-soft)]"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -148,17 +148,17 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: l.quantity + 1 })}
                   aria-label="زيادة الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[var(--c-line-strong)] bg-[var(--c-surface)] flex items-center justify-center cursor-pointer hover:bg-[var(--c-brand-soft)]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <span className="text-xs font-bold text-[#0B5E3B] whitespace-nowrap">{money(l.unitPrice * l.quantity)}</span>
+              <span className="text-xs font-bold text-[var(--c-brand)] whitespace-nowrap">{money(l.unitPrice * l.quantity)}</span>
               <button
                 type="button"
                 onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`حذف ${l.name}`}
-                className="motion-micro w-8 h-8 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50"
+                className="motion-micro w-8 h-8 rounded-icon border border-rose-300 bg-[var(--c-surface)] text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

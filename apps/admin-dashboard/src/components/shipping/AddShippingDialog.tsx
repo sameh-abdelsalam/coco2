@@ -16,13 +16,17 @@ export function AddShippingDialog({ open, onClose }: { open: boolean; onClose: (
   if (!presence.mounted) return null;
   return (
     <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#333333]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
+      <div
+        data-state={presence.state}
+        className="motion-backdrop fixed inset-0 bg-[var(--c-text)]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
+        role="presentation"
+      >
         <div
           role="dialog"
           aria-modal="true"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
         >
           <Body closing={presence.state === 'closed'} onClose={onClose} />
         </div>
@@ -50,21 +54,21 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-        <h3 className="text-sm text-[#333333]">إضافة شركة شحن خاصة</h3>
-        <p className="text-xs text-[#555555]">شركة تسلّمها الطلبات بأسعارها وسياساتها. الشركة التي لها ربط تلقائي تُربط من «شركات الشحن المربوطة بحسابك».</p>
+      <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
+        <h3 className="text-sm text-[var(--c-text)]">إضافة شركة شحن خاصة</h3>
+        <p className="text-xs text-[var(--c-text-2)]">شركة تسلّمها الطلبات بأسعارها وسياساتها. الشركة التي لها ربط تلقائي تُربط من «شركات الشحن المربوطة بحسابك».</p>
       </header>
       <div className="p-4 space-y-3 text-xs">
         <Field label="اسم الشركة" error={error}>
           <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={80} placeholder="مثل: سريع للشحن" className={inputCls} autoFocus />
         </Field>
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing || saving}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           إلغاء
         </button>
@@ -72,7 +76,7 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
           type="button"
           onClick={save}
           disabled={closing || saving}
-          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-60"
         >
           {saving && <DotsSpinner />}
           إضافة الشركة

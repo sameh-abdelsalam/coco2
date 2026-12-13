@@ -77,7 +77,12 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
       title={app.name}
       description={app.howItWorks}
       aside={
-        <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+        <span
+          className={cn(
+            'px-2 py-0.5 rounded-badge text-[11px] font-bold',
+            enabled ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
+          )}
+        >
           {enabled ? 'مفعّلة' : 'موقوفة'}
         </span>
       }
@@ -99,7 +104,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
       )}
 
       <div className="space-y-2">
-        <span className="block text-xs font-bold text-[#555555]">{accountsLabel}</span>
+        <span className="block text-xs font-bold text-[var(--c-text-2)]">{accountsLabel}</span>
         {accounts.map((acc, i) => (
           <div key={i} className="motion-enter flex items-start gap-2 max-w-md">
             <div className="flex-1 flex flex-col gap-1">
@@ -119,7 +124,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
               onClick={() => setAccounts((prev) => prev.filter((_, j) => j !== i))}
               disabled={accounts.length === 1}
               aria-label={`حذف الرقم ${i + 1}`}
-              className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-rose-300 bg-[var(--c-surface)] text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -151,7 +156,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
           onChange={turn}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
         <FieldError message={errors.enabled} />
       </div>

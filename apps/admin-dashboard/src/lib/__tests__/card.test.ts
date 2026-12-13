@@ -31,8 +31,8 @@ const read = (f: string) => readFileSync(f, 'utf8');
 describe('the one card', () => {
   it('has a green head closed by a dashed green line', () => {
     const card = read(CARD);
-    expect(card).toContain('bg-[#EAF7F0]');
-    expect(card).toContain('border-b border-dashed border-[#0F9D58]/50');
+    expect(card).toContain('bg-[var(--c-brand-soft)]');
+    expect(card).toContain('border-b border-dashed border-[var(--c-brand)]/50');
   });
 
   it('draws an icon, a title and a description, and never a number', () => {
@@ -48,7 +48,7 @@ describe('the one card', () => {
     const allowed = ['auth', 'AuthGate.tsx', 'HomePage.tsx'];
     // A <section> whose class list has a white surface, the card corner and a shadow, in any order,
     // is a hand-built card (toolbars, tab bars and number tiles are divs or navs, not cards).
-    const handBuilt = /<section\b[^>]*className="(?=[^"]*\bbg-white\b)(?=[^"]*\brounded-surface\b)(?=[^"]*\bshadow-xs\b)[^"]*"/;
+    const handBuilt = /<section\b[^>]*className="(?=[^"]*\bbg-\[var\(--c-surface\)\])(?=[^"]*\brounded-surface\b)(?=[^"]*\bshadow-xs\b)[^"]*"/;
     const built = files.filter((f) => handBuilt.test(read(f)) && !allowed.some((a) => f.includes(a)));
     expect(built).toEqual([]);
   });

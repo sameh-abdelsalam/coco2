@@ -25,7 +25,7 @@ export function NotificationsBell() {
           void reload();
         }}
         aria-label={unread ? `الإشعارات: ${unread} غير مقروءة` : 'الإشعارات'}
-        className="motion-micro relative p-2 text-[#333333] hover:text-[#0B5E3B] bg-white hover:bg-[#EAF7F0] rounded-icon border border-[#A8A8A8] shadow-2xs cursor-pointer"
+        className="motion-micro relative p-2 text-[var(--c-text)] hover:text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] rounded-icon border border-[var(--c-line-strong)] shadow-2xs cursor-pointer"
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
@@ -49,11 +49,11 @@ export function NotificationsBell() {
               dir="rtl"
               onClick={(e) => e.stopPropagation()}
               data-state={presence.state}
-              className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-xl w-full max-w-5xl h-full flex flex-col overflow-hidden"
+              className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xl w-full max-w-5xl h-full flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#C8C8C8]">
-                <h2 className="inline-flex items-center gap-2 text-base text-[#333333]">
-                  <Bell className="w-4 h-4 text-[#0F9D58]" />
+              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--c-line)]">
+                <h2 className="inline-flex items-center gap-2 text-base text-[var(--c-text)]">
+                  <Bell className="w-4 h-4 text-[var(--c-brand)]" />
                   كل الإشعارات
                 </h2>
                 <button
@@ -61,7 +61,7 @@ export function NotificationsBell() {
                   disabled={presence.state === 'closed'}
                   onClick={close}
                   aria-label="إغلاق"
-                  className="motion-micro p-1.5 rounded-icon border border-[#C8C8C8] cursor-pointer"
+                  className="motion-micro p-1.5 rounded-icon border border-[var(--c-line)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

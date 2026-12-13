@@ -69,7 +69,7 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
               setUtmSource(source);
               setUtmMedium(medium);
             }}
-            className="motion-micro rounded-badge border border-[#A8A8A8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] hover:text-[#0B5E3B] cursor-pointer"
+            className="motion-micro rounded-badge border border-[var(--c-line-strong)] bg-[var(--c-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] hover:text-[var(--c-brand)] cursor-pointer"
           >
             {label}
           </button>
@@ -92,11 +92,11 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
           <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="women_cairo" className={inputCls} />
         </Field>
       </div>
-      <div className="flex items-center gap-2 text-xs text-[#555555]">
-        <Link2 className="w-4 h-4 text-[#0F9D58]" />
+      <div className="flex items-center gap-2 text-xs text-[var(--c-text-2)]">
+        <Link2 className="w-4 h-4 text-[var(--c-brand)]" />
         الرابط الجاهز:
       </div>
-      {link ? <CopyField value={link} label="رابط الحملة" /> : <p className="text-xs text-[#555555]">يظهر الرابط هنا بعد قراءة رابط المتجر.</p>}
+      {link ? <CopyField value={link} label="رابط الحملة" /> : <p className="text-xs text-[var(--c-text-2)]">يظهر الرابط هنا بعد قراءة رابط المتجر.</p>}
       {link && (
         <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />
       )}

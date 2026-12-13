@@ -4,11 +4,11 @@
  * it is never picked by hand.
  */
 export const PAYMENT_STATUSES = [
-  { id: 'unpaid', label: 'عند الاستلام', badge: 'bg-[#EAF7F0] text-[#333333] border border-[#C8C8C8]', solid: 'bg-[#555555]' },
+  { id: 'unpaid', label: 'عند الاستلام', badge: 'bg-[var(--c-brand-soft)] text-[var(--c-text)] border border-[var(--c-line)]', solid: 'bg-[var(--c-text-2)]' },
   { id: 'awaiting_transfer', label: 'انتظار التحويل', badge: 'bg-orange-50 text-orange-900 border border-orange-300', solid: 'bg-orange-500' },
   { id: 'awaiting_confirmation', label: 'فحص التحويل', badge: 'bg-amber-50 text-amber-900 border border-amber-300', solid: 'bg-amber-500' },
   { id: 'partially_paid', label: 'مدفوع جزئيًا', badge: 'bg-sky-50 text-sky-900 border border-sky-300', solid: 'bg-sky-600' },
-  { id: 'paid', label: 'مدفوع بالكامل', badge: 'bg-[#DCFCE7] text-[#15803D] border border-[#16A34A]/30', solid: 'bg-[#16A34A]' },
+  { id: 'paid', label: 'مدفوع بالكامل', badge: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] border border-[var(--c-brand)]/30', solid: 'bg-[var(--c-brand)]' },
   { id: 'collected_by_courier', label: 'حصّله المندوب', badge: 'bg-emerald-50 text-emerald-900 border border-emerald-300', solid: 'bg-emerald-600' },
   { id: 'payment_issue', label: 'فشل التحويل', badge: 'bg-rose-50 text-rose-800 border border-rose-300', solid: 'bg-rose-600' },
   { id: 'refunded', label: 'تم رد المبلغ', badge: 'bg-violet-50 text-violet-900 border border-violet-300', solid: 'bg-violet-600' },

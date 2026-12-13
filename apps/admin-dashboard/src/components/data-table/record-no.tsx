@@ -11,7 +11,7 @@ export function RecordNo({ number }: { number?: string }) {
   const page = parsed ? pageOfNumber(parsed) : null;
   if (!page)
     return (
-      <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#737373] leading-tight">
+      <span dir="ltr" className="block font-mono font-normal text-[10px] text-[var(--c-muted)] leading-tight">
         {number}
       </span>
     );
@@ -24,7 +24,7 @@ export function RecordNo({ number }: { number?: string }) {
         e.stopPropagation();
         openPage(page);
       }}
-      className="motion-micro block font-mono font-normal text-[10px] text-[#0B5E3B] underline underline-offset-2 leading-tight cursor-pointer"
+      className="motion-micro block mx-auto font-mono font-normal text-[10px] text-[var(--c-brand)] underline underline-offset-2 leading-tight cursor-pointer"
     >
       {number}
     </button>
@@ -49,7 +49,7 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
         openPage(page);
       }}
       title={`فتح الطلب ${orderNumber}`}
-      className={`motion-micro font-mono font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
+      className={`motion-micro font-mono font-bold text-[var(--c-brand)] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
     >
       {orderNumber}
     </button>

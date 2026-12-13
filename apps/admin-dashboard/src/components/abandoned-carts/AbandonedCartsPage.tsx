@@ -188,7 +188,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
           <div className={TABLE_CARD}>
             <table className="even-cols w-full text-center table-auto border-collapse">
               <thead>
-                <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+                <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
                   <th className="py-3 px-1 text-center">
                     <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل السلات" />
                   </th>
@@ -199,7 +199,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#C8C8C8] text-xs">
+              <tbody className="divide-y divide-[var(--c-line)] text-xs">
                 {list.loading || pageRows.length === 0 ? (
                   <EmptyTableRow
                     colSpan={11}

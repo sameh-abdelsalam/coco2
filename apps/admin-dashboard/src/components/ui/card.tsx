@@ -41,26 +41,26 @@ export const Card: React.FC<{
     <>
       <div className="flex items-start gap-3 min-w-0">
         {iconNode ?? (
-          <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white flex items-center justify-center">
+          <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-brand)] text-[var(--c-on-brand)] flex items-center justify-center">
             {Icon && <Icon className="w-4 h-4" strokeWidth={2} aria-hidden />}
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
-          {description && <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{description}</p>}
+          <h2 className="text-sm sm:text-base font-bold text-[var(--c-text)]">{title}</h2>
+          {description && <p className="text-xs text-[var(--c-text-2)] mt-0.5 leading-relaxed">{description}</p>}
         </div>
       </div>
       <div className="relative flex items-center gap-2 shrink-0">
         {aside && <span className="pointer-events-auto">{aside}</span>}
-        {onToggle && <ChevronDown className={cn('motion-micro w-4 h-4 text-[#555555]', open && 'rotate-180 text-[#0B5E3B]')} aria-hidden />}
+        {onToggle && <ChevronDown className={cn('motion-micro w-4 h-4 text-[var(--c-text-2)]', open && 'rotate-180 text-[var(--c-brand)]')} aria-hidden />}
       </div>
     </>
   );
-  const headCls = 'w-full flex items-start justify-between gap-3 text-right bg-[#EAF7F0] border-b border-dashed border-[#0F9D58]/50 px-4 sm:px-5 py-3';
+  const headCls = 'w-full flex items-start justify-between gap-3 text-right bg-[var(--c-brand-soft)] border-b border-dashed border-[var(--c-brand)]/50 px-4 sm:px-5 py-3';
   return (
-    <section ref={containerRef} className={cn('motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs overflow-hidden', className)}>
+    <section ref={containerRef} className={cn('motion-enter bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs overflow-hidden', className)}>
       {onToggle ? (
-        <header className={cn(headCls, 'relative motion-micro hover:bg-[#D9F2E4]')}>
+        <header className={cn(headCls, 'relative motion-micro hover:bg-[var(--c-brand-soft)]')}>
           {/* The toggle covers the head behind its content, so an interactive aside keeps its own
               click and the title stays a heading instead of living inside a button. */}
           <button
@@ -92,5 +92,5 @@ export const Card: React.FC<{
  * in the card and pass `bodyClassName="p-0"` when the table is the card's whole body.
  */
 export const CardTable: React.FC<{ className?: string; children: React.ReactNode }> = ({ className, children }) => (
-  <div className={cn('-mx-4 sm:-mx-5 border-t border-[#C8C8C8] [&_table]:w-full', className)}>{children}</div>
+  <div className={cn('-mx-4 sm:-mx-5 border-t border-[var(--c-line)] [&_table]:w-full', className)}>{children}</div>
 );

@@ -8,31 +8,32 @@ import { ConfirmDialog } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
 import { notify } from '@/lib/notify';
 import { removeStoreDomain, saveStoreDomain, type DnsRecord, type DomainStatus, type StoreDomain } from '@/lib/api/domain-api';
+import { cairoFormat } from '@/lib/order-dates';
 
 /** How each status reads, with its color and icon. */
 export const DOMAIN_STATUS: Record<DomainStatus, { label: string; tone: string; icon: typeof Clock }> = {
   pending: { label: 'في انتظار سجل DNS', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
   issuing: { label: 'جارٍ إصدار شهادة الأمان', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
-  ready: { label: 'جاهز للنقل', tone: 'text-[#15803D] bg-[#DCFCE7] border-[#BBF7D0]', icon: CheckCircle2 },
-  active: { label: 'يعمل', tone: 'text-[#15803D] bg-[#DCFCE7] border-[#BBF7D0]', icon: CheckCircle2 },
+  ready: { label: 'جاهز للنقل', tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)] border-[var(--c-line)]', icon: CheckCircle2 },
+  active: { label: 'يعمل', tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)] border-[var(--c-line)]', icon: CheckCircle2 },
   failed: { label: 'لم ينجح بعد', tone: 'text-rose-700 bg-rose-50 border-rose-200', icon: TriangleAlert },
 };
 
-const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '');
+const when = (iso?: string) => (iso ? cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '');
 
 /** DNS records to add, each with its value to copy. */
 const Records = ({ title, records }: { title: string; records: DnsRecord[] }) => (
   <div className="space-y-2">
-    <span className="block text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{title}</span>
+    <span className="block text-[var(--c-text)] pb-1.5 border-b border-[var(--c-brand)]/30">{title}</span>
     {records.map((r) => (
       <div key={`${r.type}-${r.name}-${r.value}`} className="grid grid-cols-3 gap-2 text-center" dir="ltr">
         <div>
-          <span className="block text-[11px] text-[#555555]">Type</span>
-          <span className="block font-mono text-[#333333]">{r.type}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)]">Type</span>
+          <span className="block font-mono text-[var(--c-text)]">{r.type}</span>
         </div>
         <div>
-          <span className="block text-[11px] text-[#555555]">Name</span>
-          <span className="block font-mono text-[#333333] break-all">{r.name}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)]">Name</span>
+          <span className="block font-mono text-[var(--c-text)] break-all">{r.name}</span>
         </div>
         <CopyField value={r.value} label="Value" />
       </div>
@@ -117,7 +118,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             type="button"
             onClick={() => void save()}
             disabled={saving || (!!domain && value === domain.domain && withWww === domain.withWww)}
-            className="motion-micro motion-press px-5 py-2 rounded-control bg-[#0F9D58] text-white text-sm hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            className="motion-micro motion-press px-5 py-2 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
             {saving && <DotsSpinner className="text-white" />}
             {domain ? 'حفظ النطاق' : 'ربط النطاق'}
@@ -128,10 +129,10 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
       {bare && <Switch checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
 
       {domain && status && StatusIcon && (
-        <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3 text-xs">
+        <div className="motion-enter rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[#333333]" dir="ltr">
-              <Globe2 className="w-4 h-4 text-[#0F9D58]" />
+            <span className="flex items-center gap-1.5 text-[var(--c-text)]" dir="ltr">
+              <Globe2 className="w-4 h-4 text-[var(--c-brand)]" />
               {domain.domain}
             </span>
             <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge border text-[11px]', status.tone)}>
@@ -139,9 +140,9 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
               {status.label}
             </span>
           </div>
-          {domain.message && <p className="text-[#555555] leading-relaxed">{domain.message}</p>}
+          {domain.message && <p className="text-[var(--c-text-2)] leading-relaxed">{domain.message}</p>}
           {domain.status === 'active' ? (
-            <p className="text-[#555555]">
+            <p className="text-[var(--c-text-2)]">
               متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط
               المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
             </p>
@@ -151,7 +152,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
               {domain.verify?.length ? (
                 <>
                   <Records title="الخطوة 1: أضف سجل التحقق، وموقعك الحالي يظل يعمل كما هو" records={domain.verify} />
-                  <p className="text-[#555555] leading-relaxed">
+                  <p className="text-[var(--c-text-2)] leading-relaxed">
                     الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل النطاق إلى متجرك. إذا كان موقعك يبيع الآن فلا تغيّر سجل النطاق قبلها.
                   </p>
                   <Records title="النطاق جديد ولا يعمل عليه موقع؟ أضف هذا السجل مباشرة دون الخطوة 1" records={domain.dns} />
@@ -163,7 +164,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 />
               )}
               {domain.status === 'ready' && (
-                <p className="text-[#555555] leading-relaxed">
+                <p className="text-[var(--c-text-2)] leading-relaxed">
                   أضف روابط موقعك السابق في «الروابط القديمة» قبل النقل، واترك موقعك السابق يعمل يومين بعده، فقد يصل إليه بعض العملاء حتى ينتشر التغيير.
                 </p>
               )}
@@ -171,12 +172,12 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 type="button"
                 onClick={() => void check()}
                 disabled={saving}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? <DotsSpinner className="text-[#0F9D58]" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                {saving ? <DotsSpinner className="text-[var(--c-brand)]" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 افحص الآن
               </button>
-              <p className="text-[11px] text-[#737373]">
+              <p className="text-[11px] text-[var(--c-muted)]">
                 يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق،
                 ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
               </p>
@@ -185,7 +186,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           <button
             type="button"
             onClick={() => setConfirmRemove(true)}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-300 bg-white text-rose-700 cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             فصل النطاق

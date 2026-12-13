@@ -32,6 +32,8 @@ from that copy is tested every Friday, and a 5-minute monitor emails the owner o
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
 
+Look (owner, 2026-12-13): the dashboard is in the intro site look, dark with lime, 15px corners (sign-in and sign-up 30px, the step-by-step sign-up), with a light mode from the header sun/moon button (saved per browser); times are 12 hours with AM/PM, a date with its time on two lines; the intro site is lime on black with the phone card deck, a splash screen and the redesigned menu.
+
 Logo (owner, 2026-12-07): one text logo «كوكو أوردرز» everywhere: dashboard `BrandLogo` (sidebar, sign-in, sign-up, platform admin), intro site `Logo.tsx`, code and admin emails, pay page, CoCo Pay app header. Names in English texts stay `CoCo Orders` / `CoCo Pay`.
 
 The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: `02_REQUIREMENTS.md`.
@@ -75,7 +77,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 - Moving a store in (2026-12-13, `docs/02`): old links, pictures and the certificate before the switch are tested on GitHub only;
   not tried yet with a real domain and Let's Encrypt. A list of visited old addresses that have no page is postponed until merchants move.
 - Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own host (subdomain or domain),
-  with a sitemap index at `cocoorders.com/sitemap.xml`
+  with a sitemap index at `cocoorders.com/sitemap.xml` (its first entry `?site` lists the intro site pages)
   (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product

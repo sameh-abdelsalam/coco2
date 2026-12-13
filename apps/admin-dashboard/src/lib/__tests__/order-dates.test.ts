@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysISO, parseOrderDate, formatOrderDate } from '@/lib/order-dates';
+import { addDaysISO, cairoFormat, parseOrderDate, formatOrderDate, showOrderDate } from '@/lib/order-dates';
 
 describe('Cairo day arithmetic', () => {
   it('moves a day by whole days across months and years', () => {
@@ -13,5 +13,19 @@ describe('Cairo day arithmetic', () => {
     const d = parseOrderDate('2026/12/10 14:05');
     expect(d).toBeDefined();
     expect(formatOrderDate(d!)).toBe('2026/12/10 14:05');
+  });
+});
+
+describe('12-hour times (owner, 2026-12-13)', () => {
+  it('shows an API order date in 12 hours, once', () => {
+    expect(showOrderDate('2026/11/28 14:05')).toBe('2026/11/28 2:05 PM');
+    expect(showOrderDate('2026/11/28 00:30')).toBe('2026/11/28 12:30 AM');
+    expect(showOrderDate('2026/11/28 2:05 PM')).toBe('2026/11/28 2:05 PM');
+  });
+  it('writes AM / PM on the Cairo clock, never ص / م', () => {
+    const text = cairoFormat({ hour: 'numeric', minute: '2-digit' }).format(new Date('2026-12-13T12:30:00Z'));
+    expect(text).toContain('2:30');
+    expect(text).toContain('PM');
+    expect(text).not.toMatch(/[صم]/);
   });
 });

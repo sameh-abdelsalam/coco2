@@ -65,7 +65,7 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
           type="button"
           disabled={!!busy}
           onClick={() => void create(c)}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-60 cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-60 cursor-pointer"
         >
           {busy === c.id ? <DotsSpinner /> : <PackagePlus className="w-3.5 h-3.5" />}
           إنشاء شحنة في {c.name}
@@ -76,7 +76,7 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
           type="button"
           disabled={!!busy}
           onClick={() => void print(made.id, made.tracking)}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           {busy === 'label' ? <DotsSpinner /> : <Printer className="w-3.5 h-3.5" />}
           طباعة بوليصة الشركة

@@ -33,7 +33,7 @@ const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
 ];
 
 /** The box that fills the place of a card while its figures load or fail. */
-const loadingBox = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5';
+const loadingBox = 'motion-enter bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-4 sm:p-5';
 
 /** Overview: the cards and figures of a period, counted on the server, and the newest orders. */
 function OverviewTab() {
@@ -53,7 +53,7 @@ function OverviewTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>
       {!data ? (
-        <div className={cn(loadingBox, 'flex items-center justify-center py-10 text-xs text-[#555555]')}>{error || <DotsSpinner />}</div>
+        <div className={cn(loadingBox, 'flex items-center justify-center py-10 text-xs text-[var(--c-text-2)]')}>{error || <DotsSpinner />}</div>
       ) : (
         <>
           <HomeHero o={data} />
@@ -96,7 +96,7 @@ function ShippingTab() {
           <button
             type="button"
             onClick={() => navigate('/shipping')}
-            className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer"
+            className="motion-micro motion-press bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer"
           >
             <Truck className="w-4 h-4" />
             إدارة جهات الشحن
@@ -104,7 +104,7 @@ function ShippingTab() {
         </div>
       }
     >
-      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[#555555]">{error || <DotsSpinner />}</div>}
+      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[var(--c-text-2)]">{error || <DotsSpinner />}</div>}
     </Card>
   );
 }
@@ -119,7 +119,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
   const storeName = settings[0]?.store.name;
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#C8C8C8] shadow-xs overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 bg-[var(--c-surface)] p-2 rounded-surface border border-[var(--c-line)] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
           {TABS.filter((t) => t.id !== 'tracking' || can('ads.manage')).map((t) => (
             <button
@@ -128,7 +128,9 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               onClick={() => setHomeSubTab(t.id)}
               className={cn(
                 'motion-micro px-4 py-2 rounded-control text-xs flex items-center gap-2 cursor-pointer whitespace-nowrap',
-                homeSubTab === t.id ? 'bg-[#0F9D58] text-white shadow-xs' : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]',
+                homeSubTab === t.id
+                  ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] shadow-xs'
+                  : 'text-[var(--c-text-2)] hover:bg-[var(--c-brand-soft)] hover:text-[var(--c-brand)]',
               )}
             >
               <t.icon className="w-4 h-4" />
@@ -137,9 +139,9 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
           ))}
         </div>
         {storeName && (
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#C8C8C8] text-[11px] text-[#555555]">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[var(--c-brand-soft)] border border-[var(--c-line)] text-[11px] text-[var(--c-text-2)]">
             <span>المتجر:</span>
-            <span className="text-[#333333]">{storeName}</span>
+            <span className="text-[var(--c-text)]">{storeName}</span>
           </div>
         )}
       </div>

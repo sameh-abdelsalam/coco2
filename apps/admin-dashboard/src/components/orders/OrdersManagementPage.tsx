@@ -197,7 +197,7 @@ export const OrdersManagementPage: React.FC = () => {
         <div className="w-full">
           <table className="even-cols w-full text-center table-auto border-collapse">
             <OrdersTableHead state={selection.headerState} onToggle={selection.togglePage} />
-            <tbody className="divide-y divide-[#C8C8C8] text-xs">
+            <tbody className="divide-y divide-[var(--c-line)] text-xs">
               {list.loading || pageOrders.length === 0 ? (
                 <EmptyTableRow
                   colSpan={COLUMN_COUNT}
@@ -207,9 +207,9 @@ export const OrdersManagementPage: React.FC = () => {
                   empty="لا توجد طلبات مضافة بعد."
                   noMatch={
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
-                      <AlertCircle className="w-6 h-6 text-[#737373]" />
+                      <AlertCircle className="w-6 h-6 text-[var(--c-muted)]" />
                       <span>لا توجد طلبات مطابقة للبحث أو الفلاتر.</span>
-                      <button onClick={filters.reset} className="text-xs text-[#0F9D58] font-bold hover:underline cursor-pointer">
+                      <button onClick={filters.reset} className="text-xs text-[var(--c-brand)] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات
                       </button>
                     </div>

@@ -11,10 +11,12 @@ import { fetchSubscription } from '@/lib/api/subscription-api';
 import { deleteLandingPage, fetchLandingPages, pageAction, renewPagePreview, type LandingPage, type PageAction } from '@/lib/api/pages-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
+import { cairoFormat } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const btn =
-  'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 
 const DONE: Record<PageAction, string> = { publish: 'نُشرت الصفحة', discard: 'حُذفت المسودة', rollback: 'عادت الصفحة إلى نسختها السابقة', hide: 'أُخفيت الصفحة', show: 'ظهرت الصفحة' };
 
@@ -80,7 +82,7 @@ export function LandingPagesPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['الصفحة', 'الرابط', 'الحالة', 'آخر تعديل', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
                   {h}
@@ -88,7 +90,7 @@ export function LandingPagesPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {list.length === 0 ? (
               <EmptyTableRow
                 colSpan={5}
@@ -103,12 +105,14 @@ export function LandingPagesPage() {
                 <tr key={p.id}>
                   <td className="py-2 px-1.5">{p.title}</td>
                   <td className="py-2 px-1.5">
-                    <button type="button" onClick={() => copy(p.url, p.id)} className="inline-flex items-center gap-1 text-[#0F9D58] cursor-pointer" dir="ltr">
+                    <button type="button" onClick={() => copy(p.url, p.id)} className="inline-flex items-center gap-1 text-[var(--c-brand)] cursor-pointer" dir="ltr">
                       {isCopied(p.id) ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}/{p.slug}
                     </button>
                   </td>
                   <td className="py-2 px-1.5">{stateOf(p)}</td>
-                  <td className="py-2 px-1.5">{timeFmt.format(new Date(p.updatedAt))}</td>
+                  <td className="py-2 px-1.5">
+                    <DateLines text={timeFmt.format(new Date(p.updatedAt))} />
+                  </td>
                   <td className="py-2 px-1.5">
                     <div className="flex items-center justify-center gap-1">
                       {p.hasDraft && (

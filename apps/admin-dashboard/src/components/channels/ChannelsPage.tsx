@@ -22,15 +22,15 @@ function Summary({ items }: { items: { label: string; on: boolean | undefined }[
     <Card icon={PlugZap} title="ملخص الربط" description="كل ما يمكن ربطه بالمتجر، وما المربوط منه الآن.">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => (
-          <div key={i.label} className="flex items-center justify-between gap-2 rounded-control border border-[#C8C8C8] px-3 py-2 text-sm">
-            <span className="text-[#333333]">{i.label}</span>
+          <div key={i.label} className="flex items-center justify-between gap-2 rounded-control border border-[var(--c-line)] px-3 py-2 text-sm">
+            <span className="text-[var(--c-text)]">{i.label}</span>
             {i.on === undefined ? null : i.on ? (
-              <span className="inline-flex items-center gap-1 text-xs text-[#15803D]">
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--c-brand)]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 مربوط
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-xs text-[#737373]">
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--c-muted)]">
                 <CircleDashed className="w-3.5 h-3.5" />
                 غير مربوط
               </span>
@@ -63,7 +63,7 @@ export const ChannelsPage: React.FC = () => {
   if (currentUser()?.role !== 'owner')
     return (
       <Card icon={PlugZap} title="ربط القنوات" description="ربط واتساب وفيسبوك وإنستجرام ومنصات الإعلانات.">
-        <p className="text-xs text-[#555555]">ربط القنوات متاح لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">ربط القنوات متاح لمالك المتجر فقط.</p>
       </Card>
     );
 

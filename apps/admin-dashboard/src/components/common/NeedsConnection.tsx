@@ -9,13 +9,13 @@ import { PlugZap } from 'lucide-react';
 export function ConnectFirst({ text }: { text: string }) {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col items-center gap-3 rounded-container border border-[#C8C8C8] bg-[#F4FBF7] px-4 py-6 text-center">
-      <PlugZap className="w-6 h-6 text-[#0F9D58]" aria-hidden />
-      <p className="max-w-md text-sm text-[#333333]">{text}</p>
+    <div className="flex flex-col items-center gap-3 rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] px-4 py-6 text-center">
+      <PlugZap className="w-6 h-6 text-[var(--c-brand)]" aria-hidden />
+      <p className="max-w-md text-sm text-[var(--c-text)]">{text}</p>
       <button
         type="button"
         onClick={() => navigate('/channels')}
-        className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+        className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-sm font-bold cursor-pointer"
       >
         <PlugZap className="w-4 h-4" />
         الذهاب إلى ربط القنوات

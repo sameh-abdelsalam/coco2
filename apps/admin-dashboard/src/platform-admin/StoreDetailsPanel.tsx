@@ -95,7 +95,7 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
             { label: 'العملاء', value: String(d.counts.customers) },
           ]}
         />
-        <div className="grid gap-2 sm:grid-cols-2 rounded-icon border border-[#C8C8C8] bg-white p-3">
+        <div className="grid gap-2 sm:grid-cols-2 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] p-3">
           {SERVICES.map((x) => (
             <Switch key={x.id} checked={!d.servicesOff.includes(x.id)} onChange={(on) => setSvc({ id: x.id, on })} label={x.label} description={x.note} />
           ))}
@@ -160,7 +160,7 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
                     <button
                       type="button"
                       onClick={() => (setAmount(String(p.amount - p.refunded)), setRefund({ pid: p.id, left: p.amount - p.refunded }))}
-                      className="motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border border-rose-300 bg-white text-rose-700 text-[11px] cursor-pointer"
+                      className="motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-[11px] cursor-pointer"
                     >
                       <Undo2 className="w-3.5 h-3.5" />
                       استرداد
@@ -181,7 +181,7 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
           description={
             <div className="space-y-2">
               <p>يُرد المبلغ من لوحة EasyKash أولًا، ثم يُسجل هنا. الاسترداد الكامل يخصم مدة الباقة من الاشتراك، والجزئي يُسجل فقط.</p>
-              <label className="block text-sm text-[#333333]">
+              <label className="block text-sm text-[var(--c-text)]">
                 المبلغ (المتبقي للاسترداد {formatMoney(refund?.left ?? 0)})
                 <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(integerDigits(e.target.value))} className="mt-1 max-w-sm" dir="ltr" />
               </label>

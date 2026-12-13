@@ -42,12 +42,12 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
           className={textareaCls}
         />
       </Field>
-      <div className="rounded-container border border-[#C8C8C8] bg-white p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
-        <span className="block text-[11px] text-[#555555]">{store}</span>
-        <span className="block text-sm text-[#1a0dab] truncate">
+      <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
+        <span className="block text-[11px] text-[var(--c-text-2)]">{store}</span>
+        <span className="block text-sm text-[#8AB4F8] truncate">
           {title} | {store}
         </span>
-        <span className="block text-xs text-[#4d5156] line-clamp-2">{description}</span>
+        <span className="block text-xs text-[#BDC1C6] line-clamp-2">{description}</span>
       </div>
     </Card>
   );

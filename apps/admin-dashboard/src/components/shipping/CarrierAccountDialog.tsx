@@ -27,13 +27,17 @@ export function CarrierAccountDialog({ appId, kind, onClose }: { appId: string; 
   if (!presence.mounted) return null;
   return (
     <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#333333]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
+      <div
+        data-state={presence.state}
+        className="motion-backdrop fixed inset-0 bg-[var(--c-text)]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
+        role="presentation"
+      >
         <div
           role="dialog"
           aria-modal="true"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
         >
           <Body appId={appId} kind={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>
@@ -80,9 +84,9 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-        <h3 className="text-sm text-[#333333]">{TITLES[kind]}</h3>
-        <p className="text-xs text-[#555555]">
+      <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
+        <h3 className="text-sm text-[var(--c-text)]">{TITLES[kind]}</h3>
+        <p className="text-xs text-[var(--c-text-2)]">
           {name}: {balance ? 'الرصيد الحالي' : 'المستحق حاليًا'} {formatMoney(current)}
         </p>
       </header>
@@ -94,7 +98,7 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
         >
           <div className="relative">
             <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" placeholder="0" className={`${inputCls} pl-12`} autoFocus />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ج.م</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">ج.م</span>
           </div>
         </Field>
         {kind !== 'adjust' && (
@@ -112,17 +116,17 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className={textareaCls} />
         </Field>
         {amount.trim() !== '' && (
-          <p className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-2.5 text-[#333333]">
+          <p className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-2.5 text-[var(--c-text)]">
             {balance ? 'الرصيد' : 'المستحق للشركة'} بعد التسجيل: {formatMoney(after)}
           </p>
         )}
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing || saving}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           إلغاء
         </button>
@@ -130,7 +134,7 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
           type="button"
           onClick={save}
           disabled={closing || saving}
-          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-60"
         >
           {saving && <DotsSpinner />}
           تأكيد

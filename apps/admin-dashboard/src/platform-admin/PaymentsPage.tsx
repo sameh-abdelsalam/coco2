@@ -19,9 +19,9 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const STATUS = {
-  paid: { label: 'مدفوعة', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  paid: { label: 'مدفوعة', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
   pending: { label: 'بانتظار الدفع', cls: 'bg-amber-50 text-amber-800' },
-  abandoned: { label: 'لم تكتمل', cls: 'bg-[#F4FBF7] text-[#555555]' },
+  abandoned: { label: 'لم تكتمل', cls: 'bg-[var(--c-surface-2)] text-[var(--c-text-2)]' },
 };
 
 /** Ways as the store chose them; a paid row shows the name EasyKash sent instead. */
@@ -43,7 +43,7 @@ export function PaymentsPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['المتجر', 'المبلغ', 'طريقة الدفع', 'الحالة', 'بدأت في', 'دُفعت في', 'رقم EasyKash'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
@@ -51,7 +51,7 @@ export function PaymentsPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {!data || rows.length === 0 ? (
               <EmptyTableRow
                 colSpan={7}

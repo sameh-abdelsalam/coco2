@@ -17,7 +17,7 @@ import type { SectionOf } from '@/lib/section-save';
 import type { WAMessages } from '@/lib/settings-store';
 
 const primaryBtn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs font-bold cursor-pointer disabled:opacity-50';
 
 /** Messages the merchant may turn off (orders.SwitchableMessages); the others follow the order. */
 const SWITCHABLE = new Set(['order_confirmed', 'payment_received', 'order_cancelled', 'order_shipped', 'order_delivered']);
@@ -45,7 +45,7 @@ const CONFIRM = new Set(['order_confirm', 'order_confirm_pay']);
 const groupOf = (key: string): GroupId =>
   key.startsWith('cart_') ? 'carts' : key.startsWith('payment_reminder') ? 'payment' : CONFIRM.has(key) || key.startsWith('confirm_') ? 'confirm' : 'status';
 
-const boxCls = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
+const boxCls = 'p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]';
 
 /** What the customer gets now: the custom template once approved, else the base one once approved. */
 function sendingNow(t: WATemplate, stopped: boolean): string {
@@ -78,18 +78,18 @@ type TileProps = {
 };
 
 /** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
-const PILL = { success: 'bg-[#DCFCE7] text-[#15803D]', waiting: 'bg-amber-50 text-amber-800', danger: 'bg-rose-50 text-rose-700' } as const;
+const PILL = { success: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]', waiting: 'bg-amber-50 text-amber-800', danger: 'bg-rose-50 text-rose-700' } as const;
 const CATEGORY: Record<string, string> = { UTILITY: 'خدمية', MARKETING: 'تسويقية' };
 
 const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit }) => {
   const review = REVIEW[t.status];
   const price = useMetaPrices()?.prices.find((p) => p.category === t.category);
   return (
-    <div className="h-full flex flex-col rounded-container border border-[#C8C8C8] bg-white overflow-hidden min-w-0">
+    <div className="h-full flex flex-col rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] overflow-hidden min-w-0">
       <div className="flex items-start justify-between gap-2 p-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-medium text-[#333333]">{t.title}</h3>
-          {CATEGORY[t.category] && <p className="text-[11px] text-[#737373]">رسالة {CATEGORY[t.category]}</p>}
+          <h3 className="text-sm font-medium text-[var(--c-text)]">{t.title}</h3>
+          {CATEGORY[t.category] && <p className="text-[11px] text-[var(--c-muted)]">رسالة {CATEGORY[t.category]}</p>}
         </div>
         {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
       </div>
@@ -98,7 +98,7 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           <BadgeCheck className="w-3 h-3" />
           {review.text}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF7F0] px-2 py-0.5 text-[#0B5E3B]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">
           <Send className="w-3 h-3" />
           يُرسل الآن: {sendingNow(t, off.has(t.key))}
         </span>
@@ -109,13 +109,13 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         </div>
       )}
       {/* The message as the customer sees it in WhatsApp: a white bubble on the chat background, its reply buttons under it. */}
-      <div className="flex-1 bg-[#EFE7DC] p-3">
+      <div className="flex-1 bg-[var(--c-wa-bg)] p-3">
         <div className="max-w-[92%] space-y-1">
-          <div className="rounded-container bg-white px-2.5 py-2 text-xs leading-relaxed text-[#111111]">
+          <div className="rounded-container bg-[var(--c-surface)] px-2.5 py-2 text-xs leading-relaxed text-[var(--c-text)]">
             <p className="whitespace-pre-line">{plain(t.preview)}</p>
           </div>
           {t.buttons.map((b) => (
-            <span key={b} className="block rounded-container bg-white px-2 py-1.5 text-center text-xs text-[#0B84C4]">
+            <span key={b} className="block rounded-container bg-[var(--c-surface)] px-2 py-1.5 text-center text-xs text-[var(--c-wa-link)]">
               {b}
             </span>
           ))}
@@ -129,11 +129,11 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         </div>
       )}
       {price && (
-        <div className="flex items-center justify-between gap-2 border-t border-[#C8C8C8] p-3 text-[11px]">
-          <span className="text-[#555555]">سعر الرسالة لدى Meta</span>
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--c-line)] p-3 text-[11px]">
+          <span className="text-[var(--c-text-2)]">سعر الرسالة لدى Meta</span>
           <span className="flex flex-wrap gap-1.5">
-            {price.egp > 0 && <span className="rounded-full bg-[#0F9D58] px-2 py-0.5 text-white">{formatMoney(price.egp)}</span>}
-            <span className="rounded-full bg-[#EAF7F0] px-2 py-0.5 text-[#0B5E3B]">{price.usd} دولار</span>
+            {price.egp > 0 && <span className="rounded-full bg-[var(--c-brand)] px-2 py-0.5 text-[var(--c-on-brand)]">{formatMoney(price.egp)}</span>}
+            <span className="rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">{price.usd} دولار</span>
           </span>
         </div>
       )}
@@ -170,7 +170,7 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     return seen.error ? (
       <div className="space-y-2">
         <p className="text-xs text-rose-700">تعذّرت قراءة رسائل واتساب. {seen.error}</p>
-        <button type="button" onClick={changed} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={changed} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
           حاول مرة أخرى
         </button>
       </div>

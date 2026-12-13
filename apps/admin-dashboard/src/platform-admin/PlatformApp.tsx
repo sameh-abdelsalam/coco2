@@ -78,15 +78,15 @@ export function PlatformApp() {
       <Toaster />
       {email === undefined ? (
         <div className="min-h-svh flex items-center justify-center">
-          <DotsSpinner className="text-[#0F9D58]" />
+          <DotsSpinner className="text-[var(--c-brand)]" />
         </div>
       ) : email === null ? (
         <SignIn onIn={setEmail} />
       ) : (
         <SidebarProvider defaultOpen={true}>
           {/* The same side menu as the store dashboard (owner 2026-12-11). */}
-          <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-medium [&_*]:font-medium [font-feature-settings:'ss01']">
-            <SidebarHeader className="h-16 border-b border-[#C8C8C8] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+          <Sidebar collapsible="icon" side="right" className="border-l border-[var(--c-line)] font-medium [&_*]:font-medium [font-feature-settings:'ss01']">
+            <SidebarHeader className="h-16 border-b border-[var(--c-line)] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
               <PlatformBrand />
             </SidebarHeader>
             <SidebarContent className="px-2 py-2 group-data-[collapsible=icon]:px-0">
@@ -97,7 +97,7 @@ export function PlatformApp() {
                       <SidebarMenuButton
                         asChild
                         isActive={page === p.id}
-                        className="group/item text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
+                        className="group/item text-xs text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control transition-none data-[active=true]:bg-[var(--c-brand-soft)] data-[active=true]:text-[var(--c-brand)]"
                       >
                         <a
                           href={'#' + p.id}
@@ -107,7 +107,7 @@ export function PlatformApp() {
                             setPage(p.id);
                           }}
                         >
-                          <p.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] shrink-0" />
+                          <p.icon className="w-4 h-4 text-[var(--c-brand)] group-hover/item:text-[var(--c-brand)] shrink-0" />
                           <span className="group-data-[collapsible=icon]:hidden">{p.label}</span>
                         </a>
                       </SidebarMenuButton>
@@ -116,17 +116,17 @@ export function PlatformApp() {
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
-            <SidebarFooter className="border-t border-[#C8C8C8] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+            <SidebarFooter className="border-t border-[var(--c-line)] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
               <NavUser user={{ name: email }} onLogout={logout} />
             </SidebarFooter>
             <SidebarRail />
           </Sidebar>
-          <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
-            <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-[#C8C8C8] bg-white px-3 sm:px-4">
-              <SidebarTrigger className="md:hidden text-[#333333] hover:bg-[#EAF7F0] rounded-control" />
+          <SidebarInset className="bg-[var(--c-surface)] flex flex-col flex-1 min-w-0">
+            <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-[var(--c-line)] bg-[var(--c-surface)] px-3 sm:px-4">
+              <SidebarTrigger className="md:hidden text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] rounded-control" />
               <div className="flex flex-col justify-center text-right">
-                <h1 className="text-sm sm:text-base font-bold text-[#333333] leading-tight">{meta.label}</h1>
-                <p className="text-[11px] text-[#555555] leading-tight hidden md:block mt-0.5">{meta.hint}</p>
+                <h1 className="text-sm sm:text-base font-bold text-[var(--c-text)] leading-tight">{meta.label}</h1>
+                <p className="text-[11px] text-[var(--c-text-2)] leading-tight hidden md:block mt-0.5">{meta.hint}</p>
               </div>
             </header>
             <div key={page} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">

@@ -7,6 +7,7 @@ import { api, errorMessage } from '@/lib/api/client';
 import { printCarrierLabel } from '@/lib/api/carriers-api';
 import { notify } from '@/lib/notify';
 import { useLiveTick } from '@/lib/live-areas';
+import { DateLines } from '@/components/common/DateLines';
 
 interface Shipment {
   carrier: string;
@@ -92,14 +93,14 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
             {s.attempts > 0 && <span className="block text-[11px] text-amber-700">محاولات التوصيل: {s.attempts}</span>}
             {s.exceptionReason && <span className="block text-[11px] text-amber-700">{s.exceptionReason}</span>}
           </span>,
-          when(s.updatedAt),
+          <DateLines key="when" text={when(s.updatedAt)} />,
           <span className="inline-flex gap-1.5">
             <button
               type="button"
               onClick={() => void print(s)}
               aria-label="طباعة بوليصة الشركة"
               title="طباعة بوليصة الشركة"
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
             </button>
@@ -109,7 +110,7 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
                 onClick={() => setCancelling(s)}
                 aria-label="إلغاء الشحنة لدى الشركة"
                 title="إلغاء الشحنة لدى الشركة"
-                className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
               </button>

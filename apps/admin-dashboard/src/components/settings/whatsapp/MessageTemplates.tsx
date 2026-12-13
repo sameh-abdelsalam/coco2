@@ -40,13 +40,13 @@ function WaText({ text }: { text: string }) {
   );
 }
 
-const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#C8C8C8] rounded-container rounded-tr-badge shadow-xs';
-const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge shadow-xs';
+const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-[var(--c-surface)] border border-[var(--c-line)] rounded-container rounded-tr-badge shadow-xs';
+const customerBubble = 'px-3 py-2 text-xs font-bold bg-[var(--c-wa-out)] text-[var(--c-text)] rounded-container rounded-tl-badge shadow-xs';
 
 /** How the message looks on the customer's phone, filled with a real order (or the example). */
 function Preview({ k, text, reply, official }: { k: MessageKey; text: string; reply?: string; official: boolean }) {
   return (
-    <div className="rounded-container bg-[#ECE5DD] p-3 space-y-2 min-h-full">
+    <div className="rounded-container bg-[var(--c-wa-bg)] p-3 space-y-2 min-h-full">
       {reply && (
         <div className="flex justify-end">
           <span className={customerBubble}>{REPLY_POLL.options[Number(reply) - 1]}</span>
@@ -60,7 +60,7 @@ function Preview({ k, text, reply, official }: { k: MessageKey; text: string; re
       {k === 'message' && official && (
         <div className="flex flex-col items-start gap-1 w-64">
           {REPLY_POLL.options.map((o) => (
-            <span key={o} className={cn(storeBubble, 'w-full text-center font-bold text-[#0B5E3B]')}>
+            <span key={o} className={cn(storeBubble, 'w-full text-center font-bold text-[var(--c-brand)]')}>
               {o}
             </span>
           ))}
@@ -70,12 +70,12 @@ function Preview({ k, text, reply, official }: { k: MessageKey; text: string; re
         <div className="flex justify-start">
           <div className={cn(storeBubble, 'w-64 space-y-1.5')}>
             <span className="flex items-center gap-1.5 font-bold">
-              <BarChart3 className="w-3.5 h-3.5 text-[#0F9D58]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[var(--c-brand)]" />
               {REPLY_POLL.question}
             </span>
             {REPLY_POLL.options.map((o) => (
-              <span key={o} className="flex items-center gap-2 py-1 border-t border-[#C8C8C8]">
-                <span className="w-3.5 h-3.5 rounded-full border border-[#A8A8A8]" />
+              <span key={o} className="flex items-center gap-2 py-1 border-t border-[var(--c-line)]">
+                <span className="w-3.5 h-3.5 rounded-full border border-[var(--c-line-strong)]" />
                 {o}
               </span>
             ))}
@@ -89,10 +89,10 @@ function Preview({ k, text, reply, official }: { k: MessageKey; text: string; re
 /** One fixed message: what it is for, and how it looks on the customer's phone. */
 function Example({ k, title, hint, reply, text, official }: { k: MessageKey; title: string; hint: string; reply?: string; text: string; official: boolean }) {
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+    <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
       <div>
-        <span className="block text-sm font-bold text-[#333333]">{title}</span>
-        <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
+        <span className="block text-sm font-bold text-[var(--c-text)]">{title}</span>
+        <span className="block text-xs text-[var(--c-text-2)] mt-0.5">{hint}</span>
       </div>
       <Preview k={k} reply={reply} text={text} official={official} />
     </div>
@@ -108,7 +108,7 @@ export function MessageTemplates({ storeName, official }: { storeName: string; o
   const [order] = useState(() => orders[0] ?? SAMPLE);
   return (
     <div className="space-y-3">
-      <span className="block text-xs text-[#555555]">الرسائل ثابتة ولا تُعدّل، وهذه أمثلة بشكلها كما تصل للعميل.</span>
+      <span className="block text-xs text-[var(--c-text-2)]">الرسائل ثابتة ولا تُعدّل، وهذه أمثلة بشكلها كما تصل للعميل.</span>
       {MESSAGES.map((m) => (
         <Example
           key={m.key}

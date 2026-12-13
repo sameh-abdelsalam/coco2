@@ -32,8 +32,8 @@ type Props = {
 export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink, locked, section }) => (
   <Card icon={MessageCircle} title="الربط السريع لواتساب" description="ربط الرقم بمسح رمز QR من تطبيق واتساب، وتُرسل الرسائل من رقمك أنت ويرى العميل اسمك ورقمك.">
     <div className="space-y-2">
-      <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
-      <span className="block text-xs text-[#555555] leading-relaxed">
+      <span className="block text-sm font-bold text-[var(--c-text)]">هل هذا الرقم قديم أم جديد؟</span>
+      <span className="block text-xs text-[var(--c-text-2)] leading-relaxed">
         يحدد عمر الرقم حد الرسائل اليومي على واتساب: الرقم القديم الذي عليه محادثات حقيقية يُسمح له بعدد رسائل أكبر، والرقم الجديد يبدأ بعدد أقل يزيد تدريجيًا، ليبقى الرقم يعمل
         بثبات.
       </span>
@@ -52,11 +52,11 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
             onClick={() => set({ numberAge: id })}
             className={cn(
               'motion-micro text-right p-3 rounded-container border cursor-pointer',
-              c.numberAge === id ? 'bg-[#EAF7F0] border-[#0F9D58]' : 'bg-white border-[#C8C8C8] hover:bg-[#F4FBF7]',
+              c.numberAge === id ? 'bg-[var(--c-brand-soft)] border-[var(--c-brand)]' : 'bg-[var(--c-surface)] border-[var(--c-line)] hover:bg-[var(--c-surface-2)]',
             )}
           >
-            <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#0B5E3B]' : 'text-[#333333]')}>{label}</span>
-            <span className="block text-xs text-[#555555] mt-1">{hint}</span>
+            <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[var(--c-brand)]' : 'text-[var(--c-text)]')}>{label}</span>
+            <span className="block text-xs text-[var(--c-text-2)] mt-1">{hint}</span>
           </button>
         ))}
       </div>
@@ -73,24 +73,24 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
       type="button"
       onClick={onOpenQr}
       disabled={!c.numberAge || locked || section.dirty}
-      className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#0F9D58] text-white text-sm font-bold hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm font-bold hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <WhatsAppIcon className="w-4 h-4" />
       {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
     </button>
-    {!c.numberAge && <p className="text-[11px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
-    {c.numberAge && section.dirty && <p className="text-[11px] text-[#737373] -mt-2">احفظ عمر الرقم أولًا، ثم اربط الرقم.</p>}
-    {locked && <p className="text-[11px] text-[#737373] -mt-2">التأكيد يعمل الآن بالربط المعتمد من Meta. أوقفه أولًا لاستخدام الربط السريع.</p>}
+    {!c.numberAge && <p className="text-[11px] text-[var(--c-muted)] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+    {c.numberAge && section.dirty && <p className="text-[11px] text-[var(--c-muted)] -mt-2">احفظ عمر الرقم أولًا، ثم اربط الرقم.</p>}
+    {locked && <p className="text-[11px] text-[var(--c-muted)] -mt-2">التأكيد يعمل الآن بالربط المعتمد من Meta. أوقفه أولًا لاستخدام الربط السريع.</p>}
 
     <Box
       title="صحة الرقم"
       hint="يُتابَع الرقم ويتوقف الإرسال إذا حدث أي خلل."
-      icon={<ShieldCheck className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}
+      icon={<ShieldCheck className="w-4 h-4 text-[var(--c-brand)] shrink-0 mt-0.5" />}
       aside={
         <span
           className={cn(
             'inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-            connected ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
+            connected ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
           )}
         >
           {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -98,21 +98,21 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
         </span>
       }
     >
-      {!wa.linked && <p className="text-xs text-[#555555]">اربط الرقم أولًا ليعمل التأكيد.</p>}
+      {!wa.linked && <p className="text-xs text-[var(--c-text-2)]">اربط الرقم أولًا ليعمل التأكيد.</p>}
       {wa.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[#555555]">
+          <span className="text-[var(--c-text-2)]">
             الرقم:{' '}
-            <span dir="ltr" className="font-bold text-[#333333]">
+            <span dir="ltr" className="font-bold text-[var(--c-text)]">
               {wa.phone ? `+${wa.phone}` : '-'}
             </span>{' '}
-            · رسائل في الانتظار: <span className="font-bold text-[#333333]">{wa.queued}</span>
+            · رسائل في الانتظار: <span className="font-bold text-[var(--c-text)]">{wa.queued}</span>
             {!wa.connected && <span className="block text-amber-600 mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
           </span>
           <button
             type="button"
             onClick={onUnlink}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-rose-300 text-rose-700 font-bold cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[var(--c-surface)] border border-rose-300 text-rose-700 font-bold cursor-pointer"
           >
             <Unlink className="w-3.5 h-3.5" />
             فصل الرقم
@@ -135,19 +135,19 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
 
     <Box title="طلبات تنتظر تأكيدًا يدويًا" hint={waiting.length ? `${waiting.length} طلب` : undefined}>
       {waiting.length === 0 ? (
-        <p className="text-xs text-[#737373]">لا توجد طلبات تنتظر التأكيد.</p>
+        <p className="text-xs text-[var(--c-muted)]">لا توجد طلبات تنتظر التأكيد.</p>
       ) : (
-        <div className="rounded-container border border-[#C8C8C8] bg-white divide-y divide-[#C8C8C8]">
+        <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] divide-y divide-[var(--c-line)]">
           {waiting.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-              <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
-              <span className="text-[#333333]">{o.customerName}</span>
-              <span className="text-[#555555]">{formatMoney(o.total)}</span>
+              <span className="font-bold font-mono text-[var(--c-text)]">{o.orderNumber}</span>
+              <span className="text-[var(--c-text)]">{o.customerName}</span>
+              <span className="text-[var(--c-text-2)]">{formatMoney(o.total)}</span>
               <a
                 href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${formatMoney(o.total)}. هل تؤكد الطلب؟`)}
                 target="_blank"
                 rel="noreferrer"
-                className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] font-bold hover:bg-[#D9F2E4]"
+                className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[var(--c-brand)]/30 bg-[var(--c-brand-soft)] text-[var(--c-brand)] font-bold hover:bg-[var(--c-brand-soft)]"
               >
                 <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
                 تأكيد عبر واتساب

@@ -65,8 +65,8 @@ function DayPicker({ side, children, value, onApply, pattern = 'd MMM', align = 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children(side, day ? formatDay(day, pattern) : '')}</PopoverTrigger>
       <PopoverContent align={align} sideOffset={6} collisionPadding={12} className="w-auto p-0 rounded-container overflow-hidden">
-        <div className="px-3 py-2 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-          <span className="text-xs font-bold text-[#333333]">{side === 'from' ? 'اختر يوم البداية' : 'اختر يوم النهاية'}</span>
+        <div className="px-3 py-2 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
+          <span className="text-xs font-bold text-[var(--c-text)]">{side === 'from' ? 'اختر يوم البداية' : 'اختر يوم النهاية'}</span>
         </div>
         <Calendar mode="single" locale={arSA} numerals="latn" dir="rtl" selected={day} onSelect={pick} defaultMonth={day} disabled={disabled} className="p-3" />
       </PopoverContent>

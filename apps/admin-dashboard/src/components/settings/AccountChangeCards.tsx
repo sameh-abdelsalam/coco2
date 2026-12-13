@@ -2,7 +2,7 @@ import { KeyRound, Mail } from 'lucide-react';
 import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Collapse } from '@/components/ui/collapse';
-import { Field, FormActions, inputCls, integerDigits, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { Field, FormActions, PasswordInput, inputCls, integerDigits, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { changeEmail, changePassword, resetWithCode, sendResetCode } from '@/lib/api/profile-api';
 import { logOut } from '@/lib/api/session';
@@ -107,7 +107,7 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
     }
   };
 
-  const pw = (k: keyof typeof EMPTY, auto: string) => <input type="password" dir="ltr" autoComplete={auto} value={f[k]} onChange={set(k)} className={cn(inputCls, 'max-w-sm')} />;
+  const pw = (k: keyof typeof EMPTY, auto: string) => <PasswordInput autoComplete={auto} value={f[k]} onChange={set(k)} wrapperClassName="max-w-sm" />;
 
   return (
     <>
@@ -155,7 +155,7 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
             type="button"
             onClick={() => (byCode ? setByCode(false) : void sendCode())}
             disabled={sending}
-            className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
+            className="motion-micro self-start text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer disabled:opacity-60"
           >
             {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود'}
           </button>

@@ -2,7 +2,7 @@
 // others, none is said twice, so it stays calm), and an
 // iPhone with a real order chat on WhatsApp beside them (HeroMockup). On a computer all of it fits the first screen
 // without scrolling, small laptops included (owner, 2026-12-13).
-import { ArrowLeft, Clock, ShoppingCart, UserCheck, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, UserCheck, type LucideIcon } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { LINKS } from '../content';
 import { HeroMockup } from './HeroMockup';
@@ -46,7 +46,7 @@ export function Hero() {
         </ul>
         <div className="flex flex-wrap items-center gap-3">
           <a href={LINKS.signup} className="bg-brand text-white px-6 py-3 hover:bg-brand-dark transition-colors flex items-center gap-2">
-            {t({ ar: 'افتح متجرك الآن', en: 'Open your store now' })} <ArrowLeft className="w-5 h-5 ltr:rotate-180" />
+            {t({ ar: 'جرب الآن مجانًا', en: 'Try it now, free' })} <ArrowLeft className="w-5 h-5 ltr:rotate-180" />
           </a>
           <a
             href={LINKS.whatsapp}
@@ -57,9 +57,7 @@ export function Hero() {
             <SiWhatsapp className="w-5 h-5 text-[#25D366]" /> {t({ ar: 'تواصل معنا على واتساب', en: 'Chat on WhatsApp' })}
           </a>
         </div>
-        <p className="flex items-center gap-2 text-sm text-[#555555]">
-          <Clock className="w-4 h-4 text-brand" /> {t({ ar: '7 أيام تجربة مجانية، و0% عمولة على طلباتك', en: '7 days free, and 0% commission on your orders' })}
-        </p>
+        <div className="h-5" aria-hidden />
       </div>
       <HeroMockup />
     </section>

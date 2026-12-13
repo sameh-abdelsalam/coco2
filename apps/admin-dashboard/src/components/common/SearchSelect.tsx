@@ -5,7 +5,7 @@ import { FloatingList } from '@/components/common/FloatingList';
 import { latinDigits } from '@/lib/csv';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] placeholder:text-[var(--c-muted)] focus:outline-none focus:border-[var(--c-brand)] focus:ring-1 focus:ring-[var(--c-brand)]';
 
 export interface SelectOption {
   value: string;
@@ -83,11 +83,11 @@ export function SearchSelect({
           onMouseEnter={() => setActive(i)}
           onClick={() => pick(o)}
           className={cn(
-            'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer',
-            (value === o.value || i === active) && 'bg-[#EAF7F0]',
+            'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[var(--c-brand-soft)] cursor-pointer',
+            (value === o.value || i === active) && 'bg-[var(--c-brand-soft)]',
           )}
         >
-          <span className="font-medium text-[#333333]">{o.label}</span>
+          <span className="font-medium text-[var(--c-text)]">{o.label}</span>
         </li>
       ))}
     </ul>
@@ -96,7 +96,7 @@ export function SearchSelect({
   return (
     <FloatingList open={open && results.length > 0} onClose={() => setOpen(false)} list={list}>
       <div className={cn('relative', className)}>
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
         <input
           value={query}
           onChange={(e) => {
@@ -139,7 +139,7 @@ export function SearchSelect({
           aria-invalid={invalid || undefined}
           className={cn(inputCls, invalid && 'border-rose-400')}
         />
-        {open && results.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">{empty}</p>}
+        {open && results.length === 0 && <p className="mt-1.5 text-xs text-[var(--c-muted)]">{empty}</p>}
       </div>
     </FloatingList>
   );

@@ -84,28 +84,30 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold motion-micro flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
+                isOpen
+                  ? 'bg-[var(--c-brand-soft)] border-[var(--c-brand)] text-[var(--c-brand)] shadow-xs'
+                  : 'bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] border-[var(--c-line)] text-[var(--c-text)]',
               )}
             >
               <span className="flex items-center gap-1.5 truncate">
-                <Icon className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-[var(--c-brand)] shrink-0" />
                 <span className="truncate">
-                  {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? f.value}</span>
+                  {f.label}: <span className="font-normal text-[11px] text-[var(--c-text-2)]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? f.value}</span>
                 </span>
               </span>
-              <ChevronDown className={cn('w-3.5 h-3.5 motion-micro shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
+              <ChevronDown className={cn('w-3.5 h-3.5 motion-micro shrink-0', isOpen && 'rotate-180 text-[var(--c-brand)]')} />
             </button>
           );
         })}
       </div>
       <Collapse open={!!current} innerClassName="pt-2.5">
         {current && (
-          <div id={panelId} className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
+          <div id={panelId} className="p-2.5 rounded-container bg-[var(--c-brand-soft)] border border-[var(--c-line)] flex flex-wrap items-center gap-1.5">
             {current.renderPanel ? (
               current.renderPanel()
             ) : (
               <>
-                <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
+                <span className="text-[11px] font-bold text-[var(--c-text-2)] ml-1">{current.panelLabel ?? current.label}:</span>
                 {current.options.map((o) => (
                   <button
                     key={o.id}
@@ -114,7 +116,9 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                     onClick={() => current.value !== o.id && current.onChange(o.id)}
                     className={cn(
                       'px-3 py-1 text-xs font-bold rounded-control motion-micro cursor-pointer',
-                      current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
+                      current.value === o.id
+                        ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border border-[var(--c-brand)] shadow-xs'
+                        : 'bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-surface)]/80 border border-[var(--c-line)]',
                     )}
                   >
                     {o.label}

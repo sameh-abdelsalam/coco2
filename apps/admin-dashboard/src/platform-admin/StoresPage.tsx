@@ -78,7 +78,7 @@ export function StoresPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['المتجر', 'المالك', 'تاريخ الإنشاء', 'الاشتراك', 'آخر دفعة', 'الحالة', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
@@ -86,7 +86,7 @@ export function StoresPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {!data || rows.length === 0 ? (
               <EmptyTableRow colSpan={7} loading={!data && !failed} failed={failed} filtered={!!q || tab !== 'all'} empty="لا توجد متاجر بعد." noMatch="لا توجد متاجر مطابقة." />
             ) : (
@@ -95,14 +95,14 @@ export function StoresPage() {
                   <tr className={rowClass(false, acc.isOpen(s.id), '')}>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'store')} onClick={() => acc.toggle(s.id, 'store')} title="بيانات المتجر">
-                        <span className="font-medium text-[#333333]">{s.name}</span>
+                        <span className="font-medium text-[var(--c-text)]">{s.name}</span>
                       </AccordionCell>
                       <a
                         href={`https://${s.slug}.${window.location.host.replace(/^dashboard\./, '')}/`}
                         target="_blank"
                         rel="noreferrer"
                         dir="ltr"
-                        className="inline-flex items-center gap-1 text-[11px] text-[#0B5E3B] hover:text-[#0F9D58]"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--c-brand)] hover:text-[var(--c-brand)]"
                       >
                         {s.slug}
                         <ExternalLink className="w-3 h-3" />
@@ -112,7 +112,7 @@ export function StoresPage() {
                       <AccordionCell open={acc.isOpen(s.id, 'team')} onClick={() => acc.toggle(s.id, 'team')} title="الفريق والأجهزة">
                         {s.ownerName}
                       </AccordionCell>
-                      <div dir="ltr" className="text-[11px] text-[#737373]">
+                      <div dir="ltr" className="text-[11px] text-[var(--c-muted)]">
                         {s.ownerEmail}
                       </div>
                     </td>
@@ -120,7 +120,7 @@ export function StoresPage() {
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
-                          <span className="text-[#15803D]">
+                          <span className="text-[var(--c-brand)]">
                             ساري حتى {day(s.paidUntil!)}
                             <span className="block text-[11px]">{s.trial ? 'الأسبوع المجاني' : (PLANS.find((p) => p.id === s.lastPlan)?.label ?? 'تفعيل من المنصة')}</span>
                           </span>
@@ -131,7 +131,7 @@ export function StoresPage() {
                             <span className="block text-[11px]">{Date.now() - new Date(s.paidUntil).getTime() < 3 * 86_400_000 ? 'المتجر متوقف' : 'المتجر مغلق'}</span>
                           </span>
                         ) : (
-                          <span className="text-[#737373]">لا يوجد</span>
+                          <span className="text-[var(--c-muted)]">لا يوجد</span>
                         )}
                       </AccordionCell>
                     </td>
@@ -139,12 +139,12 @@ export function StoresPage() {
                       {s.lastPaidAt ? (
                         <>
                           <div className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</div>
-                          <div className="text-[11px] text-[#737373]">
+                          <div className="text-[11px] text-[var(--c-muted)]">
                             {day(s.lastPaidAt)} {s.lastMethod && `· ${s.lastMethod}`}
                           </div>
                         </>
                       ) : (
-                        <span className="text-[#737373]">لا يوجد</span>
+                        <span className="text-[var(--c-muted)]">لا يوجد</span>
                       )}
                     </td>
                     <td className="py-2.5 px-1.5">
@@ -152,7 +152,7 @@ export function StoresPage() {
                         <span
                           className={cn(
                             'inline-block px-2 py-0.5 rounded-control text-[11px] font-medium',
-                            s.status === 'blocked' || s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[#DCFCE7] text-[#15803D]',
+                            s.status === 'blocked' || s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]',
                           )}
                         >
                           {s.status === 'blocked' ? 'محظور' : s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
@@ -165,7 +165,7 @@ export function StoresPage() {
                           <button
                             type="button"
                             onClick={() => setAction({ kind: 'activate', store: s })}
-                            className={cn(actionBtn, 'border-[#0F9D58]/40 bg-[#EAF7F0] text-[#0B5E3B]')}
+                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
                           >
                             <Play className="w-3.5 h-3.5" />
                             تشغيل
@@ -183,7 +183,7 @@ export function StoresPage() {
                         <button
                           type="button"
                           onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
-                          className={cn(actionBtn, 'border-[#C8C8C8] bg-white text-[#333333]')}
+                          className={cn(actionBtn, 'border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)]')}
                         >
                           <CalendarPlus className="w-3.5 h-3.5" />
                           تفعيل اشتراك
@@ -192,13 +192,17 @@ export function StoresPage() {
                           <button
                             type="button"
                             onClick={() => setAction({ kind: 'unblock', store: s })}
-                            className={cn(actionBtn, 'border-[#0F9D58]/40 bg-[#EAF7F0] text-[#0B5E3B]')}
+                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                             فك الحظر
                           </button>
                         ) : (
-                          <button type="button" onClick={() => setAction({ kind: 'block', store: s })} className={cn(actionBtn, 'border-rose-300 bg-white text-rose-700')}>
+                          <button
+                            type="button"
+                            onClick={() => setAction({ kind: 'block', store: s })}
+                            className={cn(actionBtn, 'border-rose-300 bg-[var(--c-surface)] text-rose-700')}
+                          >
                             <ShieldBan className="w-3.5 h-3.5" />
                             حظر
                           </button>
@@ -246,10 +250,10 @@ export function StoresPage() {
                     key={p.id}
                     className={cn(
                       'motion-micro flex items-center gap-2 px-3 py-2 rounded-control border cursor-pointer text-sm',
-                      plan === p.id ? 'border-[#0F9D58] bg-[#EAF7F0] text-[#0B5E3B]' : 'border-[#C8C8C8] text-[#333333]',
+                      plan === p.id ? 'border-[var(--c-brand)] bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'border-[var(--c-line)] text-[var(--c-text)]',
                     )}
                   >
-                    <input type="radio" name="plan" checked={plan === p.id} onChange={() => setPlan(p.id)} className="accent-[#0F9D58]" />
+                    <input type="radio" name="plan" checked={plan === p.id} onChange={() => setPlan(p.id)} className="accent-[var(--c-brand)]" />
                     {p.label}
                   </label>
                 ))}

@@ -71,7 +71,7 @@ export const ConfirmationSettings: React.FC<{
   const waiting = newOrders.filter((o) => o.deliveryStatus === 'new' && CONFIRMATION_NEEDS_MERCHANT.includes(o.confirmation?.state ?? 'manual'));
 
   const changeBtn =
-    'motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control border border-[#C8C8C8] bg-white text-sm font-bold text-[#333333] cursor-pointer';
+    'motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm font-bold text-[var(--c-text)] cursor-pointer';
 
   return (
     <div className="space-y-3">

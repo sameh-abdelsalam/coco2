@@ -18,6 +18,8 @@ import { telLink, whatsappLink } from '@/lib/phone';
 import { useCustomerOrders } from './use-customer-orders';
 import { BlockCustomerButton } from './BlockCustomerButton';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { showOrderDate } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
 /**
  * Full page of one customer at /customers/<id> (owner, 2026-12-01, laid out like the order's page):
@@ -41,7 +43,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
     <div className="space-y-3 pb-8">
       <DetailsHeader
         media={
-          <span className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#0B5E3B]">
+          <span className="w-10 h-10 rounded-icon bg-[var(--c-brand-soft)] border border-[var(--c-line)] flex items-center justify-center text-[var(--c-brand)]">
             <UserRound className="w-5 h-5" />
           </span>
         }
@@ -51,7 +53,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
             <span dir="ltr" className="font-mono">
               {c.number}
             </span>
-            {c.lastOrderDate ? ` - آخر طلب ${c.lastOrderDate}` : ''}
+            {c.lastOrderDate ? ` - آخر طلب ${showOrderDate(c.lastOrderDate)}` : ''}
           </>
         }
         actions={
@@ -100,7 +102,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'العنوان', value: c.address || 'غير متوفر' },
             ]}
           />
-          {c.notes && <p className="text-xs text-[#555555] leading-relaxed">ملاحظات: {c.notes}</p>}
+          {c.notes && <p className="text-xs text-[var(--c-text-2)] leading-relaxed">ملاحظات: {c.notes}</p>}
         </Card>
 
         <Card icon={Star} title="تقييم العميل" description="كيف استلم العميل طلباته، وما يلزم قبل شحن طلبه القادم.">
@@ -114,7 +116,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] },
             ]}
           />
-          <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>
+          <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[var(--c-text-2)]'}>
             {TIER_ADVICE[tier]} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
         </Card>
@@ -127,15 +129,17 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
           ) : orders === 'failed' ? (
             <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
           ) : orders.length === 0 ? (
-            <p className="text-xs text-[#737373] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
+            <p className="text-xs text-[var(--c-muted)] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
           ) : (
             <DetailsTable
               headers={['رقم الطلب', 'التاريخ', 'المبلغ', 'الحالة']}
               rows={orders.map((o) => [
                 <OrderLink orderNumber={o.orderNumber} />,
-                <span className="text-[#555555]">{o.date}</span>,
+                <span className="text-[var(--c-text-2)]">
+                  <DateLines text={showOrderDate(o.date)} />
+                </span>,
                 money(o.total),
-                <span className="text-[#555555]">{o.deliveryStatusLabel}</span>,
+                <span className="text-[var(--c-text-2)]">{o.deliveryStatusLabel}</span>,
               ])}
             />
           )}

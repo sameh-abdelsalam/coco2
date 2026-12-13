@@ -74,15 +74,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   if (loadError)
     return (
-      <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center p-4">
-        <div className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-6 max-w-sm w-full text-center space-y-3">
-          <h1 className="text-base text-[#333333]">تعذّر تحميل بيانات المتجر</h1>
-          <p className="text-xs text-[#555555] leading-relaxed">{loadError}</p>
+      <div className="min-h-svh bg-[var(--c-surface)] flex items-center justify-center p-4">
+        <div className="motion-enter bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-6 max-w-sm w-full text-center space-y-3">
+          <h1 className="text-base text-[var(--c-text)]">تعذّر تحميل بيانات المتجر</h1>
+          <p className="text-xs text-[var(--c-text-2)] leading-relaxed">{loadError}</p>
           <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setAttempt((n) => n + 1)}
-              className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[#0F9D58] text-white text-sm hover:bg-[#0B5E3B] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm hover:bg-[var(--c-brand-hover)] cursor-pointer"
             >
               <RotateCw className="w-4 h-4" />
               إعادة المحاولة
@@ -90,7 +90,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void logOut()}
-              className="motion-micro motion-press px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
             >
               تسجيل الخروج
             </button>
@@ -101,8 +101,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   if (!signedIn || !ready)
     return (
-      <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center">
-        <DotsSpinner className="text-[#0F9D58]" />
+      <div className="min-h-svh bg-[var(--c-surface)] flex items-center justify-center">
+        <DotsSpinner className="text-[var(--c-brand)]" />
         <Toaster />
       </div>
     );

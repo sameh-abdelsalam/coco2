@@ -45,6 +45,7 @@ import { errorMessage } from '@/lib/api/client';
 import { printOrderWaybills } from './shipping-papers';
 import { deleteOrders } from '@/lib/api/orders-api';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
+import { showOrderDate } from '@/lib/order-dates';
 
 /**
  * Full page of one order at /orders/<id>: the order, its statuses and how to change them,
@@ -87,7 +88,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         copyLabel="نسخ رقم الطلب"
         subtitle={
           <>
-            {order.date} - من {orderSourceText(order)}
+            {showOrderDate(order.date)} - من {orderSourceText(order)}
           </>
         }
         actions={
@@ -150,7 +151,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'عدد القطع', value: String(order.itemsCount) },
             ]}
           />
-          {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
+          {order.confirmation?.customerNote && <p className="text-xs text-[var(--c-text-2)]">طلب العميل: {order.confirmation.customerNote}</p>}
         </Card>
 
         <Card icon={CreditCard} title="الدفع" description="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
@@ -194,7 +195,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <button
                 type="button"
                 onClick={() => openPage(`/customers/${customer.id}`)}
-                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
+                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[var(--c-brand)] underline underline-offset-2 cursor-pointer"
               >
                 فتح ملف العميل{' '}
                 <span dir="ltr" className="font-mono">

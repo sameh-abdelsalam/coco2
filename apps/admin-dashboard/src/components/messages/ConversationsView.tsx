@@ -13,8 +13,10 @@ import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import type { OrderFromChat } from '@/components/orders/use-order-customer';
+import { cairoFormat } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const MAX_REPLY = 1000;
 
 /** Counts the live inbox events about one chat (or any chat when no id is given). */
@@ -59,28 +61,33 @@ export const ConversationsView: React.FC = () => {
         {!list.data ? (
           <div className="flex justify-center py-6">{list.error ? <p className="text-xs text-rose-700">{list.error}</p> : <DotsSpinner />}</div>
         ) : list.data.data.length === 0 ? (
-          <p className="text-xs text-[#555555] p-4">لا توجد محادثات بعد. تظهر هنا رسائل العملاء فور وصولها من القنوات المربوطة.</p>
+          <p className="text-xs text-[var(--c-text-2)] p-4">لا توجد محادثات بعد. تظهر هنا رسائل العملاء فور وصولها من القنوات المربوطة.</p>
         ) : (
           <>
-            <ul className="divide-y divide-[#C8C8C8]">
+            <ul className="divide-y divide-[var(--c-line)]">
               {list.data.data.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     onClick={() => choose(c)}
                     aria-current={c.id === openId ? 'true' : undefined}
-                    className={cn('motion-micro w-full text-right px-4 py-3 flex items-start gap-2.5 cursor-pointer', c.id === openId ? 'bg-[#EAF7F0]' : 'hover:bg-[#F4FBF7]')}
+                    className={cn(
+                      'motion-micro w-full text-right px-4 py-3 flex items-start gap-2.5 cursor-pointer',
+                      c.id === openId ? 'bg-[var(--c-brand-soft)]' : 'hover:bg-[var(--c-surface-2)]',
+                    )}
                   >
                     <ChannelIcon kind={c.kind} className="mt-0.5" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-[#333333] truncate">{contactLabel(c)}</span>
-                        <span className="text-[11px] text-[#737373] shrink-0">{timeFmt.format(new Date(c.lastAt))}</span>
+                        <span className="text-sm font-bold text-[var(--c-text)] truncate">{contactLabel(c)}</span>
+                        <span className="text-[11px] text-[var(--c-muted)] shrink-0">
+                          <DateLines text={timeFmt.format(new Date(c.lastAt))} />
+                        </span>
                       </span>
                       <span className="flex items-center justify-between gap-2 mt-0.5">
-                        <span className="text-xs text-[#555555] truncate">{c.lastText || 'رسالة غير نصية'}</span>
+                        <span className="text-xs text-[var(--c-text-2)] truncate">{c.lastText || 'رسالة غير نصية'}</span>
                         {c.unread > 0 && (
-                          <span className="text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge bg-[#0F9D58] text-white flex items-center justify-center font-bold">
+                          <span className="text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge bg-[var(--c-brand)] text-[var(--c-on-brand)] flex items-center justify-center font-bold">
                             {c.unread}
                           </span>
                         )}
@@ -108,7 +115,7 @@ export const ConversationsView: React.FC = () => {
         <Thread key={open.id} conversation={open} />
       ) : (
         <Card icon={MessagesSquare} title="المحادثة" description="اختر محادثة من القائمة لعرض رسائلها والرد عليها.">
-          <p className="text-xs text-[#555555]">لم يتم اختيار محادثة.</p>
+          <p className="text-xs text-[var(--c-text-2)]">لم يتم اختيار محادثة.</p>
         </Card>
       )}
     </div>
@@ -163,14 +170,14 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
   return (
     <Card
       iconNode={
-        <span className="w-8 h-8 shrink-0 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center">
+        <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center">
           <ChannelIcon kind={c.kind} />
         </span>
       }
       title={contactLabel(c)}
       description={`${CHANNEL_LABEL[c.kind]} - ${c.channelName}${c.phone ? ` - ${c.phone}` : ''}`}
     >
-      <div ref={box} className="h-[28rem] overflow-y-auto rounded-control border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
+      <div ref={box} className="h-[28rem] overflow-y-auto rounded-control border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-2">
         {!thread.data ? (
           <div className="flex justify-center py-6">{thread.error ? <p className="text-xs text-rose-700">{thread.error}</p> : <DotsSpinner />}</div>
         ) : (
@@ -179,12 +186,12 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
               <div
                 className={cn(
                   'max-w-[75%] rounded-control px-3 py-2 text-sm whitespace-pre-wrap break-words shadow-xs',
-                  m.direction === 'out' ? 'bg-[#D9F2E4] text-[#333333]' : 'bg-white border border-[#C8C8C8] text-[#333333]',
+                  m.direction === 'out' ? 'bg-[var(--c-brand-soft)] text-[var(--c-text)]' : 'bg-[var(--c-surface)] border border-[var(--c-line)] text-[var(--c-text)]',
                 )}
               >
-                {m.text || <span className="text-[#737373]">رسالة غير نصية</span>}
-                <span className="flex items-center gap-1 mt-1 text-[10px] text-[#737373]">
-                  {timeFmt.format(new Date(m.createdAt))}
+                {m.text || <span className="text-[var(--c-muted)]">رسالة غير نصية</span>}
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-[var(--c-muted)]">
+                  <DateLines text={timeFmt.format(new Date(m.createdAt))} />
                   {m.direction === 'out' && STATUS_TEXT[m.status] && <span className={cn(m.status === 'failed' && 'text-rose-700')}>- {STATUS_TEXT[m.status]}</span>}
                 </span>
                 {m.status === 'failed' && m.error && <span className="block text-[11px] text-rose-700 mt-0.5">{m.error}</span>}
@@ -198,7 +205,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
         <button
           type="button"
           onClick={newOrder}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[#0F9D58] text-[#0F9D58] bg-white hover:bg-[#EAF7F0] cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           إنشاء طلب
@@ -229,7 +236,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
               type="button"
               onClick={() => void send()}
               disabled={sending}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50"
             >
               {sending ? <DotsSpinner /> : <SendHorizontal className="w-3.5 h-3.5" />}
               إرسال
