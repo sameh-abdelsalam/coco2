@@ -319,11 +319,11 @@ body {
     scroll-snap-align: start;
   }
 }
-/* The calculator's service tiles have sharp corners (owner, 2026-12-13). */
+/* The calculator's service tiles are small, so their corners are 10px (owner, 2026-12-13). */
 @layer base {
   .calc-service,
   .calc-service span {
-    border-radius: 0 !important;
+    border-radius: 10px !important;
   }
 }
 /* The 30px corners would cut a box that scrolls, and bend the lines between the plan features. */

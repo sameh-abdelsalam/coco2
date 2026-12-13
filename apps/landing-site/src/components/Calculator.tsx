@@ -130,7 +130,7 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
             return (
               <label
                 key={service}
-                className={`calc-service relative flex flex-col items-center gap-1 p-2 text-center text-xs leading-tight border cursor-pointer text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
+                className={`calc-service relative overflow-hidden flex flex-col items-center gap-1 p-2 text-center text-xs leading-tight border cursor-pointer text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
               >
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== service) : [...picked, service])} />
                 <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-brand/20 text-[#4ADE80]">
@@ -138,8 +138,8 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
                 </span>
                 <span className="my-auto">{t(text)}</span>
                 {on && (
-                  <span className="absolute -top-2 -left-2 z-10 w-5 h-5 flex items-center justify-center bg-brand text-white">
-                    <Check className="w-3 h-3" />
+                  <span className="absolute top-0 left-0 w-7 h-7 bg-[#fff] text-[#0f9d58] [clip-path:polygon(0_0,100%_0,0_100%)]">
+                    <Check className="absolute top-1 left-1 w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 )}
               </label>
