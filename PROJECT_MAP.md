@@ -61,7 +61,7 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `carriers` | 1270 | Shipping company accounts and orders sent to them, status poller and hooks, COD; adapters (1842 lines, one folder each): Bosta, ShipBlu, Mylerz, Aramex, Turbo, listed in `carriers/all` |
 | `integrations` | 1239 | Payment and shipping apps (install, settings), carrier billing and account movements |
 | `catalog` | 1219 | Products, categories, variants, stock and the stock log |
-| `domains` | 1021 | Merchant custom domains: DNS checks, Let's Encrypt |
+| `domains` | 1021 | Merchant custom domains: DNS checks, Let's Encrypt (HTTP check, or TXT while the previous website still works) |
 | `storekeys` | 695 | Store keys for any website: public `pk_live_` (browser, allowed addresses or the platform host, CORS), secret `sk_live_` shown once, SHA-256 stored, rotate and revoke; `RequireStore` verifies, limits (600/min per visitor address, 300,000/min per store) and caches the verified key 30 s; a key works only while the store is active; `/stores/{slug}`, `/stores/by-host/{host}` lookups |
 | `customers` | 688 | Customers, phone normalizing, tier on the row (`customer_rating`), paged list; platform rating across stores (`rating.go`: `PlatformRatingOf`, `RateWithPlatform` applies the store's `platformRisky` rule; migration 0089) |
 | `themes` | 2596 | Theme contract and Liquid rendering (bounded: `limits.go`); full themes from a blank page (`full.go`), drafts with preview links, history and rollback, starter theme, landing pages and their admin API (`pages*.go`), HTML and CSS cleaning |
@@ -69,6 +69,7 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `collections` | 563 | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | 800 | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; CoCo Done link parked), message log |
 | `newsletter` | 170 | Newsletter subscribers: store sign-up `POST /storefront/newsletter` (theme block `data-coco-newsletter`), dashboard Customers > النشرة البريدية |
+| `oldlinks` | 320 | Addresses of a store's previous website and the page each opens now; `seo/page.go` answers them with 301 |
 | `msglinks` | 120 | `/m/<token>` for WhatsApp buttons (pay, track, store, cart): one token per record, address resolved on tap |
 | `metachannels` | 4830 | Meta app channels (docs/15): signed webhook `/api/v1/webhooks/meta` writes `meta_inbound`, worker `Process` (every 2 s, SKIP LOCKED) files messages into `conversations`/`messages` per store; tokens sealed per store + channel. connect flow (`connect.go`: Facebook Login for Business redirect, signed state, page/IG/WhatsApp tokens sealed, apps subscribed), inbox API (`inbox.go`: `/admin/conversations`, reply window 24 h WhatsApp, 7 days Messenger/Instagram with HUMAN_AGENT), sender (`send.go`: `meta_outbox`, retries, token revoked -> `needs_reconnect`); WhatsApp through CoCo's system user token, coexistence with the WhatsApp Business app (`coexist.go`: 6-month history and saved names synced at connect, disconnect -> `needs_reconnect`); ads connect (`ads.go`, `/admin/meta/ads`) and daily spend (`insights.go` -> `ad_spend_daily`), comment auto-answer (`comments.go`, general and per-post rules), delivered/read marks (`parse.go`); customers known only by a WhatsApp username keyed on their BSUID, replies through `recipient` (`waRecipientKey`); audiences (`audiences.go`), catalog feed (`catalog.go`), WhatsApp ad Purchase events (`waevents.go`); official order messages (`templates.go`, `templates_api.go` own wordings, `wasend.go`, `confirm.go`); keys: docs/15 "Keys and settings". Dashboard: `components/messages/` (page «الرسائل», tabs المحادثات / القنوات; «إنشاء طلب» opens /orders/new filled from the chat) |
 | `webhooks` | 539 | Signed webhooks to the store's own systems |
@@ -97,7 +98,7 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0106` (embedded, one server migrates at a time).
+Migrations: `services/api/migrations/0001` to `0107` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)
