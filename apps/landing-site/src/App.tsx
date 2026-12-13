@@ -14,6 +14,16 @@ import { LangSwitch } from './components/LangSwitch';
 import { useLang, type T } from './i18n';
 import { scrollToTarget } from './smooth-scroll';
 
+// A tab opened before a deploy asks for page files that are gone: reload once for the new version. A second failure in
+// the same minute is shown as an error, never a reload loop.
+function reloadOnce(error: unknown): Promise<never> {
+  const last = Number(sessionStorage.getItem('page-reload') ?? 0);
+  if (Date.now() - last < 60_000) throw error;
+  sessionStorage.setItem('page-reload', String(Date.now()));
+  window.location.reload();
+  return new Promise(() => {});
+}
+
 // The policy pages and the AI guide are long texts few visitors open: each is its own file, fetched
 // quietly after the landing page is up, so the first load stays small and their links open at once.
 const PAGES = [
@@ -22,7 +32,7 @@ const PAGES = [
   { path: '/refund', load: () => import('./components/RefundPage').then((x) => ({ default: x.RefundPage })) },
   { path: '/data-deletion', load: () => import('./components/DataDeletionPage').then((x) => ({ default: x.DataDeletionPage })) },
   { path: '/ai', load: () => import('./components/AiGuidePage').then((x) => ({ default: x.AiGuidePage })) },
-].map((p) => ({ ...p, Page: lazy(p.load) }));
+].map((p) => ({ ...p, Page: lazy(() => p.load().catch(reloadOnce)) }));
 
 function usePreloadPages() {
   useEffect(() => {

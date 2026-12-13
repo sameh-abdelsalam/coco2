@@ -209,7 +209,7 @@ export function Plans() {
                     {PLAN_TIERS.map((tier) => (
                       <td
                         key={tier.id}
-                        className={`sm:py-3.5 sm:px-4 max-sm:border-0 max-sm:bg-transparent border ${tier.popular ? '' : 'max-sm:hidden'} ${tier.popular ? 'bg-brand/10 border-brand/30' : 'bg-white/[0.03] border-[#C8C8C8]'}`}
+                        className={`sm:py-3.5 sm:px-4 max-sm:border-0 max-sm:bg-transparent border ${tier.popular ? 'bg-brand/10 border-brand/30' : 'max-sm:hidden bg-white/[0.03] border-[#C8C8C8]'}`}
                       >
                         <span className="mx-auto w-6 h-6 flex items-center justify-center bg-brand/20 border border-brand/40 text-[#4ADE80]">
                           <Check className="w-3.5 h-3.5" aria-label={t({ ar: 'مشمول', en: 'Included' })} />
