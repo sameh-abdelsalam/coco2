@@ -55,8 +55,8 @@ const PLAN_TIERS: PlanTier[] = [
 
 /** Every plan has all of these, strongest first. */
 const FEATURES: { icon: typeof Check; text: T }[] = [
-  { icon: Sparkles, text: { ar: 'تصميم المتجر بالذكاء الاصطناعي', en: 'Store design with AI' } },
-  { icon: MessageCircleMore, text: { ar: 'تأكيد الطلبات تلقائيًا على واتساب', en: 'Automatic WhatsApp confirmation' } },
+  { icon: Sparkles, text: { ar: 'تصميم متجرك هدية بالشكل اللي تحبه', en: 'Your store design, a free gift' } },
+  { icon: MessageCircleMore, text: { ar: 'تأكيد الطلبات على واتساب ضمن الاشتراك', en: 'WhatsApp confirmation included' } },
   { icon: ShoppingCart, text: { ar: 'رسائل تلقائية لاسترجاع السلات المتروكة', en: 'Automatic abandoned cart messages' } },
   { icon: MessagesSquare, text: { ar: 'كل المحادثات في مكان واحد ورد تلقائي', en: 'One inbox with automatic replies' } },
   { icon: Megaphone, text: { ar: 'متابعة نتائج الإعلانات وتكلفتها اليومية', en: 'Accurate ad tracking and daily ad cost' } },
@@ -138,7 +138,7 @@ export function Plans() {
               >
                 <div className="flex items-center justify-between gap-3 mb-6">
                   <h3 className={`text-lg ${pop ? 'text-white' : 'text-[#333333]'}`}>{t(tier.name)}</h3>
-                  {pop && <span className="shrink-0 bg-white/15 border border-white/30 text-white text-xs px-3 py-1">{t({ ar: 'الأكثر اختيارًا', en: 'Most chosen' })}</span>}
+                  {pop && <span className="shrink-0 bg-white/15 border border-white/30 text-white text-xs px-3 py-1">{t({ ar: 'الأوفر', en: 'Best value' })}</span>}
                 </div>
 
                 <div className={`p-5 mb-6 text-center ${pop ? 'bg-black/20 border border-white/15' : 'bg-brand-soft border border-brand/20'}`}>

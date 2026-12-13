@@ -23,7 +23,7 @@ export function Features() {
             )}
           </p>
         </div>
-        <div className="space-y-6">
+        <div className="space-y-6 sm:space-y-10">
           {featureGroups.map((group) => (
             <div key={group.title.ar}>
               {/* Every group has 6 features: its title card stands beside both rows (on tablets it is a full row above them).
@@ -43,7 +43,7 @@ export function Features() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: idx * 0.04 }}
-                      className="group relative overflow-hidden sm:min-h-56 bg-white p-5 sm:p-7 border border-[#C8C8C8] shadow-sm text-center transition-[translate,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand/60 hover:shadow-[0_18px_40px_-12px_rgb(15_157_88/0.45)]"
+                      className="group relative overflow-hidden flex flex-col justify-center bg-white p-5 sm:p-6 border border-[#C8C8C8] shadow-sm text-center transition-[translate,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand/60 hover:shadow-[0_18px_40px_-12px_rgb(15_157_88/0.45)]"
                     >
                       {/* Big see-through icon in the card background (owner, 2026-12-13). */}
                       <FeatureIcon

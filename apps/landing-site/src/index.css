@@ -318,9 +318,6 @@ body {
     flex: 0 0 80%;
     scroll-snap-align: start;
   }
-  .hero-phone-area {
-    zoom: 0.85;
-  }
 }
 /* The 30px corners would cut a box that scrolls, and bend the lines between the plan features. */
 @layer base {

@@ -1,4 +1,4 @@
-// Illustration beside the hero (owner, 2026-12-13): the customer's iPhone open on the store's WhatsApp chat,
+// Illustration beside the hero, on computers only (phones and tablets go straight to the calculator; owner, 2026-12-13): the customer's iPhone open on the store's WhatsApp chat,
 // one order from confirmation to shipping (the wording follows metachannels/templates.go), and around it
 // what the merchant sees at the same time. The phone's frame is Devices.css's iPhone 14 Pro (iphone-frame.css). Example names and amounts.
 import type { ReactNode } from 'react';
@@ -42,17 +42,17 @@ function SideCard({ icon: Icon, title, value, note, place, order }: { icon: Luci
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.4 + order * 0.25 }}
-      className={`hidden sm:block absolute z-10 w-44 lg:w-[9.25rem] xl:w-44 ${place}`}
+      className={`absolute z-10 w-[9.25rem] xl:w-44 ${place}`}
     >
       <div
-        className="hero-float text-center p-4 lg:p-3.5 xl:p-4 bg-[#0E2018]/95 border border-brand/40 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.8)]"
+        className="hero-float text-center p-3.5 xl:p-4 bg-[#0E2018]/95 border border-brand/40 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.8)]"
         style={{ animationDelay: `${order * -1.3}s` }}
       >
         <span className="w-9 h-9 mx-auto mb-2.5 flex items-center justify-center bg-brand/20 border border-brand/40 text-[#4ADE80]">
           <Icon size={18} />
         </span>
         <div className="text-xs text-white/65">{t(title)}</div>
-        <div className="my-0.5 text-lg lg:text-base xl:text-lg font-medium text-white">{t(value)}</div>
+        <div className="my-0.5 text-base xl:text-lg font-medium text-white">{t(value)}</div>
         <div className="text-[11px] leading-snug text-balance text-[#4ADE80]">{t(note)}</div>
       </div>
     </m.div>
@@ -62,7 +62,7 @@ function SideCard({ icon: Icon, title, value, note, place, order }: { icon: Luci
 export function HeroMockup() {
   const { t } = useLang();
   return (
-    <div className="hero-phone-area relative w-full max-w-[560px] mx-auto text-start">
+    <div className="hero-phone-area hidden lg:block relative w-full max-w-[560px] mx-auto text-start">
       {/* Soft green light behind the phone. */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(closest-side,rgb(15_157_88/0.45),transparent)]" aria-hidden />
 

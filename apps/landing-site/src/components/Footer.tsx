@@ -73,7 +73,9 @@ export function Footer() {
 
       <div className="px-6 md:px-10 py-8 sm:py-12 grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-8 sm:gap-10">
         <div className="col-span-2 md:col-span-1 lg:col-span-2 space-y-5 sm:space-y-6">
-          <Logo light />
+          <Link to="/" className="inline-flex" aria-label="CoCo Orders">
+            <Logo light />
+          </Link>
           <p className="text-white/70 leading-relaxed max-w-sm text-sm">
             {t({
               ar: 'منصة مصرية لأصحاب المتاجر، بتجمع المتجر الإلكتروني والطلبات والدفع والشحن والمرتجعات في مكان واحد',

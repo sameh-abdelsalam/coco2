@@ -1,7 +1,10 @@
 // The payment methods CoCo Orders turns on at EasyKash (services/api/internal/billing/billing.go paymentOptions:
 // card = Visa, Mastercard, Meeza; wallet = Vodafone, Orange, Etisalat Cash; Fawry; Aman; Apple Pay), with original
-// logos in public/icons/payments (Visa, Mastercard, Apple Pay from Iconify «logos», the rest from easykash.net).
+// logos in src/assets/payments (Visa, Mastercard, Apple Pay from Iconify «logos», the rest from easykash.net).
 // Shown on the pricing section for gateway compliance. Badges stay white on the dark page.
+
+// Built with the site, so their addresses are right under any base path.
+const FILES = import.meta.glob<string>('../assets/payments/*', { eager: true, query: '?url', import: 'default' });
 
 // cls: a logo whose image has wide empty margins is scaled up inside the same badge.
 const LOGOS: { src: string; alt: string; cls?: string }[] = [
@@ -30,13 +33,8 @@ export function PaymentBadgesRow() {
             className="w-28 h-10 px-5 py-2 shrink-0 bg-[#fff] border border-white/20 shadow-sm inline-flex items-center justify-center"
             title={alt}
           >
-            <img
-              src={`${import.meta.env.BASE_URL}icons/payments/${src}`}
-              alt={alt}
-              loading="lazy"
-              decoding="async"
-              className={`h-full w-auto max-w-full object-contain ${cls ?? ''}`}
-            />
+            {/* Not lazy: an image with no width yet, in a strip that clips, would never be asked for. */}
+            <img src={FILES[`../assets/payments/${src}`]} alt={alt} className={`h-full w-auto max-w-full object-contain ${cls ?? ''}`} />
           </span>
         ))}
       </div>

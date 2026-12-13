@@ -111,8 +111,8 @@ export const featureGroups: FeatureGroup[] = [
         icon: Sparkles,
         title: { ar: 'تصميم احترافي لمتجرك', en: 'A professional store design' },
         description: {
-          ar: 'صمم متجرك بالذكاء الاصطناعي، أو فريقنا يصممه لك بالشكل اللي يعجبك، هدية مع أي باقة',
-          en: 'Design your store with AI, or our team designs it in a style you like, as a gift with any plan',
+          ar: 'فريقنا يسلمك متجرك جاهز بالشكل اللي تحبه، هدية مع أي باقة، وتقدر تعدل التصميم بالذكاء الاصطناعي',
+          en: 'Our team hands you a store ready in the style you like, a gift with any plan, and you can change the design with AI',
         },
       },
       {
@@ -492,8 +492,8 @@ export const faqs: Faq[] = [
   {
     question: { ar: 'في مصاريف تانية غير الاشتراك؟', en: 'Are there costs besides the subscription?' },
     answer: {
-      ar: 'المنصة ما بتاخدش أي عمولة على طلباتك. رسائل واتساب الرسمية ليها سعر تحدده Meta، وسعر كل رسالة واضح لك في لوحة التحكم',
-      en: 'The platform takes no commission on your orders. Official WhatsApp messages have a price set by Meta, and the price of each message is shown in your dashboard',
+      ar: 'المنصة ما بتاخدش أي عمولة على طلباتك. وتأكيد الطلبات على واتساب ضمن اشتراكك. سعر الرسالة بس بتدفعه لشركة Meta مباشرة من حسابك عندها، والمنصة ما بتاخدش عليه أي حاجة، وسعر كل رسالة واضح لك في لوحة التحكم',
+      en: 'The platform takes no commission on your orders. WhatsApp order confirmation is part of your subscription. You pay only the message price, straight to Meta from your own account with them; the platform adds nothing, and the price of each message is shown in your dashboard',
     },
   },
   {

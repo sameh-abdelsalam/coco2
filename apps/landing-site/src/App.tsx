@@ -3,6 +3,8 @@ import { lazy, memo, Suspense, useEffect, useRef } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { Calculator } from './components/Calculator';
+import { CalculatorPopup } from './components/CalculatorPopup';
 import { Steps } from './components/Steps';
 import { Features } from './components/Features';
 import { Plans } from './components/Plans';
@@ -46,12 +48,14 @@ const LandingPage = memo(function LandingPage() {
   return (
     <>
       <Hero />
+      <Calculator />
       <Steps />
       <Features />
       <Plans />
       <Faq />
       <Contact />
       <Cta />
+      <CalculatorPopup />
     </>
   );
 });

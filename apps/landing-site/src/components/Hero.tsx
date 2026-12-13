@@ -18,7 +18,7 @@ const STRONGEST: { icon: LucideIcon | typeof SiWhatsapp; text: T; whatsapp?: boo
 export function Hero() {
   const { t } = useLang();
   return (
-    <section className="page-wrap pt-5 pb-16 lg:pt-0 lg:-mt-2 lg:pb-10 grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-8 items-center">
+    <section className="page-wrap pt-5 pb-4 lg:pt-0 lg:-mt-2 lg:pb-10 grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-8 items-center">
       <div className="space-y-6 relative z-10 text-start">
         <h1 className="text-3xl sm:text-4xl xl:text-5xl leading-[1.3] tracking-tight text-[#333333]">
           {t({ ar: 'متجرك جاهز للبيع', en: 'Your store is ready to sell' })} <br />
@@ -26,8 +26,8 @@ export function Hero() {
         </h1>
         <p className="text-[#555555] leading-relaxed max-w-xl">
           {t({
-            ar: 'متجر إلكتروني باسمك، ومعاه كل اللي محتاجه لإدارة شغلك: الطلبات والدفع والشحن والأرباح، من لوحة تحكم واحدة سهلة',
-            en: 'An online store under your own name, with everything you need to run it: orders, payment, shipping and profit, from one easy dashboard',
+            ar: 'استلم متجرك جاهز بالشكل اللي تحبه، ومعاه تأكيد الطلبات والتحويلات والشحن والأرباح، كل ده في اشتراك واحد',
+            en: 'Get your store ready in the style you like, with order confirmation, transfers, shipping and profit, all in one subscription',
           })}
         </p>
         {/* One line each (owner): side by side from tablets up, under each other on phones where three would not fit. */}
