@@ -1,7 +1,7 @@
 // Cost calculator under the hero (owner, 2026-12-13): what a merchant pays a year for separate services against one
 // CoCo Orders subscription. No competitor is named; when the subscription costs more, it says so.
-// CalculatorPopup.tsx shows the same form in a floating window.
-import { useId, useState, type ReactNode } from 'react';
+// CalculatorPopup.tsx shows the same calculator in a floating window.
+import { useId, useState } from 'react';
 import { ArrowLeft, Check, PackageCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { LINKS } from '../content';
@@ -22,8 +22,8 @@ const OUR_YEAR = 10000;
 type ServiceId = 'store' | 'confirm' | 'manage';
 const SERVICES: { id: ServiceId; icon: LucideIcon | typeof SiWhatsapp; text: T }[] = [
   { id: 'store', icon: Store, text: { ar: 'متجر إلكتروني', en: 'Online store' } },
-  { id: 'confirm', icon: SiWhatsapp, text: { ar: 'تأكيد الطلبات على واتساب', en: 'WhatsApp confirmation' } },
-  { id: 'manage', icon: PackageCheck, text: { ar: 'إدارة الطلبات والمخزون', en: 'Orders and stock' } },
+  { id: 'confirm', icon: SiWhatsapp, text: { ar: 'تأكيد على واتساب', en: 'WhatsApp confirmation' } },
+  { id: 'manage', icon: PackageCheck, text: { ar: 'طلبات ومخزون', en: 'Orders and stock' } },
 ];
 
 /** One line of a bill, for a whole year; `how` says where the number comes from. */
@@ -74,11 +74,6 @@ function ourLines(orders: number, picked: ServiceId[]): Line[] {
 
 export const total = (lines: Line[]) => lines.reduce((sum, l) => sum + l.year, 0);
 
-export const CALC_NOTE: T = {
-  ar: 'أرقام تقريبية لأول سنة، من أسعار معلنة لمنصات مشابهة ومصممين في 2026، وعلى رسالة تأكيد واحدة لكل طلب',
-  en: 'Approximate figures for the first year, from prices published by similar platforms and designers in 2026, with one confirmation message an order',
-};
-
 /** The visitor's choices and what they cost either way, in EGP a year. */
 export function useCalculator() {
   const { t } = useLang();
@@ -102,15 +97,17 @@ export function useCalculator() {
   return { orders, setOrders, picked, setPicked, egp, separate, ours, result };
 }
 
-/** The questions, the saving and the trial button; `children` sit above the saving. */
-export function CalculatorForm({ calc, children }: { calc: ReturnType<typeof useCalculator>; children?: ReactNode }) {
+type Calc = ReturnType<typeof useCalculator>;
+
+/** Orders a month and the services needed. */
+export function CalculatorQuestions({ calc }: { calc: Calc }) {
   const { t } = useLang();
   const id = useId();
-  const { orders, setOrders, picked, setPicked, result } = calc;
+  const { orders, setOrders, picked, setPicked } = calc;
   return (
     <>
       <label htmlFor={id} className="flex items-center justify-between gap-3 text-[#333333]">
-        {t({ ar: 'عندك كام طلب في الشهر؟', en: 'How many orders a month?' })}
+        {t({ ar: 'عندك كام طلب في الشهر؟', en: 'Orders a month?' })}
         <output htmlFor={id} className="text-3xl text-[#4ADE80]">
           {orders.toLocaleString('en-US')}
         </output>
@@ -123,36 +120,46 @@ export function CalculatorForm({ calc, children }: { calc: ReturnType<typeof use
         step={50}
         value={orders}
         onChange={(e) => setOrders(Number(e.target.value))}
-        className="w-full h-8 mt-3 accent-brand cursor-pointer"
+        className="w-full h-6 mt-1 accent-brand cursor-pointer"
       />
-      <fieldset className="mt-5">
-        <legend className="mb-3 text-[#333333]">{t({ ar: 'محتاج إيه لشغلك؟', en: 'What do you need?' })}</legend>
-        <div className="space-y-2">
+      <fieldset className="mt-2">
+        <legend className="mb-1 text-[#333333]">{t({ ar: 'محتاج إيه لشغلك؟', en: 'What do you need?' })}</legend>
+        <div className="grid grid-cols-3 gap-2">
           {SERVICES.map(({ id: service, icon: Icon, text }) => {
             const on = picked.includes(service);
             return (
               <label
                 key={service}
-                className={`flex items-center gap-3 p-2.5 border cursor-pointer text-sm text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
+                className={`flex items-center relative flex-col gap-1 p-2 text-center text-xs leading-tight border cursor-pointer text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
               >
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== service) : [...picked, service])} />
-                <span className="w-8 h-8 shrink-0 flex items-center justify-center bg-brand/20 text-[#4ADE80]">
+                <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-brand/20 text-[#4ADE80]">
                   <Icon className="w-4 h-4" />
                 </span>
-                <span className="flex-1">{t(text)}</span>
-                <span className={`w-6 h-6 shrink-0 flex items-center justify-center border ${on ? 'bg-brand border-brand text-white' : 'border-[#A8A8A8]'}`}>
-                  {on && <Check className="w-3.5 h-3.5" />}
-                </span>
+                <span className="my-auto">{t(text)}</span>
+                {on && (
+                  <span className="absolute top-1 left-1 w-4 h-4 flex items-center justify-center bg-brand text-white">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
               </label>
             );
           })}
         </div>
       </fieldset>
-      {children}
-      <p aria-live="polite" className="mt-5 pt-5 text-center text-balance text-xl text-[#4ADE80] border-t border-[#C8C8C8]">
-        {result}
+    </>
+  );
+}
+
+/** The saving and the trial button. */
+export function CalculatorResult({ calc }: { calc: Calc }) {
+  const { t } = useLang();
+  return (
+    <>
+      <p aria-live="polite" className="px-3 py-2 text-center text-balance text-lg leading-snug text-[#4ADE80] bg-black/30 border border-white/10">
+        {calc.result}
       </p>
-      <a href={LINKS.signup} className="mt-5 py-3.5 px-4 flex items-center justify-center gap-2 bg-brand text-white hover:bg-brand-dark transition-colors">
+      <a href={LINKS.signup} className="mt-3 py-3 px-4 flex items-center justify-center gap-2 bg-brand text-white hover:bg-brand-dark transition-colors">
         {t({ ar: 'ابدأ التجربة المجانية', en: 'Start the free trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
       </a>
     </>
@@ -185,26 +192,32 @@ export function Calculator() {
   );
 
   return (
-    <section id="calculator" className="py-14 sm:py-24">
+    <section id="calculator" className="py-14 sm:py-24 lg:pt-4 lg:pb-12">
       <div className="page-wrap">
-        <div className="text-center mb-8 sm:mb-14">
+        <div className="text-center mb-8 sm:mb-14 lg:mb-2">
           <h2 className="section-title">{kashida(t({ ar: 'احسب هتوفر كام', en: 'See how much you save' }))}</h2>
           <p>
             {kashidaParts(t({ ar: 'حدد عدد طلباتك والخدمات اللي محتاجها، وقارن التكلفة بنفسك', en: 'Set your orders and the services you need, and compare the cost yourself' }))}
           </p>
         </div>
 
-        <div className="max-w-5xl mx-auto grid lg:grid-cols-2 gap-3 sm:gap-6">
-          <div className="p-5 sm:p-7 bg-white border border-[#C8C8C8]">
-            <CalculatorForm calc={calc} />
+        <div className="mx-auto grid lg:grid-cols-[1.25fr_1fr_1fr] gap-3 sm:gap-6 lg:gap-4">
+          <div className="p-5 lg:p-4 bg-white border border-[#C8C8C8]">
+            <CalculatorQuestions calc={calc} />
+            <div className="mt-4">
+              <CalculatorResult calc={calc} />
+            </div>
           </div>
 
-          <div className="p-5 sm:p-7 flex flex-col justify-between gap-5 bg-white border border-[#C8C8C8]">
-            <div>{bill(t({ ar: 'كل خدمة لوحدها في السنة', en: 'Separate services, a year' }), separate, false)}</div>
-            <div className="pt-5 border-t border-[#C8C8C8]">{bill(t({ ar: 'كل ده مع كوكو أوردرز', en: 'All of it with CoCo Orders' }), ours, true)}</div>
-          </div>
+          <div className="p-5 lg:p-4 bg-white border border-[#C8C8C8]">{bill(t({ ar: 'كل خدمة لوحدها في السنة', en: 'Separate services, a year' }), separate, false)}</div>
+          <div className="p-5 lg:p-4 bg-white border border-brand/60">{bill(t({ ar: 'كل ده مع كوكو أوردرز', en: 'All of it with CoCo Orders' }), ours, true)}</div>
         </div>
-        <p className="mt-4 text-center text-balance text-xs text-[#737373]">{t(CALC_NOTE)}</p>
+        <p className="mt-3 text-center text-balance text-xs text-[#737373]">
+          {t({
+            ar: 'أرقام تقريبية لأول سنة، من أسعار معلنة لمنصات مشابهة ومصممين في 2026، وعلى رسالة تأكيد واحدة لكل طلب',
+            en: 'Approximate figures for the first year, from prices published by similar platforms and designers in 2026, with one confirmation message an order',
+          })}
+        </p>
       </div>
     </section>
   );

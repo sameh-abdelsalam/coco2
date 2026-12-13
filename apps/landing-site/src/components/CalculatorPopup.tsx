@@ -1,15 +1,17 @@
 // The calculator as a floating window (owner, 2026-12-13), at the moment the visitor is weighing the price: after 8
-// seconds on the plans, or on a computer when the mouse leaves the page. Once a week at most, and never to a visitor
-// who already used the calculator or has it on the screen.
+// seconds on the plans, or on a computer when the mouse leaves the page. Once a visit, on every visit until the
+// calculator is used. It is never scrolled inside: short on phones, wide with two halves side by side on anything wider.
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { CALC_NOTE, CalculatorForm, total, useCalculator } from './Calculator';
+import { CalculatorQuestions, CalculatorResult, total, useCalculator } from './Calculator';
 import { useLang } from '../i18n';
 
-const SEEN_KEY = 'calculator-popup';
-const WEEK = 7 * 24 * 3600_000;
+const KEY = 'calculator-popup';
 const PLANS_READ = 8_000;
 const EXIT_AFTER = 15_000;
+
+const markUsed = () => localStorage.setItem(KEY, 'used');
+const done = () => localStorage.getItem(KEY) === 'used' || sessionStorage.getItem(KEY) === 'shown';
 
 export function CalculatorPopup() {
   const { t } = useLang();
@@ -19,21 +21,14 @@ export function CalculatorPopup() {
   useEffect(() => {
     const plans = document.getElementById('plans');
     const section = document.getElementById('calculator');
-    if (!plans || !section || Date.now() - Number(localStorage.getItem(SEEN_KEY) ?? 0) < WEEK) return;
+    if (done() || !plans || !section) return;
 
-    const stop = new AbortController();
     const start = Date.now();
     let timer = 0;
-    const finish = () => {
-      clearTimeout(timer);
-      watcher.disconnect();
-      stop.abort();
-      localStorage.setItem(SEEN_KEY, String(Date.now()));
-    };
     const open = () => {
       const box = section.getBoundingClientRect();
-      if (box.bottom > 0 && box.top < window.innerHeight) return;
-      finish();
+      if (done() || (box.bottom > 0 && box.top < window.innerHeight)) return;
+      sessionStorage.setItem(KEY, 'shown');
       dialog.current?.showModal();
     };
     // The plans count as being read while they cross the middle of the screen.
@@ -44,33 +39,41 @@ export function CalculatorPopup() {
       },
       { rootMargin: '-50% 0px' },
     );
+    const onLeave = (e: MouseEvent) => {
+      if (e.clientY <= 0 && Date.now() - start > EXIT_AFTER) open();
+    };
     watcher.observe(plans);
-    section.addEventListener('input', finish, { signal: stop.signal });
-    document.documentElement.addEventListener('mouseleave', (e) => e.clientY <= 0 && Date.now() - start > EXIT_AFTER && open(), { signal: stop.signal });
+    section.addEventListener('input', markUsed);
+    document.documentElement.addEventListener('mouseleave', onLeave);
     return () => {
       clearTimeout(timer);
       watcher.disconnect();
-      stop.abort();
+      section.removeEventListener('input', markUsed);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
     };
   }, []);
 
   const close = () => dialog.current?.close();
+  const row = (label: string, value: number) => (
+    <div className="flex justify-between gap-3">
+      <dt>{label}</dt>
+      <dd className="whitespace-nowrap">{calc.egp(value)}</dd>
+    </div>
+  );
   return (
     <dialog
       ref={dialog}
       data-lenis-prevent
       aria-labelledby="calc-popup-title"
+      onInput={markUsed}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain bg-[#0b1a12] text-[#333333] border border-brand/60 shadow-[0_30px_80px_-20px_rgb(15_157_88/0.6)] backdrop:bg-black/70 opacity-0 translate-y-6 open:opacity-100 open:translate-y-0 starting:open:opacity-0 starting:open:translate-y-6 transition-all transition-discrete duration-300 motion-reduce:transition-none pointer-events-none open:pointer-events-auto"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-3xl max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain bg-[#0b1a12]/80 backdrop-blur-xl text-[#333333] border border-white/10 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] backdrop:bg-black/65 backdrop:backdrop-blur-md opacity-0 translate-y-6 open:opacity-100 open:translate-y-0 starting:open:opacity-0 starting:open:translate-y-6 transition-[opacity,translate,display,overlay] transition-discrete duration-300 motion-reduce:transition-none pointer-events-none open:pointer-events-auto"
     >
-      <div className="p-5 sm:p-6">
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h2 id="calc-popup-title" className="text-xl">
-              {t({ ar: 'قبل ما تختار باقتك، احسب هتوفر كام', en: 'Before you choose a plan, see how much you save' })}
-            </h2>
-            <p className="mt-1 text-sm text-[#555555]">{t({ ar: 'حرك عدد طلباتك وشوف الفرق بنفسك', en: 'Move your orders and see the difference' })}</p>
-          </div>
+      <div className="p-4 lg:p-6">
+        <div className="mb-2 lg:mb-5 flex items-center justify-between gap-3">
+          <h2 id="calc-popup-title" className="text-lg lg:text-xl leading-snug">
+            {t({ ar: 'قبل ما تختار، احسب هتوفر كام', en: 'See how much you save' })}
+          </h2>
           <button
             type="button"
             onClick={close}
@@ -80,19 +83,21 @@ export function CalculatorPopup() {
             <X className="w-4 h-4" />
           </button>
         </div>
-        <CalculatorForm calc={calc}>
-          <dl className="mt-5 space-y-2 text-sm text-[#555555]">
-            <div className="flex justify-between gap-3">
-              <dt>{t({ ar: 'كل خدمة لوحدها في السنة', en: 'Separate services, a year' })}</dt>
-              <dd>{calc.egp(total(calc.separate))}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>{t({ ar: 'كل ده مع كوكو أوردرز', en: 'All of it with CoCo Orders' })}</dt>
-              <dd>{calc.egp(total(calc.ours))}</dd>
-            </div>
-          </dl>
-        </CalculatorForm>
-        <p className="mt-4 text-center text-balance text-xs text-[#737373]">{t(CALC_NOTE)}</p>
+        <div className="grid min-[540px]:grid-cols-2 items-center gap-3 min-[540px]:gap-6">
+          <div>
+            <CalculatorQuestions calc={calc} />
+          </div>
+          <div>
+            <dl className="mb-3 space-y-1 text-sm text-[#555555]">
+              {row(t({ ar: 'كل خدمة لوحدها في السنة', en: 'Separately, a year' }), total(calc.separate))}
+              {row(t({ ar: 'كل ده مع كوكو أوردرز', en: 'With CoCo Orders' }), total(calc.ours))}
+            </dl>
+            <CalculatorResult calc={calc} />
+            <p className="mt-2 text-center text-xs text-[#737373] [@media(height<500px)_and_(width<540px)]:hidden">
+              {t({ ar: 'أرقام تقريبية لأول سنة، من أسعار معلنة في 2026', en: 'Approximate, first year, 2026 prices' })}
+            </p>
+          </div>
+        </div>
       </div>
     </dialog>
   );
