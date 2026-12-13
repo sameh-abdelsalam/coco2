@@ -130,7 +130,7 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
             return (
               <label
                 key={service}
-                className={`flex items-center relative flex-col gap-1 p-2 text-center text-xs leading-tight border cursor-pointer text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
+                className={`calc-service relative flex flex-col items-center gap-1 p-2 text-center text-xs leading-tight border cursor-pointer text-[#333333] transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand ${on ? 'bg-brand/15 border-brand/60' : 'border-[#C8C8C8]'}`}
               >
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== service) : [...picked, service])} />
                 <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-brand/20 text-[#4ADE80]">
