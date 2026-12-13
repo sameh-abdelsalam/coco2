@@ -52,7 +52,7 @@ export function Footer() {
     <footer className="relative -mt-[30px] bg-[#1F2A24] overflow-hidden text-start border-t-2 border-x-2 border-brand/70 shadow-[0_-12px_40px_-8px_rgb(15_157_88/0.55)]">
       {/* One layer: the footer background itself, rounded on top (index.css), no panel or side strips. */}
       <div className="px-4 md:px-10 pt-8">
-        <div className="group relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 p-6 md:p-8 bg-gradient-to-l from-brand to-brand-dark border border-white/15 shadow-[0_24px_60px_-24px_rgb(15_157_88/0.8)]">
+        <div className="group relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 p-5 md:p-8 bg-gradient-to-l from-brand to-brand-dark border border-white/15 shadow-[0_24px_60px_-24px_rgb(15_157_88/0.8)]">
           {/* Big faint rocket behind the strip. */}
           <Rocket className="pointer-events-none absolute -left-6 -bottom-10 w-48 h-48 text-white opacity-[0.08] -rotate-12" aria-hidden />
           <div className="relative flex items-center gap-4 text-center md:text-start">
@@ -61,7 +61,7 @@ export function Footer() {
             </span>
             <div>
               <p className="text-2xl text-white">{t({ ar: 'ابدأ متجرك اليوم', en: 'Start your store today' })}</p>
-              <p className="text-sm text-white/80 mt-1">{t({ ar: 'وجرّب 7 أيام ببلاش بكل المميزات، من غير ما تدفع حاجة', en: 'Try every feature free for 7 days, no payment' })}</p>
+              <p className="text-sm text-white/80 mt-1">{t({ ar: 'جرب المنصة 7 أيام مجانًا، من غير أي رسوم', en: 'Try the platform free for 7 days, no payment' })}</p>
             </div>
           </div>
           <a href={LINKS.signup} className="relative shrink-0 inline-flex items-center gap-2 px-7 py-3.5 bg-[#fff] text-[#0b5e3b] shadow-lg hover:shadow-xl transition-shadow">
@@ -71,12 +71,14 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="px-6 md:px-10 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-        <div className="lg:col-span-2 space-y-6">
-          <Logo light />
+      <div className="px-6 md:px-10 py-8 sm:py-12 grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-8 sm:gap-10">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2 space-y-5 sm:space-y-6">
+          <Link to="/" className="inline-flex" aria-label="CoCo Orders">
+            <Logo light />
+          </Link>
           <p className="text-white/70 leading-relaxed max-w-sm text-sm">
             {t({
-              ar: 'منصة التاجر المصري: متجرك وطلباتك والتأكيد والتحويلات والشحن والمرتجعات في مكان واحد',
+              ar: 'منصة مصرية لأصحاب المتاجر، بتجمع المتجر الإلكتروني والطلبات والدفع والشحن والمرتجعات في مكان واحد',
               en: 'A platform for merchants in Egypt that brings the online store, orders, confirmation, transfers, shipping and returns together in one place',
             })}
           </p>
@@ -99,7 +101,7 @@ export function Footer() {
 
         {COLUMNS.map((col) => (
           <div key={col.title.ar}>
-            <h4 className="text-base mb-5 text-white flex items-center gap-2">
+            <h4 className="text-base mb-3 sm:mb-5 text-white flex items-center gap-2">
               <span className="w-1.5 h-5 bg-brand" aria-hidden />
               {t(col.title)}
             </h4>

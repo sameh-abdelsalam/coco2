@@ -245,6 +245,8 @@ server {
     include /etc/nginx/snippets/coco-api.conf;
     root /var/www/coco/web;
     location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/coco-headers.conf; }
+    # The intro site's built files carry a hash in their names: a second visit asks for nothing.
+    location ^~ /store/_intro/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/coco-headers.conf; }
     # Only the build files: no store opens here (owner, 2026-12-09).
     location ^~ /store/ { try_files $uri =404; include /etc/nginx/snippets/coco-headers.conf; }
     # robots.txt and the sitemap index of the stores (internal/seo).

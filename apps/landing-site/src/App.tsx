@@ -1,9 +1,11 @@
 // CoCo Orders intro site shell: the landing page at / and policy pages (/privacy, /terms, /refund, /data-deletion) and the AI guide (/ai).
-import { useEffect } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { Highlights } from './components/Highlights';
+import { Calculator } from './components/Calculator';
+import { CalculatorPopup } from './components/CalculatorPopup';
+import { Steps } from './components/Steps';
 import { Features } from './components/Features';
 import { Plans } from './components/Plans';
 import { Faq } from './components/Faq';
@@ -12,25 +14,51 @@ import { Cta } from './components/Cta';
 import { Footer } from './components/Footer';
 import { LangSwitch } from './components/LangSwitch';
 import { useLang, type T } from './i18n';
-import { PrivacyPage } from './components/PrivacyPage';
-import { DataDeletionPage } from './components/DataDeletionPage';
-import { TermsPage } from './components/TermsPage';
-import { RefundPage } from './components/RefundPage';
-import { AiGuidePage } from './components/AiGuidePage';
+import { scrollToTarget } from './smooth-scroll';
 
-function LandingPage() {
+// A tab opened before a deploy asks for page files that are gone: reload once for the new version. A second failure in
+// the same minute is shown as an error, never a reload loop.
+function reloadOnce(error: unknown): Promise<never> {
+  const last = Number(sessionStorage.getItem('page-reload') ?? 0);
+  if (Date.now() - last < 60_000) throw error;
+  sessionStorage.setItem('page-reload', String(Date.now()));
+  window.location.reload();
+  return new Promise(() => {});
+}
+
+// The policy pages and the AI guide are long texts few visitors open: each is its own file, fetched
+// quietly after the landing page is up, so the first load stays small and their links open at once.
+const PAGES = [
+  { path: '/privacy', load: () => import('./components/PrivacyPage').then((x) => ({ default: x.PrivacyPage })) },
+  { path: '/terms', load: () => import('./components/TermsPage').then((x) => ({ default: x.TermsPage })) },
+  { path: '/refund', load: () => import('./components/RefundPage').then((x) => ({ default: x.RefundPage })) },
+  { path: '/data-deletion', load: () => import('./components/DataDeletionPage').then((x) => ({ default: x.DataDeletionPage })) },
+  { path: '/ai', load: () => import('./components/AiGuidePage').then((x) => ({ default: x.AiGuidePage })) },
+].map((p) => ({ ...p, Page: lazy(() => p.load().catch(reloadOnce)) }));
+
+function usePreloadPages() {
+  useEffect(() => {
+    const id = setTimeout(() => PAGES.forEach((p) => p.load().catch(() => {})), 2500);
+    return () => clearTimeout(id);
+  }, []);
+}
+
+// memo: a header link changes only the address, so the whole page is not drawn again under the scroll.
+const LandingPage = memo(function LandingPage() {
   return (
     <>
       <Hero />
-      <Highlights />
+      <Calculator />
+      <Steps />
       <Features />
       <Plans />
       <Faq />
       <Contact />
       <Cta />
+      <CalculatorPopup />
     </>
   );
-}
+});
 
 const PAGE_TITLES: Record<string, T> = {
   '/': { ar: 'CoCo Orders | متجرك وطلباتك في مكان واحد', en: 'CoCo Orders | Your store and orders in one place' },
@@ -79,32 +107,35 @@ function NotFound() {
   );
 }
 
-// A new page starts at the top; a link to a section (/#faq) scrolls to that section.
+// A new page opens in place at once; a link inside the open page glides to its section (or to the top).
+// `key` changes on every click, so pressing the same link again scrolls again.
 function useScrollOnRoute() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const shownPage = useRef('');
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-    // Instant: the page's smooth scrolling would otherwise show it sliding up from the old position.
-    else window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [pathname, hash]);
+    const samePage = shownPage.current === pathname;
+    shownPage.current = pathname;
+    scrollToTarget((hash && document.getElementById(hash.slice(1))) || 0, !samePage);
+  }, [pathname, hash, key]);
 }
 
 export default function App() {
   useScrollOnRoute();
   usePageHead();
+  usePreloadPages();
   return (
     <div className="min-h-screen bg-white text-[#333333] selection:bg-brand selection:text-white">
       <Navbar />
       <main className="pt-24 lg:pt-32">
-        <Routes>
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/refund" element={<RefundPage />} />
-          <Route path="/data-deletion" element={<DataDeletionPage />} />
-          <Route path="/ai" element={<AiGuidePage />} />
-          <Route path="/" element={<LandingPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <Routes>
+            {PAGES.map(({ path, Page }) => (
+              <Route key={path} path={path} element={<Page />} />
+            ))}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <LangSwitch />
