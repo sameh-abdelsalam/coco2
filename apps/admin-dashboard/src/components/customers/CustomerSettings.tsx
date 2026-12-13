@@ -30,7 +30,7 @@ export function CustomerSettings() {
   if (currentUser()?.role !== 'owner')
     return (
       <Card icon={ShieldCheck} title="إعدادات العملاء" description="قواعد تقييم العملاء وحظرهم.">
-        <p className="text-xs text-[#555555]">إعدادات العملاء متاحة لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">إعدادات العملاء متاحة لمالك المتجر فقط.</p>
       </Card>
     );
   const f = draft.orderFlow;
@@ -60,7 +60,7 @@ export function CustomerSettings() {
               placeholder="85"
               className={`${inputCls} pl-10`}
             />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">%</span>
           </div>
         </Field>
         <SectionActions saveLabel="حفظ نسبة الثقة" section={partOf('confirmation')('trust', ['trustedRate'])} />
@@ -71,15 +71,15 @@ export function CustomerSettings() {
         title="تقييم العميل على المنصة"
         description="كيف استلم رقم العميل طلباته من كل المتاجر على المنصة. يظهر بجانب تقييمه في متجرك، بالأرقام فقط ودون أسماء المتاجر."
       >
-        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
+        <div className="rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
           {PLATFORM_RULES.map((r) => (
             <div key={r.tier} className="flex flex-wrap items-center gap-2 p-2.5">
               <PlatformBadge tier={r.tier} compact />
-              <span className="text-[#333333] flex-1 min-w-[12rem]">{r.rule}</span>
+              <span className="text-[var(--c-text)] flex-1 min-w-[12rem]">{r.rule}</span>
             </div>
           ))}
         </div>
-        <p className="text-xs text-[#555555]">
+        <p className="text-xs text-[var(--c-text-2)]">
           يُحسب من أحدث 20 طلبًا شُحن للرقم خلال 12 شهرًا. الطلب الملغي قبل الشحن لا يُعد رفضًا. والرفض الذي تسجله خطأً من المندوب في صفحة الطلب لا يُحسب على المنصة.
         </p>
         <Chips
@@ -88,7 +88,7 @@ export function CustomerSettings() {
           value={risky}
           onChange={(id) => setF({ platformRisky: id as OrderFlowSettings['platformRisky'] })}
         />
-        <p className="text-xs text-[#555555]">{RISKY_HINTS[risky]}</p>
+        <p className="text-xs text-[var(--c-text-2)]">{RISKY_HINTS[risky]}</p>
         <SectionActions saveLabel="حفظ قاعدة المنصة" section={flow('platform', ['platformRisky'])} />
       </Card>
     </div>

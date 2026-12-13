@@ -1,7 +1,7 @@
 import type { DateRange } from 'react-day-picker';
 import type { CsvColumn } from '@/components/data-table';
 import { CART_STATUSES, CART_STEPS, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
-import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
+import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 
 export const getCartId = (c: AbandonedCart) => c.id;
@@ -42,8 +42,7 @@ export function cartListQuery(f: { tab: string; period: PeriodId; customRange?: 
   return q.toString();
 }
 
-export const activityLabel = (iso: string) =>
-  new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+export const activityLabel = (iso: string) => cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 export const CART_CSV_COLUMNS: CsvColumn<AbandonedCart>[] = [
   { header: 'العميل', value: (c) => c.customerName },
@@ -63,6 +62,6 @@ export const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok:
 export const sourceLabel = (c: AbandonedCart) => (c.source ? (SOURCE_LABELS[c.source] ?? c.source) : 'بدون إعلان');
 
 /** The follow-up score's color: green worth a call, amber maybe, grey low. */
-export const scoreColor = (score: number) => (score >= 70 ? 'text-[#15803D]' : score >= 40 ? 'text-amber-700' : 'text-[#737373]');
+export const scoreColor = (score: number) => (score >= 70 ? 'text-[var(--c-brand)]' : score >= 40 ? 'text-amber-700' : 'text-[var(--c-muted)]');
 
 export const MESSAGE_TITLES = ['الرسالة الأولى', 'الرسالة الثانية', 'الرسالة الثالثة'];

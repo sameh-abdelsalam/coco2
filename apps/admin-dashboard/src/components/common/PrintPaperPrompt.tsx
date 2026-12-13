@@ -65,16 +65,16 @@ export function PrintPaperPrompt() {
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
         >
-          <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
-            <Printer className="w-4 h-4 text-[#0F9D58]" />
-            <h3 id={titleId} className="text-sm font-bold text-[#333333]">
+          <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center gap-2">
+            <Printer className="w-4 h-4 text-[var(--c-brand)]" />
+            <h3 id={titleId} className="text-sm font-bold text-[var(--c-text)]">
               {req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}
             </h3>
           </header>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-[#555555]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>
+            <p className="text-xs text-[var(--c-text-2)]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>
             <div role="radiogroup" aria-label="مقاس الورق" className="space-y-1.5">
               {papers.map((p) => (
                 <button
@@ -85,21 +85,21 @@ export function PrintPaperPrompt() {
                   onClick={() => setChoice(p.id)}
                   className={cn(
                     'motion-micro w-full text-right p-2.5 rounded-control border cursor-pointer',
-                    choice === p.id ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#C8C8C8] bg-white hover:bg-[#EAF7F0]',
+                    choice === p.id ? 'border-[var(--c-brand)] bg-[var(--c-brand-soft)]' : 'border-[var(--c-line)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)]',
                   )}
                 >
-                  <span className="block text-sm text-[#333333]">{p.label}</span>
-                  <span className="block text-[11px] text-[#737373]">{p.hint}</span>
+                  <span className="block text-sm text-[var(--c-text)]">{p.label}</span>
+                  <span className="block text-[11px] text-[var(--c-muted)]">{p.hint}</span>
                 </button>
               ))}
             </div>
           </div>
-          <footer className="p-4 border-t border-[#C8C8C8] flex justify-end gap-2">
+          <footer className="p-4 border-t border-[var(--c-line)] flex justify-end gap-2">
             <button
               type="button"
               disabled={closing}
               onClick={() => finish(null)}
-              className="motion-micro px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] cursor-pointer"
+              className="motion-micro px-4 py-2 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] cursor-pointer"
             >
               إلغاء
             </button>
@@ -107,7 +107,7 @@ export function PrintPaperPrompt() {
               type="button"
               disabled={closing || !choice}
               onClick={() => finish(choice)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-5 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-5 py-2 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-sm font-bold cursor-pointer disabled:opacity-50"
             >
               <Printer className="w-4 h-4" />
               طباعة

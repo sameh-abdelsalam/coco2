@@ -10,7 +10,8 @@ import { notify } from '@/lib/notify';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
-const btn = 'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer';
+const btn =
+  'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer';
 const COLUMNS = [
   { header: 'البريد الإلكتروني', value: (s: Subscriber) => s.email },
   { header: 'الموبايل', value: (s: Subscriber) => s.phone },
@@ -47,7 +48,7 @@ export function NewsletterList() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['البريد الإلكتروني', 'الموبايل', 'مكان الاشتراك', 'تاريخ الاشتراك', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
                   {h}
@@ -55,7 +56,7 @@ export function NewsletterList() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {rows.length === 0 ? (
               <EmptyTableRow
                 colSpan={5}

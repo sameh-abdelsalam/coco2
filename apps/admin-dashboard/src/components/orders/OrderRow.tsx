@@ -1,4 +1,5 @@
-import { Check, Copy, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { FullOrder } from '@/types';
 import type { OrderFlags } from '@/types';
 import { SelectionCheckbox, StableBadge, selectedRowClass, textColorOf } from '@/components/data-table';
@@ -9,15 +10,15 @@ import { formatTwoPartName } from '@/lib/names';
 import { formatMoney } from '@/lib/money';
 import { ORDER_STATUS_LABELS, getStatusTextColor } from './order-statuses';
 import { OrderSourceIcon } from './OrderSourceIcon';
-import { paymentMethodLabel } from './orders-list-config';
 import { useCarrierOptions } from './order-carriers';
 import type { OrderPanel } from './OrderDetailsRow';
 import { orderSourceText } from '@/lib/order-sources';
 import { leavingProps } from '@/lib/collection';
+import { DateLines } from '@/components/common/DateLines';
 
 const PAYMENT_LABELS = PAYMENT_STATUSES.map((p) => p.label);
 
-const actionButton = 'motion-micro p-1.5 rounded-icon bg-white border cursor-pointer shrink-0';
+const actionButton = 'motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] border cursor-pointer shrink-0';
 
 /** One order line in the orders table: cells, accordion toggles and row actions. */
 export function OrderRow({
@@ -58,19 +59,20 @@ export function OrderRow({
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
-        <div className="flex items-center justify-center gap-1 mx-auto">
-          <span className="font-bold text-[#333333] font-mono text-[11px]">{order.orderNumber}</span>
-          <button
-            type="button"
-            onClick={onCopyNumber}
-            title="نسخ رقم الطلب"
-            aria-label={`نسخ رقم الطلب ${order.orderNumber}`}
-            className="motion-micro p-0.5 text-[#737373] hover:text-[#333333] rounded-icon cursor-pointer"
-          >
-            {copied ? <Check className="w-3 h-3 text-[#0F9D58]" /> : <Copy className="w-3 h-3" />}
-          </button>
-        </div>
-        <span className="text-[10px] text-[#555555] block text-center">{order.date}</span>
+        {/* The number copies itself on a click, no separate icon (owner, 2026-12-13). */}
+        <button
+          type="button"
+          onClick={onCopyNumber}
+          title="نسخ رقم الطلب"
+          aria-label={`نسخ رقم الطلب ${order.orderNumber}`}
+          className={cn(
+            'motion-micro mx-auto block font-bold font-mono text-[11px] cursor-pointer hover:text-[var(--c-brand)]',
+            copied ? 'text-[var(--c-brand)]' : 'text-[var(--c-text)]',
+          )}
+        >
+          {order.orderNumber}
+        </button>
+        <DateLines text={order.date} className="text-[10px] text-[var(--c-text-2)]" />
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
@@ -82,7 +84,7 @@ export function OrderRow({
       <td className="py-3 px-1.5 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('customer')} onClick={() => onTogglePanel('customer')} controls={detailsId} title="عرض بيانات العميل">
           <span className="text-right">
-            <span className="font-bold text-[#333333] text-xs block">{formatTwoPartName(order.customerName)}</span>
+            <span className="font-bold text-[var(--c-text)] text-xs block">{formatTwoPartName(order.customerName)}</span>
             {flags?.blocked && (
               <span className="text-[10px] text-rose-700 block" title={flags.blocked}>
                 عميل محظور
@@ -111,20 +113,17 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('products')} onClick={() => onTogglePanel('products')} controls={detailsId} title={order.itemsSummary}>
-          <span className="font-bold text-[#333333] text-xs">{order.itemsCount === 1 ? '1 منتج' : `${order.itemsCount} منتجات`}</span>
+          <span className="font-bold text-[var(--c-text)] text-xs">{order.itemsCount === 1 ? '1 منتج' : `${order.itemsCount} منتجات`}</span>
         </AccordionCell>
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
-        <span className="font-bold text-[#333333] text-xs block text-center">{formatMoney(order.total)}</span>
+        <span className="font-bold text-[var(--c-text)] text-xs block text-center">{formatMoney(order.total)}</span>
       </td>
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1" chevronInside>
-          <span className="inline-flex flex-col items-center leading-tight">
-            <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} />
-            <span className="text-[10px] text-[#737373] mt-0.5">{paymentMethodLabel(order)}</span>
-          </span>
+          <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} />
         </AccordionCell>
       </td>
 
@@ -136,13 +135,19 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle">
         <AccordionCell open={isOpen('carrier')} onClick={() => onTogglePanel('carrier')} controls={detailsId} title="إسناد الشحنة إلى شركة أو مندوب" className="px-1" chevronInside>
-          <StableBadge label={order.carrierLabel} labels={carrierLabels} colorClass="text-[#333333]" chevron open={isOpen('carrier')} />
+          <StableBadge label={order.carrierLabel} labels={carrierLabels} colorClass="text-[var(--c-text)]" chevron open={isOpen('carrier')} />
         </AccordionCell>
       </td>
 
       <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
         <div className="inline-flex items-center justify-center gap-1 mx-auto">
-          <button type="button" onClick={onEdit} title="تعديل الطلب" aria-label={`تعديل الطلب ${order.orderNumber}`} className={`${actionButton} text-[#333333] border-[#C8C8C8]`}>
+          <button
+            type="button"
+            onClick={onEdit}
+            title="تعديل الطلب"
+            aria-label={`تعديل الطلب ${order.orderNumber}`}
+            className={`${actionButton} text-[var(--c-text)] border-[var(--c-line)]`}
+          >
             <Pencil className="w-3.5 h-3.5" />
           </button>
           <button
@@ -150,7 +155,7 @@ export function OrderRow({
             onClick={onPreview}
             title="معاينة الطلب"
             aria-label={`معاينة الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-[#333333] border-[#C8C8C8]`}
+            className={`${actionButton} text-[var(--c-text)] border-[var(--c-line)]`}
           >
             <Eye className="w-3.5 h-3.5" />
           </button>

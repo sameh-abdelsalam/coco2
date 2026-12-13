@@ -7,6 +7,7 @@ import { loadAdLog, retryFailed, useAdLog } from '@/lib/api/ads-api';
 import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
+import { cairoFormat } from '@/lib/order-dates';
 
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
@@ -24,7 +25,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
     };
   }, []);
   const btn =
-    'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer';
+    'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs font-bold text-[var(--c-text)] cursor-pointer';
   return (
     <Card
       icon={Activity}
@@ -32,27 +33,27 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
       description="كل حدث أرسلته المنصة إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا."
     >
       <div className="motion-stagger grid grid-cols-3 gap-2">
-        <Stat label="نجح خلال 24 ساعة" value={health.sent} tone="text-[#0B5E3B]" />
+        <Stat label="نجح خلال 24 ساعة" value={health.sent} tone="text-[var(--c-brand)]" />
         <Stat label="في الانتظار" value={health.pending} tone="text-amber-600" />
         <Stat label="فشل خلال 24 ساعة" value={health.failed} tone="text-rose-700" />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
         <span className="flex items-center gap-1.5">
           <button type="button" onClick={() => loadAdLog()} className={btn}>
-            <RefreshCw className="w-3.5 h-3.5 text-[#0F9D58]" />
+            <RefreshCw className="w-3.5 h-3.5 text-[var(--c-brand)]" />
             تحديث
           </button>
           {health.failed > 0 && (
             <button type="button" onClick={() => retryFailed()} className={btn}>
-              <RotateCcw className="w-3.5 h-3.5 text-[#0F9D58]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[var(--c-brand)]" />
               إعادة إرسال الفاشل
             </button>
           )}
         </span>
       </div>
       {events.length === 0 && !loaded && tried && <p className="text-xs text-rose-700">تعذّر تحميل السجل.</p>}
-      {events.length === 0 && loaded && <p className="text-xs text-[#737373]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
-      <div className="rounded-container border border-[#C8C8C8] overflow-hidden divide-y divide-[#C8C8C8]">
+      {events.length === 0 && loaded && <p className="text-xs text-[var(--c-muted)]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
+      <div className="rounded-container border border-[var(--c-line)] overflow-hidden divide-y divide-[var(--c-line)]">
         {events.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;
@@ -60,12 +61,12 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
             <div key={e.id} className={cn(open && 'bg-rose-50/60')}>
               <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
                 <span>{p.icon}</span>
-                <span className="font-bold font-mono text-[#333333]" dir="ltr">
+                <span className="font-bold font-mono text-[var(--c-text)]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[#555555]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#555555]">
-                  {new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ?? '-'}</span>
+                <span className="text-[var(--c-text-2)]">
+                  {cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
                 </span>
                 {e.status === 'pending' ? (
                   <span className="inline-flex items-center gap-1 font-bold text-amber-700">
@@ -73,7 +74,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     {e.attempts > 0 ? `محاولة ${e.attempts + 1}` : 'في الانتظار'}
                   </span>
                 ) : e.ok ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[#0B5E3B]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[var(--c-brand)]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     نجح
                   </span>

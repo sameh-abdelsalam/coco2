@@ -7,6 +7,8 @@ import { ConfirmDialog, DetailsTable } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, API_URL, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
+import { cairoFormat } from '@/lib/order-dates';
+import { DateLines } from '@/components/common/DateLines';
 
 interface AiTool {
   id: string;
@@ -17,7 +19,7 @@ interface AiTool {
   lastUsedAt?: string;
 }
 
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** The MCP server's address as the AI tool sees it (absolute, on the platform's domain). */
 const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.replace('://dashboard.', '://');
@@ -80,29 +82,29 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
       title="صمّم متجرك وصفحات الهبوط بأداة الذكاء الاصطناعي التي تستخدمها"
       description="ربط واحد يبني تصميم المتجر كله من البداية، ويضيف الصفحات وصفحات الهبوط ويعدّلها. اطلب بكلامك العادي: «اعمل المتجر أسود في ذهبي» أو «أضف صفحة من نحن». الأداة تغيّر الشكل والصفحات فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
     >
-      <p className="text-xs text-[#333333]">أنشئ رمز ربط أولًا، ثم اختر الطريقة التي تناسب الأداة التي تستخدمها. الطريقتان تعطيان الأداة الصلاحيات نفسها.</p>
+      <p className="text-xs text-[var(--c-text)]">أنشئ رمز ربط أولًا، ثم اختر الطريقة التي تناسب الأداة التي تستخدمها. الطريقتان تعطيان الأداة الصلاحيات نفسها.</p>
       <div className="space-y-3">
-        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2 text-xs text-[#333333]">
+        <div className="rounded-container border border-[var(--c-line)] p-3 space-y-2 text-xs text-[var(--c-text)]">
           <p className="font-medium">تطبيق ChatGPT أو Claude أو Gemini</p>
-          <p className="text-[#555555]">
+          <p className="text-[var(--c-text-2)]">
             من إعدادات التطبيق أضف رابط ربط جديدًا (MCP) بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز. بعدها اطلب ما تريده بكلامك العادي.
           </p>
           <CopyField value={mcpUrl()} label="عنوان الربط" />
         </div>
-        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2 text-xs text-[#333333]">
+        <div className="rounded-container border border-[var(--c-line)] p-3 space-y-2 text-xs text-[var(--c-text)]">
           <p className="font-medium">برامج المبرمجين (Claude Code وCursor وCodex وغيرها)</p>
-          <p className="text-[#555555]">أعطِ البرنامج رابط الدليل والرمز، فيقرأ الدليل ويعمل على متجرك مباشرة.</p>
+          <p className="text-[var(--c-text-2)]">أعطِ البرنامج رابط الدليل والرمز، فيقرأ الدليل ويعمل على متجرك مباشرة.</p>
           <CopyField value={guideTextUrl()} label="رابط الدليل" />
         </div>
       </div>
-      <p className="text-xs text-[#555555]">
+      <p className="text-xs text-[var(--c-text-2)]">
         بعد كل تعديل تعطيك الأداة رابط معاينة، ولا يرى العملاء شيئًا حتى توافق على النشر. وإذا ظهرت مشكلة في التصميم المنشور، يعود المتجر كله إلى تصميمه الأصلي تلقائيًا.
       </p>
       <a
         href={docsUrl()}
         target="_blank"
         rel="noopener noreferrer"
-        className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs border border-[#C8C8C8] text-[#333333] hover:border-[#A8A8A8]"
+        className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs border border-[var(--c-line)] text-[var(--c-text)] hover:border-[var(--c-line-strong)]"
       >
         <ExternalLink className="w-3.5 h-3.5" />
         فتح الدليل
@@ -111,7 +113,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
           <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>
           <CopyField value={created.token} label="رمز الربط" />
-          <button type="button" onClick={() => setCreated(null)} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          <button type="button" onClick={() => setCreated(null)} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
             تم النسخ، إخفاء الرمز
           </button>
         </div>
@@ -124,7 +126,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
           type="button"
           onClick={() => void add()}
           disabled={!subscribed || saving || !name.trim() || !!created?.token}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50"
         >
           {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
           إنشاء رمز ربط
@@ -133,7 +135,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
       {list === null && loadFailed ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-rose-700">تعذّر تحميل الأدوات المربوطة. {loadFailed}</p>
-          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
             حاول مرة أخرى
           </button>
         </div>
@@ -149,12 +151,12 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
             <span dir="ltr" className="font-mono">
               ...{t.tokenEnd}
             </span>,
-            t.lastUsedAt ? timeFmt.format(new Date(t.lastUsedAt)) : 'لم تُستخدم بعد',
+            t.lastUsedAt ? <DateLines text={timeFmt.format(new Date(t.lastUsedAt))} /> : 'لم تُستخدم بعد',
             <button
               type="button"
               onClick={() => setRemoving(t)}
               aria-label={`إلغاء ربط ${t.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>,

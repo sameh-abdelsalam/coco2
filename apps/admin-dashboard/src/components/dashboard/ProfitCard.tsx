@@ -32,12 +32,12 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
     <Card icon={Scale} title="صافي المكسب" description={`المبالغ التي دخلت للمتجر من طلبات ${periodLabel}، وكل تكلفة خرجت منها، والباقي للمتجر.`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-[#555555]">{win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}</p>
-          <p className={cn('text-3xl font-bold', win ? 'text-[#15803D]' : 'text-rose-700')} dir="ltr">
+          <p className="text-xs text-[var(--c-text-2)]">{win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}</p>
+          <p className={cn('text-3xl font-bold', win ? 'text-[var(--c-brand)]' : 'text-rose-700')} dir="ltr">
             {formatMoney(p.net)}
           </p>
         </div>
-        <p className="text-xs text-[#555555]">
+        <p className="text-xs text-[var(--c-text-2)]">
           دخل {formatMoney(p.income)} وخرج {formatMoney(p.costs)}
         </p>
       </div>
@@ -62,11 +62,11 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={bars} layout="vertical" margin={{ top: 4, right: 8, bottom: 4, left: 8 }}>
               <XAxis type="number" reversed hide />
-              <YAxis type="category" dataKey="name" orientation="right" width={130} tick={{ fontSize: 12, fill: '#333333' }} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(v: number) => formatMoney(v)} cursor={{ fill: '#F4FBF7' }} />
+              <YAxis type="category" dataKey="name" orientation="right" width={130} tick={{ fontSize: 12, fill: '#F2F2F2' }} axisLine={false} tickLine={false} />
+              <Tooltip formatter={(v: number) => formatMoney(v)} cursor={{ fill: '#1B1B1B' }} />
               <Bar dataKey="value" radius={7} barSize={18}>
                 {bars.map((b) => (
-                  <Cell key={b.name} fill={b.name === 'تكلفة البضاعة' ? '#0F9D58' : '#A8A8A8'} />
+                  <Cell key={b.name} fill={b.name === 'تكلفة البضاعة' ? '#C6F432' : '#444444'} />
                 ))}
               </Bar>
             </BarChart>

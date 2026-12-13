@@ -4,24 +4,24 @@ import type { PageMeta } from '@/lib/page-metadata';
 /** Placeholder card for a menu entry whose screen is not built yet. */
 export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate: (pageId: string) => void }) {
   return (
-    <div className="bg-white rounded-surface p-8 border border-[#C8C8C8] shadow-xs text-center space-y-4">
-      <div className="w-16 h-16 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center mx-auto">
+    <div className="bg-[var(--c-surface)] rounded-surface p-8 border border-[var(--c-line)] shadow-xs text-center space-y-4">
+      <div className="w-16 h-16 rounded-icon bg-[var(--c-brand-soft)] text-[var(--c-brand)] flex items-center justify-center mx-auto">
         <Layers className="w-8 h-8" />
       </div>
-      <h2 className="text-xl font-bold text-[#333333]">{meta.title}</h2>
-      <p className="text-sm text-[#555555] max-w-md mx-auto">{meta.description}</p>
+      <h2 className="text-xl font-bold text-[var(--c-text)]">{meta.title}</h2>
+      <p className="text-sm text-[var(--c-text-2)] max-w-md mx-auto">{meta.description}</p>
       <div className="pt-4 flex justify-center gap-3">
         <button
           type="button"
           onClick={() => onNavigate('orders')}
-          className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer"
+          className="motion-micro motion-press bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer"
         >
           الانتقال إلى إدارة الطلبات
         </button>
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="motion-micro motion-press bg-white hover:bg-[#EAF7F0] border border-[#A8A8A8] text-[#333333] text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer"
+          className="motion-micro motion-press bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] border border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold px-5 py-2.5 rounded-control cursor-pointer"
         >
           العودة للرئيسية
         </button>

@@ -28,8 +28,8 @@ export const StatusTabs = <Id extends string>({
                 ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
                 : 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100'
               : sel
-                ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs'
-                : 'bg-white text-[#333333] hover:bg-[#EAF7F0] border-[#C8C8C8] hover:border-[#A8A8A8]',
+                ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-[var(--c-brand)] shadow-xs'
+                : 'bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] border-[var(--c-line)] hover:border-[var(--c-line-strong)]',
           )}
         >
           {t.attention && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
@@ -38,12 +38,12 @@ export const StatusTabs = <Id extends string>({
             className={cn(
               'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
               sel
-                ? 'bg-white/25 text-white'
+                ? 'bg-[var(--c-surface)]/25 text-white'
                 : t.attention && t.count > 0
                   ? 'bg-amber-500 text-white'
                   : t.count > 0
-                    ? 'bg-[#EAF7F0] text-[#0B5E3B] border border-[#0F9D58]/30'
-                    : 'bg-[#EAF7F0] text-[#555555]',
+                    ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] border border-[var(--c-brand)]/30'
+                    : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
             )}
           >
             {t.count}

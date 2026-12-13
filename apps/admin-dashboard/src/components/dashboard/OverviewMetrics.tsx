@@ -19,11 +19,11 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
       {metrics.map((metric, idx) => {
         const Icon = getIcon(metric.title);
         return (
-          <div key={idx} className="bg-white border border-[#DCE8DF] rounded-surface p-5 hover:border-[#0F9D58] hover:shadow-md transition-all shadow-xs">
+          <div key={idx} className="bg-[var(--c-surface)] border border-[var(--c-line)] rounded-surface p-5 hover:border-[var(--c-brand)] hover:shadow-md transition-all shadow-xs">
             <div className="flex items-center justify-between text-slate-600">
               <span className="text-xs font-semibold text-slate-700">{metric.title}</span>
-              <div className="w-9 h-9 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
-                <Icon className="w-4 h-4 text-[#0F9D58]" />
+              <div className="w-9 h-9 rounded-icon bg-[var(--c-brand-soft)] flex items-center justify-center text-[var(--c-brand)]">
+                <Icon className="w-4 h-4 text-[var(--c-brand)]" />
               </div>
             </div>
 
@@ -31,10 +31,10 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
               <span className="text-2xl font-bold text-slate-950  tracking-tight">{metric.value}</span>
               <div
                 className={`flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-badge ${
-                  metric.isPositive ? 'text-[#0B5E3B] bg-[#EBF7EE] border border-[#BCE4C7]' : 'text-rose-700 bg-rose-50 border border-rose-200'
+                  metric.isPositive ? 'text-[var(--c-brand)] bg-[var(--c-brand-soft)] border border-[var(--c-line)]' : 'text-rose-700 bg-rose-50 border border-rose-200'
                 }`}
               >
-                {metric.isPositive ? <ArrowUpRight className="w-3.5 h-3.5 text-[#0F9D58]" /> : <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />}
+                {metric.isPositive ? <ArrowUpRight className="w-3.5 h-3.5 text-[var(--c-brand)]" /> : <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />}
                 <span className="">{metric.change}</span>
               </div>
             </div>

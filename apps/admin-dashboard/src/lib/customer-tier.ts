@@ -53,8 +53,8 @@ export const TIER_ADVICE: Record<CustomerTier, string> = {
 /** Tier text colors, never a background or frame (owner, 2026-12-02). */
 export const TIER_TONES: Record<CustomerTier, string> = {
   new: 'text-sky-800',
-  trusted: 'text-[#15803D]',
-  good: 'text-[#0B5E3B]',
+  trusted: 'text-[var(--c-brand)]',
+  good: 'text-[var(--c-brand)]',
   risky: 'text-amber-800',
   critical: 'text-rose-700',
   blocked: 'text-rose-800',
@@ -104,8 +104,8 @@ export const PLATFORM_LABELS: Record<PlatformTier, string> = {
 
 export const PLATFORM_TONES: Record<PlatformTier, string> = {
   new: 'text-sky-800',
-  trusted: 'text-[#15803D]',
-  good: 'text-[#0B5E3B]',
+  trusted: 'text-[var(--c-brand)]',
+  good: 'text-[var(--c-brand)]',
   watch: 'text-amber-800',
   risky: 'text-rose-700',
 };

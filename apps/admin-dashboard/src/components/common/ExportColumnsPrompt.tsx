@@ -125,10 +125,10 @@ export function ExportColumnsPrompt() {
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-            <h3 id={titleId} className="text-sm text-[#333333]">
+          <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
+            <h3 id={titleId} className="text-sm text-[var(--c-text)]">
               أعمدة الملف
             </h3>
             <button
@@ -136,13 +136,13 @@ export function ExportColumnsPrompt() {
               onClick={() => close(null)}
               disabled={closing}
               aria-label="إغلاق"
-              className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+              className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </header>
           <div className="p-4 space-y-2 overflow-y-auto">
-            <p className="text-xs text-[#555555]">اختر الأعمدة وترتيبها، وغيّر اسم أي عمود ليطابق الشيت الذي تحتاجه (مثل شيت شركة الشحن).</p>
+            <p className="text-xs text-[var(--c-text-2)]">اختر الأعمدة وترتيبها، وغيّر اسم أي عمود ليطابق الشيت الذي تحتاجه (مثل شيت شركة الشحن).</p>
             {cols.map((c, i) => (
               <div key={c.index} className="flex items-center gap-2 text-xs">
                 <input
@@ -156,14 +156,14 @@ export function ExportColumnsPrompt() {
                   value={c.name}
                   disabled={!c.keep}
                   onChange={(e) => setCols((all) => all.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
-                  className="flex-1 h-8 px-2 rounded-control border border-[#C8C8C8] text-xs disabled:opacity-50"
+                  className="flex-1 h-8 px-2 rounded-control border border-[var(--c-line)] text-xs disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label={`نقل ${c.header} لأعلى`}
-                  className="motion-micro p-1.5 rounded-icon border border-[#A8A8A8] bg-white disabled:opacity-40 cursor-pointer"
+                  className="motion-micro p-1.5 rounded-icon border border-[var(--c-line-strong)] bg-[var(--c-surface)] disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
@@ -172,14 +172,14 @@ export function ExportColumnsPrompt() {
                   onClick={() => move(i, 1)}
                   disabled={i === cols.length - 1}
                   aria-label={`نقل ${c.header} لأسفل`}
-                  className="motion-micro p-1.5 rounded-icon border border-[#A8A8A8] bg-white disabled:opacity-40 cursor-pointer"
+                  className="motion-micro p-1.5 rounded-icon border border-[var(--c-line-strong)] bg-[var(--c-surface)] disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))}
             <div className="flex items-center gap-2 text-xs pt-2">
-              <span className="text-[#555555]">صيغة الملف:</span>
+              <span className="text-[var(--c-text-2)]">صيغة الملف:</span>
               {(
                 [
                   ['xlsx', 'Excel'],
@@ -191,23 +191,23 @@ export function ExportColumnsPrompt() {
                   type="button"
                   aria-pressed={format === id}
                   onClick={() => setFormat(id)}
-                  className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[#0F9D58] text-white border-[#0F9D58]' : 'bg-white text-[#333333] border-[#A8A8A8]'}`}
+                  className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-[var(--c-brand)]' : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line-strong)]'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#333333] pt-2">
+            <label className="flex items-center gap-2 text-xs text-[var(--c-text)] pt-2">
               <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
               احفظ هذا الشكل لهذا التصدير
             </label>
           </div>
-          <footer className="p-4 border-t border-[#C8C8C8] flex justify-end gap-2">
+          <footer className="p-4 border-t border-[var(--c-line)] flex justify-end gap-2">
             <button
               type="button"
               onClick={() => close(null)}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
             >
               إلغاء
             </button>
@@ -215,7 +215,7 @@ export function ExportColumnsPrompt() {
               type="button"
               onClick={confirm}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer"
             >
               تنزيل الملف
             </button>

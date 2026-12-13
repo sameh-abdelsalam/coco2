@@ -105,13 +105,13 @@ export function OldLinksPanel() {
         type="button"
         onClick={() => void add()}
         disabled={saving}
-        className="motion-micro motion-press px-5 py-2 rounded-control bg-[#0F9D58] text-white text-sm hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+        className="motion-micro motion-press px-5 py-2 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
       >
         {saving && <DotsSpinner className="text-white" />}
         إضافة الرابط
       </button>
 
-      <div className="flex flex-col md:flex-row md:items-center gap-2 pt-3 border-t border-[#C8C8C8]">
+      <div className="flex flex-col md:flex-row md:items-center gap-2 pt-3 border-t border-[var(--c-line)]">
         <div className="flex-1">
           <input
             type="search"
@@ -127,7 +127,7 @@ export function OldLinksPanel() {
       <CardTable>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['الرابط القديم', 'الصفحة الجديدة', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
                   {h}
@@ -135,7 +135,7 @@ export function OldLinksPanel() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {rows.length === 0 ? (
               <EmptyTableRow
                 colSpan={3}
@@ -158,7 +158,7 @@ export function OldLinksPanel() {
                       title="حذف"
                       aria-label={`حذف ${l.from}`}
                       onClick={() => setDeleting(l)}
-                      className="motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white cursor-pointer"
+                      className="motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5 text-rose-700" />
                     </button>

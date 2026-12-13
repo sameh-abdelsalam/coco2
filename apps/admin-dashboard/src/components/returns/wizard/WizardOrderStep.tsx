@@ -20,11 +20,11 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     ['الدفع', order ? getPaymentStatus(order.paymentStatus).label : '-'],
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
-          <span className="block text-[11px] text-[#555555] pb-1 mb-1 border-b border-[#0F9D58]/20">{l}</span>
-          <span className="font-bold text-[#333333]">{v}</span>
+          <span className="block text-[11px] text-[var(--c-text-2)] pb-1 mb-1 border-b border-[var(--c-brand)]/20">{l}</span>
+          <span className="font-bold text-[var(--c-text)]">{v}</span>
         </div>
       ))}
     </div>
@@ -51,10 +51,10 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
                     w.pickOrder(o);
                     setQuery('');
                   }}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[var(--c-brand-soft)] cursor-pointer"
                 >
-                  <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
-                  <span className="text-[#555555]">{o.customerName}</span>
+                  <span className="font-bold font-mono text-[var(--c-text)]">{o.orderNumber}</span>
+                  <span className="text-[var(--c-text-2)]">{o.customerName}</span>
                   <span className="font-bold">{formatMoney(o.total)}</span>
                 </button>
               </li>
@@ -63,7 +63,7 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
         }
       >
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
           <input
             autoFocus
             value={query}

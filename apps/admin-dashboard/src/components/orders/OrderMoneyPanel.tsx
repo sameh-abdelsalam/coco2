@@ -12,6 +12,7 @@ import { refundDue } from '@/lib/order-flow/rules';
 import { getIntegrationName } from '@/lib/order-flow/payment-options';
 import type { FullOrder } from '@/types';
 import { OrderActionsBar } from './actions/OrderActionsBar';
+import { DateLines } from '@/components/common/DateLines';
 
 const PLAN_LABELS = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل على المحفظة', deposit: 'دفع جزئي بالتحويل والباقي عند الاستلام' };
 
@@ -49,9 +50,9 @@ function CopyPayLink({ orderId }: { orderId: string }) {
       type="button"
       onClick={() => void run()}
       disabled={busy}
-      className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer disabled:opacity-60"
+      className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer disabled:opacity-60"
     >
-      {busy ? <DotsSpinner /> : isCopied() ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Link2 className="w-3.5 h-3.5" />}
+      {busy ? <DotsSpinner /> : isCopied() ? <Check className="w-3.5 h-3.5 text-[var(--c-brand)]" /> : <Link2 className="w-3.5 h-3.5" />}
       {isCopied() ? 'تم نسخ رابط الدفع' : 'نسخ رابط الدفع'}
     </button>
   );
@@ -67,6 +68,8 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
       <AccordionFields
         fields={[
           { label: 'طريقة الدفع', value: planLabel(order, m.plan) },
+          // How the customer pays (cash to the courier, Vodafone Cash, InstaPay...); moved here from the list's payment cell (owner, 2026-12-13).
+          { label: 'وسيلة الدفع', value: order.paymentChannel || undefined },
           { label: 'إجمالي الطلب', value: formatMoney(order.total) },
           { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
           { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },
@@ -96,7 +99,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
         })()}
       {t?.senderPhone && (
-        <p className="text-[11px] text-[#555555]">
+        <p className="text-[11px] text-[var(--c-text-2)]">
           رقم العميل الذي حوّل منه:{' '}
           <span dir="ltr" className="font-mono">
             {t.senderPhone}
@@ -110,7 +113,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           headers={['الحركة', 'المبلغ', 'الوسيلة', 'رقم العملية', 'بواسطة', 'الوقت']}
           rows={(order.ledger ?? []).map((e) => [
             <span className="font-bold">{MONEY_KIND_LABELS[e.kind]}</span>,
-            <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#0B5E3B]'}>
+            <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[var(--c-brand)]'}>
               {e.kind === 'refund' ? '-' : ''}
               {formatMoney(e.amount)}
               {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
@@ -118,7 +121,9 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
             e.channel ? getIntegrationName(e.channel) : <NotAvailable />,
             e.reference ? <span dir="ltr">{e.reference}</span> : <NotAvailable />,
             e.by === 'auto' ? 'تلقائي' : e.by || <NotAvailable />,
-            <span className="text-[#555555]">{formatCairoTime(e.at)}</span>,
+            <span className="text-[var(--c-text-2)]">
+              <DateLines text={formatCairoTime(e.at)} />
+            </span>,
           ])}
         />
       )}

@@ -104,7 +104,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setHasWhatsApp}
           label="الرقم الأساسي عليه واتساب"
           description="يظهر زر المراسلة عبر واتساب في جدول العملاء."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
       </Card>
 
@@ -135,7 +135,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setBlocked}
           label="حظر هذا العميل"
           description="يُرفض أي طلب جديد منه في المتجر، من أي رقم من أرقامه المسجلة."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
         {blocked && (
           <Field label="سبب الحظر (اختياري)" className="max-w-xl">

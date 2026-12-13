@@ -18,7 +18,10 @@ export function SideTabs({ base, tabs, active, label, children }: { base: string
   const navigate = useNavigate();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
-      <nav aria-label={label} className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+      <nav
+        aria-label={label}
+        className="lg:sticky lg:top-20 bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto"
+      >
         {tabs.map((t) => {
           const Icon = t.icon;
           const sel = t.id === active;
@@ -30,13 +33,13 @@ export function SideTabs({ base, tabs, active, label, children }: { base: string
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#EAF7F0] text-[#0B5E3B] lg:shadow-[inset_-3px_0_0_#0F9D58]' : 'text-[#333333] hover:bg-[#EAF7F0]',
+                sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_#C6F432]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
               )}
             >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
+              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-text-2)]')} />
               <span className="min-w-0">
                 <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[11px] text-[#737373] mt-0.5">{t.hint}</span>
+                <span className="hidden lg:block text-[11px] text-[var(--c-muted)] mt-0.5">{t.hint}</span>
               </span>
             </button>
           );

@@ -6,6 +6,7 @@ import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/compo
 import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
 import { errorMessage } from '@/lib/api/client';
 import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
+import { DateLines } from '@/components/common/DateLines';
 
 const COLS = 6;
 const EMPTY_COUNTS = { all: 0, waiting: 0, sent: 0, failed: 0 };
@@ -55,14 +56,14 @@ export const MessageLogCard: React.FC = () => {
       {failed && !res && (
         <div className="flex flex-wrap items-center gap-2">
           <StatusNote tone="danger" text={`تعذّر تحميل سجل الرسائل. ${failed}`} />
-          <button type="button" onClick={() => setAgain((n) => n + 1)} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+          <button type="button" onClick={() => setAgain((n) => n + 1)} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
             حاول مرة أخرى
           </button>
         </div>
       )}
       <CardTable>
         <table className="table-auto w-full even-cols text-xs text-center">
-          <thead className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333]">
+          <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)]">
             <tr>
               <th className="px-2 py-2.5">وقت الطلب</th>
               <th className="px-2 py-2.5">العميل</th>
@@ -72,7 +73,7 @@ export const MessageLogCard: React.FC = () => {
               <th className="px-2 py-2.5">وقت الإرسال</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8]">
+          <tbody className="divide-y divide-[var(--c-line)]">
             {rows.length === 0 && (
               <EmptyTableRow colSpan={COLS} loading={!res && !failed} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
             )}
@@ -81,11 +82,13 @@ export const MessageLogCard: React.FC = () => {
               const st = WA_STATUS[m.status] ?? WA_STATUS.waiting;
               return (
                 <React.Fragment key={m.id}>
-                  <tr className={open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : undefined}>
-                    <td className="px-2 py-2.5">{formatWaTime(m.createdAt)}</td>
+                  <tr className={open ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : undefined}>
                     <td className="px-2 py-2.5">
-                      <div>{m.customer || <span className="text-[#737373]">عميل</span>}</div>
-                      <div className="text-[#555555]" dir="ltr">
+                      <DateLines text={formatWaTime(m.createdAt)} />
+                    </td>
+                    <td className="px-2 py-2.5">
+                      <div>{m.customer || <span className="text-[var(--c-muted)]">عميل</span>}</div>
+                      <div className="text-[var(--c-text-2)]" dir="ltr">
                         {localPhone(m.phone)}
                       </div>
                     </td>
@@ -97,7 +100,7 @@ export const MessageLogCard: React.FC = () => {
                       </AccordionCell>
                     </td>
                     <td className={`px-2 py-2.5 ${st.cls}`}>{st.label}</td>
-                    <td className="px-2 py-2.5">{m.doneAt ? formatWaTime(m.doneAt) : <NotAvailable />}</td>
+                    <td className="px-2 py-2.5">{m.doneAt ? <DateLines text={formatWaTime(m.doneAt)} /> : <NotAvailable />}</td>
                   </tr>
                   <AccordionRow open={open} colSpan={COLS} className={DETAILS_ROW}>
                     <div className="w-0 min-w-full space-y-2">

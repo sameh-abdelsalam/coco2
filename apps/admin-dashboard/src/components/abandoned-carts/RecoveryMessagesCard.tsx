@@ -110,7 +110,7 @@ export const RecoveryMessagesCard: React.FC = () => {
             disabled={!whatsappConnected}
             label="تشغيل الرسائل"
             description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
-            className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+            className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
           />
 
           <RecoveryOptions draft={draft} set={set} errors={errors} />

@@ -4,7 +4,7 @@ import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { type TrackingCardProps, DEFAULT_EVENTS, EVENT_SWITCHES } from './tracking-config';
 
-const switchBox = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
+const switchBox = 'p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]';
 
 /**
  * Choosing the high-quality order signals the platform sends later: the merchant decides which

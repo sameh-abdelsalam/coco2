@@ -27,7 +27,7 @@ export const ConfirmationMessagesCard: React.FC<{
       disabled={!connected}
       label="تأكيد الطلبات عبر واتساب"
       description="يصل للعميل الذي يطلب من المتجر رسالة بتفاصيل طلبه، وبزر «تأكيد الطلب» يتأكد."
-      className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+      className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
     />
     <Switch
       checked={c.autoSend}
@@ -35,10 +35,10 @@ export const ConfirmationMessagesCard: React.FC<{
       disabled={!connected}
       label="إرسال الرسالة تلقائيًا مع كل طلب جديد"
       description="إذا أوقفته فسترسل أنت من صفحة الطلب. تُرسل الرسائل واحدة تلو الأخرى بفاصل بسيط، ولا تُرسل أي رسالة لعميل لم يوافق عليها."
-      className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+      className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
     />
     {!official && (
-      <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}>
+      <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[var(--c-brand)] shrink-0 mt-0.5" />}>
         {c.numberAge === 'new' ? (
           <Bullets
             items={[
@@ -57,7 +57,7 @@ export const ConfirmationMessagesCard: React.FC<{
             ]}
           />
         ) : (
-          <p className="text-xs text-[#555555]">اختر في «ربط رقم واتساب» هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
+          <p className="text-xs text-[var(--c-text-2)]">اختر في «ربط رقم واتساب» هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
         )}
       </Box>
     )}

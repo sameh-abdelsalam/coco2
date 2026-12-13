@@ -1,3 +1,4 @@
+import { PhoneDeck } from './PhoneDeck';
 import {
   ArrowLeft,
   BarChart3,
@@ -95,21 +96,27 @@ export function Plans() {
           </p>
         </div>
 
-        <div className="max-w-4xl mx-auto mb-6 sm:mb-12 p-4 sm:p-6 md:p-7 bg-gradient-to-l from-brand to-brand-dark border border-brand/60 shadow-[0_18px_44px_-16px_rgb(15_157_88/0.6)]">
-          <div className="flex flex-col md:flex-row items-center justify-center gap-3 sm:gap-4 text-center md:text-start mb-4 sm:mb-6">
-            <span className="w-12 h-12 shrink-0 flex items-center justify-center bg-white/15 border border-white/25 text-white">
-              <Gift className="w-6 h-6" />
-            </span>
-            <p className="text-base sm:text-xl text-white">{t({ ar: 'جرب المنصة 7 أيام مجانًا، من غير أي رسوم', en: 'Try the platform free for 7 days, no payment' })}</p>
+        {/* Free trial banner (owner, 2026-12-13 redesign): a dark card, the big lime 7 on one side, the offer, its three
+            promises inline and the start button on the other, one short row (button hidden on phones). */}
+        <div className="max-w-4xl mx-auto mb-6 sm:mb-10 p-3 sm:p-4 bg-[#161616] border border-brand/40 flex items-center gap-3 sm:gap-5">
+          <div className="shrink-0 flex flex-col items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-brand">
+            <span className="text-3xl sm:text-4xl leading-none">7</span>
+            <span className="text-[11px] sm:text-xs">{t({ ar: 'أيام مجانًا', en: 'days free' })}</span>
           </div>
-          <div className="grid sm:grid-cols-3 gap-2 sm:gap-3">
-            {PROMISES.map(({ icon: Icon, text }) => (
-              <div key={text.ar} className="flex items-center justify-center gap-2 px-3 py-2 sm:py-3 bg-black/20 border border-white/15 text-sm text-white">
-                <Icon className="w-4 h-4 shrink-0 text-[#4ADE80]" />
-                {t(text)}
-              </div>
-            ))}
+          <div className="flex-1 min-w-0 text-start">
+            <p className="text-base sm:text-xl text-white mb-1.5">{t({ ar: 'جرب المنصة 7 أيام مجانًا، من غير أي رسوم', en: 'Try the platform free for 7 days, no payment' })}</p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {PROMISES.map(({ icon: Icon, text }) => (
+                <li key={text.ar} className="flex items-center gap-1.5 text-xs sm:text-sm text-white/75">
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-brand" />
+                  {t(text)}
+                </li>
+              ))}
+            </ul>
           </div>
+          <a href={LINKS.signup} className="max-sm:hidden shrink-0 inline-flex items-center gap-2 bg-brand px-5 py-3 text-sm hover:bg-brand-dark transition-colors">
+            {t({ ar: 'ابدأ التجربة', en: 'Start the trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
+          </a>
         </div>
 
         <div className="phone-row sm:grid md:grid-cols-3 sm:gap-6 items-stretch mb-6 sm:mb-8">
@@ -131,9 +138,7 @@ export function Plans() {
               <div
                 key={tier.id}
                 className={`relative flex flex-col p-5 sm:p-7 text-start transition-[translate,border-color,box-shadow] duration-700  hover:-translate-y-1 ${
-                  pop
-                    ? 'bg-gradient-to-b from-brand to-brand-dark border border-brand/60 shadow-[0_24px_60px_-20px_rgb(15_157_88/0.7)]'
-                    : 'bg-white border border-[#C8C8C8] shadow-sm hover:border-brand/60 hover:shadow-[0_18px_40px_-12px_rgb(15_157_88/0.45)]'
+                  pop ? 'bg-gradient-to-b from-brand to-brand-dark border border-brand/60' : 'bg-white border border-[#C8C8C8] shadow-sm hover:border-brand/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3 mb-6">
@@ -172,6 +177,7 @@ export function Plans() {
             );
           })}
         </div>
+        <PhoneDeck />
 
         {/* The features are the same in every plan, so they are listed once. Phones show a plain
             list, a line for each with one tick: three columns of the same ticks say nothing more. */}

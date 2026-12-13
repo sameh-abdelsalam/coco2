@@ -7,8 +7,8 @@ const TONES: Record<NoteTone, { cls: string; Icon: LucideIcon }> = {
   waiting: { cls: 'bg-amber-100 border-amber-200 text-amber-800', Icon: Clock },
   info: { cls: 'bg-sky-100 border-sky-200 text-sky-800', Icon: Info },
   danger: { cls: 'bg-rose-100 border-rose-200 text-rose-800', Icon: XCircle },
-  success: { cls: 'bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]', Icon: CheckCircle2 },
-  neutral: { cls: 'bg-[#EAF7F0] border-[#D9F2E4] text-[#333333]', Icon: AlertTriangle },
+  success: { cls: 'bg-[var(--c-brand-soft)] border-[var(--c-line)] text-[var(--c-brand)]', Icon: CheckCircle2 },
+  neutral: { cls: 'bg-[var(--c-brand-soft)] border-[var(--c-brand-soft)] text-[var(--c-text)]', Icon: AlertTriangle },
 };
 
 /**

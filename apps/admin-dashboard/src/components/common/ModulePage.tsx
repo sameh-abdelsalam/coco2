@@ -33,21 +33,21 @@ export const AccordionCell: React.FC<{
     className={cn('motion-micro inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer', className)}
   >
     {children}
-    {!chevronInside && <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 motion-micro', open && 'rotate-180 text-[#0F9D58]')} />}
+    {!chevronInside && <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--c-text-2)] shrink-0 motion-micro', open && 'rotate-180 text-[var(--c-brand)]')} />}
   </button>
 );
 
 /** Row classes: selected, expanded (green with a line on the right), or hover. */
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
-  cn('motion-micro cursor-default', selected ? selectedClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '');
+  cn('motion-micro cursor-default', selected ? selectedClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : '');
 
-export const DETAILS_ROW = 'bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]';
+export const DETAILS_ROW = 'bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]';
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
-  <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 text-center">
-    <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/20">{label}</span>
-    <span className={cn('block text-lg font-bold text-[#333333]', tone)}>{value}</span>
-    {sub && <span className="block text-[11px] font-bold text-[#555555] mt-0.5">{sub}</span>}
+  <div className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3 text-center">
+    <span className="block text-[11px] text-[var(--c-text-2)] pb-1.5 mb-1.5 border-b border-[var(--c-brand)]/20">{label}</span>
+    <span className={cn('block text-lg font-bold text-[var(--c-text)]', tone)}>{value}</span>
+    {sub && <span className="block text-[11px] font-bold text-[var(--c-text-2)] mt-0.5">{sub}</span>}
   </div>
 );

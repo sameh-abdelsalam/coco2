@@ -1,8 +1,8 @@
 import React from 'react';
 import { cn } from 'cn';
-import { notify } from '@/lib/notify';
 import { decimalText, latinDigits } from '@/lib/csv';
-import { Check, Eye, X } from 'lucide-react';
+import { PHONE_ERROR } from '@/lib/phone';
+import { Check, Eye, EyeOff, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { Section } from '@/lib/section-save';
 
@@ -13,7 +13,7 @@ import type { Section } from '@/lib/section-save';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] placeholder:text-[var(--c-muted)] focus:outline-none focus:border-[var(--c-brand)] focus:ring-1 focus:ring-[var(--c-brand)]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -24,11 +24,11 @@ export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 export const chipCls = (active: boolean) =>
   cn(
     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-    active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+    active ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent' : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)] hover:bg-[var(--c-brand-soft)]',
   );
 
 export const addRowBtnCls =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-brand-soft)]/50 hover:bg-[var(--c-brand-soft)] cursor-pointer';
 
 /**
  * Keeps digits and one decimal point only (Arabic-Indic digits typed are turned into English ones);
@@ -47,19 +47,24 @@ export type FieldErrors = Record<string, string>;
 
 /**
  * Red error text shown right under its field. A message may hold several lines separated by a line break.
+ * The wrong-phone error is drawn in joined letters (ss01) wherever it appears (owner, 2026-12-13).
  * Renders nothing without a message.
  */
 export const FieldError: React.FC<{ message?: string; className?: string; id?: string }> = ({ message, className, id }) =>
   message ? (
-    <span id={id} role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
+    <span
+      id={id}
+      role="alert"
+      data-field-error
+      className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', message === PHONE_ERROR && "[font-feature-settings:'ss01']", className)}
+    >
       {message.split('\n').map((line, i) => (
         <span key={`${line}-${i}`}>{line}</span>
       ))}
     </span>
   ) : null;
 
-/** After a failed save, scrolls to the first field error so the user sees what to fix. */
-/** Scrolls to the first field error and tells the user, in one notification, what needs fixing. */
+/** After a failed save, scrolls to the first field error so the user sees what to fix; no side notification (owner, 2026-12-13). */
 export const scrollToFirstError = () => {
   window.dispatchEvent(new Event(FORM_ERRORS_EVENT));
   return (
@@ -70,20 +75,15 @@ export const scrollToFirstError = () => {
       all[0]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
       // Focus the field itself, so keyboard and screen-reader users land where the fix is.
       all[0]?.closest('label')?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]')?.focus({ preventScroll: true });
-      const first = (all[0] as HTMLElement | undefined)?.innerText.replace(/\s+/g, ' ').trim();
-      notify.warning(all.length > 1 ? `راجع ${all.length} ${all.length === 2 ? 'حقلين' : all.length <= 10 ? 'حقول' : 'حقلًا'} قبل الحفظ` : 'راجع الحقل المحدد قبل الحفظ', {
-        description: first || undefined,
-        group: 'form-errors',
-      });
     }, 0)
   );
 };
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
-  <div className="bg-white rounded-surface border border-[#C8C8C8] p-8 text-center space-y-3">
-    <p className="text-sm font-bold text-[#333333]">{message}</p>
-    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#0F9D58] text-white font-bold rounded-control text-xs cursor-pointer">
+  <div className="bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] p-8 text-center space-y-3">
+    <p className="text-sm font-bold text-[var(--c-text)]">{message}</p>
+    <button type="button" onClick={onBack} className="px-4 py-2 bg-[var(--c-brand)] text-[var(--c-on-brand)] font-bold rounded-control text-xs cursor-pointer">
       {backLabel}
     </button>
   </div>
@@ -104,10 +104,10 @@ const actionBtnBase =
   'motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-10 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** Save: solid brand green with white text, at the end (the left) of the card it belongs to. */
-const saveBtnCls = `${actionBtnBase} px-5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`;
+const saveBtnCls = `${actionBtnBase} px-5 bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`;
 
 /** Cancel, next to save: white with the strong border and dark text. */
-const cancelBtnCls = `${actionBtnBase} px-4 bg-white text-[#333333] border border-[#A8A8A8] hover:bg-[#EAF7F0]`;
+const cancelBtnCls = `${actionBtnBase} px-4 bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] hover:bg-[var(--c-brand-soft)]`;
 
 export const FormActions: React.FC<{
   saveLabel: string;
@@ -133,7 +133,7 @@ export const FormActions: React.FC<{
   return (
     <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
       {note ? (
-        <span role="status" className="motion-enter text-xs font-bold text-[#0B5E3B]">
+        <span role="status" className="motion-enter text-xs font-bold text-[var(--c-brand)]">
           {note}
         </span>
       ) : (
@@ -190,7 +190,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
   onChange,
 }) => (
   <div className="space-y-2">
-    <span className="block text-xs font-bold text-[#555555]">{label}</span>
+    <span className="block text-xs font-bold text-[var(--c-text-2)]">{label}</span>
     <div
       role="radiogroup"
       aria-label={label}
@@ -216,7 +216,9 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
           onClick={() => value !== o.id && onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-            value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+            value === o.id
+              ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent'
+              : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)] hover:bg-[var(--c-brand-soft)]',
           )}
         >
           {o.label}
@@ -265,10 +267,10 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
       onChange={() => error && setEdited(true)}
       className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}
     >
-      <span className="text-xs font-bold text-[#555555]">{label}</span>
+      <span className="text-xs font-bold text-[var(--c-text-2)]">{label}</span>
       {control}
       {hint && (
-        <span id={hintId} className="text-[11px] text-[#737373]">
+        <span id={hintId} className="text-[11px] text-[var(--c-muted)]">
           {hint}
         </span>
       )}
@@ -304,6 +306,28 @@ export const UnitInput: React.FC<{
       aria-describedby={ariaDescribedBy}
       className={compact ? cn(smallInputCls, 'pl-11 text-right') : cn(inputCls, 'pl-12 text-right')}
     />
-    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
+    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[var(--c-text-2)]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
 );
+
+/**
+ * Password box with a show/hide button that is always there (owner, 2026-12-13), not only while typing. Takes the
+ * input's own props; `wrapperClassName` sizes the box (e.g. max-w-sm).
+ */
+export function PasswordInput({ wrapperClassName, className, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> & { wrapperClassName?: string }) {
+  const [shown, setShown] = React.useState(false);
+  return (
+    <div className={cn('relative w-full', wrapperClassName)}>
+      <input {...props} type={shown ? 'text' : 'password'} dir="ltr" className={cn(inputCls, 'pr-10', className)} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-pressed={shown}
+        className="motion-micro absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--c-muted)] hover:text-[var(--c-text)] cursor-pointer"
+      >
+        {shown ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}

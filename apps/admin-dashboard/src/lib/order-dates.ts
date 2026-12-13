@@ -49,7 +49,23 @@ export function parseOrderDate(text: string): Date | undefined {
  */
 export function formatCairoTime(iso: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('ar-EG-u-nu-latn', { ...options, timeZone: 'Africa/Cairo' });
+  return Number.isNaN(d.getTime()) ? iso : cairoFormat(options).format(d);
+}
+
+/**
+ * Arabic date and time on the Cairo clock, the time in 12 hours with AM / PM (owner, 2026-12-13), never ص / م.
+ * Every date with a time in the dashboard goes through this.
+ */
+export function cairoFormat(options: Intl.DateTimeFormatOptions) {
+  const fmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...options, timeZone: 'Africa/Cairo', hour12: true });
+  const hour = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hourCycle: 'h23', hour: 'numeric' });
+  return {
+    format: (d: Date) =>
+      fmt
+        .formatToParts(d)
+        .map((p) => (p.type === 'dayPeriod' ? (Number(hour.format(d)) < 12 ? 'AM' : 'PM') : p.value))
+        .join(''),
+  };
 }
 
 /** Today's date in Cairo as yyyy-mm-dd: the day the merchant sees, never the UTC day (audit A83). */
@@ -66,3 +82,7 @@ export const addDaysISO = (iso: string, days: number) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 };
+
+/** An order date as the API writes it ("2026/11/28 14:05") shown in 12 hours: "2026/11/28 2:05 PM". */
+export const showOrderDate = (text?: string) =>
+  (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (_, h: string, m: string) => `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`);

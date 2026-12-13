@@ -135,14 +135,14 @@ export function AppSidebar({ activeId = 'home', onNavigateTab, ...props }: AppSi
 
   return (
     // The side menu (owner, 2026-12-04): light bold (Medium 500) on every text, and the font's ss01 (الحروف المرسلة).
-    <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-medium [&_*]:font-medium [font-feature-settings:'ss01']" {...props}>
-      <SidebarHeader className="h-16 border-b border-[#C8C8C8] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+    <Sidebar collapsible="icon" side="right" className="border-l border-[var(--c-line)] font-medium [&_*]:font-medium [font-feature-settings:'ss01']" {...props}>
+      <SidebarHeader className="h-16 border-b border-[var(--c-line)] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <PlatformBrand />
       </SidebarHeader>
       <SidebarContent className="px-2 py-2 group-data-[collapsible=icon]:px-0">
         <NavMain sections={sections} activeId={activeId} onSelect={handleSelect} />
       </SidebarContent>
-      <SidebarFooter className="border-t border-[#C8C8C8] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+      <SidebarFooter className="border-t border-[var(--c-line)] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <NavUser user={sessionUser() ?? { name: '' }} onLogout={logout} />
       </SidebarFooter>
       <SidebarRail />

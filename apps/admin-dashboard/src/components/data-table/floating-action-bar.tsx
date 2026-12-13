@@ -45,9 +45,9 @@ const ActionButton: React.FC<{ action: TableAction; busy: boolean; disabled?: bo
       onClick={() => onRun(action)}
       className={cn(
         'h-8 px-2.5 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-        action.variant === 'primary' && 'bar-primary bg-[#0F9D58] hover:bg-[#0B5E3B] text-white',
+        action.variant === 'primary' && 'bar-primary bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)]',
         action.variant === 'destructive' && 'text-rose-600 hover:bg-rose-50',
-        (!action.variant || action.variant === 'default') && 'text-[#333333] hover:bg-[#EAF7F0]',
+        (!action.variant || action.variant === 'default') && 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
       )}
     >
       {busy ? <DotsSpinner className="size-3.5" /> : <Icon className="w-3.5 h-3.5" />}
@@ -107,27 +107,29 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           // Full page width (owner, 2026-12-04): solid green bar, white buttons with dark text at the start (right), one close button at the end (left).
           floatingBarCls,
           'motion-appear w-full overflow-x-auto flex items-center justify-start gap-2 h-12 px-4',
-          '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#333333] [&_button_svg]:!text-[#333333] [&_button:hover]:!bg-[#EAF7F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#333333] [&_.bar-chip_*]:!text-[#333333] [&_.bar-sep]:!bg-white/40',
+          '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-[var(--c-surface)] [&_button]:!text-[var(--c-text)] [&_button_svg]:!text-[var(--c-text)] [&_button:hover]:!bg-[var(--c-brand-soft)] [&_.bar-chip]:!bg-[var(--c-surface)] [&_.bar-chip]:!text-[var(--c-text)] [&_.bar-chip_*]:!text-[var(--c-text)] [&_.bar-sep]:!bg-[var(--c-surface)]/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}
       >
         {hasSelection && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold flex items-center whitespace-nowrap">{selectedCount} محدد</span>
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[var(--c-brand-soft)] text-[var(--c-brand)] text-xs font-bold flex items-center whitespace-nowrap">
+              {selectedCount} محدد
+            </span>
             {selActions.map((a) => (
               <ActionButton key={a.id} action={a} busy={busyId === a.id} disabled={!hasSelection || busyId !== null} onRun={(x) => void run(x)} />
             ))}
           </div>
         )}
 
-        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[#C8C8C8] mx-1 shrink-0" />}
+        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[var(--c-line)] mx-1 shrink-0" />}
 
         {hasFilters && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#EAF7F0] text-[#333333] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
-              <Filter className="w-3 h-3 text-[#0F9D58]" />
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[var(--c-brand-soft)] text-[var(--c-text)] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
+              <Filter className="w-3 h-3 text-[var(--c-brand)]" />
               {activeFilterCount} فلتر
-              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#555555]">({filteredCount} نتيجة)</span>}
+              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[var(--c-text-2)]">({filteredCount} نتيجة)</span>}
             </span>
             {fActions.map((a) => (
               <ActionButton key={a.id} action={a} busy={busyId === a.id} disabled={busyId !== null} onRun={(x) => void run(x)} />

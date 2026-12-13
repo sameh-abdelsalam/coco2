@@ -47,17 +47,17 @@ export const ProfileSettings: React.FC = () => {
     <>
       <Card icon={User} title="البيانات الشخصية" description="بيانات الحساب المسجل به الدخول الآن.">
         {failed ? (
-          <p className="text-xs text-[#555555]">{failed}</p>
+          <p className="text-xs text-[var(--c-text-2)]">{failed}</p>
         ) : !p ? (
           <div className="flex justify-center py-6">
             <DotsSpinner />
           </div>
         ) : (
-          <dl className="divide-y divide-[#C8C8C8] border border-[#C8C8C8] rounded-control">
+          <dl className="divide-y divide-[var(--c-line)] border border-[var(--c-line)] rounded-control">
             {rows.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[10rem_1fr] gap-3 px-3 py-2.5 text-sm">
-                <dt className="font-medium text-[#555555]">{label}</dt>
-                <dd className="text-[#333333] min-w-0 break-words">
+                <dt className="font-medium text-[var(--c-text-2)]">{label}</dt>
+                <dd className="text-[var(--c-text)] min-w-0 break-words">
                   <bdi>{value}</bdi>
                 </dd>
               </div>

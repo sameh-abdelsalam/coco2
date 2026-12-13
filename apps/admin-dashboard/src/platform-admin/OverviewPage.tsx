@@ -13,14 +13,14 @@ const Tile: React.FC<{ icon: LucideIcon; label: string; value: string; onClick?:
     type="button"
     onClick={onClick}
     disabled={!onClick}
-    className="motion-micro flex items-center gap-3 p-3 rounded-container border border-[#C8C8C8] bg-white text-right enabled:hover:border-[#0F9D58] enabled:cursor-pointer"
+    className="motion-micro flex items-center gap-3 p-3 rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] text-right enabled:hover:border-[var(--c-brand)] enabled:cursor-pointer"
   >
-    <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[#EAF7F0] text-[#0F9D58]">
+    <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[var(--c-brand-soft)] text-[var(--c-brand)]">
       <Icon className="w-5 h-5" />
     </span>
     <span className="min-w-0">
-      <span className="block text-xs text-[#555555]">{label}</span>
-      <span className="block text-xl font-medium text-[#333333] tabular-nums">{value}</span>
+      <span className="block text-xs text-[var(--c-text-2)]">{label}</span>
+      <span className="block text-xl font-medium text-[var(--c-text)] tabular-nums">{value}</span>
     </span>
   </button>
 );
@@ -37,16 +37,16 @@ export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments')
 
   if (!o)
     return (
-      <div className="flex flex-wrap items-center justify-center gap-2 py-16 text-sm text-[#555555]">
+      <div className="flex flex-wrap items-center justify-center gap-2 py-16 text-sm text-[var(--c-text-2)]">
         {failed ? (
           <>
             <span>تعذر تحميل البيانات.</span>
-            <button type="button" onClick={() => (setFailed(false), setAgain((n) => n + 1))} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            <button type="button" onClick={() => (setFailed(false), setAgain((n) => n + 1))} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
               حاول مرة أخرى
             </button>
           </>
         ) : (
-          <DotsSpinner className="text-[#0F9D58]" />
+          <DotsSpinner className="text-[var(--c-brand)]" />
         )}
       </div>
     );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { platformSite } from '@/lib/site';
+import { Field, PasswordInput, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { signIn } from '@/lib/api/session';
@@ -42,42 +43,46 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   if (resetting)
     return (
-      <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
+      <div className="auth-dark min-h-svh bg-[var(--c-surface)] flex items-center justify-center px-4">
         <ResetPasswordForm onDone={() => setResetting(false)} />
       </div>
     );
 
   return (
-    <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
+    <div className="auth-dark min-h-svh bg-[var(--c-surface)] flex items-center justify-center px-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-[var(--c-surface)] border border-[var(--c-line)] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
             <BrandLogo />
           </h1>
-          <p className="text-xs text-[#555555]">سجّل الدخول لإدارة متجرك</p>
+          <p className="text-xs text-[var(--c-text-2)]">سجّل الدخول لإدارة متجرك</p>
         </div>
         <Field label="رقم الموبايل" error={errors.phone}>
           <input type="tel" inputMode="numeric" dir="ltr" autoComplete="username" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} />
         </Field>
         <Field label="كلمة المرور" error={errors.password}>
-          <input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+          <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer">
           نسيت كلمة المرور؟
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
+          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
-        <p className="text-center text-xs text-[#555555]">
+        <p className="text-center text-xs text-[var(--c-text-2)]">
           ليس لديك حساب؟{' '}
-          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer">
             أنشئ متجرك
           </button>
         </p>
+        {/* Back to the intro site (owner, 2026-12-13). */}
+        <a href={`https://${platformSite()}/`} className="motion-micro block text-center text-xs text-[var(--c-text-2)] hover:text-[var(--c-brand)]">
+          العودة إلى الموقع الرسمي
+        </a>
       </form>
     </div>
   );

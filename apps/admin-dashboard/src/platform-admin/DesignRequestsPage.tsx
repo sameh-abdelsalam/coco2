@@ -23,8 +23,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 const STATUS: Record<DesignRequestRow['status'], { label: string; cls: string }> = {
   new: { label: 'جديد', cls: 'bg-amber-50 text-amber-800' },
-  in_progress: { label: 'قيد التنفيذ', cls: 'bg-[#EAF7F0] text-[#0B5E3B]' },
-  done: { label: 'تم التنفيذ', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  in_progress: { label: 'قيد التنفيذ', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
+  done: { label: 'تم التنفيذ', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
   rejected: { label: 'تعذر التنفيذ', cls: 'bg-rose-50 text-rose-700' },
 };
 
@@ -61,7 +61,7 @@ export function DesignRequestsPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['المتجر', 'المتجر المطلوب تقليده', 'الصور', 'الملاحظات', 'الحالة', 'التاريخ', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
@@ -69,7 +69,7 @@ export function DesignRequestsPage() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {!data || rows.length === 0 ? (
               <EmptyTableRow
                 colSpan={7}
@@ -89,13 +89,19 @@ export function DesignRequestsPage() {
                       target="_blank"
                       rel="noreferrer"
                       dir="ltr"
-                      className="text-[11px] text-[#0B5E3B] hover:text-[#0F9D58]"
+                      className="text-[11px] text-[var(--c-brand)] hover:text-[var(--c-brand)]"
                     >
                       {r.storeSlug}
                     </a>
                   </td>
                   <td className="py-2.5 px-1.5">
-                    <a href={r.link} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-[#0B5E3B] hover:text-[#0F9D58] break-all">
+                    <a
+                      href={r.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      dir="ltr"
+                      className="inline-flex items-center gap-1 text-[var(--c-brand)] hover:text-[var(--c-brand)] break-all"
+                    >
                       {r.link}
                       <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
@@ -104,22 +110,22 @@ export function DesignRequestsPage() {
                     <div className="flex flex-wrap justify-center gap-1">
                       {r.images.map((src, i) => (
                         <a key={src} href={src} target="_blank" rel="noreferrer">
-                          <img src={src} alt={`صورة ${i + 1}`} className="w-10 h-10 object-cover rounded-control border border-[#C8C8C8]" />
+                          <img src={src} alt={`صورة ${i + 1}`} className="w-10 h-10 object-cover rounded-control border border-[var(--c-line)]" />
                         </a>
                       ))}
                     </div>
                   </td>
-                  <td className="py-2.5 px-1.5 max-w-60 whitespace-pre-line">{r.notes || <span className="text-[#737373]">لا يوجد</span>}</td>
+                  <td className="py-2.5 px-1.5 max-w-60 whitespace-pre-line">{r.notes || <span className="text-[var(--c-muted)]">لا يوجد</span>}</td>
                   <td className="py-2.5 px-1.5">
                     <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[r.status].cls)}>{STATUS[r.status].label}</span>
-                    {r.reply && <div className="mt-1 text-[11px] text-[#737373]">{r.reply}</div>}
+                    {r.reply && <div className="mt-1 text-[11px] text-[var(--c-muted)]">{r.reply}</div>}
                   </td>
                   <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(r.createdAt)}</td>
                   <td className="py-2.5 px-1.5">
                     <button
                       type="button"
                       onClick={() => (setStatus(r.status === 'new' ? 'in_progress' : r.status), setReply(r.reply), setEditing(r))}
-                      className="motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border border-[#0F9D58]/40 bg-[#EAF7F0] text-[#0B5E3B] text-[11px] cursor-pointer"
+                      className="motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)] text-[11px] cursor-pointer"
                     >
                       <MessageSquareReply className="w-3.5 h-3.5" />
                       الحالة والرد
@@ -155,7 +161,7 @@ export function DesignRequestsPage() {
               onChange={(id) => setStatus(id as DesignRequestRow['status'])}
             />
             <label className="block space-y-1">
-              <span className="block text-xs text-[#555555]">رد يظهر للمتجر (اختياري)</span>
+              <span className="block text-xs text-[var(--c-text-2)]">رد يظهر للمتجر (اختياري)</span>
               <textarea value={reply} onChange={(e) => setReply(e.target.value.slice(0, 1000))} rows={3} className={textareaCls} />
             </label>
           </div>

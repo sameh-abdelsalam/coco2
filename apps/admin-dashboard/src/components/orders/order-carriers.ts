@@ -9,8 +9,8 @@ export interface CarrierOption extends StatusOption {
 }
 
 const COURIERS_APP = 'own_couriers';
-const COMPANY_SOLID = 'bg-[#0F9D58]';
-const COURIER_SOLID = 'bg-[#333333]';
+const COMPANY_SOLID = 'bg-[var(--c-brand)]';
+const COURIER_SOLID = 'bg-[var(--c-text)]';
 
 /**
  * Carrier options built from the shipping companies. The order's current carrier is always kept in the list, even if its app

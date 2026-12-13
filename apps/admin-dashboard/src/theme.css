@@ -1,0 +1,189 @@
+/* The dashboard's two looks (owner, 2026-12-13): dark (the intro site look, default) and light, switched by the
+   header button (`lib/color-mode.ts` puts `light` on <html>). Pages color through these variables
+   (`bg-[var(--c-surface)]`...); dark-only fixes for Tailwind status tones sit under html:not(.light). */
+:root {
+  --c-page: #0c0c0c;
+  --c-surface: #161616;
+  --c-surface-2: #1b1b1b;
+  --c-sidebar: #121212;
+  --c-text: #f2f2f2;
+  --c-text-2: #bdbdbd;
+  --c-muted: #8a8a8a;
+  --c-line: #2e2e2e;
+  --c-line-strong: #444444;
+  --c-brand: #c6f432;
+  --c-brand-hover: #a8d41f;
+  --c-brand-soft: #1f2410;
+  --c-on-brand: #0c0c0c;
+  /* WhatsApp chat previews in WhatsApp's own colors for each look. */
+  --c-wa-bg: #0b141a;
+  --c-wa-out: #005c4b;
+  --c-wa-link: #53bdeb;
+  color-scheme: dark;
+}
+:root.light {
+  --c-page: #ffffff;
+  --c-surface: #ffffff;
+  --c-surface-2: #f4fbf7;
+  --c-sidebar: #ffffff;
+  --c-text: #333333;
+  --c-text-2: #555555;
+  --c-muted: #737373;
+  --c-line: #c8c8c8;
+  --c-line-strong: #a8a8a8;
+  --c-brand: #4d6b00; /* lime is hard to read as text on white: text and lines olive, fills stay lime (owner, 2026-12-13) */
+  --c-brand-hover: #a8d41f;
+  --c-brand-soft: #f3fbd6;
+  --c-on-brand: #0c0c0c;
+  --primary: #c6f432;
+  --sidebar-primary: #c6f432;
+  --c-wa-bg: #ece5dd;
+  --c-wa-out: #dcf8c6;
+  --c-wa-link: #0b84c4;
+  color-scheme: light;
+}
+
+:root.light .bg-\[var\(--c-brand\)\] {
+  background-color: #c6f432;
+}
+
+html,
+body {
+  background-color: var(--c-page);
+  color: var(--c-text);
+}
+
+html:not(.light) {
+  /* Lime fills carry dark text, also on what sits inside them (white on lime cannot be read). */
+  :is([class^='bg-[var(--c-brand)] '], [class*=' bg-[var(--c-brand)] '], [class$=' bg-[var(--c-brand)]']) :is(.text-white, [class*='text-white/']) {
+    color: #0c0c0c;
+  }
+  .bg-emerald-600 {
+    background-color: #c6f432;
+    color: #0c0c0c;
+  }
+  .text-emerald-700,
+  .text-emerald-900 {
+    color: #c6f432;
+  }
+  .bg-emerald-50 {
+    background-color: #1f2410;
+  }
+
+  /* Status tones: the light washes become low tints on dark, their text lighter. */
+  .bg-rose-50,
+  .bg-rose-100 {
+    background-color: rgb(244 63 94 / 0.12);
+  }
+  .bg-amber-50,
+  .bg-amber-100 {
+    background-color: rgb(245 158 11 / 0.12);
+  }
+  .text-rose-700,
+  .text-rose-800,
+  .text-rose-600 {
+    color: #fb7185;
+  }
+  .text-amber-700,
+  .text-amber-800,
+  .text-amber-900,
+  .text-yellow-800,
+  .text-orange-900 {
+    color: #fbbf24;
+  }
+  .text-sky-800,
+  .text-sky-900,
+  .text-blue-700 {
+    color: #7dd3fc;
+  }
+  .text-violet-900 {
+    color: #c4b5fd;
+  }
+  .border-rose-200,
+  .border-rose-300 {
+    border-color: rgb(244 63 94 / 0.4);
+  }
+  .border-amber-200,
+  .border-amber-300,
+  .border-yellow-200 {
+    border-color: rgb(245 158 11 / 0.4);
+  }
+  .bg-sky-50,
+  .bg-sky-50\/60,
+  .bg-sky-100 {
+    background-color: rgb(14 165 233 / 0.12);
+  }
+  .border-sky-300,
+  .border-sky-200 {
+    border-color: rgb(14 165 233 / 0.4);
+  }
+
+  /* More status tones (payment statuses): orange, violet and emerald washes as low tints on dark. */
+  .bg-orange-50 {
+    background-color: rgb(249 115 22 / 0.12);
+  }
+  .border-orange-300 {
+    border-color: rgb(249 115 22 / 0.4);
+  }
+  .bg-violet-50 {
+    background-color: rgb(139 92 246 / 0.14);
+  }
+  .border-violet-300 {
+    border-color: rgb(139 92 246 / 0.45);
+  }
+  .border-emerald-200,
+  .border-emerald-300 {
+    border-color: rgb(198 244 50 / 0.35);
+  }
+}
+
+/* Sign-in and sign-up only: a lime glow on the page, a frosted card, steps that slide in. */
+.auth-dark {
+  --c-page: #0c0c0c;
+  --c-surface: #161616;
+  --c-surface-2: #1b1b1b;
+  --c-sidebar: #121212;
+  --c-text: #f2f2f2;
+  --c-text-2: #bdbdbd;
+  --c-muted: #8a8a8a;
+  --c-line: #2e2e2e;
+  --c-line-strong: #444444;
+  --c-brand: #c6f432;
+  --c-brand-hover: #a8d41f;
+  --c-brand-soft: #1f2410;
+  --c-on-brand: #0c0c0c;
+  color-scheme: dark;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(198 244 50 / 0.14), transparent 60%), radial-gradient(50rem 35rem at 0% 100%, rgb(198 244 50 / 0.08), transparent 60%), #0c0c0c;
+  font-feature-settings: 'ss01';
+}
+.auth-dark form.bg-\[var\(--c-surface\)\] {
+  background-color: rgb(255 255 255 / 0.05);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.auth-dark .bg-\[var\(--c-surface\)\] {
+  background-color: rgb(255 255 255 / 0.05);
+}
+.signup-step {
+  animation: signup-step-in var(--motion-sheet-in) var(--ease-motion-out) both;
+}
+@keyframes signup-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-step {
+    animation: none;
+  }
+}
+/* Sign-in and sign-up keep the intro site's 30px corners; inside the dashboard the tokens are 15px (owner, 2026-12-13). */
+.auth-dark * {
+  border-radius: 30px !important;
+}
+.auth-dark svg,
+.auth-dark svg * {
+  border-radius: 0 !important;
+}

@@ -19,7 +19,12 @@ import { notify } from '@/lib/notify';
 
 export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ app, size = 'md' }) =>
   app.logo ? (
-    <div className={cn('shrink-0 rounded-container bg-white border border-[#C8C8C8] flex items-center justify-center p-1.5 shadow-xs', size === 'lg' ? 'w-28 h-16' : 'w-20 h-12')}>
+    <div
+      className={cn(
+        'shrink-0 rounded-container bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center p-1.5 shadow-xs',
+        size === 'lg' ? 'w-28 h-16' : 'w-20 h-12',
+      )}
+    >
       <img src={app.logo} alt={app.name} className="max-w-full max-h-full object-contain" />
     </div>
   ) : (
@@ -62,7 +67,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
       bodyClassName="p-4 flex flex-col grow justify-end"
       aside={
         app.number && (
-          <span dir="ltr" className="font-mono text-[10px] text-[#737373]">
+          <span dir="ltr" className="font-mono text-[10px] text-[var(--c-muted)]">
             {app.number}
           </span>
         )
@@ -76,7 +81,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
             <button
               type="button"
               onClick={() => navigate(`${basePath}/${app.id}`)}
-              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-control bg-[#0F9D58] text-white text-xs font-bold hover:bg-[#0B5E3B] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-xs font-bold hover:bg-[var(--c-brand-hover)] cursor-pointer"
             >
               <Settings2 className="w-4 h-4" />
               الإعدادات
@@ -88,7 +93,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
               onClick={() => onDelete(app)}
               title="حذف الشركة"
               aria-label={`حذف ${app.name}`}
-              className="motion-micro w-9 h-9 rounded-control border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+              className="motion-micro w-9 h-9 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -151,14 +156,16 @@ export const ShippingAppsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-xs hover:bg-[var(--c-brand-hover)] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             إضافة شركة شحن
           </button>
         </div>
         {companies.length === 0 ? (
-          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">لم تُضف أي شركة شحن بعد. أضف شركة لتشحن بها طلباتك.</p>
+          <p className="text-xs text-[var(--c-muted)] bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] p-4 text-center">
+            لم تُضف أي شركة شحن بعد. أضف شركة لتشحن بها طلباتك.
+          </p>
         ) : (
           <Grid>
             {companies.map((a) => (

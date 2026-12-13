@@ -43,7 +43,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   if (!isOwner)
     return (
       <Card icon={SettingsIcon} title="الإعدادات" description="إعدادات المتجر والدفع والشحن والحساب.">
-        <p className="text-xs text-[#555555]">الإعدادات متاحة لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">الإعدادات متاحة لمالك المتجر فقط.</p>
       </Card>
     );
 

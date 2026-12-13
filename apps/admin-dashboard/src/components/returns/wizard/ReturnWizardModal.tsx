@@ -15,8 +15,8 @@ export type { ReturnWizardRequest } from './use-return-wizard';
 
 const btn =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-const primaryBtn = cn(btn, 'bg-[#0F9D58] text-white hover:bg-[#0B5E3B]');
-const secondaryBtn = cn(btn, 'bg-white text-[#333333] border border-[#C8C8C8] hover:bg-[#EAF7F0]');
+const primaryBtn = cn(btn, 'bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]');
+const secondaryBtn = cn(btn, 'bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line)] hover:bg-[var(--c-brand-soft)]');
 
 /** Numbered steps; done steps can be clicked to go back to them. */
 function StepIndicator({ w }: { w: ReturnWizard }) {
@@ -37,12 +37,16 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               <span
                 className={cn(
                   'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
-                  current ? 'bg-[#0F9D58] text-white border-transparent' : done ? 'bg-[#EAF7F0] text-[#0B5E3B] border-[#0F9D58]/40' : 'bg-white text-[#737373] border-[#C8C8C8]',
+                  current
+                    ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent'
+                    : done
+                      ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] border-[var(--c-brand)]/40'
+                      : 'bg-[var(--c-surface)] text-[var(--c-muted)] border-[var(--c-line)]',
                 )}
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
               </span>
-              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[#333333]' : 'text-[#737373]')}>{s.label}</span>
+              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[var(--c-text)]' : 'text-[var(--c-muted)]')}>{s.label}</span>
             </button>
           </li>
         );
@@ -59,13 +63,13 @@ function SavedView({ w, onClose }: { w: ReturnWizard; onClose: () => void }) {
   const newOrder = w.saved?.newOrder;
   return (
     <div className="p-6 space-y-4 text-center">
-      <CheckCircle2 className="w-10 h-10 text-[#0F9D58] mx-auto" />
-      <p className="text-sm font-bold text-[#333333]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
+      <CheckCircle2 className="w-10 h-10 text-[var(--c-brand)] mx-auto" />
+      <p className="text-sm font-bold text-[var(--c-text)]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
       {w.saved?.refundError && (
         <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">سُجّلت الحالة، لكن لم يُسجَّل رد المبلغ: {w.saved.refundError} يمكنك رده من صفحة الطلب.</p>
       )}
       {newOrder && (
-        <div className="rounded-container bg-[#EAF7F0] p-3 text-xs text-[#0B5E3B] space-y-2">
+        <div className="rounded-container bg-[var(--c-brand-soft)] p-3 text-xs text-[var(--c-brand)] space-y-2">
           <p className="font-bold">أُنشئ طلب الاستبدال {newOrder.orderNumber} بالقطع البديلة.</p>
           <button
             type="button"
@@ -97,21 +101,21 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
 
   return (
     <>
-      <header className="p-4 sm:p-5 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
+      <header className="p-4 sm:p-5 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-[var(--c-text)]">{title}</h3>
         <button
           type="button"
           onClick={onClose}
           disabled={closing}
           aria-label="إغلاق"
-          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+          className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </header>
 
       {w.notFound ? (
-        <p className="p-6 text-center text-sm text-[#555555]">هذه الحالة غير موجودة. ربما حُذفت.</p>
+        <p className="p-6 text-center text-sm text-[var(--c-text-2)]">هذه الحالة غير موجودة. ربما حُذفت.</p>
       ) : w.saved ? (
         <SavedView w={w} onClose={onClose} />
       ) : (
@@ -121,12 +125,12 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
           </div>
           <div key={w.step.id} className="motion-enter p-4 sm:p-5 space-y-4 overflow-y-auto">
             <div>
-              <h4 className="text-base font-bold text-[#333333]">{w.step.question}</h4>
-              <p className="text-xs text-[#555555] mt-0.5">{w.step.hint}</p>
+              <h4 className="text-base font-bold text-[var(--c-text)]">{w.step.question}</h4>
+              <p className="text-xs text-[var(--c-text-2)] mt-0.5">{w.step.hint}</p>
             </div>
             <View w={w} />
           </div>
-          <footer className="px-4 sm:px-5 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-2">
+          <footer className="px-4 sm:px-5 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-2">
             {w.stepIndex > 0 ? (
               <button type="button" onClick={w.back} disabled={closing} className={secondaryBtn}>
                 <ArrowRight className="w-4 h-4" />
@@ -172,7 +176,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <WizardBody request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>

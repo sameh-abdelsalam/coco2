@@ -18,8 +18,8 @@ const MAX_SHOTS = 5;
 
 const STATUS: Record<DesignRequest['status'], { label: string; cls: string }> = {
   new: { label: 'تم استلام الطلب', cls: 'bg-amber-50 text-amber-800' },
-  in_progress: { label: 'قيد التنفيذ', cls: 'bg-[#EAF7F0] text-[#0B5E3B]' },
-  done: { label: 'تم التنفيذ', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  in_progress: { label: 'قيد التنفيذ', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
+  done: { label: 'تم التنفيذ', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
   rejected: { label: 'تعذر التنفيذ', cls: 'bg-rose-50 text-rose-700' },
 };
 
@@ -85,7 +85,7 @@ export const StoreDesignOffer: React.FC = () => {
   if (!sub.data && !sub.error)
     return (
       <div className="flex justify-center py-8">
-        <DotsSpinner className="text-[#0F9D58]" />
+        <DotsSpinner className="text-[var(--c-brand)]" />
       </div>
     );
 
@@ -97,15 +97,15 @@ export const StoreDesignOffer: React.FC = () => {
         <Card icon={ClipboardList} title="طلباتك" description="حالة كل طلب ورد فريق المنصة عليه.">
           <div className="space-y-2">
             {list.map((r) => (
-              <div key={r.id} className="p-3 rounded-container border border-[#C8C8C8] space-y-1.5">
+              <div key={r.id} className="p-3 rounded-container border border-[var(--c-line)] space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <a href={r.link} target="_blank" rel="noreferrer" dir="ltr" className="text-xs text-[#0B5E3B] hover:text-[#0F9D58] break-all">
+                  <a href={r.link} target="_blank" rel="noreferrer" dir="ltr" className="text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] break-all">
                     {r.link}
                   </a>
                   <span className={cn('px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[r.status].cls)}>{STATUS[r.status].label}</span>
                 </div>
-                <p className="text-[11px] text-[#737373] tabular-nums">أُرسل في {formatCairoTime(r.createdAt)}</p>
-                {r.reply && <p className="text-xs text-[#333333] bg-[#F4FBF7] rounded-control p-2">رد فريق المنصة: {r.reply}</p>}
+                <p className="text-[11px] text-[var(--c-muted)] tabular-nums">أُرسل في {formatCairoTime(r.createdAt)}</p>
+                {r.reply && <p className="text-xs text-[var(--c-text)] bg-[var(--c-surface-2)] rounded-control p-2">رد فريق المنصة: {r.reply}</p>}
               </div>
             ))}
           </div>
@@ -113,7 +113,7 @@ export const StoreDesignOffer: React.FC = () => {
       )}
 
       {subscribed && open ? (
-        <div role="status" className="flex items-start gap-2 p-3 rounded-container border border-[#D9F2E4] bg-[#F4FBF7] text-[#0B5E3B] text-sm">
+        <div role="status" className="flex items-start gap-2 p-3 rounded-container border border-[var(--c-brand-soft)] bg-[var(--c-surface-2)] text-[var(--c-brand)] text-sm">
           <BadgeCheck className="w-4 h-4 mt-0.5 shrink-0" />
           يوجد طلب تصميم قيد التنفيذ. يمكن إرسال طلب جديد بعد انتهائه.
         </div>
@@ -140,20 +140,20 @@ export const StoreDesignOffer: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {shots.map((src, i) => (
                   <div key={src} className="relative w-24 h-24">
-                    <img src={src} alt={`لقطة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#C8C8C8]" />
+                    <img src={src} alt={`لقطة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[var(--c-line)]" />
                     <button
                       type="button"
                       onClick={() => setShots((prev) => prev.filter((x) => x !== src))}
                       aria-label={`حذف اللقطة ${i + 1}`}
-                      className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer"
+                      className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-rose-600 flex items-center justify-center cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
                 {Array.from({ length: uploading }, (_, i) => (
-                  <div key={`up-${i}`} className="w-24 h-24 rounded-container border border-[#C8C8C8] flex items-center justify-center">
-                    <DotsSpinner className="text-[#0F9D58]" />
+                  <div key={`up-${i}`} className="w-24 h-24 rounded-container border border-[var(--c-line)] flex items-center justify-center">
+                    <DotsSpinner className="text-[var(--c-brand)]" />
                   </div>
                 ))}
                 {shots.length + uploading < MAX_SHOTS && (
@@ -161,7 +161,7 @@ export const StoreDesignOffer: React.FC = () => {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={locked}
-                    className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#0F9D58] bg-[#EAF7F0]/40 hover:bg-[#EAF7F0] text-[#0B5E3B] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="motion-micro w-24 h-24 rounded-container border border-dashed border-[var(--c-brand)] bg-[var(--c-brand-soft)]/40 hover:bg-[var(--c-brand-soft)] text-[var(--c-brand)] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Upload className="w-5 h-5" />
                     أضف صورة
@@ -200,7 +200,7 @@ export const StoreDesignOffer: React.FC = () => {
                 type="button"
                 onClick={send}
                 disabled={locked || sending || uploading > 0}
-                className="motion-micro motion-press min-w-36 h-10 px-6 flex items-center justify-center bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-medium rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="motion-micro motion-press min-w-36 h-10 px-6 flex items-center justify-center bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] text-sm font-medium rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {sending ? <DotsSpinner /> : 'اطلب التصميم'}
               </button>

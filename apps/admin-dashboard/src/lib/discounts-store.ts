@@ -27,9 +27,9 @@ export interface Discount {
 export type DiscountState = 'active' | 'scheduled' | 'expired' | 'used_up' | 'stopped';
 
 export const DISCOUNT_STATES: { id: DiscountState; label: string; color: string }[] = [
-  { id: 'active', label: 'نشط', color: 'text-[#15803D]' },
+  { id: 'active', label: 'نشط', color: 'text-[var(--c-brand)]' },
   { id: 'scheduled', label: 'مجدول', color: 'text-sky-600' },
-  { id: 'expired', label: 'منتهي', color: 'text-[#737373]' },
+  { id: 'expired', label: 'منتهي', color: 'text-[var(--c-muted)]' },
   { id: 'used_up', label: 'استُنفد', color: 'text-amber-600' },
   { id: 'stopped', label: 'موقوف', color: 'text-rose-600' },
 ];

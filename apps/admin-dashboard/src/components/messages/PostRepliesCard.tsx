@@ -106,23 +106,23 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
   };
 
   return (
-    <div className={cn('rounded-control border', open ? 'border-[#0F9D58]' : 'border-[#C8C8C8]')}>
+    <div className={cn('rounded-control border', open ? 'border-[var(--c-brand)]' : 'border-[var(--c-line)]')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 p-3 text-start cursor-pointer">
         {post.picture ? (
           <img src={post.picture} alt="" className="w-12 h-12 rounded-control object-cover shrink-0" />
         ) : (
-          <span className="w-12 h-12 rounded-control bg-[#F4FBF7] shrink-0" />
+          <span className="w-12 h-12 rounded-control bg-[var(--c-surface-2)] shrink-0" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-[#333333] truncate">{post.text || 'منشور بدون نص'}</span>
-          <span className="block text-xs text-[#737373]">
+          <span className="block text-sm text-[var(--c-text)] truncate">{post.text || 'منشور بدون نص'}</span>
+          <span className="block text-xs text-[var(--c-muted)]">
             {new Date(post.at).toLocaleDateString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })} -{' '}
             {post.rule ? (post.rule.enabled ? 'له رد خاص' : 'الرد متوقف لهذا المنشور') : 'يتبع الرد العام'}
           </span>
         </span>
       </button>
       <Collapse open={open}>
-        <div className="space-y-4 border-t border-[#C8C8C8] p-3">
+        <div className="space-y-4 border-t border-[var(--c-line)] p-3">
           <Switch checked={form.enabled} onChange={(v) => set({ enabled: v })} label="الرد على تعليقات هذا المنشور" description="عند الإيقاف لا يُرد على تعليقات هذا المنشور." />
           <Collapse open={form.enabled}>
             <div className="space-y-4">
@@ -142,7 +142,7 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
               <button
                 type="button"
                 onClick={() => void remove()}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 text-xs text-[#555555] hover:text-[#333333] cursor-pointer"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 text-xs text-[var(--c-text-2)] hover:text-[var(--c-text)] cursor-pointer"
               >
                 <Undo2 className="w-4 h-4" />
                 الرجوع إلى الرد العام

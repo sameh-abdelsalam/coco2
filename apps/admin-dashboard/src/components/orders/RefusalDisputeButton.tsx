@@ -31,9 +31,9 @@ export function RefusalDisputeButton({ order }: { order: FullOrder }) {
         type="button"
         disabled={busy}
         onClick={() => setOpen(true)}
-        className="motion-micro self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs text-[#333333] hover:border-[#A8A8A8] cursor-pointer disabled:opacity-60"
+        className="motion-micro self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] hover:border-[var(--c-line-strong)] cursor-pointer disabled:opacity-60"
       >
-        <Undo2 className="w-4 h-4 text-[#737373]" />
+        <Undo2 className="w-4 h-4 text-[var(--c-muted)]" />
         {disputed ? 'إلغاء علامة خطأ المندوب' : 'الرفض خطأ من المندوب'}
       </button>
       <ConfirmDialog

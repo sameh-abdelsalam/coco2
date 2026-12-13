@@ -38,14 +38,14 @@ export function CarrierAccountsCard() {
               onClick={() => navigate(`/shipping/${a.id}`)}
               className={cn(
                 'motion-micro motion-press text-right rounded-container border p-3 cursor-pointer',
-                low ? 'bg-amber-50 border-amber-300' : 'bg-[#F4FBF7] border-[#C8C8C8]',
+                low ? 'bg-amber-50 border-amber-300' : 'bg-[var(--c-surface-2)] border-[var(--c-line)]',
               )}
             >
-              <span className="block text-xs text-[#333333]">{a.name}</span>
-              <span className="block text-xs text-[#555555]">
+              <span className="block text-xs text-[var(--c-text)]">{a.name}</span>
+              <span className="block text-xs text-[var(--c-text-2)]">
                 {BILLING_MODES.find((m) => m.id === b.mode)?.label}: {balance ? 'الرصيد المتبقي' : 'المستحق للشركة'}
               </span>
-              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-rose-700' : low ? 'text-amber-800' : balance ? 'text-[#0B5E3B]' : 'text-amber-700')}>
+              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-rose-700' : low ? 'text-amber-800' : balance ? 'text-[var(--c-brand)]' : 'text-amber-700')}>
                 {formatMoney(value)}
               </span>
               {low && (

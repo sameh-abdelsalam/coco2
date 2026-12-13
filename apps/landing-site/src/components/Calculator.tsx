@@ -141,7 +141,7 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
                 </span>
                 <span className="my-auto">{t(text)}</span>
                 {on && (
-                  <span className="absolute top-1.5 left-1.5 w-4 h-4 flex items-center justify-center bg-[#fff] text-[#0f9d58]">
+                  <span className="absolute top-1.5 left-1.5 w-4 h-4 flex items-center justify-center bg-[#fff] text-[#0c0c0c]">
                     <Check className="w-2.5 h-2.5" strokeWidth={4} />
                   </span>
                 )}

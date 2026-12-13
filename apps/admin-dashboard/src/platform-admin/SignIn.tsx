@@ -6,8 +6,8 @@ import { platformApi, PlatformError } from './api';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
 const primaryBtn =
-  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm font-medium rounded-control cursor-pointer';
-const linkBtn = 'motion-micro block text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer';
+  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-70 text-sm font-medium rounded-control cursor-pointer';
+const linkBtn = 'motion-micro block text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer';
 
 /**
  * Sign-in to the platform admin panel. The first time, and after a forgotten password, the admin asks
@@ -74,12 +74,12 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
 
   return (
     <div className="min-h-svh flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-[var(--c-surface)] border border-[var(--c-line)] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-medium">
             <BrandLogo />
           </h1>
-          <p className="text-xs text-[#555555]">{mode === 'login' ? 'لوحة إدارة المنصة' : 'تعيين كلمة السر بكود يصل إلى البريد'}</p>
+          <p className="text-xs text-[var(--c-text-2)]">{mode === 'login' ? 'لوحة إدارة المنصة' : 'تعيين كلمة السر بكود يصل إلى البريد'}</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} disabled={codeSent} onChange={(e) => setEmail(e.target.value)} className={inputCls} />

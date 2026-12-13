@@ -93,7 +93,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
       <CardTable>
         <table className="even-cols w-full table-auto text-center text-xs border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[11px] font-bold text-[#555555]">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[11px] font-bold text-[var(--c-text-2)]">
               {head.map((h) => (
                 <th key={h} className="py-2 px-1 leading-tight">
                   {h}
@@ -101,7 +101,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8]">
+          <tbody className="divide-y divide-[var(--c-line)]">
             {rows === undefined && (
               <tr>
                 <td colSpan={head.length} className="py-6">
@@ -120,7 +120,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
             )}
             {rows?.length === 0 && (
               <tr>
-                <td colSpan={head.length} className="py-6 text-[#737373]">
+                <td colSpan={head.length} className="py-6 text-[var(--c-muted)]">
                   لا توجد طلبات في هذه الفترة.
                 </td>
               </tr>
@@ -128,22 +128,22 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
             {rows?.map((r) => (
               <tr key={`${r.platform}|${r.campaign}`}>
                 <td className="py-2 px-1">
-                  <span className="inline-flex items-center gap-1 font-bold text-[#333333]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[var(--c-text)]">
                     {platformIcon(r.platform)}
                     {platformName(r.platform)}
                   </span>
-                  {r.campaign && <span className="block text-[10px] text-[#737373]">{r.campaign}</span>}
+                  {r.campaign && <span className="block text-[10px] text-[var(--c-muted)]">{r.campaign}</span>}
                 </td>
                 <td className="font-bold">{r.orders}</td>
                 <td>{r.confirmed}</td>
-                <td className="font-bold text-[#15803D]">{r.delivered}</td>
+                <td className="font-bold text-[var(--c-brand)]">{r.delivered}</td>
                 <td className="text-rose-700">{r.refused}</td>
                 <td>{formatMoney(r.deliveredRevenue)}</td>
                 <td>
-                  {r.needsRate ? <span className="text-[#737373]">يلزم سعر التحويل</span> : r.spend ? formatMoney(r.spend) : '-'}
-                  {r.spendFromMeta && <span className="block text-[10px] text-[#737373]">من Meta{r.clicks ? ` - ${r.clicks.toLocaleString('en-US')} نقرة` : ''}</span>}
+                  {r.needsRate ? <span className="text-[var(--c-muted)]">يلزم سعر التحويل</span> : r.spend ? formatMoney(r.spend) : '-'}
+                  {r.spendFromMeta && <span className="block text-[10px] text-[var(--c-muted)]">من Meta{r.clicks ? ` - ${r.clicks.toLocaleString('en-US')} نقرة` : ''}</span>}
                 </td>
-                <td className="font-bold text-[#0B5E3B]">{r.costPerDelivered ? formatMoney(r.costPerDelivered) : '-'}</td>
+                <td className="font-bold text-[var(--c-brand)]">{r.costPerDelivered ? formatMoney(r.costPerDelivered) : '-'}</td>
                 <td className="font-bold">{r.returnOnSpend ? `${r.returnOnSpend.toFixed(1)}x` : '-'}</td>
               </tr>
             ))}
@@ -204,7 +204,7 @@ export function CampaignSpendCard({ onSaved }: { onSaved: () => void }) {
             type="button"
             onClick={addSpend}
             disabled={saving}
-            className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-sm font-bold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             حفظ الإنفاق

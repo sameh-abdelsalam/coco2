@@ -54,7 +54,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   if (currentUser()?.role !== 'owner')
     return (
       <Card icon={Megaphone} title="الإعلانات" description="تقارير الإعلانات وربط المنصات والتتبع.">
-        <p className="text-xs text-[#555555]">الإعلانات متاحة لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">الإعلانات متاحة لمالك المتجر فقط.</p>
       </Card>
     );
 

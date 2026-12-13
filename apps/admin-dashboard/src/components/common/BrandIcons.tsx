@@ -35,7 +35,7 @@ export type BrandIcon = (props: BrandProps) => React.JSX.Element;
 
 /** A brand logo as a card's icon (Card `iconNode`): the same square as the green job icons, in white so the logo keeps its colors. */
 export const BrandTile = ({ icon: I }: { icon: BrandIcon }) => (
-  <span className="w-8 h-8 shrink-0 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center">
+  <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center">
     <I className="w-5 h-5" />
   </span>
 );

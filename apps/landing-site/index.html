@@ -10,6 +10,11 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/thmanyah-sans/thmanyahsans-Medium.woff2" />
     <title>CoCo Orders | متجرك وطلباتك في مكان واحد</title>
     <meta name="description" content="CoCo Orders منصة للتجار في مصر: متجر جاهز على رابط باسمك، وتأكيد الطلبات على واتساب، ومطابقة التحويلات، والشحن، والمرتجعات في مكان واحد." />
+    <!-- Read before any script runs: locale and the browser bar color. The canonical is set per page in App.tsx (this file serves every page). -->
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0c0c0c" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CoCo Orders" />
     <meta property="og:title" content="CoCo Orders | متجرك وطلباتك في مكان واحد" />
@@ -18,10 +23,69 @@
     <meta name="twitter:title" content="CoCo Orders | متجرك وطلباتك في مكان واحد" />
     <meta name="twitter:description" content="متجر جاهز على رابط باسمك، وتأكيد الطلبات على واتساب، ومطابقة التحويلات، والشحن، والمرتجعات في مكان واحد." />
     <script type="application/ld+json">
-      {"@context":"https://schema.org","@type":"Organization","name":"CoCo Orders","legalName":"العرفه للتوريدات العمومية ش م م","url":"https://cocoorders.com","email":"info@cocoorders.com","telephone":"+201035036657","address":{"@type":"PostalAddress","streetAddress":"قطعة 2/19 المنطقة الصناعية الحرفية ج","addressLocality":"مدينة بدر","addressRegion":"القاهرة","addressCountry":"EG"}}
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "CoCo Orders",
+        "legalName": "العرفه للتوريدات العمومية ش م م",
+        "url": "https://cocoorders.com",
+        "email": "info@cocoorders.com",
+        "telephone": "+201035036657",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "قطعة 2/19 المنطقة الصناعية الحرفية ج",
+          "addressLocality": "مدينة بدر",
+          "addressRegion": "القاهرة",
+          "addressCountry": "EG"
+        }
+      }
     </script>
+    <!-- Splash screen on open and refresh (owner, 2026-12-13): the logo on the page color until the font and the page
+         are ready; main.tsx fades it out. Inline so it shows before any script or stylesheet. -->
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0c0c0c;
+        transition: opacity 400ms ease;
+      }
+      #splash span {
+        font:
+          500 2.5rem 'Thmanyah Sans',
+          sans-serif;
+        font-feature-settings: 'ss01';
+        color: #fff;
+        opacity: 0;
+        transform: scale(0.94);
+        transition:
+          opacity 500ms ease,
+          transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #splash b {
+        font-weight: 500;
+        color: #c6f432;
+      }
+      #splash[data-ready] span {
+        opacity: 1;
+        transform: none;
+      }
+      #splash[data-done] {
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <span><b>كوكو</b> أوردرز</span>
+    </div>
+    <script>
+      if (localStorage.getItem('coco-lang') === 'en') document.querySelector('#splash span').innerHTML = '<b>CoCo</b> Orders';
+    </script>
     <div id="root">
       <p>CoCo Orders منصة تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر. info@cocoorders.com</p>
     </div>

@@ -84,3 +84,18 @@ func TestHostTrimsTrailingDot(t *testing.T) {
 		t.Fatalf("host = %q, want hala.com", got)
 	}
 }
+
+// The platform's own pages are in a sitemap of their own (an index lists only sitemaps).
+func TestPlatformSiteSitemap(t *testing.T) {
+	h := NewHandler(nil, fakeHosts{}, "cocoorders.com")
+	rec := serve(h, "/seo/sitemap.xml?site", "cocoorders.com")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "<urlset") {
+		t.Fatalf("site sitemap: %d %q", rec.Code, body)
+	}
+	for _, p := range IntroPages {
+		if !strings.Contains(body, "<loc>https://cocoorders.com"+p+"</loc>") {
+			t.Fatalf("missing %s in %q", p, body)
+		}
+	}
+}

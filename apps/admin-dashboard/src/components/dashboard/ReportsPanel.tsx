@@ -41,7 +41,7 @@ export function ReportsPanel() {
         {o && (
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
             <Stat label="الطلبات" value={o.orders} />
-            <Stat label="استلمها العملاء" value={o.delivered} tone="text-[#15803D]" />
+            <Stat label="استلمها العملاء" value={o.delivered} tone="text-[var(--c-brand)]" />
             <Stat label="رفض الاستلام" value={o.refused} tone="text-rose-700" />
             <Stat label="مرتجع أو استبدال" value={o.returned} />
             <Stat label="ملغي قبل الشحن" value={o.cancelled} />
@@ -82,7 +82,7 @@ export function ReportsPanel() {
                     `report-${o.from}-${o.to}`,
                   )
                 }
-                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 تصدير أيام الفترة
@@ -97,7 +97,7 @@ export function ReportsPanel() {
 
           <Card icon={TrendingUp} title="الأكثر مبيعًا" description="المنتجات التي استلمها العملاء فعلًا في الفترة، الأكثر أولًا." bodyClassName="p-4 sm:p-5 space-y-3">
             {o.products.length === 0 ? (
-              <p className="text-xs text-[#737373] text-center py-6">لا توجد طلبات مستلمة في هذه الفترة بعد.</p>
+              <p className="text-xs text-[var(--c-muted)] text-center py-6">لا توجد طلبات مستلمة في هذه الفترة بعد.</p>
             ) : (
               <DetailsTable headers={['المنتج', 'القطع المستلمة', 'المبيعات']} rows={o.products.map((p) => [p.name, p.quantity, formatMoney(p.sales)])} />
             )}

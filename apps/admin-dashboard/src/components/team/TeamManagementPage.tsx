@@ -1,4 +1,4 @@
-import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
+import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
@@ -16,6 +16,7 @@ import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import { phoneDigits } from '@/lib/phone';
 import { lastSeen, remember } from '@/lib/last-seen';
 import { useLiveTick } from '@/lib/live-areas';
+import { DateLines } from '@/components/common/DateLines';
 
 /**
  * إدارة الفريق (owner, 2026-11-26): the team members with their numbers, what each may do and when
@@ -80,7 +81,7 @@ export function TeamManagementPage() {
           <div className={TABLE_CARD}>
             {
               <table className="table-auto w-full text-xs">
-                <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
+                <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line)] text-[var(--c-text-2)]">
                   <tr>
                     <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                     <th className="py-2.5 px-2 text-center font-bold">رقم الموبايل</th>
@@ -90,24 +91,22 @@ export function TeamManagementPage() {
                     <th className="py-2.5 px-2 text-center font-bold">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#C8C8C8]">
+                <tbody className="divide-y divide-[var(--c-line)]">
                   {shown.map((m) => (
                     <tr key={m.id} className="motion-row">
-                      <td className="py-3 px-2 text-center font-bold text-[#333333]">
+                      <td className="py-3 px-2 text-center font-bold text-[var(--c-text)]">
                         {m.name}
                         <RecordNo number={m.number} />
                       </td>
-                      <td className="py-3 px-2 text-center text-[#555555]" dir="ltr">
+                      <td className="py-3 px-2 text-center text-[var(--c-text-2)]" dir="ltr">
                         {m.phone}
                       </td>
-                      <td className="py-3 px-2 text-center text-[#333333]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
+                      <td className="py-3 px-2 text-center text-[var(--c-text)]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
                       <td className="py-3 px-2 text-center">
-                        <span className={cn('font-bold', m.active ? 'text-[#0B5E3B]' : 'text-[#737373]')}>{m.active ? 'نشط' : 'موقوف'}</span>
+                        <span className={cn('font-bold', m.active ? 'text-[var(--c-brand)]' : 'text-[var(--c-muted)]')}>{m.active ? 'نشط' : 'موقوف'}</span>
                       </td>
-                      <td className="py-3 px-2 text-center text-[#555555]">
-                        {m.lastActivity
-                          ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' })
-                          : 'لا يوجد'}
+                      <td className="py-3 px-2 text-center text-[var(--c-text-2)]">
+                        {m.lastActivity ? <DateLines text={cairoFormat({ dateStyle: 'short', timeStyle: 'short' }).format(new Date(m.lastActivity))} /> : 'لا يوجد'}
                       </td>
                       <td className="py-3 px-2 text-center">
                         <button
@@ -115,7 +114,7 @@ export function TeamManagementPage() {
                           onClick={() => navigate(`/team/${m.id}/edit`)}
                           title="تعديل"
                           aria-label={`تعديل ${m.name}`}
-                          className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                          className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -125,7 +124,7 @@ export function TeamManagementPage() {
                             onClick={() => setRemoving(m)}
                             title="حذف"
                             aria-label={`حذف ${m.name}`}
-                            className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                            className="motion-micro p-1.5 mr-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -256,9 +255,9 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
         </FloatingRangeCalendar>
       </div>
       {
-        <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-icon', loading && 'opacity-60')}>
+        <div className={cn('motion-micro bg-[var(--c-surface)] border border-[var(--c-line)] overflow-hidden rounded-icon', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
+            <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line)] text-[var(--c-text-2)]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 {PERFORMANCE_ACTIONS.map((a) => (
@@ -269,19 +268,19 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
                 <th className="py-2.5 px-2 text-center font-bold">كل العمليات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#C8C8C8]">
+            <tbody className="divide-y divide-[var(--c-line)]">
               {rows.map((p) => (
                 <tr key={p.userId}>
-                  <td className="py-3 px-2 text-center font-bold text-[#333333]">
+                  <td className="py-3 px-2 text-center font-bold text-[var(--c-text)]">
                     {p.name}
                     <RecordNo number={p.number} />
                   </td>
                   {PERFORMANCE_ACTIONS.map((a) => (
-                    <td key={a.key} className="py-3 px-2 text-center text-[#333333]">
+                    <td key={a.key} className="py-3 px-2 text-center text-[var(--c-text)]">
                       {p.counts[a.key] ?? 0}
                     </td>
                   ))}
-                  <td className="py-3 px-2 text-center font-bold text-[#0B5E3B]">{p.total}</td>
+                  <td className="py-3 px-2 text-center font-bold text-[var(--c-brand)]">{p.total}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,4 +1,5 @@
 import { printDocument, esc } from './frame';
+import { platformSite } from '@/lib/site';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 
@@ -27,8 +28,7 @@ const CSS = `
   .total td, .total th { font-size: 15px; font-weight: 500; }
 `;
 
-/** The platform's own site, from the dashboard address (dashboard.<BASE_DOMAIN>). */
-const site = location.hostname.replace(/^dashboard\./, '');
+const site = platformSite();
 
 export async function printSubscriptionInvoice(p: InvoiceInput): Promise<void> {
   const row = (label: string, value: string, cls = '') => `<tr class="${cls}"><th>${esc(label)}</th><td>${value}</td></tr>`;

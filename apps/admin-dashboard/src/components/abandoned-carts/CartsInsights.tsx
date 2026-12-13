@@ -22,19 +22,19 @@ const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k)
 };
 
 const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ title, hint, rows }) => (
-  <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
+  <div className="rounded-container border border-[var(--c-line)] p-3 space-y-2">
     <div>
-      <h3 className="text-xs font-bold text-[#333333]">{title}</h3>
-      <p className="text-[11px] text-[#737373]">{hint}</p>
+      <h3 className="text-xs font-bold text-[var(--c-text)]">{title}</h3>
+      <p className="text-[11px] text-[var(--c-muted)]">{hint}</p>
     </div>
     {rows.length === 0 ? (
-      <p className="text-xs text-[#737373]">لا توجد بيانات في هذه الفترة.</p>
+      <p className="text-xs text-[var(--c-muted)]">لا توجد بيانات في هذه الفترة.</p>
     ) : (
       <ul className="text-xs">
         {rows.map((r) => (
-          <li key={r.key} className="flex items-center justify-between gap-2 py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
-            <span className="font-bold text-[#333333] truncate">{r.key}</span>
-            <span className="text-[#555555] whitespace-nowrap">
+          <li key={r.key} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--c-brand)]/15 last:border-b-0">
+            <span className="font-bold text-[var(--c-text)] truncate">{r.key}</span>
+            <span className="text-[var(--c-text-2)] whitespace-nowrap">
               {r.carts} سلة، عاد {r.recovered}، {money(r.value)}
             </span>
           </li>
@@ -64,8 +64,8 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
   return (
     <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
       {/* The period's own numbers: they change with the data, so they sit in the body, not in the head. */}
-      <p className="text-xs text-[#555555] leading-relaxed">
-        رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
+      <p className="text-xs text-[var(--c-text-2)] leading-relaxed">
+        رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[var(--c-brand)]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
         {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
       </p>
       <div className="motion-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">

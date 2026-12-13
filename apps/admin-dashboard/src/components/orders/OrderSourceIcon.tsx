@@ -18,7 +18,7 @@ export function OrderSourceIcon({ source, label }: { source: string; label: stri
   const Icon = SOURCE_ICONS[source];
   return (
     <span title={label} className="inline-flex items-center justify-center mx-auto cursor-default">
-      {Icon ? <Icon className="w-5 h-5" /> : <Store className="w-5 h-5 text-[#0F9D58]" />}
+      {Icon ? <Icon className="w-5 h-5" /> : <Store className="w-5 h-5 text-[var(--c-brand)]" />}
     </span>
   );
 }

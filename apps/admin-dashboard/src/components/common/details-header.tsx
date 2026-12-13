@@ -6,8 +6,11 @@ import { Card } from '@/components/ui/card';
 
 /** Header buttons of a record's own page: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
 const actionBtn = 'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-control border text-xs cursor-pointer';
-export const detailsPrimaryBtn = cn(actionBtn, 'bg-[#0F9D58] border-[#0F9D58] text-white hover:bg-[#0B5E3B] hover:border-[#0B5E3B]');
-export const detailsSecondaryBtn = cn(actionBtn, 'bg-[#EAF7F0] border-[#0F9D58]/40 text-[#0B5E3B] hover:bg-[#D9F2E4]');
+export const detailsPrimaryBtn = cn(
+  actionBtn,
+  'bg-[var(--c-brand)] border-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] hover:border-[var(--c-brand)]',
+);
+export const detailsSecondaryBtn = cn(actionBtn, 'bg-[var(--c-brand-soft)] border-[var(--c-brand)]/40 text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)]');
 export const detailsDangerBtn = cn(actionBtn, 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100');
 
 /**
@@ -49,9 +52,9 @@ export function DetailsHeader({
               onClick={() => copy(title, 'details-title')}
               title={copyLabel}
               aria-label={copyLabel}
-              className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon text-[var(--c-text-2)] cursor-pointer"
             >
-              {isCopied('details-title') ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
+              {isCopied('details-title') ? <Check className="w-3.5 h-3.5 text-[var(--c-brand)]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           )}
         </span>

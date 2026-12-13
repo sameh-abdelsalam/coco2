@@ -10,7 +10,7 @@ import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } fro
 import { formatMoney } from '@/lib/money';
 
 const inputCls =
-  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] placeholder:text-[var(--c-muted)] focus:outline-none focus:border-[var(--c-brand)] focus:ring-1 focus:ring-[var(--c-brand)]';
 
 const RULES: { id: CostRule; label: string }[] = [
   { id: 'store', label: 'يتحملها المتجر' },
@@ -63,7 +63,7 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
         aria-label={label}
         className={inputCls}
       />
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ج.م</span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">ج.م</span>
     </div>
   );
 };
@@ -76,7 +76,7 @@ const ruleText = (v: CostPolicy) =>
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7]">
+    <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -84,13 +84,13 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
         className="motion-micro w-full flex items-center justify-between gap-3 p-3 text-right cursor-pointer"
       >
         <span className="min-w-0">
-          <span className="block text-xs font-bold text-[#333333]">{title}</span>
-          <span className="block text-[11px] text-[#0B5E3B] mt-0.5">{ruleText(value)}</span>
+          <span className="block text-xs font-bold text-[var(--c-text)]">{title}</span>
+          <span className="block text-[11px] text-[var(--c-brand)] mt-0.5">{ruleText(value)}</span>
         </span>
-        <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#555555]', open && 'rotate-180')} />
+        <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[var(--c-text-2)]', open && 'rotate-180')} />
       </button>
       <Collapse open={open} innerClassName="px-3 pb-3 space-y-2">
-        <span className="block text-[11px] text-[#737373]">{hint}</span>
+        <span className="block text-[11px] text-[var(--c-muted)]">{hint}</span>
         <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
           {RULES.map((r) => (
             <button
@@ -101,7 +101,9 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
               onClick={() => onChange({ ...value, rule: r.id })}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                value.rule === r.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+                value.rule === r.id
+                  ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent'
+                  : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)] hover:bg-[var(--c-brand-soft)]',
               )}
             >
               {r.label}
@@ -123,7 +125,7 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
     <Card icon={Scale} title="السياسات" description="الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.">
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
-        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
+        <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3">
           <Switch
             checked={value.freeShippingFrom !== undefined}
             onChange={(on) => set({ freeShippingFrom: on ? 0 : undefined })}

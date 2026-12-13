@@ -42,7 +42,7 @@ export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonl
   const all = [...tabs.map((t) => ({ ...t, sel: !open && t.id === active, to: t.to })), { id: NOTICES, label: 'الإشعارات', icon: Bell, to: noticesTo(), sel: open }];
   return (
     <>
-      <nav aria-label={label} data-notices-open={open || undefined} className="flex items-end gap-1 border-b border-[#A8A8A8] overflow-x-auto px-1">
+      <nav aria-label={label} data-notices-open={open || undefined} className="flex items-end gap-1 border-b border-[var(--c-line-strong)] overflow-x-auto px-1">
         {all.map((t) => {
           const Icon = t.icon;
           return (
@@ -54,10 +54,12 @@ export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonl
               aria-current={t.sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
-                t.sel ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white' : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
+                t.sel
+                  ? 'bg-[var(--c-surface)] text-[var(--c-brand)] border-[var(--c-line-strong)] border-b-[var(--c-surface)]'
+                  : 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-[var(--c-brand)] border-b-[var(--c-line-strong)] hover:bg-[var(--c-brand-hover)]',
               )}
             >
-              <Icon className={cn('w-4 h-4', t.sel ? 'text-[#0F9D58]' : 'text-white')} />
+              <Icon className={cn('w-4 h-4', t.sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-on-brand)]')} />
               {t.label}
               {t.id === NOTICES && count > 0 && (
                 <span className="min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">{count > 99 ? '99+' : count}</span>

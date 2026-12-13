@@ -83,7 +83,7 @@ export function MetaCatalogCard() {
                 type="button"
                 disabled={busy}
                 onClick={() => void run(unlinkCatalog, 'تم إيقاف تحديث الكتالوج.')}
-                className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[#C8C8C8] px-4 py-2.5 text-sm text-[#555555] hover:border-[#A8A8A8] cursor-pointer"
+                className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[var(--c-line)] px-4 py-2.5 text-sm text-[var(--c-text-2)] hover:border-[var(--c-line-strong)] cursor-pointer"
               >
                 <Unlink className="w-4 h-4" />
                 إيقاف التحديث

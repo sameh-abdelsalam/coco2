@@ -26,7 +26,7 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> =
   if (currentUser()?.role !== 'owner')
     return (
       <Card icon={MessageSquareCheck} title="تأكيد الطلبات" description="ربط واتساب للتأكيد ورسائله وقواعده.">
-        <p className="text-xs text-[#555555]">تأكيد الطلبات متاح لمالك المتجر فقط.</p>
+        <p className="text-xs text-[var(--c-text-2)]">تأكيد الطلبات متاح لمالك المتجر فقط.</p>
       </Card>
     );
   return (

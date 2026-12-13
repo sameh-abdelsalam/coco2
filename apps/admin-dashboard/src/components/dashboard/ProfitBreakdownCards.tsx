@@ -6,7 +6,7 @@ import type { CampaignProfit, CarrierProfit, DayProfit } from '@/lib/api/reports
 import { SOURCE_LABELS } from '@/components/abandoned-carts/carts-config';
 import { formatMoney } from '@/lib/money';
 
-const tone = (n: number) => (n >= 0 ? 'text-[#15803D] font-bold' : 'text-rose-700 font-bold');
+const tone = (n: number) => (n >= 0 ? 'text-[var(--c-brand)] font-bold' : 'text-rose-700 font-bold');
 const signed = (n: number) => <span className={tone(n)}>{formatMoney(n)}</span>;
 
 /** Each day's orders: what they brought less what they cost, green above zero and red below. */
@@ -17,20 +17,20 @@ export function DailyProfitCard({ days }: { days: DayProfit[] }) {
       <div className="h-60" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#555555' }} axisLine={false} tickLine={false} reversed />
+            <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#BDBDBD' }} axisLine={false} tickLine={false} reversed />
             <YAxis
-              tick={{ fontSize: 11, fill: '#555555' }}
+              tick={{ fontSize: 11, fill: '#BDBDBD' }}
               axisLine={false}
               tickLine={false}
               width={60}
               orientation="right"
               tickFormatter={(v: number) => v.toLocaleString('en-US')}
             />
-            <ReferenceLine y={0} stroke="#A8A8A8" />
-            <Tooltip formatter={(v: number) => formatMoney(v)} labelFormatter={(l: string) => l} cursor={{ fill: '#F4FBF7' }} />
+            <ReferenceLine y={0} stroke="#444444" />
+            <Tooltip formatter={(v: number) => formatMoney(v)} labelFormatter={(l: string) => l} cursor={{ fill: '#1B1B1B' }} />
             <Bar dataKey="net" name="المكسب" radius={4}>
               {data.map((d) => (
-                <Cell key={d.date} fill={d.net >= 0 ? '#0F9D58' : '#E11D48'} />
+                <Cell key={d.date} fill={d.net >= 0 ? '#C6F432' : '#E11D48'} />
               ))}
             </Bar>
           </BarChart>
@@ -46,7 +46,7 @@ export function CampaignProfitCard({ campaigns }: { campaigns: CampaignProfit[] 
   return (
     <Card icon={Megaphone} title="مكسب كل حملة إعلانية" description="طلبات كل حملة وما دخل منها، ناقص تكلفتها ومصروف الحملة في الفترة. الحملة بالأحمر صرفت أكثر مما كسبت.">
       {rows.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-6">لا توجد طلبات أو مصروف إعلانات في هذه الفترة.</p>
+        <p className="text-xs text-[var(--c-muted)] text-center py-6">لا توجد طلبات أو مصروف إعلانات في هذه الفترة.</p>
       ) : (
         <DetailsTable
           headers={['المصدر', 'الحملة', 'الطلبات', 'الدخل', 'التكلفة', 'مصروف الإعلان', 'الصافي']}
@@ -70,7 +70,7 @@ export function CarrierProfitCard({ carriers }: { carriers: CarrierProfit[] }) {
   return (
     <Card icon={Truck} title="تكلفة كل جهة شحن" description="شحنات كل جهة، والمرفوض منها، وتكلفة الشحن والمرتجعات، وما دخل من طلباتها.">
       {carriers.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-6">لم تُشحن طلبات في هذه الفترة بعد.</p>
+        <p className="text-xs text-[var(--c-muted)] text-center py-6">لم تُشحن طلبات في هذه الفترة بعد.</p>
       ) : (
         <DetailsTable
           headers={['جهة الشحن', 'الشحنات', 'المرفوض', 'تكلفة الشحن', 'شحن المرتجعات', 'دخل طلباتها']}

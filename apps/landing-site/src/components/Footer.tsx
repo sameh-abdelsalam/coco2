@@ -49,10 +49,10 @@ const SOCIAL = [
 export function Footer() {
   const { t } = useLang();
   return (
-    <footer className="relative -mt-[30px] bg-[#1F2A24] overflow-hidden text-start border-t-2 border-x-2 border-brand/70 shadow-[0_-12px_40px_-8px_rgb(15_157_88/0.55)]">
+    <footer className="relative -mt-[30px] bg-[#1F2A24] overflow-hidden text-start border-t-2 border-x-2 border-brand/70">
       {/* One layer: the footer background itself, rounded on top (index.css), no panel or side strips. */}
       <div className="px-4 md:px-10 pt-8">
-        <div className="group relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 p-5 md:p-8 bg-gradient-to-l from-brand to-brand-dark border border-white/15 shadow-[0_24px_60px_-24px_rgb(15_157_88/0.8)]">
+        <div className="group relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 p-5 md:p-8 bg-gradient-to-l from-brand to-brand-dark border border-white/15">
           {/* Big faint rocket behind the strip. */}
           <Rocket className="pointer-events-none absolute -left-6 -bottom-10 w-48 h-48 text-white opacity-[0.08] -rotate-12" aria-hidden />
           <div className="relative flex items-center gap-4 text-center md:text-start">

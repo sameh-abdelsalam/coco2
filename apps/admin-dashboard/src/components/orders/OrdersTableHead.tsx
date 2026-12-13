@@ -20,7 +20,7 @@ export const COLUMN_COUNT = TABLE_HEADERS.length + 1;
 export function OrdersTableHead({ state, onToggle }: { state: HeaderCheckState; onToggle: () => void }) {
   return (
     <thead>
-      <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+      <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
         <th className="py-3 px-1 text-center">
           <SelectionCheckbox state={state} onChange={onToggle} label="تحديد كل طلبات هذه الصفحة" />
         </th>

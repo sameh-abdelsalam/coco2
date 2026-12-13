@@ -17,21 +17,21 @@ export function OrderProductsPanel({ order }: { order: FullOrder }) {
           headers={PRODUCT_COLUMNS}
           rows={order.items.map((item) => [
             item.image ? (
-              <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#C8C8C8] mx-auto" />
+              <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[var(--c-line)] mx-auto" />
             ) : (
-              <div className="w-9 h-9 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center mx-auto" aria-hidden="true">
-                <Package className="w-4 h-4 text-[#737373]" />
+              <div className="w-9 h-9 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center mx-auto" aria-hidden="true">
+                <Package className="w-4 h-4 text-[var(--c-muted)]" />
               </div>
             ),
             <span className="font-bold">{item.name}</span>,
             <VariantTag name={item.variant} />,
             <span className="font-bold">{item.quantity}</span>,
             <span className="whitespace-nowrap">{formatMoney(item.unitPrice)}</span>,
-            <span className="font-bold text-[#0B5E3B] whitespace-nowrap">{formatMoney(item.unitPrice * item.quantity)}</span>,
+            <span className="font-bold text-[var(--c-brand)] whitespace-nowrap">{formatMoney(item.unitPrice * item.quantity)}</span>,
           ])}
         />
       ) : (
-        <p className="py-2 text-[#737373]">لا توجد تفاصيل منتجات</p>
+        <p className="py-2 text-[var(--c-muted)]">لا توجد تفاصيل منتجات</p>
       )}
       {/* Notes sit under the product list, not inside its grid */}
       <div className="mt-3">

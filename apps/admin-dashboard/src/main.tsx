@@ -4,8 +4,10 @@ import { BrowserRouter } from 'react-router-dom';
 // Thmanyah Sans, the one font of the dashboard (owner, 2026-12-04), from the owner's own files.
 import './fonts.css';
 import './index.css';
+import './theme.css';
 import App from './App.tsx';
 import { AuthGate } from './components/auth/AuthGate';
+import { applyColorMode } from './lib/color-mode';
 import { fontsReady } from './lib/fonts-ready';
 
 // After a deploy the old page files are gone: a page opened from an old tab reloads once to the new
@@ -40,6 +42,8 @@ window.addEventListener('vite:preloadError', (e) => {
   window.location.reload();
 });
 window.addEventListener('load', () => setTimeout(reloadFlag.clear, 10_000));
+
+applyColorMode();
 
 // The app draws once its font is in, so no line moves when the font arrives.
 void fontsReady().then(() => {

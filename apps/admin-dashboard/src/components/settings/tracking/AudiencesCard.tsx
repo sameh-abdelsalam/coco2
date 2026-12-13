@@ -73,14 +73,14 @@ export function AudiencesCard() {
         {AUDIENCES.map((a) => {
           const count = counts == null ? counts : a.tabs.reduce((s, tab) => s + (counts[tab] ?? 0), 0);
           return (
-            <div key={a.name} className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
-              <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{a.name}</span>
-              <span className="block text-[11px] text-[#737373]">{a.hint}</span>
+            <div key={a.name} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-2">
+              <span className="block text-sm font-bold text-[var(--c-text)] pb-1.5 border-b border-[var(--c-brand)]/30">{a.name}</span>
+              <span className="block text-[11px] text-[var(--c-muted)]">{a.hint}</span>
               <button
                 type="button"
                 onClick={() => void download(a)}
                 disabled={count === undefined || count === 0 || busy !== ''}
-                className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#0F9D58] text-[#0B5E3B] bg-white hover:bg-[#EAF7F0] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {busy === a.file || count === undefined ? <DotsSpinner /> : <Download className="w-3.5 h-3.5" />}
                 {count == null ? 'تنزيل' : `تنزيل (${count} عميل)`}

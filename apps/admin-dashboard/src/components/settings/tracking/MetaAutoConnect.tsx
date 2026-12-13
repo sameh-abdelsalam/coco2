@@ -13,7 +13,7 @@ import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 export const primaryBtn =
-  'motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#0F9D58] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60';
+  'motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[var(--c-brand)] px-4 py-2.5 text-sm font-bold text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-60';
 
 /**
  * «الربط المعتمد من Meta» for ads: one Facebook sign-in, then the ad account and the pixel are
@@ -82,8 +82,8 @@ export function MetaAutoConnect() {
         <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
       ) : !data.connected ? (
         <div className="space-y-3">
-          <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
-            <span className="block text-sm font-bold text-[#333333]">ربط حساب الإعلانات من Meta</span>
+          <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-2">
+            <span className="block text-sm font-bold text-[var(--c-text)]">ربط حساب الإعلانات من Meta</span>
             <Bullets
               items={[
                 'تسجيل دخول واحد بحساب فيسبوك، ويُضبط البكسل ومفتاح الأحداث دون نسخ أي معرّف.',
@@ -159,7 +159,7 @@ export function MetaAutoConnect() {
             <button
               type="button"
               onClick={() => setRemoving(true)}
-              className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[#C8C8C8] px-4 py-2.5 text-sm text-[#555555] hover:border-[#A8A8A8] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[var(--c-line)] px-4 py-2.5 text-sm text-[var(--c-text-2)] hover:border-[var(--c-line-strong)] cursor-pointer"
             >
               <Unlink className="w-4 h-4" />
               إلغاء الربط
@@ -203,7 +203,7 @@ function RateField({ currency, rate, onSaved }: { currency: string; rate: number
   };
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-[#333333]">سعر التحويل</p>
+      <p className="text-sm font-medium text-[var(--c-text)]">سعر التحويل</p>
       <StatusNote tone={rate ? 'info' : 'waiting'} text={`عملة الحساب الإعلاني ${currency}. اكتب قيمة 1 ${currency} بالجنيه ليُحسب الإنفاق في التقارير.`} />
       <div className="flex items-center gap-2">
         <input
@@ -211,7 +211,7 @@ function RateField({ currency, rate, onSaved }: { currency: string; rate: number
           dir="ltr"
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ''))}
-          className="w-full max-w-sm rounded-control border border-[#C8C8C8] px-3 py-2.5 text-sm focus:border-[#0F9D58] outline-none"
+          className="w-full max-w-sm rounded-control border border-[var(--c-line)] px-3 py-2.5 text-sm focus:border-[var(--c-brand)] outline-none"
           aria-label="سعر التحويل بالجنيه"
         />
         <button type="button" onClick={() => void save()} disabled={saving || !(n > 0) || n === rate} className={primaryBtn}>
@@ -238,7 +238,7 @@ export function OptionList({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-[#333333]">{title}</p>
+      <p className="text-sm font-medium text-[var(--c-text)]">{title}</p>
       {options.length === 0 ? (
         <StatusNote tone="waiting" text={empty ?? 'لا توجد عناصر.'} />
       ) : (
@@ -252,14 +252,14 @@ export function OptionList({
             onClick={() => onChange(o.id)}
             className={cn(
               'motion-micro w-full flex items-center justify-between gap-3 rounded-control border px-4 py-3 text-start cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
-              value === o.id ? 'border-[#0F9D58] bg-[#F4FBF7]' : 'border-[#C8C8C8] hover:border-[#A8A8A8]',
+              value === o.id ? 'border-[var(--c-brand)] bg-[var(--c-surface-2)]' : 'border-[var(--c-line)] hover:border-[var(--c-line-strong)]',
             )}
           >
             <span>
-              <span className="block text-sm text-[#333333]">{o.label}</span>
-              <span className="block text-xs text-[#737373]">{o.off ? 'الحساب غير نشط' : o.hint}</span>
+              <span className="block text-sm text-[var(--c-text)]">{o.label}</span>
+              <span className="block text-xs text-[var(--c-muted)]">{o.off ? 'الحساب غير نشط' : o.hint}</span>
             </span>
-            {value === o.id && <Check className="w-4 h-4 text-[#0F9D58]" />}
+            {value === o.id && <Check className="w-4 h-4 text-[var(--c-brand)]" />}
           </button>
         ))
       )}

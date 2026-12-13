@@ -6,4 +6,4 @@
 const floatShadow = 'shadow-[0_8px_20px_-6px_rgba(23,33,47,0.45)]';
 
 /** The table bulk-action bar (`FloatingActionBar`): solid brand green. */
-export const floatingBarCls = `rounded-bar bg-[#0F9D58] ${floatShadow}`;
+export const floatingBarCls = `rounded-bar bg-[var(--c-brand)] ${floatShadow}`;

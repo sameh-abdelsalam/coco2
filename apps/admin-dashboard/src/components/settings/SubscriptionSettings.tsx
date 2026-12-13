@@ -31,6 +31,7 @@ import { isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { fetchProfile } from '@/lib/api/profile-api';
 import { printSubscriptionInvoice } from '@/lib/print/subscription-invoice';
+import { DateLines } from '@/components/common/DateLines';
 
 /** The payment ways (owner 2026-12-07): each opens EasyKash's page on that way alone. */
 const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[] = [
@@ -118,7 +119,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     return (
       <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك في CoCo Orders.">
         {error ? (
-          <p className="text-xs text-[#555555]">{error}</p>
+          <p className="text-xs text-[var(--c-text-2)]">{error}</p>
         ) : (
           <div className="flex justify-center py-6">
             <DotsSpinner />
@@ -134,9 +135,12 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     <div className="motion-stagger space-y-3">
       <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك في CoCo Orders.">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-[#555555]">{data.trial ? 'التجربة المجانية: 7 أيام بكل المميزات.' : 'بلا عمولة على الطلبات، وبلا حدود للطلبات والمنتجات.'}</p>
+          <p className="text-xs text-[var(--c-text-2)]">{data.trial ? 'التجربة المجانية: 7 أيام بكل المميزات.' : 'بلا عمولة على الطلبات، وبلا حدود للطلبات والمنتجات.'}</p>
           <div
-            className={cn('flex items-center gap-2 px-3 py-2 rounded-container text-sm font-medium', data.active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-50 text-amber-800')}
+            className={cn(
+              'flex items-center gap-2 px-3 py-2 rounded-container text-sm font-medium',
+              data.active ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-amber-50 text-amber-800',
+            )}
           >
             <CalendarClock className="w-4 h-4 shrink-0" />
             {data.active ? `${data.trial ? 'التجربة سارية' : 'ساري'} حتى ${until}` : until ? `انتهى في ${until}` : 'لا يوجد اشتراك مدفوع'}
@@ -150,14 +154,14 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
         {data.plans.length ? (
           <PlanCards plans={data.plans} value={effectivePlan} onChange={setPlan} />
         ) : (
-          <p className="text-xs text-[#555555]">لا توجد باقات متاحة الآن. حاول مرة أخرى بعد قليل.</p>
+          <p className="text-xs text-[var(--c-text-2)]">لا توجد باقات متاحة الآن. حاول مرة أخرى بعد قليل.</p>
         )}
       </Card>
 
       <Card icon={Smartphone} title="رقم الهاتف" description="يُرسل مع الدفعة إلى EasyKash، ويصل عليه كود فوري أو أمان.">
         <div className="max-w-sm space-y-1.5">
           <div className="relative">
-            <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373] pointer-events-none" />
+            <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)] pointer-events-none" />
             <input
               value={mobile}
               onChange={(e) => {
@@ -189,20 +193,20 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
                 type="button"
                 onClick={() => pay(m.id)}
                 disabled={paying !== null || !effectivePlan}
-                className="motion-micro motion-press group flex items-center gap-3 p-3 rounded-container border border-[#C8C8C8] bg-white text-right hover:border-[#0F9D58] hover:bg-[#F4FBF7] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="motion-micro motion-press group flex items-center gap-3 p-3 rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] text-right hover:border-[var(--c-brand)] hover:bg-[var(--c-surface-2)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[#EAF7F0] text-[#0F9D58]">
+                <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[var(--c-brand-soft)] text-[var(--c-brand)]">
                   <m.icon className="w-5 h-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-[#333333]">{m.title}</span>
-                  <span className="block text-[11px] text-[#737373] mt-0.5">{m.hint}</span>
+                  <span className="block text-sm font-medium text-[var(--c-text)]">{m.title}</span>
+                  <span className="block text-[11px] text-[var(--c-muted)] mt-0.5">{m.hint}</span>
                 </span>
-                {paying === m.id ? <DotsSpinner /> : <ChevronLeft className="w-4 h-4 shrink-0 text-[#A8A8A8] group-hover:text-[#0F9D58]" />}
+                {paying === m.id ? <DotsSpinner /> : <ChevronLeft className="w-4 h-4 shrink-0 text-[var(--c-line-strong)] group-hover:text-[var(--c-brand)]" />}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-[#737373]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
+          <p className="text-[11px] text-[var(--c-muted)]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
         </div>
       </Card>
       <PaymentHistory again={again} />
@@ -218,7 +222,7 @@ const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> =
   const left = useCountdown(waiting.expiresAt);
   return (
     <Card icon={Clock} title={place ? `بانتظار الدفع في ${place}` : 'جار تأكيد الدفع'} description="يتم التحقق من الدفعة تلقائيًا، دون تحديث الصفحة.">
-      <div className="space-y-2 text-sm text-[#333333]">
+      <div className="space-y-2 text-sm text-[var(--c-text)]">
         {place ? (
           <>
             <p>
@@ -228,22 +232,22 @@ const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> =
               </span>
               . يُدفع مبلغ {formatMoney(waiting.amount)} بالكود في أي منفذ {place} قبل انتهاء الوقت المتبقي.
             </p>
-            <p className="text-xs text-[#555555]">يُفعَّل الاشتراك هنا تلقائيًا خلال دقائق من الدفع. يمكن أيضًا اختيار طريقة دفع أخرى بالأسفل.</p>
+            <p className="text-xs text-[var(--c-text-2)]">يُفعَّل الاشتراك هنا تلقائيًا خلال دقائق من الدفع. يمكن أيضًا اختيار طريقة دفع أخرى بالأسفل.</p>
           </>
         ) : (
           <>
             <p>إذا اكتمل الدفع في صفحة EasyKash، يظهر الاشتراك مفعّلًا هنا خلال دقيقة.</p>
-            <p className="text-xs text-[#555555]">إذا لم يكتمل الدفع، يمكن اختيار طريقة دفع أخرى بالأسفل.</p>
+            <p className="text-xs text-[var(--c-text-2)]">إذا لم يكتمل الدفع، يمكن اختيار طريقة دفع أخرى بالأسفل.</p>
           </>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#737373]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--c-muted)]">
           <span className="flex items-center gap-2">
             <DotsSpinner />
             جار التحقق
           </span>
           <span>
             الوقت المتبقي للدفع{' '}
-            <span dir="ltr" className="tabular-nums font-medium text-[#333333]">
+            <span dir="ltr" className="tabular-nums font-medium text-[var(--c-text)]">
               {left}
             </span>
           </span>
@@ -266,9 +270,9 @@ function useCountdown(iso: string): string {
 }
 
 const HISTORY_STATUS: Record<SubscriptionPayment['status'], { label: string; cls: string }> = {
-  paid: { label: 'مدفوعة', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  paid: { label: 'مدفوعة', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
   pending: { label: 'بانتظار الدفع', cls: 'bg-amber-50 text-amber-800' },
-  expired: { label: 'انتهت مهلتها', cls: 'bg-[#F4FBF7] text-[#555555]' },
+  expired: { label: 'انتهت مهلتها', cls: 'bg-[var(--c-surface-2)] text-[var(--c-text-2)]' },
 };
 
 const WAY_NAMES: Record<string, string> = { card: 'بطاقة بنكية', wallet: 'محفظة إلكترونية', applepay: 'Apple Pay', fawry: 'فوري', aman: 'أمان' };
@@ -293,7 +297,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
       <CardTable>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['التاريخ', 'المبلغ', 'طريقة الدفع', 'الحالة', 'رقم العملية', 'الفاتورة'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium">
                   {h}
@@ -301,10 +305,12 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {rows.map((p) => (
               <tr key={p.id}>
-                <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(p.paidAt ?? p.createdAt)}</td>
+                <td className="py-2.5 px-1.5 tabular-nums">
+                  <DateLines text={formatCairoTime(p.paidAt ?? p.createdAt)} />
+                </td>
                 <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
                 <td className="py-2.5 px-1.5">{WAY_NAMES[p.method] ?? (p.method || 'لا يوجد')}</td>
                 <td className="py-2.5 px-1.5">
@@ -320,7 +326,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
                     <button
                       type="button"
                       onClick={() => void printInvoice(p)}
-                      className="motion-micro inline-flex items-center gap-1 text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer"
+                      className="motion-micro inline-flex items-center gap-1 text-[var(--c-brand)] hover:text-[var(--c-brand)] cursor-pointer"
                     >
                       <Printer className="size-3.5" />
                       طباعة

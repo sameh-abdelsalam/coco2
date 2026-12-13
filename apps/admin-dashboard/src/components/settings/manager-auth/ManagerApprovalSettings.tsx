@@ -25,12 +25,12 @@ export async function prefetchApprovalStatus() {
 function ProtectedActionsCard() {
   return (
     <Card icon={ShieldAlert} title="العمليات التي تحتاج موافقة" description="يتمها مالك المتجر مباشرة، ويحتاج عضو الفريق إلى كود من تطبيق المصادقة لدى المدير.">
-      <ul className="text-xs text-[#333333] space-y-1.5 list-disc pr-5">
+      <ul className="text-xs text-[var(--c-text)] space-y-1.5 list-disc pr-5">
         <li>رد المبالغ للعملاء.</li>
         <li>إعادة فتح طلب مغلق.</li>
         <li>حذف الطلبات والعملاء والمنتجات والسجلات.</li>
       </ul>
-      <p className="text-xs text-[#555555] leading-relaxed">إذا لم يُربط تطبيق المصادقة، تبقى هذه العمليات لمالك المتجر وحده.</p>
+      <p className="text-xs text-[var(--c-text-2)] leading-relaxed">إذا لم يُربط تطبيق المصادقة، تبقى هذه العمليات لمالك المتجر وحده.</p>
     </Card>
   );
 }
@@ -67,7 +67,7 @@ export function ManagerApprovalSettings() {
         {failed ? (
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs text-rose-700">تعذّر تحميل حالة تطبيق المصادقة. {failed}</p>
-            <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
+            <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
               حاول مرة أخرى
             </button>
           </div>
@@ -88,7 +88,7 @@ export function ManagerApprovalSettings() {
           description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة."
           aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}
         >
-          <p className="text-xs text-[#555555] leading-relaxed">
+          <p className="text-xs text-[var(--c-text-2)] leading-relaxed">
             {status.enabled ? 'العمليات المحمية تحتاج كودًا من تطبيق المصادقة لدى المدير.' : 'لم يُربط تطبيق المصادقة بعد، فالعمليات المحمية متاحة لمالك المتجر فقط.'}
           </p>
         </Card>

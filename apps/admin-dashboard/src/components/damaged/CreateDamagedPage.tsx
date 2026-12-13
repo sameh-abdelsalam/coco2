@@ -82,7 +82,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <Card icon={PackageX} title="القطعة التالفة" description="اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">المنتج</span>
+            <span className="text-xs font-bold text-[var(--c-text-2)]">المنتج</span>
             <FloatingList
               open={results.length > 0}
               onClose={() => setQuery('')}
@@ -97,10 +97,10 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                           setVariant(p.variants[0]?.name ?? '');
                           setQuery('');
                         }}
-                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
+                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[var(--c-brand-soft)] cursor-pointer"
                       >
-                        <span className="font-bold text-[#333333]">{p.name}</span>
-                        <span className="font-mono text-[#555555]">{p.code}</span>
+                        <span className="font-bold text-[var(--c-text)]">{p.name}</span>
+                        <span className="font-mono text-[var(--c-text-2)]">{p.code}</span>
                       </button>
                     </li>
                   ))}
@@ -108,7 +108,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
               }
             >
               <div className="relative">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
                 <input
                   value={query || productName}
                   onChange={(e) => {
@@ -124,7 +124,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
             <FieldError message={errors.product} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">الكمية</span>
+            <span className="text-xs font-bold text-[var(--c-text-2)]">الكمية</span>
             <input
               value={quantity}
               onChange={(e) => setQuantity(integerDigits(e.target.value))}
@@ -138,9 +138,9 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           <Chips label="المتغير" options={product.variants.map((v) => ({ id: v.name, label: v.name }))} value={variant} onChange={setVariant} />
         )}
         <label className="flex flex-col gap-1.5 max-w-xs">
-          <span className="text-xs font-bold text-[#555555]">تكلفة القطعة</span>
+          <span className="text-xs font-bold text-[var(--c-text-2)]">تكلفة القطعة</span>
           <MoneyInput value={unitCost} onChange={setUnitCost} label="تكلفة القطعة" placeholder={suggestedCost !== undefined ? String(suggestedCost) : '0'} />
-          <span className="text-[11px] text-[#737373]">
+          <span className="text-[11px] text-[var(--c-muted)]">
             {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
           </span>
           <FieldError message={errors.unitCost} />
@@ -150,7 +150,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <Card icon={ClipboardList} title="سبب التلف وما حدث للقطع" description="اختر من أين جاء التالف، واكتب السبب إن أردت، وحدد ما حدث للقطع." bodyClassName="p-4 sm:p-5 space-y-4">
         <Chips label="المصدر" options={DAMAGE_SOURCES} value={source} onChange={(v) => setSource(v as DamageSource)} />
         <label className="flex flex-col gap-1.5 max-w-2xl">
-          <span className="text-xs font-bold text-[#555555]">السبب (اختياري)</span>
+          <span className="text-xs font-bold text-[var(--c-text-2)]">السبب (اختياري)</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: كسر أثناء التخزين" className={inputCls} />
         </label>
         <Chips label="ماذا حدث للقطع؟" options={DAMAGE_STATUSES} value={status} onChange={(v) => setStatus(v as DamageStatus)} />

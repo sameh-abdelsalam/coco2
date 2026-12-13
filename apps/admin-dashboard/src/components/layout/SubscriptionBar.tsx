@@ -83,7 +83,7 @@ export const SubscriptionBar: React.FC<{ view: SubscriptionView }> = ({ view }) 
         <button
           type="button"
           onClick={() => navigate('/settings/subscription')}
-          className="motion-micro motion-press inline-flex items-center px-3 py-1.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-medium cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center px-3 py-1.5 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs font-medium cursor-pointer"
         >
           ادفع الاشتراك
         </button>

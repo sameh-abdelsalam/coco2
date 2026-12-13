@@ -28,7 +28,7 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">{section.label}</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-bold text-[var(--c-text-2)] uppercase tracking-wider px-2">{section.label}</SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
             {section.items.map((item) => {
               // A sub-page (orders/new, ads/links) or a page shown as its tab (categories) lights its menu item.
@@ -43,7 +43,7 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="group/item relative text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
+                    className="group/item relative text-xs text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control transition-none data-[active=true]:bg-[var(--c-brand-soft)] data-[active=true]:text-[var(--c-brand)]"
                   >
                     <a
                       className={pending > 0 ? 'pl-8' : undefined}
@@ -59,7 +59,7 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                       onPointerEnter={() => preloadPage(item.id)}
                       onFocus={() => preloadPage(item.id)}
                     >
-                      <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
+                      <item.icon className="w-4 h-4 text-[var(--c-brand)] group-hover/item:text-[var(--c-brand)] group-data-[active=true]/item:text-[var(--c-brand)] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </a>
                   </SidebarMenuButton>

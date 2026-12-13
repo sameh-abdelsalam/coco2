@@ -5,8 +5,9 @@ import { cn } from 'cn';
 import { errorMessage } from '@/lib/api/client';
 import { notify, openPage } from '@/lib/notify';
 import { markNoticesRead, NOTICE_KINDS, type Notice } from '@/lib/notices';
+import { cairoFormat } from '@/lib/order-dates';
 
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 /** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
 const noticeTime = (iso: string) => {
   const d = new Date(iso);
@@ -58,15 +59,15 @@ export function NoticesList({
     }
   };
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-white overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-        <span className="text-sm text-[#333333]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
+    <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
+        <span className="text-sm text-[var(--c-text)]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
         {unread > 0 && (
           <button
             type="button"
             disabled={marking}
             onClick={() => void markRead([])}
-            className="motion-micro inline-flex items-center gap-1 text-xs text-[#0B5E3B] cursor-pointer disabled:opacity-50"
+            className="motion-micro inline-flex items-center gap-1 text-xs text-[var(--c-brand)] cursor-pointer disabled:opacity-50"
           >
             <CheckCheck className="w-3.5 h-3.5" />
             تعليم الكل كمقروء
@@ -75,27 +76,27 @@ export function NoticesList({
       </div>
       {list.length === 0 ? (
         failed ? (
-          <div className="px-3 py-10 text-center text-xs text-[#555555] space-y-2" role="alert">
+          <div className="px-3 py-10 text-center text-xs text-[var(--c-text-2)] space-y-2" role="alert">
             <p>تعذّر تحميل الإشعارات الآن.</p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+                className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
               >
                 إعادة المحاولة
               </button>
             )}
           </div>
         ) : loading ? (
-          <p className="px-3 py-10 flex items-center justify-center gap-2 text-xs text-[#555555]" role="status">
-            <DotsSpinner className="text-[#0F9D58]" /> جارٍ تحميل الإشعارات
+          <p className="px-3 py-10 flex items-center justify-center gap-2 text-xs text-[var(--c-text-2)]" role="status">
+            <DotsSpinner className="text-[var(--c-brand)]" /> جارٍ تحميل الإشعارات
           </p>
         ) : (
-          <p className="px-3 py-10 text-center text-xs text-[#737373]">{empty}</p>
+          <p className="px-3 py-10 text-center text-xs text-[var(--c-muted)]">{empty}</p>
         )
       ) : (
-        <ul className="divide-y divide-[#C8C8C8]">
+        <ul className="divide-y divide-[var(--c-line)]">
           {list.map((n) => {
             const Icon = NOTICE_KINDS[n.kind]?.icon ?? Bell;
             return (
@@ -109,17 +110,19 @@ export function NoticesList({
                     onOpen?.();
                     if (n.link) openPage(n.link);
                   }}
-                  className={cn('motion-micro w-full text-right flex items-start gap-2.5 px-3 py-2.5 cursor-pointer', !n.readAt && 'bg-[#F4FBF7]')}
+                  className={cn('motion-micro w-full text-right flex items-start gap-2.5 px-3 py-2.5 cursor-pointer', !n.readAt && 'bg-[var(--c-surface-2)]')}
                 >
-                  <span className={cn('shrink-0 w-8 h-8 rounded-icon flex items-center justify-center', NOTICE_KINDS[n.kind]?.tone ?? 'text-[#333333] bg-[#EAF7F0]')}>
+                  <span
+                    className={cn('shrink-0 w-8 h-8 rounded-icon flex items-center justify-center', NOTICE_KINDS[n.kind]?.tone ?? 'text-[var(--c-text)] bg-[var(--c-brand-soft)]')}
+                  >
                     <Icon className="w-4 h-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-[#333333]">{n.title}</span>
-                    {n.body && <span className="block text-xs text-[#555555] leading-relaxed">{n.body}</span>}
-                    <span className="block text-[11px] text-[#737373] mt-0.5">{noticeTime(n.createdAt)}</span>
+                    <span className="block text-sm text-[var(--c-text)]">{n.title}</span>
+                    {n.body && <span className="block text-xs text-[var(--c-text-2)] leading-relaxed">{n.body}</span>}
+                    <span className="block text-[11px] text-[var(--c-muted)] mt-0.5">{noticeTime(n.createdAt)}</span>
                   </span>
-                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-hidden="true" />}
+                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[var(--c-brand)]" aria-hidden="true" />}
                   {!n.readAt && <span className="sr-only">غير مقروء</span>}
                 </button>
               </li>

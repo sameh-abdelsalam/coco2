@@ -176,7 +176,7 @@ export const DamagedManagementPage: React.FC = () => {
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
           <Stat label="بانتظار القرار" value={sums?.pending ?? 0} tone="text-amber-600" />
-          <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[#0B5E3B]" />
+          <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[var(--c-brand)]" />
         </div>
       </Card>
 
@@ -201,7 +201,7 @@ export const DamagedManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>
@@ -212,7 +212,7 @@ export const DamagedManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {list.loading || pageRows.length === 0 ? (
               <EmptyTableRow
                 colSpan={8}
@@ -232,22 +232,22 @@ export const DamagedManagementPage: React.FC = () => {
                         <SelectionCheckbox state={selection.isSelected(d.id)} onChange={() => selection.toggle(d.id)} label={`تحديد ${d.productName}`} />
                       </td>
                       <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#333333]">{d.productName}</span>
+                        <span className="block font-bold text-[var(--c-text)]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[10px] text-[#555555] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[10px] text-[var(--c-text-2)] mt-0.5">{d.variant}</span>}
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[var(--c-text)]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
                           {/* A repaired or compensated piece costs the store nothing: say why instead of a bare 0 (H-10). */}
                           {d.status === 'repaired' || d.status === 'claimed' ? (
-                            <span className="text-[#15803D]">لا خسارة ({d.status === 'repaired' ? 'أُصلح' : 'عُوّض'})</span>
+                            <span className="text-[var(--c-brand)]">لا خسارة ({d.status === 'repaired' ? 'أُصلح' : 'عُوّض'})</span>
                           ) : (
-                            <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#555555]')}>{money(damageLoss(d))}</span>
+                            <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[var(--c-text-2)]')}>{money(damageLoss(d))}</span>
                           )}
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#333333]">
+                      <td className="py-3 px-1.5 align-middle text-[var(--c-text)]">
                         {sourceLabel(d.source)}
                         {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[10px] mt-0.5" />}
                       </td>
@@ -256,7 +256,7 @@ export const DamagedManagementPage: React.FC = () => {
                           <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(d.date)}</td>
+                      <td className="py-3 px-1.5 align-middle text-[var(--c-text-2)] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           <button
@@ -264,7 +264,7 @@ export const DamagedManagementPage: React.FC = () => {
                             onClick={() => navigate(`/damaged/${d.id}/edit`)}
                             title="تعديل"
                             aria-label={`تعديل ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -273,7 +273,7 @@ export const DamagedManagementPage: React.FC = () => {
                             onClick={() => setDeleting(d)}
                             title="حذف"
                             aria-label={`حذف ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

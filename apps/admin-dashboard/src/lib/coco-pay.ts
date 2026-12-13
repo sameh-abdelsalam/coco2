@@ -20,7 +20,7 @@ export function cocoPayApp(channels: Integration[]): Integration {
     summary: 'يحوّل العميل بفودافون كاش أو انستا باي، ويتأكد الدفع تلقائيًا من هاتفك.',
     howItWorks: 'يفتح العميل صفحة الدفع فيرى المبلغ والأرقام، ويقرأ تطبيق CoCo Pay على هاتفك رسالة التحويل ويؤكد الطلب تلقائيًا.',
     mark: 'CoCo',
-    tile: 'bg-[#0F9D58] text-white',
+    tile: 'bg-[var(--c-brand)] text-[var(--c-on-brand)]',
     installed: own.some((a) => a.installed),
     enabled: own.some((a) => a.installed && a.enabled),
     settings: {},

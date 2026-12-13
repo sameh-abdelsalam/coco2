@@ -9,7 +9,19 @@ export default defineConfig({
   // In development /api goes to the local Go API (tools/dev-api.sh), like nginx does on the server,
   // so the dashboard calls the same address everywhere (VITE_API_URL=/api/v1).
   server: {
-    proxy: { '/api': 'http://127.0.0.1:8080' },
+    // API_TARGET=https://dashboard.cocoorders.com tries the local dashboard against the live API (owner, 2026-12-13):
+    // the request looks as if it came from the live dashboard (Host and Origin), so its sign-in works.
+    proxy: {
+      '/api': process.env.API_TARGET
+        ? {
+            target: process.env.API_TARGET,
+            changeOrigin: true,
+            secure: true,
+            headers: { origin: process.env.API_TARGET },
+            cookieDomainRewrite: '',
+          }
+        : 'http://127.0.0.1:8080',
+    },
   },
   resolve: {
     alias: {

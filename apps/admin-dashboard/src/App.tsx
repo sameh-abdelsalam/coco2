@@ -53,7 +53,7 @@ export function App() {
       <ScrollToTop />
       <AppSidebar activeId={activePage} onNavigateTab={handleNavigate} />
 
-      <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
+      <SidebarInset className="bg-[var(--c-surface)] flex flex-col flex-1 min-w-0">
         <SubscriptionBar view={sub} />
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}

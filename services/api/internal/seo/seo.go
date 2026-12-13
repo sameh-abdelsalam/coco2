@@ -142,6 +142,10 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 	host := h.host(r)
 	ctx := r.Context()
 	if host == h.platformHost || host == "www."+h.platformHost {
+		if r.URL.Query().Has("site") {
+			h.platformSite(w)
+			return
+		}
 		h.platformIndex(w, r)
 		return
 	}
@@ -236,6 +240,19 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 }
 
 // platformIndex lists the sitemap of every active store on its subdomain (stores on their own domain list theirs there).
+// IntroPages are the intro site's own pages (apps/landing-site App.tsx routes).
+var IntroPages = []string{"/", "/privacy", "/terms", "/refund", "/data-deletion", "/ai"}
+
+// platformSite is the intro site's sitemap, the first entry of the platform index (/sitemap.xml?site): an index may
+// list only sitemaps, so its pages need a sitemap of their own. Same path, so nginx needs no new rule.
+func (h *Handler) platformSite(w http.ResponseWriter) {
+	set := urlSet{NS: sitemapNS}
+	for _, p := range IntroPages {
+		set.URLs = append(set.URLs, urlEntry{Loc: "https://" + h.platformHost + p})
+	}
+	writeXML(w, set)
+}
+
 func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> '' AND `+db.StoreState+` <> 'closed'
 		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active' AND NOT d.away) ORDER BY t.slug LIMIT 49000`)
@@ -244,7 +261,7 @@ func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	idx := sitemapIndex{NS: sitemapNS}
+	idx := sitemapIndex{NS: sitemapNS, Sitemaps: []urlEntry{{Loc: "https://" + h.platformHost + "/sitemap.xml?site"}}}
 	for rows.Next() {
 		var slug string
 		if err := rows.Scan(&slug); err != nil {

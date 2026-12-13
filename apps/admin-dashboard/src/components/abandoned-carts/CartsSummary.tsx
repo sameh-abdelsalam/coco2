@@ -62,8 +62,8 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
         <Stat label="سلات سُجّلت" value={num(total)} />
         <Stat label="ما زالت متروكة" value={num(total - recovered)} sub={sub(stats?.stillAbandonedValue ?? 0)} tone="text-amber-600" />
-        <Stat label="عادت وتحولت إلى طلب" value={num(recovered)} sub={sub((stats?.recoveredWhatsappValue ?? 0) + (stats?.recoveredSelfValue ?? 0))} tone="text-[#0B5E3B]" />
-        <Stat label="نسبة الاسترجاع" value={stats ? `${recoveryRate}%` : '-'} tone="text-[#0B5E3B]" />
+        <Stat label="عادت وتحولت إلى طلب" value={num(recovered)} sub={sub((stats?.recoveredWhatsappValue ?? 0) + (stats?.recoveredSelfValue ?? 0))} tone="text-[var(--c-brand)]" />
+        <Stat label="نسبة الاسترجاع" value={stats ? `${recoveryRate}%` : '-'} tone="text-[var(--c-brand)]" />
         <Stat label="عادت بعد رسالة واتساب" value={num(byWhatsApp)} sub={sub(stats?.recoveredWhatsappValue ?? 0)} />
         <Stat label="عادت تلقائيًا" value={num(bySelf)} sub={sub(stats?.recoveredSelfValue ?? 0)} />
       </div>
