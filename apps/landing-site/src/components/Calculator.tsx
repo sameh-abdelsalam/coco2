@@ -10,8 +10,8 @@ import { useLang, type T } from '../i18n';
 
 // Published prices read on 2026-12-13, in EGP (1 USD = 54.242): change them together with the year shown below.
 const USD = 54.242;
-/** A store platform: 4 cents on every order (its 100 dollar monthly plan is cheaper only above 2,500, the slider's end). */
-const ORDER_FEE = 0.04 * USD;
+/** A store platform's commission on every order, in EGP: the owner's average (EasyOrders' global page says 4 cents, 2.17). */
+const ORDER_FEE = 2;
 /** A freelancer's theme on such a platform: the middle of 25 to 50 dollars, the usual project budgets on Mostaql. */
 const THEME = 2000;
 /** Meta's price of one confirmation message (metachannels/prices.go). */
@@ -32,9 +32,12 @@ type Line = { text: T; how: T; year: number };
 function separateLines(orders: number, picked: ServiceId[]): Line[] {
   const lines: Line[] = [];
   if (picked.includes('store')) {
-    const fee = ORDER_FEE.toFixed(2);
     lines.push(
-      { text: { ar: 'عمولة منصة المتجر', en: 'Store platform commission' }, how: { ar: `${fee} ج.م على كل طلب`, en: `${fee} EGP on every order` }, year: orders * ORDER_FEE * 12 },
+      {
+        text: { ar: 'عمولة منصة المتجر', en: 'Store platform commission' },
+        how: { ar: `متوسط ${ORDER_FEE} ج.م على كل طلب`, en: `${ORDER_FEE} EGP an order on average` },
+        year: orders * ORDER_FEE * 12,
+      },
       { text: { ar: 'مصمم يعمل لك الثيم', en: 'A designer for your theme' }, how: { ar: 'متوسط السعر، مرة واحدة', en: 'Average price, paid once' }, year: THEME },
     );
   }
