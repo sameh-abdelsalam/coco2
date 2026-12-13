@@ -61,21 +61,24 @@ func (w *Worker) check(ctx context.Context, d row) result {
 	}
 	platform := platformIPs(ctx, w.resolver, w.platformHost)
 	if len(platform) == 0 {
-		return result{Status: d.Status, Message: d.Message, Attempts: d.Attempts, Next: now.Add(5 * time.Minute)}
+		return result{Status: d.Status, Message: d.Message, Attempts: d.Attempts, Next: now.Add(5 * time.Minute), Away: d.Away}
 	}
-	ok, why := pointsAt(ctx, w.resolver, d.Domain, platform)
+	ok, elsewhere, why := pointsAt(ctx, w.resolver, d.Domain, platform)
 	if !ok {
 		if d.Status == StatusActive {
 			// The store keeps working on its certificate until it ends; the merchant is told why.
-			return result{Status: StatusActive, Message: why, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+			return result{Status: StatusActive, Message: why, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1)), Away: true}
+		}
+		if elsewhere || d.Status == StatusReady {
+			return w.prepare(ctx, d)
 		}
 		return retry(StatusPending, why)
 	}
 	wwwOK := true
 	if d.WithWWW {
-		wwwOK, _ = pointsAt(ctx, w.resolver, "www."+d.Domain, platform)
+		wwwOK, _, _ = pointsAt(ctx, w.resolver, "www."+d.Domain, platform)
 	}
-	if d.Status == StatusActive && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
+	if (d.Status == StatusActive || d.Status == StatusReady) && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
 		// With the www option on, the certificate must cover www as well. If the record points
 		// now but the stored certificate does not cover it, the check falls through and the
 		// certificate is made again at once, so a record the merchant adds later is picked up in
@@ -113,6 +116,52 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		res.Next = now.Add(nextCheck(1))
 	}
 	return res
+}
+
+// prepare makes the certificate of a domain whose previous website still works, proved by TXT
+// records, so the store opens with no warning the moment the merchant changes the domain's record.
+func (w *Worker) prepare(ctx context.Context, d row) result {
+	now := time.Now()
+	if d.CertPEM != "" && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
+		// The store already opens for a ready domain, so this check only moves it to active.
+		return result{Status: StatusReady, Next: now.Add(5 * time.Minute),
+			Message: "شهادة الأمان جاهزة. غيّر سجل النطاق ليشير إلى المنصة في الوقت الذي يناسبك. إذا كان النطاق على Cloudflare فأوقف البروكسي (السحابة البرتقالية) لهذا السجل."}
+	}
+	wait := func(status, msg string) result {
+		return result{Status: status, Message: msg, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+	}
+	names := []string{d.Domain}
+	if d.WithWWW {
+		names = append(names, "www."+d.Domain)
+	}
+	const later = "تعذّر تجهيز شهادة الأمان الآن، ستُعاد المحاولة تلقائيًا. موقعك الحالي يعمل كما هو."
+	o := d.Order
+	if o == nil || time.Until(o.Expires) < 10*time.Minute || !slices.Equal(o.Names, names) {
+		var err error
+		if o, err = w.issuer.BeginTXT(ctx, names); err == nil {
+			err = w.store.saveOrder(ctx, d, o)
+		}
+		if err != nil {
+			w.log.Warn("certificate order failed", "domain", d.Domain, "error", err)
+			return wait(StatusPending, later)
+		}
+	}
+	if !hasTXT(ctx, w.resolver, o.TXT) {
+		return wait(StatusPending, "موقعك الحالي يعمل كما هو. أضف سجل التحقق (TXT) الموضح لتُصدر شهادة الأمان قبل نقل النطاق.")
+	}
+	cert, key, notAfter, err := w.issuer.FinishTXT(ctx, o)
+	if err != nil {
+		w.log.Warn("certificate by TXT failed", "domain", d.Domain, "error", err)
+		if errors.Is(err, ErrOrderDead) {
+			if err := w.store.saveOrder(ctx, d, nil); err != nil {
+				w.log.Warn("drop certificate order", "domain", d.Domain, "error", err)
+			}
+			return wait(StatusFailed, "لم يُقبل سجل التحقق. سيظهر سجل TXT جديد خلال دقائق، أضفه بدل السابق. موقعك الحالي يعمل كما هو.")
+		}
+		return wait(StatusPending, later)
+	}
+	return result{Status: StatusReady, Next: now.Add(5 * time.Minute), CertPEM: cert, KeyPEM: key, ExpiresAt: notAfter,
+		Message: "شهادة الأمان جاهزة. غيّر سجل النطاق ليشير إلى المنصة في الوقت الذي يناسبك."}
 }
 
 // wwwMissing says the domain works but www does not, with the record that fixes it.

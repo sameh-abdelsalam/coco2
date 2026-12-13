@@ -4,11 +4,38 @@ import { cellNumber } from '@/lib/csv';
 import { ensureCategory, UNCATEGORIZED } from '@/lib/categories-store';
 import { generateProductCode, type Product, type ProductVariant } from '@/lib/products-data';
 import { productsStore, saveProduct } from '@/lib/products-store';
+import { saveOldLinks } from '@/lib/api/old-links-api';
+import { importImage } from '@/lib/api/uploads-api';
 
 /**
  * Importing products from CSV (owner, 2026-11-28). One line per variant: lines with the same
  * product name make one product; a line without a variant is a product sold as one item.
+ * Moving a store in (owner, 2026-12-13): the pictures are copied from their addresses, and the
+ * product's address in the previous website opens the new product. Files that write the name once
+ * and repeat only the product's link on its other lines are read too.
  */
+
+interface ImportedProduct {
+  product: Product;
+  pictures: string[];
+  oldLinks: string[];
+}
+
+const MAX_PICTURES = 10;
+
+/** The picture addresses in a cell: one, or several split by a comma, a space or a line. */
+const picturesIn = (cell: string) =>
+  cell
+    .split(/[\s|;]+|,(?=\s*https?:)/)
+    .map((u) => u.trim().replace(/,$/, ''))
+    .filter((u) => /^https?:\/\/\S+$/i.test(u));
+
+/** A product's addresses in the previous website; a bare name is what such sites write after /products/ or /product/. */
+const oldLinksOf = (cell: string) => {
+  const v = cell.trim();
+  if (!v) return [];
+  return /[/?]/.test(v) ? [v] : [`/products/${v}`, `/product/${v}`];
+};
 
 const H = {
   name: 'اسم المنتج',
@@ -21,21 +48,29 @@ const H = {
   code: 'كود المنتج',
   description: 'الوصف',
   published: 'منشور',
+  // Before the link: a column named "image url" is the picture's.
+  pictures: 'روابط الصور',
+  oldLink: 'الرابط القديم',
 };
 
 const yes = (v: string) => !/^(لا|no|false|0)$/i.test(v.trim());
 
-function read(records: Record<string, string>[]): ImportRow<Product>[] {
+export function readProducts(records: Record<string, string>[]): ImportRow<ImportedProduct>[] {
   const existing = new Set(productsStore.getAll().map((p) => p.name.trim()));
   const groups = new Map<string, { line: number; r: Record<string, string> }[]>();
+  const byLink = new Map<string, string>();
   records.forEach((r, i) => {
     const name = (r[H.name] ?? '').trim();
-    const key = name || `\u0000${i}`;
+    const link = (r[H.oldLink] ?? '').trim();
+    const key = name || byLink.get(link) || `\u0000${i}`;
+    if (name && link) byLink.set(link, name);
     groups.set(key, [...(groups.get(key) ?? []), { line: i + 2, r }]);
   });
 
-  const out: ImportRow<Product>[] = [];
-  for (const [key, lines] of groups) {
+  const out: ImportRow<ImportedProduct>[] = [];
+  for (const [key, all] of groups) {
+    // A line with neither name, price nor variant only adds a picture to its product.
+    const lines = all.filter((l, j) => j === 0 || [H.name, H.price, H.variant].some((h) => (l.r[h] ?? '').trim()));
     const name = key.startsWith('\u0000') ? '' : key;
     const line = lines[0].line;
     const label = name || 'بدون اسم';
@@ -93,22 +128,26 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
       line,
       label: `${name} (${variants.length} ${variants.length === 1 ? 'سعر' : 'متغيرات'})`,
       value: {
-        id,
-        name,
-        code,
-        category: (first[H.category] ?? '').trim() || UNCATEGORIZED,
-        description: (first[H.description] ?? '').trim() || undefined,
-        images: [],
-        hasVariants,
-        variants,
-        status: (first[H.published] ?? '') === '' || yes(first[H.published]) ? 'published' : 'draft',
+        pictures: [...new Set(all.flatMap((l) => picturesIn(l.r[H.pictures] ?? '')))].slice(0, MAX_PICTURES),
+        oldLinks: [...new Set(all.flatMap((l) => oldLinksOf(l.r[H.oldLink] ?? '')))],
+        product: {
+          id,
+          name,
+          code,
+          category: (first[H.category] ?? '').trim() || UNCATEGORIZED,
+          description: (first[H.description] ?? '').trim() || undefined,
+          images: [],
+          hasVariants,
+          variants,
+          status: (first[H.published] ?? '') === '' || yes(first[H.published]) ? 'published' : 'draft',
+        },
       },
     });
   }
   return out.sort((a, b) => a.line - b.line);
 }
 
-export const PRODUCT_IMPORT: ImportSpec<Product> = {
+export const PRODUCT_IMPORT: ImportSpec<ImportedProduct> = {
   synonyms: {
     [H.name]: ['المنتج', 'اسم الصنف', 'الصنف', 'product', 'product name', 'title', 'name'],
     [H.price]: ['سعر البيع', 'price', 'sale price'],
@@ -120,20 +159,38 @@ export const PRODUCT_IMPORT: ImportSpec<Product> = {
     [H.code]: ['الكود', 'sku', 'code', 'barcode'],
     [H.description]: ['description', 'body', 'details'],
     [H.published]: ['published', 'active', 'visible'],
+    [H.pictures]: ['الصور', 'الصورة', 'صور المنتج', 'image src', 'images', 'image', 'photo', 'picture'],
+    [H.oldLink]: ['رابط المنتج', 'الرابط', 'handle', 'product url', 'product link', 'permalink'],
   },
   title: 'استيراد المنتجات من ملف',
-  hint: 'سطر لكل متغير: السطور التي لها نفس اسم المنتج تصبح منتجًا واحدًا بمتغيراته، والسطر بدون متغير منتج بسعر واحد. الفئة غير الموجودة تُضاف تلقائيًا، والصور تُضاف بعد الاستيراد من صفحة المنتج.',
+  hint: 'سطر لكل متغير: السطور التي لها نفس اسم المنتج تصبح منتجًا واحدًا بمتغيراته، والسطر بدون متغير منتج بسعر واحد. الفئة غير الموجودة تُضاف تلقائيًا، والصور تُنسخ من روابطها. إذا كان متجرك على موقع آخر فاكتب رابط كل منتج فيه، لينتقل من يفتحه إلى المنتج هنا.',
   headers: Object.values(H),
   example: [
-    ['قميص قطن', '450', 'ملابس رجالي', 'أبيض / L', '550', '250', '10', '', 'قميص قطن مصري', 'نعم'],
-    ['قميص قطن', '450', 'ملابس رجالي', 'أبيض / XL', '550', '250', '6', '', '', 'نعم'],
-    ['محفظة جلد', '300', 'إكسسوارات', '', '', '150', '20', '', '', 'نعم'],
+    ['قميص قطن', '450', 'ملابس رجالي', 'أبيض / L', '550', '250', '10', '', 'قميص قطن مصري', 'نعم', 'https://example.com/shirt.jpg', 'https://example.com/products/shirt'],
+    ['قميص قطن', '450', 'ملابس رجالي', 'أبيض / XL', '550', '250', '6', '', '', 'نعم', '', ''],
+    ['محفظة جلد', '300', 'إكسسوارات', '', '', '150', '20', '', '', 'نعم', '', ''],
   ],
   templateName: 'coco-products-template.csv',
-  read,
-  save: async (p) => {
-    if (p.category !== UNCATEGORIZED) await ensureCategory(p.category);
-    return saveProduct(undefined, p);
+  read: readProducts,
+  save: async ({ product, pictures, oldLinks }) => {
+    if (product.category !== UNCATEGORIZED) await ensureCategory(product.category);
+    const copied = await Promise.allSettled(pictures.map(importImage));
+    const images = copied.flatMap((c) => (c.status === 'fulfilled' ? [c.value] : []));
+    const error = await saveProduct(undefined, { ...product, images });
+    if (error) return error;
+    const notes: string[] = [];
+    if (images.length < pictures.length) notes.push(`تعذّر نسخ ${pictures.length - images.length} من ${pictures.length} صور، أضفها من صفحة المنتج.`);
+    if (oldLinks.length) {
+      // The server gives the product its id: the saved one is in the store now.
+      const saved = productsStore.getAll().find((p) => p.name === product.name && p.code === product.code);
+      try {
+        if (!saved) throw new Error('saved product not found');
+        await saveOldLinks(oldLinks.map((from) => ({ from, to: `/product/${saved.id}` })));
+      } catch {
+        notes.push('تعذّر حفظ رابطه القديم، أضفه من إعدادات المتجر.');
+      }
+    }
+    return notes.length ? { note: notes.join(' ') } : undefined;
   },
   noun: 'منتج',
 };

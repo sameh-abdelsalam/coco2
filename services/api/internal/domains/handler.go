@@ -52,6 +52,11 @@ func (h *Handler) view(r *http.Request, d row) Domain {
 	if d.WithWWW {
 		out.DNS = append(out.DNS, Record{Type: "CNAME", Name: relativeName("www." + d.Domain), Value: h.platformHost})
 	}
+	if d.Order != nil && d.Status != StatusActive && d.Status != StatusReady {
+		for _, t := range d.Order.TXT {
+			out.Verify = append(out.Verify, Record{Type: "TXT", Name: relativeName(t.Host), Value: t.Value})
+		}
+	}
 	return out
 }
 

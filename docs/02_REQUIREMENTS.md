@@ -418,6 +418,17 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   by the host name (no reload) and serves the same store build at the root of the domain; the store
   finds itself with `GET /api/v1/stores/by-host/{host}`, and the domain is allowed to call the store
   API. Blocked customers are blocked on all their numbers (main and extra).
+- Moving a store in (owner, 2026-12-13): its search ranking and sales are kept.
+  - Old links (`internal/oldlinks`, Settings > المتجر > الروابط القديمة): the address of each page in the previous website and
+    the page it opens now, one by one or from a file. Opening one answers 301 with the ad tags kept. A page of the store
+    always wins over an old link, a target that no longer exists answers 404, and a link can never leave the store.
+    Works on the same domain only: addresses on another domain must be redirected by that website.
+  - Products import: `روابط الصور` copies up to 10 pictures a product; `الرابط القديم` saves the product's old address (a full
+    address, or the bare name such files carry). Lines that repeat only the product's link join it. A product saved
+    without a picture or its link is listed at the end.
+  - Certificate before the switch: a domain that answers another website gets TXT records; once they are in place the certificate is made
+    and the status is `ready` («جاهز للنقل»). The store opens the moment the domain's record changes.
+  - The platform address and www move (301) to the store's own domain while its record points here.
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
 - Ads (side-menu section «الإعلانات» since 2026-12-06, `components/ads/AdsPage.tsx`, cards in
   `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات,
@@ -487,7 +498,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0106` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0107` in
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)

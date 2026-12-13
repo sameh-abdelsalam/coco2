@@ -82,6 +82,7 @@ sequenceDiagram
   open them, so the backup keeps the settings file only in the encrypted off-server copy.
 - Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `coco/metachannels/token/v1`).
 - Device keys and AI tool keys are stored as hashes only.
+- `POST /admin/uploads/fetch` reads pictures through `webhooks.PublicTransport` (public addresses only, checked again on each redirect, ports 80 and 443), and answers only bytes that are a JPEG, PNG or WebP. Old links redirect only to the store's own pages (`oldlinks.Target`, and a check on the column).
 - Each webhook endpoint has its own secret, kept encrypted (`webhook_endpoints.secret_sealed`, `webhooks/seal.go` on `platform/seal`, bound to store and endpoint); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`). Carrier credentials, domain keys, manager TOTP secrets and Meta tokens use the same `platform/seal`.
 
 ## 6. Web headers (nginx `coco-headers.conf`)

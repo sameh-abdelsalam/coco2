@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -41,6 +42,12 @@ type Head struct {
 // WithPages turns on GET /seo/page; index is the store app's index.html on disk.
 func (h *Handler) WithPages(data PageData, index string) *Handler {
 	h.pages, h.index = data, &indexFile{path: index}
+	return h
+}
+
+// WithOldLinks answers the addresses of a store's previous website with its new pages.
+func (h *Handler) WithOldLinks(l OldLinks) *Handler {
+	h.old = l
 	return h
 }
 
@@ -78,7 +85,7 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	host := h.host(r)
-	tid, err := h.domains.ByHost(r.Context(), host)
+	tid, domain, err := h.domains.Main(r.Context(), host)
 	if err != nil {
 		if errors.Is(err, domains.ErrNotFound) {
 			w.WriteHeader(http.StatusNotFound)
@@ -88,16 +95,59 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(index)) // the app shows its own "not found" or error
 		return
 	}
-	path := r.Header.Get("X-Original-URI")
-	if u, err := url.Parse(path); err == nil {
-		path = u.Path
+	uri := r.Header.Get("X-Original-URI")
+	path, query, _ := strings.Cut(uri, "?")
+	if domain != "" && host != domain && strings.HasPrefix(uri, "/") {
+		// The platform address and www move to the store's own domain, so search engines keep one copy.
+		moved(w, "https://"+domain+(&url.URL{Path: unescape(path)}).EscapedPath(), query)
+		return
 	}
-	head, err := BuildHead(r.Context(), h.pages, tid, "https://"+host, path)
-	if err != nil {
+	base := "https://" + host
+	head, err := BuildHead(r.Context(), h.pages, tid, base, unescape(path))
+	missing := errors.Is(err, errNoPage)
+	if err != nil && !missing {
 		_, _ = w.Write([]byte(index))
 		return
 	}
+	if h.old != nil && (missing || path == "/" && query != "") {
+		target, rest, err := h.old.Find(r.Context(), tid, uri)
+		if err != nil {
+			slog.Error("old link lookup", "error", err)
+			if missing { // not "no such page": crawlers drop a 404 (nginx serves the plain file)
+				http.Error(w, "error", http.StatusInternalServerError)
+				return
+			}
+		}
+		if target != "" {
+			// Only a page that exists: never a redirect to nothing, and never a loop.
+			if to, err := BuildHead(r.Context(), h.pages, tid, base, target); err == nil {
+				moved(w, to.URL, rest)
+				return
+			}
+		}
+	}
+	if missing && !strings.Contains(query, "page_preview=") { // a draft landing page opens by its preview link
+		w.WriteHeader(http.StatusNotFound) // the app shows its "not found"
+	}
 	_, _ = w.Write([]byte(Inject(index, head)))
+}
+
+// moved sends the visitor and search engines to the page's address for good, with the query (ad
+// tags, campaign data). Kept an hour only, so a corrected link reaches everyone.
+func moved(w http.ResponseWriter, to, query string) {
+	if query != "" {
+		to += "?" + query
+	}
+	w.Header().Set("Location", to)
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.WriteHeader(http.StatusMovedPermanently)
+}
+
+func unescape(path string) string {
+	if p, err := url.PathUnescape(path); err == nil {
+		return p
+	}
+	return path
 }
 
 func clip(s string, n int) string {
@@ -115,8 +165,13 @@ func absolute(base, img string) string {
 	return base + "/" + strings.TrimPrefix(img, "/")
 }
 
+var errNoPage = errors.New("no such page")
+
+// appPages are the store app's own pages (apps/storefront/src/App.tsx) that keep the store's head.
+var appPages = map[string]bool{"": true, "categories": true, "cart": true, "checkout": true, "search": true, "track": true, "fonts": true}
+
 // BuildHead finds the page at path (home, /product/<ref>, /category/<slug>, /<landing slug>).
-// A page that does not exist gets the store's own head; the app shows its "not found".
+// A page that does not exist gets the store's own head with errNoPage.
 func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string) (Head, error) {
 	cfg, err := d.Config(ctx, tid)
 	if err != nil {
@@ -137,10 +192,13 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 	switch {
 	case len(parts) == 2 && parts[0] == "product":
 		p, err := d.Product(ctx, tid, seg(1))
-		if err != nil {
-			return hd, nil
+		if errors.Is(err, storefront.ErrNotFound) {
+			return hd, errNoPage
 		}
-		return productHead(base, store, path, p), nil
+		if err != nil {
+			return hd, nil // a failed read is not a missing page: search engines drop those
+		}
+		return productHead(base, store, "/product/"+url.PathEscape(p.ID), p), nil
 	case len(parts) == 2 && parts[0] == "category":
 		cats, err := d.Categories(ctx, tid)
 		if err != nil {
@@ -156,14 +214,23 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 				if c.Image != "" {
 					hd.Image = absolute(base, c.Image)
 				}
-				hd.URL = base + path
+				ref := c.Slug // one address a category, also when it is opened by its id
+				if ref == "" {
+					ref = c.ID
+				}
+				hd.URL = base + "/category/" + url.PathEscape(ref)
 				return hd, nil
 			}
 		}
+		return hd, errNoPage
 	case len(parts) == 1 && parts[0] == "products":
-		hd.Title, hd.URL = "المنتجات | "+store, base+path
-	case len(parts) == 1 && parts[0] != "":
+		hd.Title, hd.URL = "المنتجات | "+store, base+"/products"
+	case len(parts) == 1 && appPages[parts[0]], len(parts) == 2 && parts[0] == "order-success":
+	case len(parts) == 1:
 		pg, err := d.Landing(ctx, tid, seg(0), "")
+		if errors.Is(err, storefront.ErrNoPage) {
+			return hd, errNoPage
+		}
 		if err != nil {
 			return hd, nil
 		}
@@ -178,6 +245,8 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 				return ph, nil
 			}
 		}
+	default:
+		return hd, errNoPage
 	}
 	return hd, nil
 }

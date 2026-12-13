@@ -19,6 +19,8 @@ export interface ImportRow<T> {
   error?: string;
 }
 
+type SaveResult = string | undefined | { note: string };
+
 /** What an import needs: the columns, how to read the file, and how to save one item. */
 export interface ImportSpec<T> {
   title: string;
@@ -31,8 +33,8 @@ export interface ImportSpec<T> {
   templateName: string;
   /** Reads every record of the file into items (several lines may make one item). */
   read: (records: Record<string, string>[]) => ImportRow<T>[];
-  /** Saves one item; returns the error message, or undefined. */
-  save?: (value: T) => Promise<string | undefined>;
+  /** Saves one item; returns the error message, undefined, or a note about a saved item that still lacks something. */
+  save?: (value: T) => Promise<SaveResult>;
   /**
    * Saves every item in one request instead (a company statement is settled as a whole); returns
    * the error message, or undefined. Takes the place of `save`.
@@ -71,7 +73,7 @@ type Phase =
   | { kind: 'pick' }
   | { kind: 'review'; rows: ImportRow<unknown>[]; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping }
   | { kind: 'saving'; done: number; total: number }
-  | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
+  | { kind: 'done'; saved: number; failed: ImportRow<unknown>[]; notes?: ImportRow<unknown>[] };
 
 /**
  * Importing from a CSV file (owner, 2026-11-28): download the template, pick the file, review the
@@ -178,9 +180,10 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
     try {
       const valid = rows.filter(ready);
       const failed: ImportRow<unknown>[] = [];
+      const notes: ImportRow<unknown>[] = [];
       // A save that throws (network loss, unexpected answer) counts as that item's error, so the
       // window never stays on "saving" with its close button disabled.
-      const attempt = async (save: () => Promise<string | undefined>) => {
+      const attempt = async (save: () => Promise<SaveResult>): Promise<SaveResult> => {
         try {
           return await save();
         } catch (e) {
@@ -211,11 +214,12 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       }
       for (let i = 0; i < valid.length; i++) {
         setPhase({ kind: 'saving', done: i, total: valid.length });
-        const error = await attempt(() => save(valid[i].value as T));
-        if (error) failed.push({ ...valid[i], error });
+        const result = await attempt(() => save(valid[i].value as T));
+        if (typeof result === 'string') failed.push({ ...valid[i], error: result });
+        else if (result) notes.push({ ...valid[i], error: result.note });
       }
       const saved = valid.length - failed.length;
-      setPhase({ kind: 'done', saved, failed });
+      setPhase({ kind: 'done', saved, failed, notes });
       if (saved) notify.success(`تم استيراد ${saved} ${spec.noun}`);
       if (failed.length) notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
     } finally {
@@ -367,6 +371,12 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
               تم حفظ {phase.saved} {spec.noun}.{phase.failed.length > 0 && ` تعذّر حفظ ${phase.failed.length}:`}
             </p>
             {phase.failed.length > 0 && rowsList(phase.failed)}
+            {!!phase.notes?.length && (
+              <>
+                <p className="text-xs text-[#333333]">تم حفظ هذه العناصر، ويبقى إكمالها:</p>
+                {rowsList(phase.notes)}
+              </>
+            )}
           </>
         )}
       </div>

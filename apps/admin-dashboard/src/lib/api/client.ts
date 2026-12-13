@@ -77,6 +77,8 @@ interface RequestOptions {
   signal?: AbortSignal;
   /** A POST that only reads (a price quote): no Idempotency-Key, so the server stores nothing for it. */
   readOnly?: boolean;
+  /** The answer is a file, not JSON: it is returned as a Blob. */
+  blob?: boolean;
 }
 
 /**
@@ -124,7 +126,7 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
 const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
-async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal, readOnly = false): Promise<T> {
+async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob }: RequestOptions = {}): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard', 'X-Device': deviceId() };
   const token = tokenStore.get();
@@ -152,6 +154,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
     if (signal?.aborted) throw e;
     throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   }
+  if (blob && res.ok) return (await res.blob()) as T;
   const unreadable = Symbol('unreadable');
   const parsed = res.status === 204 ? null : await res.json().catch(() => unreadable);
   const data = parsed === unreadable ? null : parsed;
@@ -178,7 +181,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   let approval: Approval | null | undefined = opts.pin ? { kind: approvalKind, value: opts.pin } : batchApproval;
   for (;;) {
     try {
-      const data = await send<T>(method, path, body, approval, opts.signal, opts.readOnly);
+      const data = await send<T>(method, path, body, approval, opts);
       if (approval && batchApproval === null) batchApproval = approval;
       return data;
     } catch (e) {
