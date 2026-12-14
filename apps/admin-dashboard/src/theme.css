@@ -176,7 +176,7 @@ html:not(.light) .border-emerald-300 {
   }
 }
 /* Sign-in and sign-up: 7px like the rest (owner, 2026-12-14). */
-.auth-dark * {
+.auth-dark *:not(.rounded-full) {
   border-radius: 7px !important;
 }
 .auth-dark svg,
