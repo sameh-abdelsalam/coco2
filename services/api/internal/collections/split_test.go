@@ -41,3 +41,32 @@ func TestSplitRemittanceHugeAmounts(t *testing.T) {
 		t.Fatalf("shares %v %v", arr, fee)
 	}
 }
+
+// No line is remitted more than it collected: two lines of 1 piaster, 1 arrived and 1 in fees,
+// used to put both on the last line and leave the first short.
+func TestSplitRemittanceNeverOverLine(t *testing.T) {
+	cases := []struct {
+		amounts       []money.Piasters
+		arrived, fees money.Piasters
+	}{
+		{[]money.Piasters{1, 1}, 1, 1},
+		{[]money.Piasters{2, 2, 2, 2, 1}, 8, 0},
+		{[]money.Piasters{100, 1, 1}, 50, 50},
+		{[]money.Piasters{3, 3, 3}, 4, 4},
+		{[]money.Piasters{1, 10000}, 9999, 1},
+	}
+	for _, c := range cases {
+		arr, fee := SplitRemittance(c.amounts, c.arrived, c.fees)
+		var sa, sf money.Piasters
+		for i := range c.amounts {
+			sa += arr[i]
+			sf += fee[i]
+			if arr[i] < 0 || fee[i] < 0 || arr[i]+fee[i] > c.amounts[i] {
+				t.Errorf("%v arrived %d fees %d: line %d got %d+%d", c.amounts, c.arrived, c.fees, i, arr[i], fee[i])
+			}
+		}
+		if sa != c.arrived || sf != c.fees {
+			t.Errorf("%v: shares add to %d/%d, want %d/%d", c.amounts, sa, sf, c.arrived, c.fees)
+		}
+	}
+}
