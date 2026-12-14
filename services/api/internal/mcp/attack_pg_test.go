@@ -41,7 +41,7 @@ func TestAIToolsAttacks(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO ai_tool_tokens (tenant_id, name, token_hash, token_end) VALUES ($1, 'x', $2, 'test')`, u.TenantID, hashToken(tok)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year' WHERE id = $1`, u.TenantID); err != nil {
+		if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year', period_kind = 'paid' WHERE id = $1`, u.TenantID); err != nil {
 			t.Fatal(err)
 		}
 		return u.TenantID, tok

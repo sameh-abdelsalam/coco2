@@ -66,7 +66,7 @@ func TestMCP(t *testing.T) {
 	if code, _ := rpc(token, "tools/list", nil); code != http.StatusForbidden {
 		t.Fatalf("not subscribed: %d", code)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year' WHERE id = $1`, u.TenantID); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year', period_kind = 'paid' WHERE id = $1`, u.TenantID); err != nil {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
@@ -253,7 +253,7 @@ func TestAITokensAdmin(t *testing.T) {
 	if rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"ChatGPT"}`); rec.Code != http.StatusForbidden {
 		t.Fatalf("not subscribed: %d", rec.Code)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year' WHERE id = $1`, owner.TenantID); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year', period_kind = 'paid' WHERE id = $1`, owner.TenantID); err != nil {
 		t.Fatal(err)
 	}
 	rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"ChatGPT"}`)

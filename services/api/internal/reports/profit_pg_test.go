@@ -90,7 +90,7 @@ func TestProfit(t *testing.T) {
 		var rc string
 		if err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
 			fault_by, shipping_cost_piasters, status, money_status, case_date) VALUES ($1, 'return', $2::uuid, 'x', 'عميل', '01012345678', 'القاهرة',
-			'customer', 3000, 'received', 'settled', '2026-01-01') RETURNING id::text`, tid, b).Scan(&rc); err != nil {
+			'customer', 3000, 'received', 'refunded', '2026-01-01') RETURNING id::text`, tid, b).Scan(&rc); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO return_items (tenant_id, return_case_id, name, quantity, unit_price_piasters, condition)

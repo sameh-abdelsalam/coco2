@@ -41,7 +41,7 @@ func TestInsights(t *testing.T) {
 		retCase := func(id, typ, fault, reason string) (string, error) {
 			var rc string
 			err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
-				fault_by, reason, status, money_status, case_date) VALUES ($1, $2, $3::uuid, 'x', 'عميل', '01012345678', 'القاهرة', $4, $5, 'received', 'settled', '2026-01-01')
+				fault_by, reason, status, money_status, case_date) VALUES ($1, $2, $3::uuid, 'x', 'عميل', '01012345678', 'القاهرة', $4, $5, 'received', 'refunded', '2026-01-01')
 				RETURNING id::text`, tid, typ, id, fault, reason).Scan(&rc)
 			return rc, err
 		}

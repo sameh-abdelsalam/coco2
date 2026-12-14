@@ -33,7 +33,11 @@ func TestNotificationsByPage(t *testing.T) {
 		}
 	}
 	sign := func() string {
-		tok, err := auth.SignJWT("s", auth.Claims{UserID: uuid.NewString(), TenantID: tid.String(), Role: "owner"}, time.Hour, time.Now())
+		var uid uuid.UUID
+		if err := pool.QueryRow(ctx, `INSERT INTO users (tenant_id, name, password_hash, role) VALUES ($1, 'عضو', 'hash', 'owner') RETURNING id`, tid).Scan(&uid); err != nil {
+			t.Fatal(err)
+		}
+		tok, err := auth.SignJWT("s", auth.Claims{UserID: uid.String(), TenantID: tid.String(), Role: "owner"}, time.Hour, time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +120,11 @@ func TestCleanup(t *testing.T) {
 			if !read {
 				return nil
 			}
-			_, err := tx.Exec(ctx, `INSERT INTO notification_reads (notification_id, user_id, tenant_id) VALUES ($1, $2, $3)`, id, uuid.New(), tid)
+			var uid uuid.UUID
+			if err := tx.QueryRow(ctx, `INSERT INTO users (tenant_id, name, password_hash, role) VALUES ($1, 'عضو', 'hash', 'employee') RETURNING id`, tid).Scan(&uid); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO notification_reads (notification_id, user_id, tenant_id) VALUES ($1, $2, $3)`, id, uid, tid)
 			return err
 		})
 		if err != nil {

@@ -83,7 +83,7 @@ func TestRecords(t *testing.T) {
 	}
 	for _, apex := range []string{"example.com", "example.com.eg"} {
 		r := Records(apex, "cocoorders.com", []string{"203.0.113.7", "2001:db8::1"})
-		if len(r) != 1 || r[0].Type != "A" || r[0].Name != "@" || r[0].Value != "203.0.113.7" {
+		if len(r) != 2 || r[0].Type != "A" || r[0].Name != "@" || r[0].Value != "203.0.113.7" || r[1].Type != "AAAA" || r[1].Name != "@" || r[1].Value != "2001:db8::1" {
 			t.Fatalf("%s: %+v", apex, r)
 		}
 	}
