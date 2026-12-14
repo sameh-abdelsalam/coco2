@@ -91,8 +91,9 @@ func (s *Store) Money(ctx context.Context, tid uuid.UUID, start, end time.Time) 
 				out.Refunds += l.Amount
 			case "remittance":
 				out.Remitted += l.Amount
-				out.Fees += l.Fees
 			}
+			// Every fee is a cost: the carrier's on its remittance and the transfer fee of a refund (owner, 2026-12-14).
+			out.Fees += l.Fees
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {

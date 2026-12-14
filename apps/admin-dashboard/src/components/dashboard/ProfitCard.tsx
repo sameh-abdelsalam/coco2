@@ -1,24 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Scale } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { DetailsTable, StatusNote } from '@/components/data-table';
+import { Stat } from '@/components/common/ModulePage';
+import { StatusNote } from '@/components/data-table';
+import { ReportTable } from './ReportTable';
 import type { Profit } from '@/lib/api/reports-api';
 import { formatMoney } from '@/lib/money';
-import { cn } from 'cn';
-
-/** The period's costs, one bar each, largest first (zero costs left out). */
-const costBars = (p: Profit) =>
-  [
-    { name: 'تكلفة البضاعة', value: p.goods },
-    { name: 'الشحن', value: p.shipping },
-    { name: 'شحن المرتجعات', value: p.returnShipping },
-    { name: 'رسوم التحصيل والدفع', value: p.fees },
-    { name: 'التالف', value: p.damaged },
-    { name: 'الإعلانات', value: p.ads },
-  ]
-    .filter((c) => c.value > 0)
-    .sort((a, b) => b.value - a.value);
 
 /**
  * Is the store winning or losing (owner, 2026-12-04): the net of the period in green or red, every
@@ -27,22 +14,20 @@ const costBars = (p: Profit) =>
 export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string }) {
   const navigate = useNavigate();
   const win = p.net >= 0;
-  const bars = costBars(p);
   return (
     <Card icon={Scale} title="صافي المكسب" description={`المبالغ التي دخلت للمتجر من طلبات ${periodLabel}، وكل تكلفة خرجت منها، والباقي للمتجر.`}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs text-[var(--c-text-2)]">{win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}</p>
-          <p className={cn('text-3xl font-bold', win ? 'text-[var(--c-brand)]' : 'text-rose-700')} dir="ltr">
-            {formatMoney(p.net)}
-          </p>
-        </div>
-        <p className="text-xs text-[var(--c-text-2)]">
-          دخل {formatMoney(p.income)} وخرج {formatMoney(p.costs)}
-        </p>
+      {/* The verdict, then what came in and what went out, side by side (owner, 2026-12-14). */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <Stat
+          label={win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}
+          value={<span dir="ltr">{formatMoney(p.net)}</span>}
+          tone={win ? 'text-[var(--c-brand)]' : 'text-rose-700'}
+        />
+        <Stat label="ما دخل" value={formatMoney(p.income)} />
+        <Stat label="ما خرج" value={formatMoney(p.costs)} />
       </div>
 
-      <DetailsTable
+      <ReportTable
         headers={['البند', 'المبلغ']}
         rows={[
           ['المحصَّل من العملاء (بعد المردود)', formatMoney(p.received)],
@@ -56,23 +41,6 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
           [win ? 'صافي المكسب' : 'صافي الخسارة', formatMoney(p.net)],
         ]}
       />
-
-      {bars.length > 0 && (
-        <div className="h-56" aria-label="أين ذهبت المبالغ">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bars} layout="vertical" margin={{ top: 4, right: 8, bottom: 4, left: 8 }}>
-              <XAxis type="number" reversed hide />
-              <YAxis type="category" dataKey="name" orientation="right" width={130} tick={{ fontSize: 12, fill: '#F2F2F2' }} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(v: number) => formatMoney(v)} cursor={{ fill: '#1B1B1B' }} />
-              <Bar dataKey="value" radius={7} barSize={18}>
-                {bars.map((b) => (
-                  <Cell key={b.name} fill={b.name === 'تكلفة البضاعة' ? '#C6F432' : '#444444'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
 
       {p.linesWithoutCost > 0 && (
         <button type="button" onClick={() => navigate('/products')} className="block w-full text-right cursor-pointer">

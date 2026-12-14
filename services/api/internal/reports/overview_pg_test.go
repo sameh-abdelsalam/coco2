@@ -10,6 +10,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -66,7 +67,7 @@ func TestOverview(t *testing.T) {
 	}
 }
 
-// The money report adds the ledger of the period by kind: in, refunds, remittance fees and the net.
+// The money report adds the ledger of the period by kind: in, refunds, every fee and the net.
 func TestMoney(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -83,7 +84,7 @@ func TestMoney(t *testing.T) {
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO order_money_ledger (tenant_id, order_id, kind, amount_piasters, fee_piasters, channel) VALUES
 			($1, $2::uuid, 'transfer', 10000, 0, 'فودافون كاش'), ($1, $2::uuid, 'cod_collected', 40000, 0, 'كاش'),
-			($1, $2::uuid, 'refund', 5000, 0, 'كاش'), ($1, $2::uuid, 'remittance', 40000, 3000, 'سريع')`, tid, id)
+			($1, $2::uuid, 'refund', 5000, 500, 'كاش'), ($1, $2::uuid, 'remittance', 40000, 3000, 'سريع')`, tid, id)
 		return err
 	})
 	if err != nil {
@@ -95,7 +96,7 @@ func TestMoney(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.In != 50000 || m.Refunds != 5000 || m.Fees != 3000 || m.Net != 42000 || m.Remitted != 40000 || len(m.Entries) != 4 || m.Entries[0].OrderNumber != "OR-M1" {
+	if m.In != 50000 || m.Refunds != 5000 || m.Fees != 3500 || m.Net != 41500 || m.Remitted != 40000 || len(m.Entries) != 4 || m.Entries[0].OrderNumber != "OR-M1" {
 		t.Fatalf("money: %+v", m)
 	}
 }
@@ -183,5 +184,65 @@ func TestOverviewWhatsAppSent(t *testing.T) {
 	}
 	if o.WhatsAppSent != 3 || o.WhatsAppConfirmed != 1 || o.AutoConfirmed != 0 {
 		t.Fatalf("whatsapp: sent %d confirmed %d auto %d", o.WhatsAppSent, o.WhatsAppConfirmed, o.AutoConfirmed)
+	}
+}
+
+// Returned pieces are not sales (owner, 2026-12-14): a full return adds nothing, a partial return
+// only the piece kept, and the best sellers count only kept pieces.
+func TestOverviewReturns(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "rr-"+suffix, "المالك", "", "rr-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		// One order of 2 pieces at 30000 each with returned pieces, as a return case of the given type.
+		add := func(status string, back int) error {
+			var id string
+			if err := tx.QueryRow(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone, delivery_status,
+				total_piasters, created_at) VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', $3, 60000, NOW() - INTERVAL '1 day') RETURNING id::text`,
+				tid, uuid.NewString()[:8], status).Scan(&id); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO order_items (order_id, tenant_id, name, quantity, unit_price_piasters, position) VALUES ($1::uuid, $2, 'ساعة', 2, 30000, 0)`, id, tid); err != nil {
+				return err
+			}
+			var rc string
+			if err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
+				fault_by, shipping_cost_piasters, status, money_status, case_date) VALUES ($1, 'return', $2::uuid, 'x', 'عميل', '01012345678', 'القاهرة',
+				'customer', 0, 'received', 'settled', '2026-01-01') RETURNING id::text`, tid, id).Scan(&rc); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO return_items (tenant_id, return_case_id, name, quantity, unit_price_piasters, condition)
+				VALUES ($1, $2::uuid, 'ساعة', $3, 30000, 'good')`, tid, rc, back)
+			return err
+		}
+		if err := add("full_return", 2); err != nil {
+			return err
+		}
+		return add("partial_return", 1)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	now := time.Now()
+	start, end := s.Period("", "", now)
+	o, err := s.Overview(ctx, tid, start, end, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var daySales money.Piasters
+	for _, d := range o.Days {
+		daySales += d.Sales
+	}
+	if o.Sales != 30000 || daySales != 30000 {
+		t.Fatalf("sales %v days %v", o.Sales, daySales)
+	}
+	if len(o.Products) != 1 || o.Products[0].Quantity != 1 || o.Products[0].Sales != 30000 {
+		t.Fatalf("products %+v", o.Products)
 	}
 }

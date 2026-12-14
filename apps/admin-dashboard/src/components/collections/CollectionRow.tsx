@@ -16,7 +16,6 @@ type Props = {
   isOpen: (panel?: CollectionPanel) => boolean;
   openPanel: CollectionPanel | undefined;
   onToggle: (panel: CollectionPanel) => void;
-  onEditOrder: () => void;
   onOpenOrder: () => void;
   /** Opens the remittance window for this amount. */
   onRemit: () => void;
@@ -25,7 +24,7 @@ type Props = {
 };
 
 /** One cash-on-delivery amount row and its amount and status accordions. */
-export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, openPanel, onToggle, onEditOrder, onOpenOrder, onRemit, onSettle }) => {
+export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, openPanel, onToggle, onOpenOrder, onRemit, onSettle }) => {
   const st = statusOf(c.status);
   return (
     <React.Fragment>
@@ -57,7 +56,7 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
           {c.orderId ? (
             <button
               type="button"
-              onClick={onEditOrder}
+              onClick={onOpenOrder}
               title="فتح الطلب"
               aria-label={`فتح الطلب ${c.orderNumber}`}
               className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"

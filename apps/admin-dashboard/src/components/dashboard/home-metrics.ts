@@ -9,15 +9,15 @@ export function homeMetrics(o: Overview, period: string): MetricCard[] {
     {
       title: 'المبيعات المستلمة',
       value: formatMoney(o.sales),
-      change: `${formatMoney(o.heldByCarriers)} لدى جهات الشحن والمندوبين ولم يُورَّد بعد، قبل خصم الرسوم`,
+      change: `${formatMoney(o.heldByCarriers)} لدى جهات الشحن ولم يُورَّد`,
       isPositive: true,
       timeframe: period,
     },
     { title: 'عدد الطلبات', value: `${o.orders} طلب`, change: `${o.delivered} استلمها العملاء`, isPositive: true, timeframe: period },
-    { title: 'تحتاج تدخّلك', value: `${o.needsAction} طلب`, change: 'افتح تبويب تحتاج تدخّلك في الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
+    { title: 'تحتاج تدخّلك', value: `${o.needsAction} طلب`, change: 'الآن، من تبويب الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
     {
       title: 'نسبة الاستلام',
-      value: o.deliveryRate === null ? 'لا توجد طلبات منتهية' : `${o.deliveryRate}%`,
+      value: o.deliveryRate === null ? 'لا يوجد' : `${o.deliveryRate}%`,
       change: finished ? `${o.refused} رفض من ${finished} طلبًا منتهيًا` : 'تظهر بعد أول طلب منتهٍ',
       isPositive: (o.deliveryRate ?? 100) >= 80,
       timeframe: period,

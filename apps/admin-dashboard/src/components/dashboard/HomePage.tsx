@@ -12,8 +12,6 @@ import { useOrdersPage } from '@/components/orders/use-orders-page';
 import { settingsStore } from '@/lib/settings-store';
 import { useOverview, useProfit } from '@/lib/api/reports-api';
 import { ProfitCard } from './ProfitCard';
-import { ProductProfitCard } from './ProductProfitCard';
-import { CampaignProfitCard, CarrierProfitCard, DailyProfitCard } from './ProfitBreakdownCards';
 import { toLiveOrder } from '@/components/orders/orders-list-config';
 import { homeMetrics } from './home-metrics';
 import { HomeHero } from './HomeHero';
@@ -59,15 +57,7 @@ function OverviewTab() {
           <HomeHero o={data} />
           {profit.error && <div className={cn(loadingBox, 'text-xs text-rose-700')}>تعذّر تحميل أرقام الربح: {profit.error}</div>}
           {profitData && <ProfitCard p={profitData} periodLabel={period.label} />}
-          <OverviewMetrics metrics={homeMetrics(data, period.label)} />
-          {profitData && (
-            <>
-              <DailyProfitCard days={profitData.days} />
-              <ProductProfitCard products={profitData.products} />
-              <CampaignProfitCard campaigns={profitData.campaigns} />
-              <CarrierProfitCard carriers={profitData.carriers} />
-            </>
-          )}
+          <OverviewMetrics metrics={homeMetrics(data, period.label)} periodLabel={period.label} />
         </>
       )}
       <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />
@@ -89,7 +79,7 @@ function ShippingTab() {
       icon={Truck}
       title="جهات الشحن"
       description="شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن."
-      bodyClassName="p-4 sm:p-5 space-y-3"
+
       aside={
         <div className="flex flex-wrap items-center gap-2">
           {period.picker}

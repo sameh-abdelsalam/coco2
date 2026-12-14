@@ -44,10 +44,11 @@ export const rowClass = (selected: boolean, expanded: boolean, selectedClass: st
 export const DETAILS_ROW = 'bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]';
 
 /** Summary tile: label, a divider, then the figure. */
-export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
+export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string; extra?: React.ReactNode }> = ({ label, value, sub, tone, extra }) => (
   <div className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3 text-center">
     <span className="block text-[11px] text-[var(--c-text-2)] pb-1.5 mb-1.5 border-b border-[var(--c-brand)]/20">{label}</span>
     <span className={cn('block text-lg font-bold text-[var(--c-text)]', tone)}>{value}</span>
     {sub && <span className="block text-[11px] font-bold text-[var(--c-text-2)] mt-0.5">{sub}</span>}
+    {extra && <span className="block mt-1">{extra}</span>}
   </div>
 );

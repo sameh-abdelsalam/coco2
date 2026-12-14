@@ -25,8 +25,9 @@ import (
 //   - Shipping: each shipment's cost saved when handed to the carrier; ReturnShipping: return trips.
 //   - Fees: collection and payment fees from the ledger; for a company paid from its collections
 //     the shipping it kept is taken out of them, since Shipping already counts it.
-//   - Damaged: pieces written off from the warehouse or in shipping (damaged returns are already
-//     out of Goods' "came back" part, so they are not counted twice).
+//   - Damaged: pieces written off from the warehouse only. Damaged returns stay in Goods (not
+//     subtracted as "came back"), and pieces lost or damaged in shipping are Goods of a "lost"
+//     order, so counting their damaged records too would take them twice.
 //   - Ads: the month's ad spend, the share of the period's days in each month.
 type Profit struct {
 	From string `json:"from"`
@@ -112,7 +113,7 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 		if err := tx.QueryRow(ctx, `SELECT
 			COALESCE(SUM(quantity * unit_cost_piasters) FILTER (WHERE status = 'written_off'), 0)::bigint,
 			COALESCE(SUM(quantity * unit_cost_piasters) FILTER (WHERE status = 'pending'), 0)::bigint
-			FROM damaged_items WHERE tenant_id = $1 AND source IN ('warehouse', 'shipping') AND item_date >= $2 AND item_date < $3`,
+			FROM damaged_items WHERE tenant_id = $1 AND source = 'warehouse' AND item_date >= $2 AND item_date < $3`,
 			tid, from, to).Scan(&out.Damaged, &out.DamagedPending); err != nil {
 			return err
 		}

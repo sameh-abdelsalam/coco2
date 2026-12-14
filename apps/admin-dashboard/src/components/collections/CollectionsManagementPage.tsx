@@ -237,7 +237,6 @@ export const CollectionsManagementPage: React.FC = () => {
                     isOpen={(panel) => isOpen(c.id, panel)}
                     openPanel={expanded?.panel}
                     onToggle={(panel) => toggle(c.id, panel)}
-                    onEditOrder={() => navigate(`/orders/${c.orderId}/edit`)}
                     onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
                     onRemit={() => setRemitItems([c])}
                     onSettle={(arrived) => setSettling({ c, arrived })}

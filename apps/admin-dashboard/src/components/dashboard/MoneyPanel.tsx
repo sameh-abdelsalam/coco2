@@ -1,13 +1,15 @@
 import { Banknote, Download, Layers, Truck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
-import { DetailsTable, exportToCsv } from '@/components/data-table';
+import { exportToCsv } from '@/components/data-table';
+import { ReportTable } from './ReportTable';
 import { OrderLink } from '@/components/data-table/record-no';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useMoneyReport, type MoneyEntryRow, type MoneyLine } from '@/lib/api/reports-api';
 import { formatMoney } from '@/lib/money';
 import { useReportPeriod } from './report-period';
 import { cairoFormat } from '@/lib/order-dates';
+import { ReportEmpty } from './ReportEmpty';
 import { DateLines } from '@/components/common/DateLines';
 
 /** What each ledger movement means, in the merchant's words. */
@@ -39,7 +41,7 @@ export function MoneyPanel() {
         icon={Banknote}
         title="المبالغ"
         description="كل مبلغ دخل أو خرج في الفترة من سجل حساب الطلبات، بتاريخ حركته."
-        bodyClassName="p-4 sm:p-5 space-y-3"
+
         aside={
           <div className="flex items-center gap-2">
             {loading && !m && <DotsSpinner />}
@@ -52,7 +54,7 @@ export function MoneyPanel() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <Stat label="دخل من العملاء" value={formatMoney(m.in)} sub="تحويلات وتحصيل وتعويضات" tone="text-[var(--c-brand)]" />
             <Stat label="رُد للعملاء" value={formatMoney(m.refunds)} tone="text-rose-700" />
-            <Stat label="رسوم جهات الشحن" value={formatMoney(m.fees)} sub="من التوريدات" />
+            <Stat label="الرسوم" value={formatMoney(m.fees)} sub="رسوم التوريد وتحويل المبالغ المردودة" />
             <Stat label="الصافي" value={formatMoney(m.net)} />
             <Stat label="ورّدته جهات الشحن" value={formatMoney(m.remitted)} />
           </div>
@@ -61,22 +63,22 @@ export function MoneyPanel() {
 
       {m && (
         <>
-          <Card icon={Layers} title="حسب النوع والقناة" description="إجمالي كل نوع حركة وكل قناة دفع في الفترة." bodyClassName="p-4 sm:p-5 space-y-3">
+          <Card icon={Layers} title="حسب النوع والقناة" description="إجمالي كل نوع حركة وكل قناة دفع في الفترة.">
             {m.lines.length === 0 ? (
-              <p className="text-xs text-[var(--c-muted)] text-center py-6">لا توجد حركات مبالغ في هذه الفترة.</p>
+              <ReportEmpty text="لا توجد حركات مبالغ في هذه الفترة." />
             ) : (
-              <DetailsTable
+              <ReportTable
                 headers={['الحركة', 'القناة', 'العدد', 'المبلغ', 'الرسوم']}
                 rows={m.lines.map((l) => [MONEY_KINDS[l.kind] ?? l.kind, l.channel || '-', l.count, formatMoney(l.amount), l.fees ? formatMoney(l.fees) : '-'])}
               />
             )}
           </Card>
 
-          <Card icon={Truck} title="الأرصدة مع جهات الشحن الآن" description="ما مع كل جهة شحن للمتجر الآن، وما هو مستحق لها." bodyClassName="p-4 sm:p-5 space-y-3">
+          <Card icon={Truck} title="الأرصدة مع جهات الشحن الآن" description="ما مع كل جهة شحن للمتجر الآن، وما هو مستحق لها.">
             {m.carriers.length === 0 ? (
-              <p className="text-xs text-[var(--c-muted)] text-center py-6">لا توجد مبالغ مع جهات الشحن الآن.</p>
+              <ReportEmpty text="لا توجد مبالغ مع جهات الشحن الآن." />
             ) : (
-              <DetailsTable
+              <ReportTable
                 headers={['جهة الشحن', 'معها للمتجر', 'مستحق لها', 'رصيد مدفوع مقدمًا']}
                 rows={m.carriers.map((c) => [c.name, formatMoney(c.held), c.owed ? formatMoney(c.owed) : '-', c.balance ? formatMoney(c.balance) : '-'])}
               />
@@ -91,7 +93,7 @@ export function MoneyPanel() {
                 ? 'كل حركة مبلغ في الفترة على حدة. يظهر هنا أحدث 30 حركة، وملف التصدير يحتوي أحدث 5000 حركة فقط لأن حركات الفترة أكثر من ذلك.'
                 : 'كل حركة مبلغ في الفترة على حدة. يظهر هنا أحدث 30 حركة، وملف التصدير يحتوي عليها كلها.'
             }
-            bodyClassName="p-4 sm:p-5 space-y-3"
+
             aside={
               <button
                 type="button"
@@ -120,9 +122,9 @@ export function MoneyPanel() {
             }
           >
             {m.entries.length === 0 ? (
-              <p className="text-xs text-[var(--c-muted)] text-center py-6">لا توجد حركات مبالغ في هذه الفترة.</p>
+              <ReportEmpty text="لا توجد حركات مبالغ في هذه الفترة." />
             ) : (
-              <DetailsTable
+              <ReportTable
                 headers={['الوقت', 'الطلب', 'الحركة', 'القناة', 'المبلغ']}
                 rows={m.entries.slice(0, 30).map((e) => [
                   <span className="text-[var(--c-text-2)]">

@@ -7,8 +7,8 @@
   --c-surface-2: #1b1b1b;
   --c-sidebar: #121212;
   --c-text: #f2f2f2;
-  --c-text-2: #bdbdbd;
-  --c-muted: #8a8a8a;
+  --c-text-2: #d9d9d9;
+  --c-muted: #b3b3b3; /* grey text leans to white, readable on dark (owner, 2026-12-14) */
   --c-line: #2e2e2e;
   --c-line-strong: #444444;
   --c-brand: #c6f432;
@@ -143,8 +143,8 @@ html:not(.light) .border-emerald-300 {
   --c-surface-2: #1b1b1b;
   --c-sidebar: #121212;
   --c-text: #f2f2f2;
-  --c-text-2: #bdbdbd;
-  --c-muted: #8a8a8a;
+  --c-text-2: #d9d9d9;
+  --c-muted: #b3b3b3; /* grey text leans to white, readable on dark (owner, 2026-12-14) */
   --c-line: #2e2e2e;
   --c-line-strong: #444444;
   --c-brand: #c6f432;
