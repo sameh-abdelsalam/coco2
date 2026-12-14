@@ -3,6 +3,7 @@ package metachannels
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -211,7 +212,15 @@ func (h *Handler) unlinkCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, _, feed, _, err := h.loadCatalog(ctx, tid); err == nil && feed != "" && l.status == "connected" {
-		_ = graph(ctx, http.MethodDelete, "/"+url.PathEscape(feed), url.Values{"access_token": {l.token}}, nil, nil)
+		// A feed Meta would not delete keeps reading the store hourly; clearing the record
+		// anyway would lose the only handle that can remove it later.
+		if err := graph(ctx, http.MethodDelete, "/"+url.PathEscape(feed), url.Values{"access_token": {l.token}}, nil, nil); err != nil {
+			var ge *graphError
+			if !errors.As(err, &ge) || ge.Status != http.StatusNotFound {
+				httpx.Error(w, http.StatusBadGateway, "meta_error", "تعذّر إيقاف تغذية الكتالوج من جهة Meta. حاول مرة أخرى.", nil)
+				return
+			}
+		}
 	}
 	if err := h.saveCatalog(ctx, tid, "", "", ""); err != nil {
 		httpx.Internal(w)

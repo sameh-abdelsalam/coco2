@@ -213,7 +213,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			return err
 		}
 		if m.ctwaClid != "" {
-			if _, err := tx.Exec(ctx, `UPDATE conversations SET ctwa_clid = $2, ctwa_at = $3 WHERE id = $1`, convID, m.ctwaClid, m.at); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE conversations SET ctwa_clid = $2, ctwa_at = $3 WHERE id = $1 AND (ctwa_at IS NULL OR ctwa_at <= $3)`, convID, m.ctwaClid, m.at); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO wa_click_tenants (tenant_id, until) VALUES ($1, $2) ON CONFLICT (tenant_id) DO UPDATE SET until = GREATEST(wa_click_tenants.until, EXCLUDED.until)`, tid, m.at.Add(waEventWindow+24*time.Hour)); err != nil {

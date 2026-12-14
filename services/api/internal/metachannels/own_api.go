@@ -142,12 +142,16 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	copies := ownCopies(key, in.Body, version)
-	_ = h.dropOwnOnMeta(ctx, tid, waba, key, copies[0].Name, ownNames(key, prevBody, prevVersion))
+	// The new wording is created before the old one is dropped: dropping first and then
+	// failing to create left the store with neither wording on Meta.
 	var failed error
 	for _, c := range copies {
 		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/message_templates", url.Values{"access_token": {h.cfg.SystemToken}}, c.CreateBody(h.cfg.LinkBase), nil); err != nil && failed == nil {
 			failed = err
 		}
+	}
+	if failed == nil {
+		_ = h.dropOwnOnMeta(ctx, tid, waba, key, copies[0].Name, ownNames(key, prevBody, prevVersion))
 	}
 	_ = syncTemplates(ctx, h.pool, h.cfg.SystemToken, tid, waba)
 	if failed != nil {

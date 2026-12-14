@@ -230,11 +230,14 @@ func (h *Handler) exchange(ctx context.Context, code, kind string) (string, erro
 	var short struct {
 		AccessToken string `json:"access_token"`
 	}
-	if err := graph(ctx, http.MethodGet, "/oauth/access_token", url.Values{
+	if err := graph(ctx, http.MethodPost, "/oauth/access_token", url.Values{
 		"client_id": {h.cfg.AppID}, "client_secret": {h.cfg.AppSecret},
 		"redirect_uri": {h.redirectURI()}, "code": {code},
 	}, nil, &short); err != nil {
 		return "", err
+	}
+	if short.AccessToken == "" {
+		return "", errors.New("metachannels: no token")
 	}
 	if kind != "pages" { // business tokens: no expiry
 		return short.AccessToken, nil
@@ -242,7 +245,7 @@ func (h *Handler) exchange(ctx context.Context, code, kind string) (string, erro
 	var long struct {
 		AccessToken string `json:"access_token"`
 	}
-	if err := graph(ctx, http.MethodGet, "/oauth/access_token", url.Values{
+	if err := graph(ctx, http.MethodPost, "/oauth/access_token", url.Values{
 		"grant_type": {"fb_exchange_token"}, "client_id": {h.cfg.AppID},
 		"client_secret": {h.cfg.AppSecret}, "fb_exchange_token": {short.AccessToken},
 	}, nil, &long); err != nil {
@@ -277,9 +280,21 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 	}, nil, &pages); err != nil {
 		return err
 	}
+	// A page another store owns is refused before anything at Meta changes: subscribing first
+	// would move that store's webhook fields for a connect that then fails.
+	var ids []string
+	for _, p := range pages.Data {
+		ids = append(ids, p.ID)
+		if p.IG != nil && p.IG.ID != "" {
+			ids = append(ids, p.IG.ID)
+		}
+	}
+	if err := h.checkFree(ctx, tid, ids); err != nil {
+		return err
+	}
 	var chans []channel
 	for _, p := range pages.Data {
-		if err := graph(ctx, http.MethodPost, "/"+p.ID+"/subscribed_apps", url.Values{
+		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(p.ID)+"/subscribed_apps", url.Values{
 			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes,message_deliveries,message_reads,feed"},
 		}, nil, nil); err != nil {
 			return err
@@ -324,18 +339,27 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 					OnApp   bool   `json:"is_on_biz_app"`
 				} `json:"data"`
 			}
-			if err := graph(ctx, http.MethodGet, "/"+waba+"/phone_numbers", url.Values{
+			if err := graph(ctx, http.MethodGet, "/"+url.PathEscape(waba)+"/phone_numbers", url.Values{
 				"access_token": {token}, "fields": {"id,display_phone_number,verified_name,is_on_biz_app"},
 			}, nil, &nums); err != nil {
 				return err
 			}
+			// Same refusal before side effects: adding CoCo's system user to, subscribing or
+			// registering a number another store owns must not happen for a failed connect.
+			var ids []string
+			for _, n := range nums.Data {
+				ids = append(ids, n.ID)
+			}
+			if err := h.checkFree(ctx, tid, ids); err != nil {
+				return err
+			}
 			sys := url.Values{"access_token": {h.cfg.SystemToken}}
-			if err := graph(ctx, http.MethodPost, "/"+waba+"/assigned_users", url.Values{
+			if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/assigned_users", url.Values{
 				"access_token": {h.cfg.SystemToken}, "user": {h.cfg.SystemUserID}, "tasks": {`["MANAGE"]`},
 			}, nil, nil); err != nil {
 				return err
 			}
-			if err := graph(ctx, http.MethodPost, "/"+waba+"/subscribed_apps", sys, nil, nil); err != nil {
+			if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/subscribed_apps", sys, nil, nil); err != nil {
 				return err
 			}
 			for _, n := range nums.Data {
@@ -368,7 +392,7 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 // runs here; a failure is logged and does not stop the connect.
 func syncFromApp(ctx context.Context, phoneID, token string) {
 	for _, kind := range []string{"smb_app_state_sync", "history"} {
-		if err := graph(ctx, http.MethodPost, "/"+phoneID+"/smb_app_data", url.Values{"access_token": {token}},
+		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/smb_app_data", url.Values{"access_token": {token}},
 			map[string]string{"messaging_product": "whatsapp", "sync_type": kind}, nil); err != nil {
 			slog.Error("whatsapp app sync", "phone_id", phoneID, "sync", kind, "error", err)
 		}
@@ -382,12 +406,27 @@ func register(ctx context.Context, phoneID, token string) error {
 	if err != nil {
 		return err
 	}
-	err = graph(ctx, http.MethodPost, "/"+phoneID+"/register", url.Values{"access_token": {token}},
+	err = graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/register", url.Values{"access_token": {token}},
 		map[string]string{"messaging_product": "whatsapp", "pin": fmt.Sprintf("%06d", n.Int64())}, nil)
 	var ge *graphError
 	if errors.As(err, &ge) && ge.Status == http.StatusBadRequest {
 		// shortcut: any 400 is taken as "already registered" (its own PIN); read the error code once a real number shows the cases.
 		return nil
+	}
+	return err
+}
+
+// checkFree refuses a connect whose channels another store already owns, before Meta is changed.
+// save re-checks under its transaction, so a race between the two still cannot take a channel.
+func (h *Handler) checkFree(ctx context.Context, tid uuid.UUID, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	var taken bool
+	err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channel_routes
+		WHERE external_id = ANY($1) AND tenant_id <> $2)`, ids, tid).Scan(&taken)
+	if err == nil && taken {
+		return errTakenByOther
 	}
 	return err
 }

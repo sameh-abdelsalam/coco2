@@ -209,9 +209,13 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 		}
 		// The time is set even on failure, so a broken list is tried again tomorrow, not every minute.
 		if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+			// Guarded by the account the push went to: switched mid-push, the old account's
+			// audience id must not be written onto the new account's row.
 			_, err := tx.Exec(ctx, `UPDATE meta_audiences SET audience_id = $3, lookalike_id = $4, people = CASE WHEN $6 = '' THEN $5 ELSE people END,
 				fingerprint = CASE WHEN $6 = '' THEN $7 ELSE fingerprint END,
-				synced_at = NOW(), error = $6 WHERE tenant_id = $1 AND kind = $2`, tid, d.kind, audID, lookID, people, msg, fp)
+				synced_at = NOW(), error = $6 WHERE tenant_id = $1 AND kind = $2
+				AND EXISTS (SELECT 1 FROM meta_ad_links WHERE tenant_id = $1 AND ad_account_id = $8)`,
+				tid, d.kind, audID, lookID, people, msg, fp, account)
 			return err
 		}); err != nil {
 			errs = append(errs, err)

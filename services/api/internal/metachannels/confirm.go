@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -82,7 +83,10 @@ func (h *Handler) confirmState(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	if view.ChannelID != "" && view.TemplateStatus != "APPROVED" && view.TemplateStatus != "REJECTED" && waba != "" && h.cfg.SystemToken != "" {
+	// Meta is asked at most once every two minutes (templateAccount's stale), not on every
+	// read of this page while a review is pending.
+	_, stale, _ := h.templateAccount(ctx, tid)
+	if stale && view.ChannelID != "" && view.TemplateStatus != "APPROVED" && view.TemplateStatus != "REJECTED" && waba != "" && h.cfg.SystemToken != "" {
 		if syncTemplates(ctx, h.pool, h.cfg.SystemToken, tid, waba) == nil {
 			_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 				view.TemplateStatus, view.TemplateReason, err = mainTemplate(ctx, tx, tid, waba)
@@ -109,49 +113,56 @@ func (h *Handler) useForConfirmations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, tid := r.Context(), auth.TenantID(r)
-	var waba string
-	var linked bool
-	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT waba_id FROM meta_channels WHERE tenant_id = $1 AND id = $2 AND kind = 'whatsapp' AND status = 'connected'`, tid, cid).Scan(&waba); err != nil {
-			return err
-		}
-		linked, err = quickLinked(ctx, tx, tid)
-		return err
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "الرقم غير مربوط بالربط المعتمد.", nil)
-		return
-	}
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	if linked {
-		httpx.Error(w, http.StatusConflict, "quick_linked", "ألغِ الربط السريع لواتساب أولًا، ثم استخدم الربط المعتمد.", nil)
-		return
-	}
-	if waba == "" {
-		httpx.Error(w, http.StatusConflict, "reconnect", "أعد ربط الرقم من الرسائل > القنوات ليُستخدم في التأكيد.", nil)
-		return
-	}
 	if h.cfg.SystemToken == "" {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "الربط المعتمد غير متاح حاليًا.", nil)
 		return
 	}
+	// The checks and the switch are one transaction holding the channel row: checked in one
+	// transaction and switched in another, a disconnect or a quick link in between left
+	// confirmations on a number that cannot send, or both ways on at once.
+	var waba string
+	errQuick := errors.New("quick linked")
+	errNoWaba := errors.New("no waba")
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT waba_id FROM meta_channels WHERE tenant_id = $1 AND id = $2 AND kind = 'whatsapp' AND status = 'connected' FOR UPDATE`, tid, cid).Scan(&waba); err != nil {
+			return err
+		}
+		if waba == "" {
+			return errNoWaba
+		}
+		linked, err := quickLinked(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		if linked {
+			return errQuick
+		}
 		if _, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1 AND id <> $2 AND confirmations`, tid, cid); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = true WHERE tenant_id = $1 AND id = $2`, tid, cid)
+		_, err = tx.Exec(ctx, `UPDATE meta_channels SET confirmations = true WHERE tenant_id = $1 AND id = $2`, tid, cid)
 		return err
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "الرقم غير مربوط بالربط المعتمد.", nil)
+		return
+	case errors.Is(err, errQuick):
+		httpx.Error(w, http.StatusConflict, "quick_linked", "ألغِ الربط السريع لواتساب أولًا، ثم استخدم الربط المعتمد.", nil)
+		return
+	case errors.Is(err, errNoWaba):
+		httpx.Error(w, http.StatusConflict, "reconnect", "أعد ربط الرقم من الرسائل > القنوات ليُستخدم في التأكيد.", nil)
+		return
+	case err != nil:
 		httpx.Internal(w)
 		return
 	}
 	// Every message template is created on the account in the background (about 50 Graph calls);
-	// the page reads their review with confirmState.
+	// the page reads their review with confirmState. Bounded, so a stuck Meta cannot pile up
+	// goroutines on repeated saves.
 	go func(ctx context.Context) {
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
 		if err := ensureTemplates(ctx, h, tid, waba, ""); err != nil {
 			slog.Error("whatsapp templates", "tenant", tid, "error", err)
 		}
