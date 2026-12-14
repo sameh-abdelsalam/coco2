@@ -153,7 +153,8 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		}
 		// An edit never drops the total below what the customer already paid: the excess would
 		// sit in the ledger with no refund due on a live order. Cancel and refund, or keep it.
-		if net := MoneySummary(o).Net; newTotal < net {
+		// An order already paid above its total may still have its address or notes corrected.
+		if net := MoneySummary(o).Net; newTotal < net && newTotal < o.Total {
 			return &ValidationError{Fields: FieldErrors{"total": "الإجمالي الجديد أقل مما دفعه العميل (" + net.Format() + ")، فلا يمكن حفظ التعديل."}}
 		}
 		o.Total = newTotal

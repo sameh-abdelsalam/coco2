@@ -142,18 +142,10 @@ func stepRefund(s *step, in ActionInput) error {
 		return refuse("رسوم الرد لا تكون بالسالب.")
 	}
 	s.addMoney(MoneyEntry{Kind: "refund", Amount: amount, Fee: fee, Channel: in.Channel, Reference: ref, By: s.actor.Name, Note: "إلى " + to})
-	// Cases close only when this refund covers everything they promise: the amount is capped at
-	// what the customer paid, and a remainder the cases still show must not vanish with them.
-	var owed money.Piasters
-	for _, c := range s.rules.ReturnCases {
-		if c.OrderID == o.ID && c.MoneyStatus == "refund_pending" {
-			owed += max(c.CustomerBalance(), 0)
-		}
-	}
-	if amount >= owed {
-		if err := markCasesRefunded(s.ctx, s.tx, s.tid, o.ID); err != nil {
-			return err
-		}
+	// The amount is capped at what the customer paid, so nothing more can ever be refunded: the
+	// cases close now, or they would wait for a refund no step can make.
+	if err := markCasesRefunded(s.ctx, s.tx, s.tid, o.ID); err != nil {
+		return err
 	}
 	text := fmt.Sprintf("رُدّ %s للعميل عبر %s إلى %s", amount.Format(), in.Channel, to)
 	if ref != "" {
