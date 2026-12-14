@@ -57,7 +57,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-up-col1">
               {dup3(MOBILE_ITEMS).map((item, idx) => (
-                <NftCard key={`ma-${idx}`} item={item} priority={idx < 2} />
+                <NftCard key={`ma-${idx}`} item={item} priority={false} />
               ))}
             </div>
           </div>
@@ -65,7 +65,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-down-col2" style={{ animationDelay: '-8s' }}>
               {dup3([...MOBILE_ITEMS].reverse()).map((item, idx) => (
-                <NftCard key={`mb-${idx}`} item={item} priority={idx < 2} />
+                <NftCard key={`mb-${idx}`} item={item} priority={false} />
               ))}
             </div>
           </div>
@@ -73,7 +73,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-up-col3" style={{ animationDelay: '-5s' }}>
               {dup3(MOBILE_ITEMS).map((item, idx) => (
-                <NftCard key={`mc-${idx}`} item={item} priority={idx < 2} />
+                <NftCard key={`mc-${idx}`} item={item} priority={false} />
               ))}
             </div>
           </div>
@@ -81,7 +81,7 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
           <div className="flex-1 max-w-[102px] sm:max-w-[120px] min-w-0 h-full overflow-hidden">
             <div className="flex flex-col gap-2.5 sm:gap-3.5 animate-marquee-down-col4" style={{ animationDelay: '-12s' }}>
               {dup3([...MOBILE_ITEMS].reverse()).map((item, idx) => (
-                <NftCard key={`md-${idx}`} item={item} priority={idx < 2} />
+                <NftCard key={`md-${idx}`} item={item} priority={false} />
               ))}
             </div>
           </div>

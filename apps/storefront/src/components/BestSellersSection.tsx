@@ -1,6 +1,6 @@
 import { thumb } from '../coco/images';
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { Heart, ShoppingBag, Eye, ArrowRight, ChevronRight, ChevronLeft } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Heart, ShoppingBag, Eye, ChevronRight, ChevronLeft } from 'lucide-react';
 import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
@@ -139,9 +139,8 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
                       <img
                         src={thumb(product.image) || undefined}
                         alt={product.title}
-                        loading={idx < 4 ? 'eager' : 'lazy'}
+                        loading="lazy"
                         decoding="async"
-                        {...({ fetchPriority: idx < 2 ? 'high' : 'auto' } as any)}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                       />
