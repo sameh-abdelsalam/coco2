@@ -11,6 +11,7 @@ import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
 import { deliveryDetailErrors, normalizeEgyptianPhone, validateEgyptianPhone } from '../../utils/validation';
 import { track, trackPurchase } from '../../coco/tracking';
+import { safePayUrl } from '../../utils/safe-url';
 
 export type Step = 1 | 2 | 3;
 
@@ -222,7 +223,8 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
       rememberOrder({ result, phone: normalizeEgyptianPhone(phone), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
       // A transfer is paid on the order's pay page (amount, numbers, live state).
-      if (result.payUrl) return window.location.assign(result.payUrl);
+      const payUrl = safePayUrl(result.payUrl);
+      if (payUrl) return window.location.assign(payUrl);
       onOrderCompleted?.(result.orderNumber);
     } catch (err) {
       if (err instanceof CocoError && Object.keys(err.fields).length > 0) {
