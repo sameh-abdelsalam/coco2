@@ -109,12 +109,14 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
   const numbers = channels?.filter((c) => c.kind === 'whatsapp');
   const chooseNumber = (id: string | null) => {
     setBusy(true);
-    void setOfficialConfirm(id).then((e) => {
-      setBusy(false);
-      if (e) return reportFailure(e);
-      notify.success(id ? 'يُرسل التأكيد من هذا الرقم الآن' : 'توقف إرسال التأكيد من واتساب');
-      onChanged();
-    });
+    void setOfficialConfirm(id)
+      .then((e) => {
+        if (e) return reportFailure(e);
+        notify.success(id ? 'يُرسل التأكيد من هذا الرقم الآن' : 'توقف إرسال التأكيد من واتساب');
+        onChanged();
+      })
+      .catch((e) => notify.error('تعذّر تغيير رقم التأكيد', { description: errorMessage(e) }))
+      .finally(() => setBusy(false));
   };
   return (
     <Card

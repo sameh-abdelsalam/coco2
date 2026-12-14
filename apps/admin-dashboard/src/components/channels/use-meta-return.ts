@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { finishConnect } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
@@ -19,8 +19,13 @@ export function useMetaReturn(onDone: () => void): boolean {
   const state = params.get('state') ?? '';
   const cancelled = params.has('error');
   const [finishing, setFinishing] = useState(!!code);
+  const started = useRef('');
   useEffect(() => {
     if (!code && !cancelled) return;
+    // One return address is finished once, even if the effect runs again (StrictMode).
+    const key = code ?? 'cancelled';
+    if (started.current === key) return;
+    started.current = key;
     const kind = state.split('.')[1];
     // The new address opens a fresh page (App.tsx keys pages by address), so it is opened only once
     // the connect is saved: opened earlier, it read the channels before the connect and showed none.
