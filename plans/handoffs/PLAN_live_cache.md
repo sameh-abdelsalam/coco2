@@ -54,3 +54,4 @@ polls 10 s. CoCo Pay: home and transfers poll 15 s; background reader 15 min (st
 ## Progress log
 - 2026-12-14: inventory and plan.
 - 2026-12-14: stages 1, 2, 4 and the client half of 3 done in perf/live-cache (areas, useLastSeen/useRead, useServerPage memory, 40 screens moved, followRecords per id, order steps mark side areas old, panel usePlatformRead). Left: TeamMemberPage, return wizard, PhoneWarnings, pay-gateway-api read on open on purpose (forms that must be current). Next: server ids from order steps (3), store (5), persist (6).
+- 2026-12-14: stage 5 (store version key sfv:{tid} in the events script, versioned storefront cache, no-cache + ETag) and stage 6 (sessionStorage per member and build) done; PhoneWarnings from memory. Left: stage 3 server ids, stage 7 CDN (owner's Cloudflare).

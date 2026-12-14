@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { restoreSeen } from '@/lib/last-seen';
 import { RotateCw } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Toaster } from '@/components/ui/toaster';
@@ -43,6 +44,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!signedIn) return;
+    // What this member saw before a reload of the tab shows at once and is read again quietly.
+    if (session.status === 'signedIn') restoreSeen(session.user.id);
     let stop = () => {};
     let alive = true;
     setLoadError(null);

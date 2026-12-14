@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { lastSeen, remember } from '@/lib/last-seen';
 import { AlertTriangle, Ban } from 'lucide-react';
 import { fetchOrdersPage } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
@@ -20,12 +21,15 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   const p = normalizePhone(phone);
   const customer = useCustomerOfPhone(phone);
   // The newest orders of this number (main or extra), from the server: the cache may not hold them.
-  const [sameNumber, setSameNumber] = useState<{ phone: string; ids: string[] }>({ phone: '', ids: [] });
+  // A number seen before shows its warning at once while it is read again.
+  const [sameNumber, setSameNumber] = useState<{ phone: string; ids: string[] }>(() => ({ phone: p, ids: lastSeen<string[]>(`same-number:${p}`) ?? [] }));
   useEffect(() => {
     if (p.length < 11) return;
+    const known = lastSeen<string[]>(`same-number:${p}`);
+    if (known) setSameNumber({ phone: p, ids: known });
     let alive = true;
     fetchOrdersPage(`customer=${p}&limit=20`)
-      .then((res) => alive && setSameNumber({ phone: p, ids: res.ids }))
+      .then((res) => alive && setSameNumber({ phone: p, ids: remember(`same-number:${p}`, res.ids) }))
       .catch(() => undefined);
     return () => {
       alive = false;

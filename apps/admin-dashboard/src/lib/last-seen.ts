@@ -18,12 +18,63 @@ interface Entry {
 }
 const seen = new Map<string, Entry>();
 
+/**
+ * Kept across a reload of the tab (owner, 2026-12-14): the answers go to sessionStorage, per member
+ * and per build (this file's hashed address changes with every build, so an old shape never comes
+ * back). The tab's storage ends with the tab and on sign-out. A restored answer has no version: it
+ * shows at once and is read again quietly, since what changed while the page was away is not known.
+ */
+const BUILD = import.meta.url;
+let storeKey = '';
+let saving: ReturnType<typeof setTimeout> | undefined;
+
+function save() {
+  if (!storeKey || saving) return;
+  saving = setTimeout(() => {
+    saving = undefined;
+    const out: Record<string, unknown> = {};
+    seen.forEach((e, k) => (out[k] = e.value));
+    try {
+      const text = JSON.stringify({ build: BUILD, out });
+      if (text.length < 4_000_000) sessionStorage.setItem(storeKey, text);
+    } catch {
+      /* full or not allowed: memory still works for this visit */
+    }
+  }, 1000);
+}
+
+/** Brings back this member's answers after a reload (AuthGate, once signed in). */
+export function restoreSeen(userId: string) {
+  storeKey = `coco-seen:${userId}`;
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(storeKey) ?? 'null') as { build: string; out: Record<string, unknown> } | null;
+    if (kept?.build !== BUILD) return;
+    for (const [k, value] of Object.entries(kept.out)) if (!seen.has(k)) seen.set(k, { value, at: 0 });
+  } catch {
+    /* a damaged copy is ignored */
+  }
+}
+
+/** Forgets every answer, in memory and in the tab (sign-out). */
+export function forgetSeen() {
+  seen.clear();
+  clearTimeout(saving);
+  saving = undefined;
+  if (storeKey) sessionStorage.removeItem(storeKey);
+  storeKey = '';
+}
+
+function keep(key: string, entry: Entry) {
+  seen.set(key, entry);
+  save();
+}
+
 /** The last answer kept under this key, if any. */
 export const lastSeen = <T>(key: string): T | undefined => seen.get(key)?.value as T | undefined;
 
 /** Keeps an answer under its key and hands it back (read again on the next open). */
 export function remember<T>(key: string, value: T): T {
-  seen.set(key, { value, at: Date.now() });
+  keep(key, { value, at: Date.now() });
   return value;
 }
 
@@ -38,7 +89,7 @@ export function isFresh(key: string, areas: string[], maxAge?: number): boolean 
 
 /** Keeps an answer read at `version` (taken when the read started, so a change during it is not lost). */
 export function rememberAt<T>(key: string, value: T, version: string): T {
-  seen.set(key, { value, version, at: Date.now() });
+  keep(key, { value, version, at: Date.now() });
   return value;
 }
 
