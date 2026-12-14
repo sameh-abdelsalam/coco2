@@ -22,7 +22,7 @@ pg_restore -l "$DIR/.coco-db-$STAMP.dump.tmp" >/dev/null   # the file is a reada
 mv "$DIR/.coco-db-$STAMP.dump.tmp" "$DIR/coco-db-$STAMP.dump"
 (cd "$DIR" && sha256sum "coco-db-$STAMP.dump" > "coco-db-$STAMP.dump.sha256")
 
-tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/nginx/snippets etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer etc/redis/coco.conf etc/postgresql/18/main/conf.d etc/apt/apt.conf.d/52coco-reboot 2>/dev/null
+tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/nginx/snippets etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer etc/redis/coco.conf etc/postgresql/18/main/conf.d etc/apt/apt.conf.d/52coco-reboot
 
 # The last 6 hours' logs (coco services and nginx), so a problem can be traced after the server is lost.
 { journalctl -u 'coco-*' --since '-6 hours' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |

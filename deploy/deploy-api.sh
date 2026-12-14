@@ -62,7 +62,7 @@ tar -C /var/www/coco/dashboard.new -xzf \$U/dashboard.tgz
 rm -rf /var/www/coco/dashboard.old
 { [ -d /var/www/coco/dashboard ] && mv /var/www/coco/dashboard /var/www/coco/dashboard.old || true; } && mv /var/www/coco/dashboard.new /var/www/coco/dashboard
 echo $SHA > /opt/coco/RELEASE
-for u in coco-api coco-api-b coco-worker coco-worker-b; do systemctl cat $u >/dev/null 2>&1 && sudo -n systemctl enable $u >/dev/null 2>&1 || true; done
+for u in coco-api coco-api-b coco-worker coco-worker-b; do systemctl cat \$u >/dev/null 2>&1 && sudo -n systemctl enable \$u >/dev/null 2>&1 || true; done
 # One API at a time: nginx sends every request to the one still up, so a deploy never takes the site down.
 for unit in coco-api:8080 coco-api-b:8081; do
   name=\${unit%%:*}; port=\${unit##*:}
