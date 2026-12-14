@@ -59,6 +59,9 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 	if o.Transfer != nil {
 		channel = o.Transfer.Channel
 	}
+	if err := clearUnmatched(s.ctx, s.tx, s.tid, ref); err != nil {
+		return err
+	}
 	s.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: ref, By: s.actor.Name})
 	done := amount >= missing
 	if o.Transfer != nil {

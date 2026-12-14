@@ -14,7 +14,10 @@ import { setTitleUnread } from '@/hooks/use-document-title';
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const { data, unread, reload, failed, loading, more, loadMore } = useNotices('');
-  useEffect(() => setTitleUnread(unread), [unread]);
+  useEffect(() => {
+    setTitleUnread(unread);
+    return () => setTitleUnread(0);
+  }, [unread]);
   const presence = usePresence(open || null);
   const close = () => setOpen(false);
 

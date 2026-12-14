@@ -136,7 +136,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `SELECT n.id, n.kind, n.title, n.body, n.link, n.created_at, nr.read_at FROM notifications n
 			LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $4
-			WHERE n.tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR n.kind = ANY($3)) AND ($5 = 0 OR n.id < $5)
+			WHERE n.tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR n.kind = ANY($3)) AND ($5::bigint = 0 OR n.id < $5)
 			ORDER BY n.id DESC LIMIT `+strconv.Itoa(pageSize+1), tid, page, kinds, uid, before)
 		if err != nil {
 			return err

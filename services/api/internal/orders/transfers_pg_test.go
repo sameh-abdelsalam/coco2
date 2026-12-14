@@ -113,6 +113,9 @@ func TestSuspectTransferNeverMatches(t *testing.T) {
 	if in.OrderID == nil {
 		t.Fatal("the trusted copy of the receipt should match")
 	}
+	if n := noticeCount(t, s, tid, "transfer_unmatched"); n != 0 {
+		t.Fatalf("a matched transfer kept %d unmatched notices", n)
+	}
 }
 
 func TestTransferFailsAfterWaitingTime(t *testing.T) {
