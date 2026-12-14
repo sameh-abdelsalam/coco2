@@ -200,5 +200,5 @@ String _time(DateTime t) {
   String two(int n) => n.toString().padLeft(2, '0');
   // 12 hours with AM/PM, like everywhere else in the platform.
   final hour = l.hour % 12 == 0 ? 12 : l.hour % 12;
-  return '${two(l.day)}/${two(l.month)} $hour:${two(l.minute)} ${l.hour < 12 ? 'ص' : 'م'}';
+  return '${two(l.day)}/${two(l.month)} $hour:${two(l.minute)} ${l.hour < 12 ? 'AM' : 'PM'}';
 }
