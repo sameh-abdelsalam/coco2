@@ -30,7 +30,8 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
   const [asking, setAsking] = React.useState(false);
   return (
     <React.Fragment>
-      <tr {...leavingProps(d.id)}
+      <tr
+        {...leavingProps(d.id)}
         aria-selected={selected}
         className={cn(
           'motion-micro group cursor-default',

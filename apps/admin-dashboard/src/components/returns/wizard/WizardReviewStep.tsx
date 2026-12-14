@@ -56,12 +56,14 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
       </Block>
       <Block title="الشحن والمبالغ" onEdit={() => jump('money')}>
         <p className="text-[var(--c-text-2)]">
-          تكلفة الشحن {formatMoney(w.effShipping)} على {SHIPPING_PAYERS.find((p) => p.id === w.effPayer)?.label ?? 'غير معروف'}، يدفع العميل منها {formatMoney(w.effShare)}، ودفع في القطع{' '}
-          {formatMoney(w.effPaid)}.{w.effSurcharge > 0 && <> ومبلغ إضافي على العميل بسبب التلف {formatMoney(w.effSurcharge)}.</>}
+          تكلفة الشحن {formatMoney(w.effShipping)} على {SHIPPING_PAYERS.find((p) => p.id === w.effPayer)?.label ?? 'غير معروف'}، يدفع العميل منها {formatMoney(w.effShare)}، ودفع في
+          القطع {formatMoney(w.effPaid)}.{w.effSurcharge > 0 && <> ومبلغ إضافي على العميل بسبب التلف {formatMoney(w.effSurcharge)}.</>}
         </p>
         {w.type === 'exchange' && !w.existing ? <ExchangeBalance w={w} /> : <div className={balanceCls(w.balance)}>{balanceText(w.balance)}</div>}
         <p className="text-[var(--c-text-2)]">
-          {w.refundChosen ? `يُرد المبلغ الآن عبر ${w.refund.channel || refundChannels()[0]}` : `حالة المبالغ: ${MONEY_STATUSES.find((m) => m.id === w.effMoneyStatus)?.label ?? 'حالة غير معروفة'}`}
+          {w.refundChosen
+            ? `يُرد المبلغ الآن عبر ${w.refund.channel || refundChannels()[0]}`
+            : `حالة المبالغ: ${MONEY_STATUSES.find((m) => m.id === w.effMoneyStatus)?.label ?? 'حالة غير معروفة'}`}
         </p>
       </Block>
       <Chips label="أين القطع الآن؟" options={RETURN_STATUSES} value={w.status} onChange={(v) => w.setStatus(v as ReturnStatus)} />

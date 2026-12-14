@@ -7,8 +7,10 @@ export const PAGE_SIZE = TABLE_PAGE_SIZE;
 /** Amounts are shown without a sign; the label says who owes whom. */
 export const money = (n: number) => formatMoney(Math.abs(n));
 export const typeLabel = (t: ReturnType) => RETURN_TYPES.find((x) => x.id === t)?.label ?? 'حالة غير معروفة';
-export const statusOf = (id: ReturnStatus) => RETURN_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
-export const moneyOf = (id: MoneyStatus) => MONEY_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
+export const statusOf = (id: ReturnStatus) =>
+  RETURN_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
+export const moneyOf = (id: MoneyStatus) =>
+  MONEY_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
 export const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit' });
 
 /** Who owes whom, as a short label. */

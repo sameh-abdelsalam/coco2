@@ -99,4 +99,6 @@ export const addDaysISO = (iso: string, days: number) => {
 export const showOrderDate = (text?: string) =>
   /\b(AM|PM)\b/.test(text ?? '')
     ? (text ?? '')
-    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (whole, h: string, m: string) => (Number(h) > 23 || Number(m) > 59 ? whole : `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`));
+    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (whole, h: string, m: string) =>
+        Number(h) > 23 || Number(m) > 59 ? whole : `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`,
+      );

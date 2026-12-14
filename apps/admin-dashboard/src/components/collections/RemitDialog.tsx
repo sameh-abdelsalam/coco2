@@ -75,7 +75,9 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 id="remit-title" className="text-sm font-bold text-[var(--c-text)]">تسجيل توريد {items.length} طلب</h3>
+        <h3 id="remit-title" className="text-sm font-bold text-[var(--c-text)]">
+          تسجيل توريد {items.length} طلب
+        </h3>
         <p className="text-[11px] text-[var(--c-text-2)]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
         </p>

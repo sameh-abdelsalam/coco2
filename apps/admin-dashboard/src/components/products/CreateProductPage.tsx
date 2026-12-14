@@ -28,7 +28,10 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    const result = await form.save().catch(() => null).finally(() => setSaving(false));
+    const result = await form
+      .save()
+      .catch(() => null)
+      .finally(() => setSaving(false));
     if (!result) return void notify.error('تعذّر حفظ المنتج', { description: 'حاول مرة أخرى.' });
     const { errors: list, failed } = result;
     setErrors(list);

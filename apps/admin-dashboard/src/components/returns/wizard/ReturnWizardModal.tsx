@@ -102,7 +102,9 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
   return (
     <>
       <header className="p-4 sm:p-5 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
-        <h3 id="return-wizard-title" className="text-sm font-bold text-[var(--c-text)]">{title}</h3>
+        <h3 id="return-wizard-title" className="text-sm font-bold text-[var(--c-text)]">
+          {title}
+        </h3>
         <button
           type="button"
           onClick={onClose}

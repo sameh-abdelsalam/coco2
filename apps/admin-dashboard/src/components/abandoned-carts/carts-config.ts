@@ -5,7 +5,8 @@ import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 
 export const getCartId = (c: AbandonedCart) => c.id;
-export const statusOf = (id: CartStatus) => CART_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
+export const statusOf = (id: CartStatus) =>
+  CART_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
 
 export const PERIODS = [
   { id: 'today', label: 'اليوم', days: 1 },

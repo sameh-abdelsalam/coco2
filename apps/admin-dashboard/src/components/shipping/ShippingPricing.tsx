@@ -178,7 +178,8 @@ export const ShippingPricingSection: React.FC<{
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث في المحافظات والمناطق" aria-label="ابحث في المحافظات والمناطق"
+            placeholder="ابحث في المحافظات والمناطق"
+            aria-label="ابحث في المحافظات والمناطق"
             className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] text-sm text-[var(--c-text)] placeholder:text-[var(--c-muted)] focus:outline-none focus:border-[var(--c-brand)]"
           />
         </div>

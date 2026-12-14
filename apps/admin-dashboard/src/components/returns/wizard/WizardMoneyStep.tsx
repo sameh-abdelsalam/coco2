@@ -122,7 +122,13 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="الرقم أو الحساب المرسَل إليه" error={w.errors.refundTo}>
-                  <input value={w.refund.to} placeholder={w.order?.customerPhone ?? ''} onChange={(e) => w.setRefund({ ...w.refund, to: e.target.value })} dir="ltr" className={inputCls} />
+                  <input
+                    value={w.refund.to}
+                    placeholder={w.order?.customerPhone ?? ''}
+                    onChange={(e) => w.setRefund({ ...w.refund, to: e.target.value })}
+                    dir="ltr"
+                    className={inputCls}
+                  />
                 </Field>
                 <Field label="رقم العملية (اختياري)">
                   <input value={w.refund.reference} onChange={(e) => w.setRefund({ ...w.refund, reference: e.target.value })} dir="ltr" className={inputCls} />

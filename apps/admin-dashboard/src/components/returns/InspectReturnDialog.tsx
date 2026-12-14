@@ -46,7 +46,9 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
         <div>
-          <h3 id="inspect-return-title" className="text-sm font-bold text-[var(--c-text)]">استلام القطع المرتجعة وفحصها</h3>
+          <h3 id="inspect-return-title" className="text-sm font-bold text-[var(--c-text)]">
+            استلام القطع المرتجعة وفحصها
+          </h3>
           <p className="text-[11px] text-[var(--c-text-2)] font-mono">{c.orderNumber}</p>
         </div>
         <button

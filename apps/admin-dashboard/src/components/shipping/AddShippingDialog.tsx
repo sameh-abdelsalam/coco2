@@ -56,7 +56,9 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 id="add-shipping-title" className="text-sm text-[var(--c-text)]">إضافة شركة شحن خاصة</h3>
+        <h3 id="add-shipping-title" className="text-sm text-[var(--c-text)]">
+          إضافة شركة شحن خاصة
+        </h3>
         <p className="text-xs text-[var(--c-text-2)]">شركة تسلّمها الطلبات بأسعارها وسياساتها. الشركة التي لها ربط تلقائي تُربط من «شركات الشحن المربوطة بحسابك».</p>
       </header>
       <div className="p-4 space-y-3 text-xs">

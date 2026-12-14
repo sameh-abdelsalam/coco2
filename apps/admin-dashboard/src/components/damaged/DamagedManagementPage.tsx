@@ -52,7 +52,8 @@ import { errorMessage } from '@/lib/api/client';
 import { leavingProps } from '@/lib/collection';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
-const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
+const statusOf = (id: DamageStatus) =>
+  DAMAGE_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
 const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? 'مصدر غير معروف';
 const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', year: 'numeric' });
 

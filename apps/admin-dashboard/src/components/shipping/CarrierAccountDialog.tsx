@@ -86,7 +86,9 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 id="carrier-account-title" className="text-sm text-[var(--c-text)]">{TITLES[kind]}</h3>
+        <h3 id="carrier-account-title" className="text-sm text-[var(--c-text)]">
+          {TITLES[kind]}
+        </h3>
         <p className="text-xs text-[var(--c-text-2)]">
           {name}: {balance ? 'الرصيد الحالي' : 'المستحق حاليًا'} {formatMoney(current)}
         </p>

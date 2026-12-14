@@ -24,7 +24,8 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
   const status = stockStatusOf(stock);
   return (
     <React.Fragment>
-      <tr {...leavingProps(p.id)}
+      <tr
+        {...leavingProps(p.id)}
         aria-selected={selected}
         className={cn(
           'motion-micro group cursor-default',

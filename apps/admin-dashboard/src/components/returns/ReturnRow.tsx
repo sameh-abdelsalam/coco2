@@ -202,7 +202,15 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 </>
               )}
               {c.moneyStatus === 'carried_forward' && (
-                <span className="text-[var(--c-text-2)]">{c.carriedToOrder ? <>أُضيف على الطلب <OrderLink orderNumber={c.carriedToOrder} /></> : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
+                <span className="text-[var(--c-text-2)]">
+                  {c.carriedToOrder ? (
+                    <>
+                      أُضيف على الطلب <OrderLink orderNumber={c.carriedToOrder} />
+                    </>
+                  ) : (
+                    'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'
+                  )}
+                </span>
               )}
               <span className="basis-full text-[11px] text-[var(--c-muted)]">
                 {c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}

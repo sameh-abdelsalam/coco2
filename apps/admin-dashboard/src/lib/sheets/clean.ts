@@ -23,7 +23,11 @@ export function cleanPhone(v: string): string | undefined {
 /** "1,250 ج.م", "99,5", "1250ج", "EGP 1250.50", "١٢٥٠" -> 1250 / 99.5 / 1250.5. */
 export function cleanMoney(v: string): number | undefined {
   // decimalText decides the comma: "99,5" is 99.5, never 995; "1,250" keeps its thousands.
-  const s = decimalText(latinDigits(v).replace(/\s/g, '').replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, ''));
+  const s = decimalText(
+    latinDigits(v)
+      .replace(/\s/g, '')
+      .replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, ''),
+  );
   if (s === '') return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined;

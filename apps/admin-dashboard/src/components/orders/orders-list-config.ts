@@ -17,8 +17,7 @@ export const deliveryRateText = (o: FullOrder): string => {
   if (!o.customerTier || o.customerTier === 'new') return 'عميل جديد';
   const delivered = o.customerDeliveredOrders;
   const refused = o.customerRefusedOrders;
-  if (delivered !== undefined && refused !== undefined && delivered + refused > 0)
-    return `استلم ${delivered} من ${delivered + refused} • ${o.deliverySuccessRate}%`;
+  if (delivered !== undefined && refused !== undefined && delivered + refused > 0) return `استلم ${delivered} من ${delivered + refused} • ${o.deliverySuccessRate}%`;
   return `نسبة الاستلام ${o.deliverySuccessRate}%`;
 };
 
