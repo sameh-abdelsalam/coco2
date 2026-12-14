@@ -14,7 +14,14 @@ export function ScrollToTop() {
     if ((state as { tab?: boolean } | null)?.tab) return;
     // If there is an intentional hash anchor, scroll to that anchor if it exists
     if (hash) {
-      const element = document.getElementById(decodeURIComponent(hash.slice(1)));
+      // A malformed escape in the address must not crash navigation.
+      let id = hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // Keep the raw id; it simply matches nothing.
+      }
+      const element = document.getElementById(id);
       if (element) {
         element.scrollIntoView();
         return;
