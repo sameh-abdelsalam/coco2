@@ -261,10 +261,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 		_, _ = fmt.Fprintf(w, "id: %s\ndata: %s\n\n", m.id, m.body)
 	}
 	// Subscribed above, so nothing published from here on is lost; the catch-up may overlap it.
-	sent, stopped := h.start(r.Context(), tid, r.Header.Get("Last-Event-ID"), c, write)
-	if stopped {
-		return // the store was stopped while this dashboard was away; reconnect checks sign-in
-	}
+	sent := h.start(r.Context(), tid, r.Header.Get("Last-Event-ID"), c, write)
 	h.startedAt(tid, sent)
 	_, _ = fmt.Fprintf(w, ": connected\n\n")
 	flusher.Flush()
@@ -301,7 +298,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 // start sends what the dashboard missed since lastID, or where the stream stands now; it returns
 // the newest id written. A gap the stream no longer holds (or too long) is a reset: the dashboard
 // reads its open page again.
-func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write func(message)) (string, bool) {
+func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write func(message)) string {
 	newest := func() string {
 		xs, err := h.rdb.XRevRangeN(ctx, key(tid), "+", "-", 1).Result()
 		if err != nil || len(xs) == 0 {
@@ -317,17 +314,17 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 		}
 		return h.nowID(ctx)
 	}
-	reset := func() (string, bool) {
+	reset := func() string {
 		id := here()
 		write(message{id: id, body: `{"event":"reset"}`})
-		return id, false
+		return id
 	}
 	if lastID == "" {
 		id := here()
 		if id != "" {
 			write(message{id: id, body: `{"event":"hello"}`})
 		}
-		return id, false
+		return id
 	}
 	if futureID(lastID, h.nowID(ctx)) {
 		// An id ahead of the stream (a skewed clock, a copied header): keeping it as "sent"
@@ -347,15 +344,14 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 	sent := lastID
 	for _, x := range xs {
 		body, _ := x.Values["d"].(string)
-		if eventName(body) == StoreStatus {
-			return x.ID, true
-		}
+		// A replayed StoreStatus is written like any other and never ends the stream: this request
+		// has just passed the sign-in check, and ending here without its id would replay it forever.
 		if c.can(eventName(body), body) {
 			write(message{id: x.ID, body: body})
 		}
 		sent = x.ID
 	}
-	return sent, false
+	return sent
 }
 
 // futureID reports whether lastID is ahead of nowID (the id just before Redis's clock): no real
