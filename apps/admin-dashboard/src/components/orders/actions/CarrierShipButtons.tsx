@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
 interface Connected {
   id: string;
   name: string;
-  connections: { status: string }[];
+  connections: { environment: string; status: string }[];
 }
 
 /**
@@ -19,7 +19,7 @@ interface Connected {
  */
 export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId: string; tracking: string; onTracking: (t: string) => void }) {
   const seen = useLastSeen('carriers', () => api<{ data: Connected[] }>('GET', '/admin/carriers').then((r) => r.data ?? []), { areas: ['carriers'], maxAge: 5 * 60_000 });
-  const companies = (seen.data ?? []).filter((c) => c.connections.some((x) => x.status === 'ok'));
+  const companies = (seen.data ?? []).filter((c) => c.connections.some((x) => x.environment === 'prod' && x.status === 'ok'));
   const failed = !!seen.error && !seen.data;
   const [busy, setBusy] = useState<string | null>(null);
   const [made, setMade] = useState<{ id: string; tracking: string } | null>(null);

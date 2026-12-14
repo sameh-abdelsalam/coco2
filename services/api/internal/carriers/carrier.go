@@ -151,6 +151,9 @@ var ErrUnsupported = errors.New("COURIER_UNSUPPORTED")
 // ErrReconnect means the merchant's credentials no longer work.
 var ErrReconnect = errors.New("COURIER_RECONNECT_REQUIRED")
 
+// ErrTestOnly means only a test account is connected: it checks the link, it never ships an order.
+var ErrTestOnly = errors.New("COURIER_TEST_ACCOUNT_ONLY")
+
 // Piasters converts a company's decimal pounds to integer piasters at the boundary. A negative,
 // NaN or absurd company value becomes 0 rather than wrapping into corrupt money.
 func Piasters(egp float64) money.Piasters {

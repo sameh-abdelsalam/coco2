@@ -54,6 +54,7 @@ type carrierView struct {
 	ID           string       `json:"id"`
 	Name         string       `json:"name"`
 	Capabilities Capabilities `json:"capabilities"`
+	TestEnv      bool         `json:"testEnv"`
 	Connections  []Connection `json:"connections"`
 }
 
@@ -65,7 +66,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []carrierView{}
 	for _, c := range h.reg.All() {
-		v := carrierView{ID: c.ID(), Name: c.Name(), Capabilities: c.Capabilities(), Connections: []Connection{}}
+		v := carrierView{ID: c.ID(), Name: c.Name(), Capabilities: c.Capabilities(), TestEnv: SupportsTestEnv(c), Connections: []Connection{}}
 		for _, cn := range conns {
 			if cn.Carrier == c.ID() {
 				v.Connections = append(v.Connections, cn)

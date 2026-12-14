@@ -77,6 +77,11 @@ func (h *Handler) credsFor(ctx context.Context, tid uuid.UUID, id string, create
 			return c, nil, "", err
 		}
 	}
+	if create && SupportsTestEnv(c) {
+		if _, err := h.store.Load(ctx, tid, id, "test"); err == nil {
+			return c, nil, "", ErrTestOnly
+		}
+	}
 	return c, nil, "", ErrReconnect
 }
 
@@ -85,6 +90,8 @@ func failure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrReconnect):
 		httpx.Error(w, http.StatusConflict, "reconnect_required", "اربط حسابك لدى الشركة من صفحة طرق الشحن أولًا.", nil)
+	case errors.Is(err, ErrTestOnly):
+		httpx.Error(w, http.StatusConflict, "test_account_only", "المربوط حساب تجربة، ولا تُنشأ منه شحنات حقيقية. اربط حساب التشغيل من صفحة طرق الشحن.", nil)
 	case errors.Is(err, ErrRejected):
 		msg := strings.TrimSpace(strings.TrimPrefix(err.Error(), ErrRejected.Error()+":"))
 		httpx.Error(w, http.StatusUnprocessableEntity, "courier_rejected", "رفضت الشركة الطلب: "+msg, nil)

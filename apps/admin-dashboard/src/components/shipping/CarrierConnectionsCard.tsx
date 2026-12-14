@@ -22,6 +22,8 @@ interface Carrier {
   id: string;
   name: string;
   capabilities: { cancel: boolean; cancelNote?: string; webhooks: boolean; labels: boolean; credentialField: CarrierField[] | null };
+  /** Whether the company has a separate test account (Aramex, Mylerz). */
+  testEnv: boolean;
   connections: { environment: 'test' | 'prod'; status: 'ok' | 'reconnect_required' }[];
 }
 
@@ -123,6 +125,16 @@ export function CarrierConnectionsCard() {
                     إعادة الربط
                   </button>
                 )}
+                {conn?.environment === 'test' && (
+                  <button
+                    type="button"
+                    onClick={() => openForm(c, 'prod')}
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    ربط حساب التشغيل
+                  </button>
+                )}
                 {conn ? (
                   <button
                     type="button"
@@ -146,7 +158,8 @@ export function CarrierConnectionsCard() {
               {!c.capabilities.cancel && c.capabilities.cancelNote && <p className="text-[11px] text-[var(--c-muted)]">إلغاء الشحنة: {c.capabilities.cancelNote}</p>}
               {open === c.id && (
                 <div className="motion-enter space-y-3">
-                  <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => (setValues({}), setErrors({}), setEnv(v as 'prod' | 'test'))} />
+                  {c.testEnv && <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => (setValues({}), setErrors({}), setEnv(v as 'prod' | 'test'))} />}
+                  {c.testEnv && env === 'test' && <p className="text-xs text-[var(--c-muted)]">حساب التجربة لفحص الربط فقط، ولا تُنشأ منه شحنات للطلبات.</p>}
                   {(c.capabilities.credentialField ?? []).map((f) => (
                     <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]} className="max-w-md">
                       <input
