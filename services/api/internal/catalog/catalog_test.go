@@ -48,3 +48,22 @@ func TestValidateProductRejectsNegativeMoneyAndBadStatus(t *testing.T) {
 		t.Fatal("category status check")
 	}
 }
+
+// A price or stock past the bounds is a field message, not an overflowed cart total or a
+// failed save.
+func TestValidateProductRejectsAbsurdPriceAndStock(t *testing.T) {
+	for _, v := range []ProductVariant{
+		{Price: maxVariantPrice + 1, Stock: 1},
+		{Price: 10000, Stock: maxVariantStock + 1},
+	} {
+		errs := validateProduct(Product{Name: "قميص", Code: "SH-1", Variants: []ProductVariant{v}})
+		if errs["variants"] == "" {
+			t.Fatalf("variant %+v accepted", v)
+		}
+	}
+	errs := validateProduct(Product{Name: "قميص", Code: "SH-1",
+		Variants: []ProductVariant{{Price: maxVariantPrice, Stock: maxVariantStock}}})
+	if len(errs) != 0 {
+		t.Fatalf("at the bounds refused: %v", errs)
+	}
+}

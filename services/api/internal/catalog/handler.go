@@ -134,6 +134,14 @@ func (h *Handler) GetProduct(w http.ResponseWriter, r *http.Request) {
 // validCategoryStatus: a typo'd status must not save and then show (or hide) by accident.
 func validCategoryStatus(s string) bool { return s == "" || s == "published" || s == "hidden" }
 
+// Bounds a variant's money and stock may not pass: a price past them overflows the cart
+// totals (99 pieces x 50 lines) into negative money, and stock past the column's range
+// failed the save as a server error instead of a field message.
+const (
+	maxVariantPrice = 100_000_000 * 100 // piasters: 100 million EGP
+	maxVariantStock = 10_000_000
+)
+
 // validateProduct returns one message per field, matching how the dashboard shows errors under each field.
 func validateProduct(p Product) map[string]string {
 	errs := map[string]string{}
@@ -154,14 +162,20 @@ func validateProduct(p Product) map[string]string {
 		if v.Price <= 0 {
 			errs["variants"] = "سعر البيع يجب أن يكون أكبر من صفر."
 		}
-		if v.CompareAtPrice != nil && *v.CompareAtPrice < 0 {
-			errs["variants"] = "السعر قبل الخصم لا يمكن أن يكون سالبًا."
+		if v.Price > maxVariantPrice {
+			errs["variants"] = "سعر البيع أكبر من المسموح."
 		}
-		if v.CostPrice != nil && *v.CostPrice < 0 {
-			errs["variants"] = "سعر التكلفة لا يمكن أن يكون سالبًا."
+		if v.CompareAtPrice != nil && (*v.CompareAtPrice < 0 || *v.CompareAtPrice > maxVariantPrice) {
+			errs["variants"] = "السعر قبل الخصم غير صحيح."
+		}
+		if v.CostPrice != nil && (*v.CostPrice < 0 || *v.CostPrice > maxVariantPrice) {
+			errs["variants"] = "سعر التكلفة غير صحيح."
 		}
 		if v.Stock < 0 {
 			errs["variants"] = "الكمية لا يمكن أن تكون سالبة."
+		}
+		if v.Stock > maxVariantStock {
+			errs["variants"] = "الكمية أكبر من المسموح."
 		}
 		if id := strings.TrimSpace(v.ID); id != "" {
 			if seenID[id] {
