@@ -42,7 +42,10 @@ func (p *PerStore) slot(id uuid.UUID) chan struct{} {
 // any beyond that wait for a slot to free, or stop if the caller goes away before one does.
 func (p *PerStore) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := p.tid(r)
+		var id uuid.UUID
+		if p.tid != nil {
+			id = p.tid(r)
+		}
 		if id == uuid.Nil || p.n <= 0 {
 			next.ServeHTTP(w, r)
 			return

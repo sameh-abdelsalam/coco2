@@ -32,3 +32,13 @@ func TestLoggerLogsRequestID(t *testing.T) {
 		t.Fatalf("no request id in %s", buf.String())
 	}
 }
+
+func TestDecodeJSONRefusesOversizedTrailingBody(t *testing.T) {
+	var v struct {
+		Name string `json:"name"`
+	}
+	body := `{"name":"x"}` + strings.Repeat(" ", 100)
+	if err := DecodeJSON(httptest.NewRequest("POST", "/", strings.NewReader(body)), &v, 16); err == nil {
+		t.Fatal("oversized body accepted")
+	}
+}

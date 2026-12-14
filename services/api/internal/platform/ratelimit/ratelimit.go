@@ -38,7 +38,7 @@ return c`)
 
 func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, int, time.Duration, error) {
 	if limit <= 0 || window <= 0 {
-		return true, 0, 0, nil
+		return false, 0, 0, errors.New("ratelimit: limit and window must be positive")
 	}
 	if time.Now().UnixMilli() < l.downUntil.Load() {
 		return false, 0, 0, errDown
@@ -65,6 +65,9 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 
 // Count reads a counter without adding to it (0 when it does not exist or its window ended).
 func (l *RedisLimiter) Count(ctx context.Context, key string) (int, error) {
+	if time.Now().UnixMilli() < l.downUntil.Load() {
+		return 0, errDown
+	}
 	n, err := l.rdb.Get(ctx, "coco:rate:"+key).Int()
 	if err == redis.Nil {
 		return 0, nil
@@ -74,5 +77,8 @@ func (l *RedisLimiter) Count(ctx context.Context, key string) (int, error) {
 
 // Clear removes a counter, ending its window at once.
 func (l *RedisLimiter) Clear(ctx context.Context, key string) error {
+	if time.Now().UnixMilli() < l.downUntil.Load() {
+		return errDown
+	}
 	return l.rdb.Del(ctx, "coco:rate:"+key).Err()
 }

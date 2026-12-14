@@ -13,10 +13,11 @@ const Currency = "ج.م"
 func (p Piasters) Format() string {
 	n := int64(p)
 	sign := ""
+	wholeN, frac := n/100, n%100
 	if n < 0 {
-		sign, n = "-", -n
+		sign, wholeN, frac = "-", -wholeN, -frac
 	}
-	whole := strconv.FormatInt(n/100, 10)
+	whole := strconv.FormatInt(wholeN, 10)
 	var b strings.Builder
 	for i, r := range whole {
 		if i > 0 && (len(whole)-i)%3 == 0 {
@@ -24,7 +25,7 @@ func (p Piasters) Format() string {
 		}
 		b.WriteRune(r)
 	}
-	if frac := n % 100; frac != 0 {
+	if frac != 0 {
 		b.WriteString(strings.TrimRight("."+strconv.FormatInt(100+frac, 10)[1:], "0"))
 	}
 	return sign + b.String() + " " + Currency

@@ -14,6 +14,7 @@ type Cache[V any] struct {
 	ttl    time.Duration
 	mu     sync.Mutex
 	items  map[string]item[V]
+	epoch  uint64
 	flight singleflight.Group
 	Now    func() time.Time
 }
@@ -36,20 +37,27 @@ func (c *Cache[V]) Get(key string, load func() (V, error)) (V, error) {
 	if ok && c.Now().Sub(it.at) < c.ttl {
 		return it.value, nil
 	}
+	c.mu.Lock()
+	epoch := c.epoch
+	c.mu.Unlock()
 	v, err, _ := c.flight.Do(key, func() (any, error) {
 		v, err := load()
 		if err != nil {
 			return v, err
 		}
 		c.mu.Lock()
-		if len(c.items) > 10000 {
-			for k, old := range c.items {
-				if c.Now().Sub(old.at) >= c.ttl {
-					delete(c.items, k)
+		if c.epoch == epoch {
+			if len(c.items) >= 10000 {
+				for k, old := range c.items {
+					if c.Now().Sub(old.at) >= c.ttl {
+						delete(c.items, k)
+					}
 				}
 			}
+			if _, known := c.items[key]; known || len(c.items) < 10000 {
+				c.items[key] = item[V]{value: v, at: c.Now()}
+			}
 		}
-		c.items[key] = item[V]{value: v, at: c.Now()}
 		c.mu.Unlock()
 		return v, nil
 	})
@@ -64,5 +72,6 @@ func (c *Cache[V]) Get(key string, load func() (V, error)) (V, error) {
 func (c *Cache[V]) Forget(key string) {
 	c.mu.Lock()
 	delete(c.items, key)
+	c.epoch++ // a load already running must not put the forgotten value back
 	c.mu.Unlock()
 }

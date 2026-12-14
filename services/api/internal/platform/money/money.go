@@ -6,6 +6,7 @@ package money
 import (
 	"encoding/json"
 	"math"
+	"math/big"
 	"strconv"
 )
 
@@ -14,6 +15,15 @@ type Piasters int64
 
 // FromEGP converts pounds to piasters, rounding to the nearest piaster.
 func FromEGP(egp float64) Piasters {
+	if math.IsNaN(egp) {
+		return 0
+	}
+	if egp > float64(math.MaxInt64)/100 {
+		return Piasters(math.MaxInt64)
+	}
+	if egp < float64(math.MinInt64)/100 {
+		return Piasters(math.MinInt64)
+	}
 	return Piasters(math.Round(egp * 100))
 }
 
@@ -25,8 +35,25 @@ func (p Piasters) EGP() float64 {
 // Percent returns pct percent of p, where pct is in hundredths of a percent
 // (1000 = 10%), rounded to the nearest whole pound as the dashboard does.
 func (p Piasters) Percent(pctHundredths int64) Piasters {
-	off := float64(p) * float64(pctHundredths) / 10000
-	return Piasters(math.Round(off/100) * 100)
+	// Integer arithmetic (big only for the product) so large amounts keep every piaster.
+	prod := new(big.Int).Mul(big.NewInt(int64(p)), big.NewInt(pctHundredths))
+	// Divide by 10000*100 (percent, then whole pounds), rounding half away from zero.
+	den := big.NewInt(1_000_000)
+	half := big.NewInt(500_000)
+	if prod.Sign() < 0 {
+		prod.Sub(prod, half)
+	} else {
+		prod.Add(prod, half)
+	}
+	pounds := new(big.Int).Quo(prod, den)
+	pounds.Mul(pounds, big.NewInt(100))
+	if !pounds.IsInt64() {
+		if pounds.Sign() < 0 {
+			return Piasters(math.MinInt64)
+		}
+		return Piasters(math.MaxInt64)
+	}
+	return Piasters(pounds.Int64())
 }
 
 // MarshalJSON writes the amount in pounds.

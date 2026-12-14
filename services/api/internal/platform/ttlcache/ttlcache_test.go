@@ -38,3 +38,23 @@ func TestCache(t *testing.T) {
 		t.Fatal("an error was kept")
 	}
 }
+
+func TestCacheForgetDuringLoadDoesNotRepopulate(t *testing.T) {
+	c := New[int](time.Minute)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		_, _ = c.Get("k", func() (int, error) { close(started); <-release; return 1, nil })
+		close(done)
+	}()
+	<-started
+	c.Forget("k")
+	close(release)
+	<-done
+	loads := 0
+	_, _ = c.Get("k", func() (int, error) { loads++; return 2, nil })
+	if loads != 1 {
+		t.Fatal("forgotten value was put back by the running load")
+	}
+}
