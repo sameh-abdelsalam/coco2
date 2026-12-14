@@ -91,9 +91,9 @@ func (s *Store) set(ctx context.Context, tid uuid.UUID, domain string, withWWW b
 			away = store_domains.away AND store_domains.domain = EXCLUDED.domain,
 			dns_order = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.dns_order ELSE NULL END,
 			message = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.message ELSE '' END,
-			cert_pem = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.cert_pem ELSE '' END,
-			key_sealed = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.key_sealed ELSE NULL END,
-			cert_expires_at = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.cert_expires_at ELSE NULL END,
+			cert_pem = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.cert_pem ELSE '' END,
+			key_sealed = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.key_sealed ELSE NULL END,
+			cert_expires_at = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.cert_expires_at ELSE NULL END,
 			domain = EXCLUDED.domain, with_www = EXCLUDED.with_www,
 			attempts = 0, next_check_at = NOW(), updated_at = NOW()
 		RETURNING `+rowColumns, tid, domain, withWWW))

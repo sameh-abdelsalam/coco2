@@ -80,7 +80,15 @@ func Normalize(in string, platformHost string) (string, error) {
 	if tld := labels[len(labels)-1]; len(tld) < 2 || strings.Trim(tld, "0123456789") == "" {
 		return "", ErrInvalid
 	}
-	p := strings.ToLower(platformHost)
+	p := strings.ToLower(strings.TrimSpace(platformHost))
+	p = strings.TrimPrefix(strings.TrimPrefix(p, "https://"), "http://")
+	if i := strings.IndexAny(p, "/?#"); i >= 0 {
+		p = p[:i]
+	}
+	if h, _, err := net.SplitHostPort(p); err == nil {
+		p = h
+	}
+	p = strings.TrimSuffix(p, ".")
 	if s == p || strings.HasSuffix(s, "."+p) {
 		return "", ErrPlatform
 	}
@@ -123,8 +131,14 @@ func Records(domain, platformHost string, platformIPs []string) []Record {
 	}
 	out := []Record{}
 	for _, ip := range platformIPs {
-		if net.ParseIP(ip).To4() != nil {
-			out = append(out, Record{Type: "A", Name: "@", Value: ip})
+		parsed := net.ParseIP(ip)
+		if parsed == nil {
+			continue
+		}
+		if parsed.To4() != nil {
+			out = append(out, Record{Type: "A", Name: "@", Value: parsed.String()})
+		} else {
+			out = append(out, Record{Type: "AAAA", Name: "@", Value: parsed.String()})
 		}
 	}
 	return out

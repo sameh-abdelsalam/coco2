@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -126,29 +127,29 @@ func Load() (Config, error) {
 		BaseDomain:         base,
 		AppEnv:             envOr("APP_ENV", "development"),
 		AppAddr:            envOr("APP_ADDR", "127.0.0.1:8080"),
-		AppSecret:          os.Getenv("APP_SECRET"),
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
-		RedisURL:           os.Getenv("REDIS_URL"),
+		AppSecret:          strings.TrimSpace(os.Getenv("APP_SECRET")),
+		DatabaseURL:        strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		RedisURL:           strings.TrimSpace(os.Getenv("REDIS_URL")),
 		SMTPHost:           envOr("SMTP_HOST", "127.0.0.1"),
 		SMTPPort:           envInt("SMTP_PORT", 25),
 		MailFrom:           envOr("MAIL_FROM", "no-reply@"+base),
 		MailName:           envOr("MAIL_FROM_NAME", "CoCo Orders"),
 		WAAddr:             envOr("WA_ADDR", "127.0.0.1:8090"),
-		WAToken:            os.Getenv("WA_TOKEN"),
+		WAToken:            strings.TrimSpace(os.Getenv("WA_TOKEN")),
 		CoCoDone:           os.Getenv("COCO_DONE") == "on",
-		MetaAppSecret:      os.Getenv("META_APP_SECRET"),
-		MetaVerifyToken:    os.Getenv("META_VERIFY_TOKEN"),
+		MetaAppSecret:      strings.TrimSpace(os.Getenv("META_APP_SECRET")),
+		MetaVerifyToken:    strings.TrimSpace(os.Getenv("META_VERIFY_TOKEN")),
 		MetaAppID:          os.Getenv("META_APP_ID"),
 		MetaConfigPages:    os.Getenv("META_CONFIG_PAGES"),
 		MetaConfigWhatsApp: os.Getenv("META_CONFIG_WHATSAPP"),
 		MetaConfigAds:      os.Getenv("META_CONFIG_ADS"),
-		MetaSystemToken:    os.Getenv("META_SYSTEM_TOKEN"),
+		MetaSystemToken:    strings.TrimSpace(os.Getenv("META_SYSTEM_TOKEN")),
 		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
 		PlatformWAPhoneID:  os.Getenv("PLATFORM_WA_PHONE_ID"),
 		PlatformWAGraphURL: os.Getenv("PLATFORM_WA_GRAPH_URL"),
 		PlatformWACodes:    os.Getenv("PLATFORM_WA_CODES") == "on",
-		EasyKashAPIKey:     os.Getenv("EASYKASH_API_KEY"),
-		EasyKashHMACSecret: os.Getenv("EASYKASH_HMAC_SECRET"),
+		EasyKashAPIKey:     strings.TrimSpace(os.Getenv("EASYKASH_API_KEY")),
+		EasyKashHMACSecret: strings.TrimSpace(os.Getenv("EASYKASH_HMAC_SECRET")),
 		SubscriptionPrice:  envInt("SUBSCRIPTION_PRICE_EGP", 10000),
 		PlatformAdmins:     splitEmails(os.Getenv("PLATFORM_ADMIN_EMAILS")),
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
@@ -179,11 +180,37 @@ func Load() (Config, error) {
 	if strings.TrimSpace(cfg.RedisURL) == "" {
 		bad = append(bad, "REDIS_URL is required")
 	}
-	if cfg.SubscriptionPrice <= 0 {
-		bad = append(bad, "SUBSCRIPTION_PRICE_EGP must be more than 0")
+	if cfg.SubscriptionPrice <= 0 || cfg.SubscriptionPrice > 1_000_000 {
+		bad = append(bad, "SUBSCRIPTION_PRICE_EGP must be between 1 and 1000000")
 	}
-	if cfg.JWTTTL <= 0 {
-		bad = append(bad, "JWT_TTL must be more than 0")
+	if cfg.JWTTTL <= 0 || cfg.JWTTTL > 366*24*time.Hour {
+		bad = append(bad, "JWT_TTL must be more than 0 and at most 366 days")
+	}
+	if _, _, err := net.SplitHostPort(cfg.AppAddr); err != nil {
+		bad = append(bad, "APP_ADDR must be host:port")
+	}
+	for key, v := range map[string]string{"PUBLIC_URL": cfg.PublicURL, "PAY_URL": cfg.PayURL} {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+			bad = append(bad, key+" must be an http(s) address")
+		}
+	}
+	for key, v := range map[string]string{"STORE_HOST": cfg.StoreHost, "DOMAIN_TARGET": cfg.DomainTarget} {
+		if v != "localhost" && !validHostname(v) {
+			bad = append(bad, key+" must be a hostname")
+		}
+	}
+	if cfg.ACMEDirectory != "" {
+		u, err := url.Parse(cfg.ACMEDirectory)
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			bad = append(bad, "ACME_DIRECTORY must be an https address")
+		}
+	}
+	if cfg.Images.PublicURL != "" {
+		u, err := url.Parse(cfg.Images.PublicURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+			bad = append(bad, "R2_IMAGES_PUBLIC_URL must be an http(s) address")
+		}
 	}
 	if cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 {
 		bad = append(bad, "SMTP_PORT must be between 1 and 65535")
