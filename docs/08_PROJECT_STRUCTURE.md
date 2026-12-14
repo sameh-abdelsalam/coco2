@@ -1,6 +1,6 @@
 # 08. Project structure
 
-Last checked against the code: 2026-12-07. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); the other apps and the Go services are in `PROJECT_MAP.md`.
+Last checked against the code: 2026-12-14. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); the other apps and the Go services are in `PROJECT_MAP.md`.
 Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `07_CURRENT_STATE.md`.
 
 ## 1. Folder map
@@ -8,8 +8,9 @@ Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in
 ```
 src/
   main.tsx                 Entry: router, renders App
-  App.tsx                  App shell only: sidebar, header, current page (about 40 lines)
-  index.css                Design tokens: colors, radius, motion, font, scrolling
+  App.tsx                  App shell only: sidebar, header, current page
+  index.css                Radius, motion, font, scrolling tokens
+  theme.css                The two looks: `--c-*` color variables, dark (default) and light
   types/index.ts           Shared types (FullOrder, LiveOrder, MetricCard, ...)
   hooks/                   Generic React hooks (no module knowledge)
   lib/                     Data stores (filled from the API) and pure helpers (no JSX)
@@ -24,6 +25,10 @@ src/
     ads/                   The «الإعلانات» section pages (AdsPage)
     confirmation/          The «تأكيد الطلبات التلقائي» page (ConfirmationPage)
     settings/tracking/     The ads cards, one file per card
+    channels/              «ربط القنوات» (`/channels`): WhatsApp, Facebook, Instagram, ad platforms
+    messages/              Customer chats, comment and post replies (the inbox)
+    dashboard/             The home page and its report cards
+  platform-admin/          The platform admin panel, its own bundle (`platform.html`)
 ```
 
 ### 1.1 `hooks/`
@@ -39,6 +44,7 @@ src/
 | `use-mobile.ts` | Small-screen detection used by the sidebar |
 | `use-pending-counts.ts` | Red sidebar counters computed from the stores |
 | `use-image-upload.ts` | Uploads a picked image to the API in two WebP sizes |
+| `use-server-page.ts` | One page of a server-paged list (orders, customers, carts, returns, collections, damaged), with its live areas |
 
 ### 1.2 `lib/`
 
@@ -72,6 +78,13 @@ src/
 | `shipping-coverage.ts` | One shipping method per governorate |
 | `signal.ts` | A change signal: a write or a live event tells screens to read again |
 | `utils.ts` | `cn` (class names merge) |
+| `live-areas.ts` | The live areas, their versions and the record a signal named (`announceArea`, `followAreas`) |
+| `color-mode.ts` | Dark/light look choice, saved per browser |
+| `notices.ts` | Page notifications: unread counts per page from the server list |
+| `attention.ts` | «تحتاج تدخّلك» reasons shown under list rows |
+| `settings-draft.ts` | The settings draft the ads and confirmation pages save through |
+| `no-autofill.ts`, `observe-size.ts`, `unexpected-error.ts`, `site.ts` | No browser autofill in the dashboard; size watching; the red unexpected-error rule; site addresses |
+| `print/`, `sheets/` | Printing (waybills, courier sheet, subscription invoice); Excel and CSV reading and writing |
 
 ### 1.3 `components/data-table/` (import from `@/components/data-table`)
 
@@ -97,6 +110,7 @@ the merchant: `src/lib/attention.ts`.
 | `StatusChanger` | Status buttons inside an accordion (selected one filled with its color) |
 | `StableBadge`, `textColorOf` | Status text that keeps the width of the longest status |
 | `exportToCsv` | CSV download |
+| `EmptyTableRow`, `VariantTag`, `RecordNo`, `StatusNote` | The empty row; variant tags; a record number that opens its record; a status explanation badge |
 
 ### 1.4 `components/common/`
 
@@ -112,11 +126,15 @@ the merchant: `src/lib/attention.ts`.
 | `ScrollToTop.tsx` | Scrolls to the top on every route change |
 | `ApprovalPrompt.tsx`, `PinGate.tsx` | The one approval window (manager's authenticator code) and `usePinGate` for protected steps |
 | `ImportDialog.tsx` | `ImportDialog` and `ImportButton`: import from a CSV file (template, review by line, save one by one); specs in `products/product-import.ts` and `orders/order-import.ts` |
+| `BrandIcons.tsx`, `BrandLogo.tsx` | Official brand logos (`BrandTile` as a card icon); the text logo |
+| `SearchSelect.tsx`, `CouponSelect.tsx`, `HourSelect.tsx`, `FloatingList.tsx` | The searchable pickers (never a native select); discount codes and hours are lists, never typed |
+| `DateLines.tsx`, `details-header.tsx`, `tier-badge.tsx` | Date then time on two lines; a record page head; the customer tier badge |
+| `PageTabs.tsx`, `page-notices.tsx`, `NoticesList.tsx`, `SideTabs.tsx` | Page tabs ending in «الإشعارات»; the notices host and list; side tabs |
+| `NeedsConnection.tsx`, `ExportColumnsPrompt.tsx`, `PrintPaperPrompt.tsx` | `ConnectFirst` to «ربط القنوات»; export column choice; paper choice for printing |
 
 ### 1.5 `components/ui/`
 
-Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination` and the other shadcn files. Unused shadcn files are deleted, not kept.
-
+Primitives: `card` (every card), `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `collapse`, `dots-spinner`, `floating-bar` (7px), `button`, `input`, `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination`, `skeleton`, `toaster`. Unused shadcn files are deleted.
 ## 2. How a module is organised
 
 Every module folder follows the same shape. The orders module is the reference:
@@ -145,7 +163,8 @@ components/orders/
   OrderCustomerStep.tsx      Step 1: customer, area, amount owed from a return, source
   OrderProductsStep.tsx      Step 2: product search, lines (variant, quantity) and notes
   use-order-payment.ts, OrderPaymentSteps.tsx   Payment and shipping steps
-  WhatsAppConfirmModal.tsx   WhatsApp confirmation dialog
+  actions/                 The order action windows (one file per step)
+  OrderDetailsPage.tsx     The order's own page (history, pricing, shipments panels)
 ```
 
 The products create page is split the same way:
@@ -200,7 +219,8 @@ fields, event switches, `trackingIssues`), `ShortLinks.tsx` (short links and cli
 are in `lib/api/ads-api.ts` (event log, test, retry, performance, spend, links, feed URL).
 
 Printing is in `src/lib/print/`: `paper.ts` (paper sizes, remembered per device), `frame.ts`
-(print through a hidden frame), `waybill.ts` (JsBarcode Code 128 and QR) and `courier-sheet.ts`; the
+(print through a hidden frame), `waybill.ts` (JsBarcode Code 128 and QR), `courier-sheet.ts` and
+`subscription-invoice.ts`; the
 paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
 
 Rules that keep it this way:
@@ -243,8 +263,9 @@ Example: a "suppliers" module.
    `src/components/layout/PageContent.tsx` add the three cases (the edit one with `key={editId} editId={editId}`).
 5. **Menu**: add an entry to the sidebar list in `src/components/app-sidebar.tsx`
    (`{ id: 'suppliers', title: 'إدارة الموردين', url: '/suppliers', icon: ... }`).
-6. **Check and document**: run `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` in
-   `apps/admin-dashboard`, then describe the module in `docs/07_CURRENT_STATE.md`.
+6. **Check and document**: tests run on GitHub (owner, 2026-12-09): push the branch and open a
+   draft pull request; CI runs the typecheck, tests and build. Describe the module in
+   `docs/02_REQUIREMENTS.md` and `docs/07_CURRENT_STATE.md` in the same pull request.
 
 A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
 An app-store style page (like payments and shipping) reuses `AppStorePage` from

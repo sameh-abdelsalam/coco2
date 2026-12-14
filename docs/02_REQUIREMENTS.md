@@ -5,14 +5,16 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 
 ## 1. Dashboard
 
-### 1.0 Look (owner, 2026-11-27 and 2026-11-28; rules in `CLAUDE.md` sections 2 to 5)
+### 1.0 Look (owner, 2026-12-13 and 2026-12-14; rules in `CLAUDE.md` sections 2 to 5)
 
 - One font, Thmanyah Sans from the owner's official files (Regular 400 and Medium 500 only, `ss01` on titles), for Arabic, English and digits; no tatweel anywhere (owner, 2026-12-04); digits are always English
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
-- Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
-  highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
-  Cards stand out by a clear shadow; every table is the shared `TABLE_CARD` (border on all four sides,
-  2026-11-29) with 30 rows to a page (`TABLE_PAGE_SIZE`, the API default too),
+- Colors (owner, 2026-12-13: the intro site look): dark by default (page `#0C0C0C`, surfaces
+  `#161616`, text `#F2F2F2`, lime `#C6F432` with dark text on it), with a light look in the first
+  palette (white, brand green `#0F9D58`) from the header sun/moon button, saved per browser
+  (`lib/color-mode.ts`); sign-in and sign-up stay dark, the platform admin panel is always light.
+  Pages color only through the `--c-*` variables of `src/theme.css`. Every table is the shared
+  `TABLE_CARD` (border on all four sides) with 30 rows to a page (`TABLE_PAGE_SIZE`, the API default too),
   and their columns share the free width equally (`even-cols`), so the spacing is even.
 - Every rounded corner is 7px. Text sizes are Tailwind's own.
 - Every accordion and in-place panel opens and closes smoothly (`AccordionRow` for table rows,
@@ -55,12 +57,15 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   was open before, also after a session that only expired. The confirmation ("تم تسجيل
   الخروج", "تم إنشاء متجرك") survives the reload and shows once. Field errors on the sign-in, sign-up
   and reset screens show again on every failed try (`reshowFieldErrors`, `scrollToFirstError`).
-- Sign-in limit today (`auth/handler.go` Login): 20 tries a minute per internet address (nginx sends
-  the real address, `middleware.RealIP`), right and wrong tries alike; after that "wait a minute"
-  until the minute ends. While Redis is down the count goes on in the server's memory. There is no
-  limit per account: someone changing internet address can keep guessing one account. People on one
-  connection (a home, an office, a mobile carrier's shared address) share the 20. If Cloudflare is
-  put in front later, the real address must be read from it or everyone shares one count.
+- Sign-in limits (`auth/handler.go` Login, `auth/login_guard.go`): 20 tries a minute per internet
+  address (nginx sends the real address, `httpx.RealIP`), right and wrong tries alike, and 10 wrong
+  passwords in 15 minutes lock that address on that account only (`429 login_locked`), so the owner
+  still signs in from any other device; a right password or a password reset from that address
+  clears the count. While Redis is down the per-address count goes on in the server's memory.
+  People on one connection (a home, an office, a mobile carrier's shared address) share the 20.
+- The last dashboard sign-in of each account is recorded (`users.signed_in_at`, migration 0100) and
+  shown in the platform panel's store details; one dashboard device per account: a newer sign-in
+  ends the older one.
 - Every list page opens on "الكل" and follows the shared pattern: toolbar, filters card, tabs with
   live counters, smart table with accordions, floating action bar, pagination. Edit opens the create
   page at `/<module>/<id>/edit`.
@@ -82,7 +87,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Team (إدارة الفريق, owner only) | `/team` | `/team/new`, `/team/<id>/edit` |
 | Settings | `/settings/<tab>` | - |
 
-### 1.2 Orders (`src/components/orders/`, engine in `src/lib/order-flow/`)
+### 1.2 Orders (`src/components/orders/`; the engine is on the server, `services/api/internal/orders`; `src/lib/order-flow/` only shows and checks)
 
 The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules are in `CLAUDE.md`
 ("Orders", "Order flow").
@@ -474,7 +479,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
 | Data tables | `src/components/data-table/` |
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
-| Floating save buttons (2026-11-29) | `FormActions` in `src/components/common/form.tsx`: save and cancel floating on their own on the left, no bar behind them (`ui/floating-bar.ts`, 15px, dark shadow), drawn with the table bar at the very bottom of the screen through `layout/BottomBars.tsx`; a spacer keeps the end of the page visible above it. Used by every create and edit page (orders, products, categories, customers, discounts, damaged goods, team, payment and shipping app settings), the settings tabs, the store addresses card (ربط المتجر) and the abandoned carts settings card (stacked above the table bar) |
+| Save buttons (owner, 2026-12-04) | `FormActions`/`SectionActions` in `src/components/common/form.tsx`: the save sits inside the container it saves, as its last child at the left end, never floating; a settings container saves only its own fields (`useSectionSaves`). The floating bulk bar (`ui/floating-bar.ts`) is 7px like every corner (owner, 2026-12-14) |
 | Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px) |
 | Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
@@ -493,12 +498,12 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
   (Redis stream per store to SSE, catch-up by Last-Event-ID), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
   allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
-  `uploads` (images to R2), `mail`, `config`, `db`, `platform` (money in piasters, httpx, idempotency,
+  `uploads` (images to R2), `mail`, `config`, `db`, `ads`, `carriers`, `domains`, `mcp`, `metachannels`, `msglinks`, `newsletter`, `notify`, `oldlinks`, `platformadmin`, `platformwa`, `pricing`, `reports`, `seo`, `themes`, `webhooks`, `adminnotify`, `attention`, `importtemplates`, `platform` (money in piasters, httpx, idempotency,
   objectstore, testdb).
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0109` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0119` in
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
@@ -529,9 +534,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   masked unless typed). A phone alone lists nothing (F-P2, 2026-12-08). One visitor address may put 30
   different phones on carts an hour, so a script cannot fill carts with other people's numbers (F-P1). A build with `VITE_COCO_STORE_KEY` opens one
   fixed store (local work).
-- The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
-  The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
-  CoCo Orders' own fixed template in Liquid, made from this home, rendered by the themes core.
+- Without a saved theme the store shows its built-in home; a full AI theme (`FullThemePage`, rendered by the server) or a landing page replaces it. The 144 bought themes were deleted (owner, 2026-12-07); there is no theme bundle or picker.
 - `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: marketing copy in Egyptian colloquial with an English version (owner 2026-12-13: `src/i18n.tsx` `LangProvider`/`useLang`, every text `{ ar, en }`, choice kept in the browser, floating switch bottom left `LangSwitch.tsx`, policy pages show the chosen language only), a hero with the strongest features and an iPhone showing an order's WhatsApp chat (`Hero.tsx`, `HeroMockup.tsx`; the iPhone on computers only), a cost calculator under it (`Calculator.tsx`: orders a month and services against the yearly plan, published prices of 2026-12-13 kept in that file with the year shown, no competitor named, says so when CoCo Orders costs more), the same calculator as a floating window after 8 seconds on the plans or when the mouse leaves the page, once a visit until it is used, never scrolled inside (`CalculatorPopup.tsx`), the journey of an order in four steps (`Steps.tsx`), six groups of six features (`featureGroups` in `content.ts`), the header logo «كوكو أوردرز» in `ss01`, «CoCo Orders» in English (`Logo.tsx`), a dark green glass look (overrides at the end of `index.css`, 30px corners, floating header, no scroll bounce), section titles stretched with `kashida.ts`, smooth wheel scrolling and header links (`smooth-scroll.ts`, Lenis, the only scroller); fast by design: only fixed panels blur, the page background is its own fixed layer, policy pages load as separate files; on phones groups of cards are rows swiped sideways (`.phone-row`), so the page stays short, three plans (3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م) and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "coco backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
 - Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, CoCo Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
