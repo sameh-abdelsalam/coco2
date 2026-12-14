@@ -1,6 +1,6 @@
 # CoCo Orders project map
 
-Read from the code on 2026-12-14 (base `9e7136dc` plus the integrated full-review fixes on `review/full`). This is the one map of the whole project:
+Read from the code on 2026-12-15 (main `4e9d8318`, the full review #213, plus the review decisions #214). This is the one map of the whole project:
 read it instead of exploring the tree. When a part changes shape (a new package, folder, service or
 migration range), the same pull request updates this file. Live work and the next step are in
 `D:/koko/NOW.md`, rules in `CLAUDE.md`, the product's state in `docs/07_CURRENT_STATE.md`.

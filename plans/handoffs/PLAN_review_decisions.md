@@ -20,4 +20,5 @@ merchant and right for the platform. Worktree `D:/koko-wt-decisions`, branch
 | F-1016 | Play release key and Google Play account | waits for owner |
 
 ## Progress log
-- 2026-12-15: everything marked done above written with tests; waits for CI.
+- 2026-12-15: everything marked done above written with tests; /code-review: 5 findings fixed; CI green.
+- 2026-12-15: owner said publish both. Backup taken and read back; #213 merged and live (`4e9d8318`, smoke green). Next: deep checks on #214, merge, live check, then `install-ops.sh` with the owner's word.

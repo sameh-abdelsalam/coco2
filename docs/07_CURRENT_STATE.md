@@ -1,8 +1,8 @@
 # 07. Current state
 
-State refreshed against the code: 2026-12-14 (base `9e7136dc` plus the integrated full-review
-fixes; migrations to `0121` in the code). What is live on the server was last checked 2026-12-12
-(main `ad5f460e`, #193); the review fixes are not live until they are merged and deployed.
+State refreshed against the code: 2026-12-15 (the full review, #213, live as main `4e9d8318` with
+migrations to `0119`, checked on the server and by the live smoke; the review decisions, #214, add
+`0120`-`0121`).
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
