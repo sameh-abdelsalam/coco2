@@ -202,7 +202,10 @@ class Session extends ChangeNotifier {
     return Merchant.fromJson(user);
   }
 
-  void _startService() => _ch.invokeMethod<void>('startService').catchError((_) {});
+  void _startService() {
+    setup.syncSendersToPhone().ignore();
+    _ch.invokeMethod<void>('startService').catchError((_) {});
+  }
 
   Future<void> _clear() async {
     setup.api = null;

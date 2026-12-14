@@ -42,11 +42,12 @@ class CocoService : Service() {
             },
         )
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, ID, build(isOnline()), type)
+        online = isOnline()
+        ServiceCompat.startForeground(this, ID, build(online), type)
 
         val cm = getSystemService(ConnectivityManager::class.java)
         callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = update(true)
+            override fun onAvailable(network: Network) = update(isOnline())
             override fun onLost(network: Network) = update(isOnline())
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
                 update(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
@@ -101,7 +102,9 @@ class CocoService : Service() {
     private fun isOnline(): Boolean {
         val cm = getSystemService(ConnectivityManager::class.java)
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        // Validated, not merely connected: a captive portal or a dead uplink must read as
+        // offline, or receipts are sent into it and the notification claims all is well.
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     private fun update(online: Boolean) {

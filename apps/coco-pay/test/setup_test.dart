@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/setup/device.dart';
@@ -69,6 +70,23 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     expect(prefs.getBool('coco_setup_dirty'), isTrue);
+  });
+
+  test('choosing senders tells the phone side, so other messages are never queued', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final calls = <(String, Object?)>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('coco/device'),
+      (call) async {
+        calls.add((call.method, call.arguments));
+        return null;
+      },
+    );
+    final setup = SetupStore();
+    await setup.chooseSenders(const ['VF-Cash']);
+    expect(calls.single.$1, 'setSenders');
+    expect((calls.single.$2 as Map)['senders'], ['VF-Cash']);
   });
 
   test('ready needs a template for every chosen sender, not just any template', () {

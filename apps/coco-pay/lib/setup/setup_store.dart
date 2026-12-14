@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
@@ -118,6 +119,7 @@ class SetupStore extends ChangeNotifier {
       templates = newTemplates;
       await p.setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
       await p.setBool(_dirtyKey, false);
+      await syncSendersToPhone();
       notifyListeners();
     } on ApiError {
       // offline: the phone is set up by hand or on the next start
@@ -222,8 +224,20 @@ class SetupStore extends ChangeNotifier {
   Future<void> chooseSenders(List<String> value) async {
     senders = List.unmodifiable(value);
     await (await SharedPreferences.getInstance()).setStringList(_sendersKey, value);
+    await syncSendersToPhone();
     notifyListeners();
     await push();
+  }
+
+  /// Tells the phone side which SMS senders are chosen, so SmsReceiver queues nothing else:
+  /// the phone's other messages are never kept on it. Also called at sign-in and restore, so
+  /// a choice saved before this existed is enforced from the next start.
+  Future<void> syncSendersToPhone() async {
+    try {
+      await const MethodChannel('coco/device').invokeMethod<void>('setSenders', {'senders': senders});
+    } catch (_) {
+      // Not Android: the reader still filters by sender before keeping anything.
+    }
   }
 
   Future<void> clear() async {
@@ -236,6 +250,7 @@ class SetupStore extends ChangeNotifier {
     templates = const [];
     sims = const [];
     senders = const [];
+    await syncSendersToPhone();
     notifyListeners();
   }
 }
