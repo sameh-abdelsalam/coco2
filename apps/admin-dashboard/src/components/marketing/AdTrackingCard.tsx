@@ -48,9 +48,11 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
   useEffect(() => {
     if (log.loaded) return;
     let live = true;
-    void loadAdLog().then(() => {
-      if (live) setTried(true);
-    });
+    void loadAdLog()
+      .catch(() => undefined)
+      .then(() => {
+        if (live) setTried(true);
+      });
     return () => {
       live = false;
     };
