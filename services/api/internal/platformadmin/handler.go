@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/billing"
-	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 )
@@ -22,6 +22,8 @@ type Handler struct {
 	store *billing.Store
 	log   *slog.Logger
 	hub   *events.Hub
+	// images deletes a deleted store's images (nil: image storage off).
+	images billing.ObjectDeleter
 }
 
 // Live turns on the panel's live stream (GET /platform/events): new stores, payments, status
@@ -55,10 +57,11 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Get("/overview", h.overview)
 		r.Get("/stores", h.stores)
 		r.Get("/stores/{id}", h.storeDetails)
-		r.Post("/stores/{id}/services", h.setService)
 		r.Post("/stores/{id}/payments/{pid}/refund", h.refund)
 		r.Post("/stores/{id}/status", h.setStatus)
 		r.Post("/stores/{id}/activate", h.activate)
+		r.Post("/stores/{id}/trial", h.trial)
+		r.Delete("/stores/{id}", h.deleteStore)
 		r.Post("/stores/{id}/block", h.block)
 		r.Post("/stores/{id}/unblock", h.unblock)
 		r.Get("/payments", h.payments)
@@ -88,6 +91,10 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 	}
 	if errors.Is(err, billing.ErrStoreBlocked) {
 		httpx.Error(w, http.StatusConflict, "store_blocked", "المتجر محظور، وفك الحظر هو الطريق لفتحه.", nil)
+		return
+	}
+	if errors.Is(err, billing.ErrPlanRunning) {
+		httpx.Error(w, http.StatusConflict, "plan_running", "المتجر في اشتراك ما زال ساريًا؛ التجربة المجانية تُفعّل بعد انتهائه أو بعد إيقافه.", nil)
 		return
 	}
 	h.log.Error("platform admin "+what, "err", err)
@@ -221,27 +228,6 @@ func (h *Handler) logAction(r *http.Request, id uuid.UUID, action, detail string
 }
 
 // setService turns one service on or off for a store (owner 2026-12-11).
-func (h *Handler) setService(w http.ResponseWriter, r *http.Request) {
-	id, ok := storeID(w, r)
-	if !ok {
-		return
-	}
-	var req struct {
-		Service string `json:"service"`
-		On      bool   `json:"on"`
-	}
-	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || (req.Service != db.ServiceWhatsApp && req.Service != db.ServicePayments && req.Service != db.ServiceAI && req.Service != db.ServiceShipping) {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اختر خدمة صحيحة.", nil)
-		return
-	}
-	by, _ := r.Context().Value(emailKey{}).(string)
-	if err := h.store.SetService(r.Context(), id, req.Service, req.On, by); err != nil {
-		h.fail(w, "set service", err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"service": req.Service, "on": req.On})
-}
-
 // refund records a refund of a paid subscription payment made in EasyKash.
 func (h *Handler) refund(w http.ResponseWriter, r *http.Request) {
 	id, ok := storeID(w, r)
@@ -309,6 +295,54 @@ func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {
 	h.log.Info("platform store activated", "store", id, "plan", req.Plan, "by", r.Context().Value(emailKey{}))
 	h.logAction(r, id, "activated", req.Plan)
 	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
+}
+
+// trial gives a store a free trial: whole days (1 to 90), or minutes (1 to 1440) to try the end.
+func (h *Handler) trial(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Amount int    `json:"amount"`
+		Unit   string `json:"unit"` // days | minutes
+	}
+	err := httpx.DecodeJSON(r, &req, 1<<10)
+	length, unit := time.Duration(req.Amount)*24*time.Hour, "days"
+	if req.Unit == "minutes" {
+		length, unit = time.Duration(req.Amount)*time.Minute, "minutes"
+	}
+	if err != nil || req.Amount < 1 || (unit == "days" && req.Amount > 90) || (unit == "minutes" && req.Amount > 1440) {
+		msg := "اكتب مدة صحيحة: من 1 إلى 90 يومًا، أو من 1 إلى 1440 دقيقة."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"amount": msg})
+		return
+	}
+	until, err := h.store.GiveTrial(r.Context(), id, length)
+	if err != nil {
+		h.fail(w, "trial", err)
+		return
+	}
+	h.logAction(r, id, "trial", strconv.Itoa(req.Amount)+" "+unit)
+	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
+}
+
+// Images is where the stores' images are kept; a deleted store's go too (nil: storage off).
+func (h *Handler) Images(d billing.ObjectDeleter) { h.images = d }
+
+// deleteStore deletes a store with all its data here, at once.
+func (h *Handler) deleteStore(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	by, _ := r.Context().Value(emailKey{}).(string)
+	if err := h.store.DeleteStore(r.Context(), id, h.images, by); err != nil {
+		h.fail(w, "delete store", err)
+		return
+	}
+	h.log.Info("platform store deleted", "store", id, "by", by)
+	events.Publish(events.Platform, "stores.changed", nil)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) settings(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0108` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0109` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -151,6 +151,7 @@ erDiagram
 - `0102_refunds_services`: `subscription_payments.refunded_piasters`, `refunded_at` (a refund made in EasyKash, recorded by the platform; a full one takes the plan's months off); **`store_services_off`** (`tenant_id`, `service` whatsapp, payments, ai, shipping): services the platform turned off for a store, no row = on.
 - `0103` to `0106` (full review): backfill repairs store by store under row security, composite `(tenant_id, parent)` foreign keys (`NOT VALID`), tenant-leading indexes, and subscription money checks (`NOT VALID`).
 - `0108_notification_reads`: **`notification_reads`** (`notification_id`, `user_id`, `tenant_id`, `read_at`, row security): each member reads the notifications for themself (owner, 2026-12-14); `notifications.read_at` dropped; index `(tenant_id, id DESC)` on `notifications` for the list. Old ones are deleted hourly by the worker (`notify.Cleanup`: read by someone after 90 days, any after 180).
+- `0109_drop_services_off`: **`store_services_off`** dropped (owner, 2026-12-14: no per-store service switches); `tenants.period_kind` (`trial` | `paid` | `manual`: what the current period is, set by sign-up, a platform trial, an EasyKash payment and a hand plan; `db.OnTrial`; filled from the last paid payment).
 - `0099_trial_notices`: `subscription_notices.kind` adds `trial_started` and `trial3` (free-week WhatsApp messages).
 - `0098_store_purge`: `subscription_notices.kind` adds `closing` (a day before a stopped store closes) and `deleting` (a week before a closed store is deleted, 30 days after closing or 90 if it ever paid; `billing/purge.go` deletes the tenant, every table cascades, plus its `phone_outcomes`, `phone_blocks` and images).
 - `0075_uploaded_images`: **`uploaded_images`** (`tenant_id`, `key`, `thumb_key`, `created_at`, `used_at`; row security): every uploaded image; the worker deletes once a day an upload no record used after 48 hours, and marks a used one so it is kept for ever (`internal/uploads/sweep.go`).
@@ -181,6 +182,6 @@ erDiagram
 | `signup:<email>` | String (JSON) | Pending sign-up with the hashed 6-digit code, 10 minutes |
 
 Live dashboard events: `ev:{<tenant>}` is a Stream (about 2000 entries, expires after a quiet day) and the
-same name is its publish channel (`04_API_CONTRACTS.md` 3.z). Background timers run in `coco-worker` from PostgreSQL rows, not a Redis
+same name is its publish channel (`04_API_CONTRACTS.md` 3.z). `sfv:{<tenant>}` counts the store's changes (grown by every event, 7 days; `events.StoreVersion`): the storefront keeps its public copy while it is unchanged. Background timers run in `coco-worker` from PostgreSQL rows, not a Redis
 job queue. Stock is held with PostgreSQL row locks, not Redis counters. WhatsApp daily limits are
 counted from `whatsapp_outbox`.

@@ -182,7 +182,7 @@ export function PageContent({
     case 'design':
       return <StoreDesignPage tab={tab} />;
     case 'landing':
-      return <Navigate to="/design/landing" replace />;
+      return <Navigate to="/design/ai" replace />;
     case 'landing/new':
       return <CreateLandingPage />;
     case 'landing/edit':

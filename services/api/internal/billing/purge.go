@@ -49,7 +49,7 @@ func (s *Store) PurgeStores(ctx context.Context, images ObjectDeleter) (int, err
 	n := 0
 	var errs []error
 	for _, tid := range due {
-		ok, err := s.purgeStore(ctx, tid, images)
+		ok, err := s.purgeStore(ctx, tid, images, purgeCond, "system")
 		if err != nil {
 			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
 		}
@@ -60,7 +60,18 @@ func (s *Store) PurgeStores(ctx context.Context, images ObjectDeleter) (int, err
 	return n, errors.Join(errs...)
 }
 
-func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDeleter) (bool, error) {
+// DeleteStore deletes one store now, from the platform panel (owner 2026-12-14): every record and
+// image of it here. What it made outside (Meta templates, ads, pages) is left as it is.
+func (s *Store) DeleteStore(ctx context.Context, tid uuid.UUID, images ObjectDeleter, by string) error {
+	ok, err := s.purgeStore(ctx, tid, images, "TRUE", by)
+	if err == nil && !ok {
+		return ErrNoStore
+	}
+	return err
+}
+
+// purgeStore deletes the store when cond (SQL on alias t) still holds, with its images.
+func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDeleter, cond, by string) (bool, error) {
 	var keys []string
 	if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT key FROM uploaded_images WHERE tenant_id = $1
@@ -76,7 +87,7 @@ func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDele
 	deleted := false
 	if err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		// Checked again in the same statement: a payment that just came in keeps the store.
-		tag, err := tx.Exec(ctx, `DELETE FROM tenants t WHERE t.id = $1 AND `+purgeCond, tid)
+		tag, err := tx.Exec(ctx, `DELETE FROM tenants t WHERE t.id = $1 AND `+cond, tid)
 		if err != nil {
 			return err
 		}
@@ -84,7 +95,7 @@ func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDele
 		if !deleted {
 			return nil
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, by_who) VALUES ($1, 'deleted', 'system')`, tid); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, by_who) VALUES ($1, 'deleted', $2)`, tid, by); err != nil {
 			return err
 		}
 		// The platform-wide phone rating keeps no store id link: its rows of this store go too.

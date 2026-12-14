@@ -61,23 +61,3 @@ func (s *Store) Refund(ctx context.Context, tid, pid uuid.UUID, egp int, by stri
 	}
 	return full, err
 }
-
-// SetService turns one service on or off for a store and logs it.
-func (s *Store) SetService(ctx context.Context, tid uuid.UUID, service string, on bool, by string) error {
-	var exists bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE id = $1)`, tid).Scan(&exists); err != nil {
-		return err
-	}
-	if !exists {
-		return ErrNoStore
-	}
-	q := `INSERT INTO store_services_off (tenant_id, service) VALUES ($1, $2) ON CONFLICT DO NOTHING`
-	action := "service_off"
-	if on {
-		q, action = `DELETE FROM store_services_off WHERE tenant_id = $1 AND service = $2`, "service_on"
-	}
-	if _, err := s.pool.Exec(ctx, q, tid, service); err != nil {
-		return err
-	}
-	return s.LogAction(ctx, tid, action, service, by)
-}

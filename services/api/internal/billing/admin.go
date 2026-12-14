@@ -51,8 +51,8 @@ type StoreRow struct {
 	LastPaidAt *time.Time      `json:"lastPaidAt"`
 	LastAmount *money.Piasters `json:"lastAmount"`
 	LastMethod string          `json:"lastMethod"`
-	LastPlan   string          `json:"lastPlan"` // the plan of the last paid payment: 3m, 6m, 9m
-	Trial      bool            `json:"trial"`
+	LastPlan   string          `json:"lastPlan"`   // the plan of the last paid payment: 3m, 6m, 9m
+	PeriodKind string          `json:"periodKind"` // trial, paid or manual (tenants.period_kind)
 }
 
 // storeFilters are the panel's store tabs.
@@ -73,7 +73,7 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.slug::text, t.status, t.created_at, t.paid_until,
-				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COALESCE(p.plan, ''), p.paid_at IS NULL AND `+db.FreeWeek+`, COUNT(*) OVER ()
+				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COALESCE(p.plan, ''), t.period_kind, COUNT(*) OVER ()
 			FROM tenants t
 			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
 			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method, plan FROM subscription_payments
@@ -87,7 +87,7 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 		for rows.Next() {
 			var r StoreRow
 			if err := rows.Scan(&r.ID, &r.Name, &r.Slug, &r.Status, &r.CreatedAt, &r.PaidUntil, &r.OwnerName, &r.OwnerEmail,
-				&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &r.LastPlan, &r.Trial, &total); err != nil {
+				&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &r.LastPlan, &r.PeriodKind, &total); err != nil {
 				return err
 			}
 			r.Subscribed = r.PaidUntil != nil && r.PaidUntil.After(time.Now())
@@ -145,7 +145,7 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2)
+		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'manual'
 			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoStore
@@ -177,7 +177,7 @@ type PaymentRow struct {
 	StoreID     uuid.UUID      `json:"storeId"`
 	StoreName   string         `json:"storeName"`
 	Amount      money.Piasters `json:"amount"`
-	Status      string         `json:"status"` // paid, pending (still payable), abandoned
+	Status      string         `json:"status"` // manual (turned on by the platform, never paid), paid, pending (still payable), abandoned
 	Method      string         `json:"method"`
 	EasyKashRef string         `json:"easykashRef"`
 	CreatedAt   time.Time      `json:"createdAt"`
@@ -185,8 +185,10 @@ type PaymentRow struct {
 }
 
 var paymentFilters = map[string]string{
-	"all":       "TRUE",
-	"paid":      "p.status = 'paid'",
+	"all":  "TRUE",
+	"paid": "p.status = 'paid' AND p.method <> 'platform'",
+	// A plan the platform turned on by hand: kept apart, it was never paid (owner 2026-12-14).
+	"manual":    "p.method = 'platform'",
 	"pending":   openSQL("p."),
 	"abandoned": "p.status = 'pending' AND NOT (" + openSQL("p.") + ")",
 }
@@ -201,7 +203,7 @@ func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]Paymen
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT p.id, p.tenant_id, t.name, p.amount_piasters,
-				CASE WHEN p.status = 'paid' THEN 'paid' WHEN `+openSQL("p.")+` THEN 'pending' ELSE 'abandoned' END,
+				CASE WHEN p.method = 'platform' THEN 'manual' WHEN p.status = 'paid' THEN 'paid' WHEN `+openSQL("p.")+` THEN 'pending' ELSE 'abandoned' END,
 				p.method, p.easykash_ref, p.created_at, p.paid_at, COUNT(*) OVER ()
 			FROM subscription_payments p JOIN tenants t ON t.id = p.tenant_id
 			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%')
@@ -224,13 +226,13 @@ func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]Paymen
 
 // PaymentCounts are the numbers on the payment tabs.
 func (s *Store) PaymentCounts(ctx context.Context) (map[string]int, error) {
-	var all, paid, pending int
+	var all, paid, pending, manual int
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'paid'),
-			COUNT(*) FILTER (WHERE `+openSQL("")+`)
-			FROM subscription_payments`).Scan(&all, &paid, &pending)
+		return tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'paid' AND method <> 'platform'),
+			COUNT(*) FILTER (WHERE `+openSQL("")+`), COUNT(*) FILTER (WHERE method = 'platform')
+			FROM subscription_payments`).Scan(&all, &paid, &pending, &manual)
 	})
-	return map[string]int{"all": all, "paid": paid, "pending": pending, "abandoned": all - paid - pending}, err
+	return map[string]int{"all": all, "paid": paid, "pending": pending, "manual": manual, "abandoned": all - paid - pending - manual}, err
 }
 
 // Overview is the panel's first page.
@@ -320,4 +322,41 @@ func (s *Store) Unblock(ctx context.Context, tid uuid.UUID) error {
 		events.Publish(tid, events.StoreStatus, nil)
 	}
 	return err
+}
+
+// ErrPlanRunning: a trial would cut a paid or hand-activated period that is still running.
+var ErrPlanRunning = errors.New("billing: a plan is still running")
+
+// GiveTrial puts a store on a free trial of the given length from now (owner 2026-12-14: days, or
+// minutes to try it): its end moves there and every screen shows the free trial. Refused while a
+// paid or hand-activated period runs (it would cut it) and for a blocked store.
+func (s *Store) GiveTrial(ctx context.Context, tid uuid.UUID, length time.Duration) (*time.Time, error) {
+	var until *time.Time
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var kind, status string
+		var end *time.Time
+		err := tx.QueryRow(ctx, `SELECT period_kind, status, paid_until FROM tenants WHERE id = $1 FOR UPDATE`, tid).Scan(&kind, &status, &end)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoStore
+		}
+		if err != nil {
+			return err
+		}
+		if status == "blocked" {
+			return ErrStoreBlocked
+		}
+		if kind != "trial" && end != nil && end.After(time.Now()) {
+			return ErrPlanRunning
+		}
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = NOW() + make_interval(secs => $2), period_kind = 'trial'
+			WHERE id = $1 RETURNING paid_until`, tid, length.Seconds()).Scan(&until); err != nil {
+			return err
+		}
+		return notify.ClearKindInTx(ctx, tx, tid, notify.KindBilling)
+	})
+	if err != nil {
+		return nil, err
+	}
+	events.Publish(tid, "subscription.changed", nil)
+	return until, nil
 }

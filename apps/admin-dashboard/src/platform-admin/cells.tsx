@@ -31,16 +31,32 @@ const ACTION_TONES = {
 };
 
 /** A row action as an icon, like every table; its name shows on hover and the action always confirms. */
-export function RowAction({ icon: Icon, label, store, tone, onClick }: { icon: LucideIcon; label: string; store: string; tone: keyof typeof ACTION_TONES; onClick: () => void }) {
+/** An action button; `wide` writes its name beside the icon (the actions panel under a row). */
+export function RowAction({
+  icon: Icon,
+  label,
+  store,
+  tone,
+  onClick,
+  wide,
+}: {
+  icon: LucideIcon;
+  label: string;
+  store: string;
+  tone: keyof typeof ACTION_TONES;
+  onClick: () => void;
+  wide?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={label}
       aria-label={`${label}: ${store}`}
-      className={cn('motion-micro p-1.5 rounded-icon border cursor-pointer shrink-0', ACTION_TONES[tone])}
+      className={cn('motion-micro inline-flex items-center gap-1.5 p-1.5 rounded-icon border cursor-pointer shrink-0', wide && 'px-3 py-2 text-xs', ACTION_TONES[tone])}
     >
       <Icon className="w-3.5 h-3.5" />
+      {wide && label}
     </button>
   );
 }

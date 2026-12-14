@@ -1,20 +1,46 @@
 import { useState } from 'react';
-import { Undo2 } from 'lucide-react';
+import { Copy, Undo2 } from 'lucide-react';
+import { DateLines } from '@/components/common/DateLines';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
-import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/lib/notify';
 import { AccordionFields, DetailsTable } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
-import { platformApi, type StoreService } from './api';
+import { PERIOD_NAME, platformApi } from './api';
 import { usePlatformRead } from './use-list';
 import { integerDigits } from '@/components/common/form';
 
-export type StorePanel = 'store' | 'team' | 'payments' | 'log';
+export type StorePanel = 'store' | 'team' | 'payments' | 'log' | 'actions';
 
-const at = (iso: string | null) => (iso ? formatCairoTime(iso) : '');
+const text = (iso: string | null) => (iso ? formatCairoTime(iso) : '');
+/** A date with its time under it (owner 2026-12-14). */
+const at = (iso: string | null) => (iso ? <DateLines text={formatCairoTime(iso)} /> : '');
+
+/** The store's id, short; a click copies the whole id. */
+function ShortId({ id }: { id: string }) {
+  const copy = () =>
+    navigator.clipboard.writeText(id).then(
+      () => notify.success('تم نسخ المعرّف'),
+      () => notify.error('تعذر نسخ المعرّف'),
+    );
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      title="نسخ المعرّف"
+      dir="ltr"
+      className="motion-micro inline-flex items-center gap-1 text-xs text-[var(--c-text-2)] hover:text-[var(--c-text)] cursor-pointer"
+    >
+      {id.slice(0, 8)}
+      <Copy className="w-3 h-3" />
+    </button>
+  );
+}
+
+/** How a subscription started: the platform turned it on by hand, or the merchant paid. */
+export const activationOf = (method: string) => (method === 'platform' ? 'تفعيل يدوي' : 'تفعيل تلقائي');
 
 /** The refund amount as typed: whole pounds within what is left, never silently rounded. */
 export function refundAmount(amount: string, left: number): number | null {
@@ -25,7 +51,8 @@ export function refundAmount(amount: string, left: number): number | null {
 
 const ACTIONS: Record<string, string> = {
   paid: 'دفع اشتراك',
-  activated: 'تفعيل اشتراك من المنصة',
+  activated: 'تفعيل اشتراك يدوي',
+  trial: 'تجربة مجانية',
   stopped: 'إنهاء الاشتراك',
   blocked: 'حظر',
   unblocked: 'فك الحظر',
@@ -33,25 +60,15 @@ const ACTIONS: Record<string, string> = {
   status_suspended: 'إيقاف المتجر',
   deleted: 'حذف المتجر',
   refunded: 'استرداد مبلغ',
-  service_off: 'إيقاف خدمة',
-  service_on: 'تشغيل خدمة',
 };
 const PAY_STATUS: Record<string, string> = { paid: 'مدفوع', pending: 'بانتظار الدفع', abandoned: 'لم يكتمل' };
 const ROLE: Record<string, string> = { owner: 'المالك', admin: 'مدير', staff: 'موظف' };
-const SERVICES: { id: StoreService; label: string; note: string }[] = [
-  { id: 'whatsapp', label: 'رسائل واتساب', note: 'رسائل التأكيد والتذكير والردود لعملاء المتجر' },
-  { id: 'payments', label: 'الدفع الإلكتروني للعملاء', note: 'عند الإيقاف يبقى الدفع عند الاستلام فقط' },
-  { id: 'ai', label: 'أدوات الذكاء الاصطناعي', note: 'تعديل تصميم المتجر من أداة الذكاء الاصطناعي' },
-  { id: 'shipping', label: 'ربط شركات الشحن', note: 'إنشاء الشحنات عند شركات الشحن المربوطة' },
-];
-const SERVICE_NAME = Object.fromEntries(SERVICES.map((x) => [x.id, x.label])) as Record<string, string>;
 const STATE = { open: 'يعمل', paused: 'منتهي الاشتراك', closed: 'مغلق' };
 
 /** The details of one store under its row: from the panel's memory, read again when the platform changes. */
 export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel }) {
   const [again, setAgain] = useState(0);
   const { data: d, failed } = usePlatformRead(`store:${id}`, () => platformApi.store(id), again);
-  const [svc, setSvc] = useState<{ id: StoreService; on: boolean } | null>(null);
   const [refund, setRefund] = useState<{ pid: string; left: number } | null>(null);
   const [amount, setAmount] = useState('');
   const act = async (work: () => Promise<unknown>, done: string) => {
@@ -63,6 +80,7 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
     }
   };
+  const owner = d?.team.find((m) => m.role === 'owner');
   if (!d) return failed ? <p className="text-center text-xs text-rose-700 py-2">تعذر تحميل بيانات المتجر.</p> : <DotsSpinner />;
 
   if (panel === 'store')
@@ -71,35 +89,18 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
         <AccordionFields
           fields={[
             { label: 'الاسم', value: d.name },
-            { label: 'المعرّف', value: d.id, ltr: true },
+            { label: 'موبايل المالك', value: owner?.phone, ltr: true },
+            { label: 'المعرّف', value: <ShortId id={d.id} /> },
             { label: 'الرابط', value: d.slug, ltr: true },
             { label: 'النطاقات', value: d.domains.join('، ') },
-            { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${at(d.blockedAt)}` : d.status === 'suspended' ? 'موقوف من الإدارة' : STATE[d.state] },
-            { label: 'الاشتراك حتى', value: at(d.paidUntil) + (d.trial ? ' (الأسبوع المجاني)' : '') },
+            { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${text(d.blockedAt)}` : d.status === 'suspended' ? 'موقوف من الإدارة' : STATE[d.state] },
+            { label: 'المدة الحالية', value: d.paidUntil && new Date(d.paidUntil).getTime() > Date.now() ? PERIOD_NAME[d.periodKind].running : PERIOD_NAME[d.periodKind].ended },
+            { label: 'تنتهي في', value: at(d.paidUntil) },
             { label: 'أُنشئ', value: at(d.createdAt) },
             { label: 'الطلبات', value: String(d.counts.orders) },
             { label: 'المنتجات', value: String(d.counts.products) },
             { label: 'العملاء', value: String(d.counts.customers) },
           ]}
-        />
-        <div className="grid gap-2 sm:grid-cols-2 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] p-3">
-          {SERVICES.map((x) => (
-            <Switch key={x.id} checked={!d.servicesOff.includes(x.id)} onChange={(on) => setSvc({ id: x.id, on })} label={x.label} description={x.note} />
-          ))}
-        </div>
-        <ConfirmDialog
-          open={svc !== null}
-          doneMessage={false}
-          destructive={svc?.on === false}
-          title={svc ? `${svc.on ? 'تشغيل' : 'إيقاف'} ${SERVICE_NAME[svc.id]}: ${d.name}` : ''}
-          confirmLabel={svc?.on ? 'تشغيل' : 'إيقاف'}
-          description={svc?.on ? 'تعود الخدمة للعمل في المتجر فورًا.' : 'تتوقف الخدمة في هذا المتجر فورًا حتى تُشغّل من هنا، ويبقى باقي المتجر يعمل.'}
-          onConfirm={() => {
-            const x = svc!;
-            setSvc(null);
-            void act(() => platformApi.setService(id, x.id, x.on), x.on ? 'تم تشغيل الخدمة' : 'تم إيقاف الخدمة');
-          }}
-          onCancel={() => setSvc(null)}
         />
       </div>
     );
@@ -130,20 +131,20 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
     return (
       <>
         <DetailsTable
-          headers={['المبلغ', 'الخطة', 'الطريقة', 'الحالة', 'الموبايل', 'أُنشئ', 'دُفع', 'مرجع البوابة', 'المسترد', 'استرداد']}
+          headers={['المبلغ', 'الخطة', 'طريقة التفعيل', 'الحالة', 'موبايل الدفع', 'التاريخ', 'مرجع البوابة', 'المسترد', 'استرداد']}
           rows={
             d.payments.length
               ? d.payments.map((p) => [
                   formatMoney(p.amount),
                   p.plan,
-                  p.method,
-                  PAY_STATUS[p.status] ?? p.status,
+                  activationOf(p.method),
+                  p.method === 'platform' ? 'لم يُدفع' : (PAY_STATUS[p.status] ?? p.status),
                   <span dir="ltr">{p.mobile}</span>,
-                  at(p.createdAt),
-                  at(p.paidAt),
+                  // A hand activation has one date (when it was turned on); a payment its paid time, else when it began.
+                  at(p.paidAt ?? p.createdAt),
                   <span dir="ltr">{p.ref}</span>,
                   p.refunded ? formatMoney(p.refunded) : '',
-                  p.status === 'paid' && p.amount > p.refunded ? (
+                  p.status === 'paid' && p.method !== 'platform' && p.amount > p.refunded ? (
                     <button
                       type="button"
                       onClick={() => (setAmount(String(p.amount - p.refunded)), setRefund({ pid: p.id, left: p.amount - p.refunded }))}
@@ -156,7 +157,7 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
                     ''
                   ),
                 ])
-              : [['لا توجد دفعات', '', '', '', '', '', '', '', '', '']]
+              : [['لا توجد دفعات', '', '', '', '', '', '', '', '']]
           }
         />
         <ConfirmDialog

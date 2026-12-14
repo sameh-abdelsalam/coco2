@@ -93,12 +93,12 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `billing` | 1871 | Subscription to CoCo through EasyKash: plans 3m/6m/9m with gift months and a 7-day free week (`plans.go`), pay link, HMAC-signed callback adds the plan months to `tenants.paid_until`; lock, close and purge of unpaid stores (`purge.go`, worker `store-purge`); refunds (`refund.go`); store details for the panel (`details.go`); `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | 130 | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |
 | `adminnotify` | 60 | Emails the platform admins on a new store, a paid subscription and a new design request; never blocks the request |
-| `platformadmin` | 674 | Platform admin panel API (`/api/v1/platform`): own admins, code-set password, overview, stores (stop, activate plan, end, block, service switches, refunds, details and action log), payments, plan prices, live stream |
+| `platformadmin` | 674 | Platform admin panel API (`/api/v1/platform`): own admins, code-set password, overview, stores (stop, activate plan, free trial, delete, block, refunds, details and action log), payments, plan prices, live stream |
 | `numbers` | 31 | CL and TR numbers from `op_counters` (`Next` locks the counter row); every other record number comes from the `assign_number` trigger |
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0108` (embedded, one server migrates at a time).
+Migrations: `services/api/migrations/0001` to `0109` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { CalendarPlus, CirclePause, Play, ShieldBan, ShieldCheck } from 'lucide-react';
+import { CalendarPlus, CirclePause, Gift, Play, ShieldBan, ShieldCheck, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -10,10 +10,12 @@ import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/Module
 import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
 import { formatMoney } from '@/lib/money';
+import { Input } from '@/components/ui/input';
+import { chipCls, integerDigits } from '@/components/common/form';
 import { formatCairoTime } from '@/lib/order-dates';
 import { formatTwoPartName } from '@/lib/names';
 import { notify } from '@/lib/notify';
-import { platformApi, type StoreRow } from './api';
+import { PERIOD_NAME, platformApi, type StoreRow } from './api';
 import { useList } from './use-list';
 import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
@@ -26,7 +28,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'suspended', label: 'موقوفة' },
 ];
 
-type Action = { kind: 'activate' | 'subscribe' | 'stop' | 'block' | 'unblock'; store: StoreRow };
+type Action = { kind: 'activate' | 'subscribe' | 'trial' | 'stop' | 'block' | 'unblock' | 'delete'; store: StoreRow };
 type PlanId = '3m' | '6m' | '9m';
 
 // The plans the platform can turn on for a store (billing plans: paid months plus gift months).
@@ -54,6 +56,8 @@ export function StoresPage() {
   const { data, failed, reload } = useList(platformApi.stores, tab, q, page);
   const [action, setAction] = useState<Action | null>(null);
   const [plan, setPlan] = useState<PlanId>('9m');
+  // The free trial: 7 days unless changed; minutes to try the end quickly (owner 2026-12-14).
+  const [trial, setTrial] = useState<{ amount: string; unit: 'days' | 'minutes' }>({ amount: '7', unit: 'days' });
   const acc = useRowAccordion<StorePanel>();
 
   const run = async () => {
@@ -65,11 +69,24 @@ export function StoresPage() {
       if (kind === 'activate') await platformApi.setStatus(store.id, 'active');
       if (kind === 'stop') await platformApi.setStatus(store.id, 'suspended');
       if (kind === 'subscribe') await platformApi.activate(store.id, plan);
+      if (kind === 'trial') await platformApi.trial(store.id, Number(trial.amount), trial.unit);
+      if (kind === 'delete') await platformApi.remove(store.id);
       if (kind === 'block') await platformApi.block(store.id);
       if (kind === 'unblock') await platformApi.unblock(store.id);
-      notify.success({ activate: 'تم تفعيل المتجر', subscribe: 'تم تفعيل الاشتراك', block: 'تم حظر المتجر', unblock: 'تم فك حظر المتجر', stop: 'تم إيقاف المتجر' }[kind], {
-        description: store.name,
-      });
+      notify.success(
+        {
+          activate: 'تم تفعيل المتجر',
+          subscribe: 'تم تفعيل الاشتراك',
+          trial: 'تم تفعيل التجربة المجانية',
+          delete: 'تم حذف المتجر',
+          block: 'تم حظر المتجر',
+          unblock: 'تم فك حظر المتجر',
+          stop: 'تم إيقاف المتجر',
+        }[kind],
+        {
+          description: store.name,
+        },
+      );
       reload();
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
@@ -117,10 +134,12 @@ export function StoresPage() {
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
                           <span className="text-[var(--c-brand)]">
-                            {s.trial ? 'مجاني حتى' : 'حتى'} {day(s.paidUntil!)}
+                            {PERIOD_NAME[s.periodKind].running} حتى {day(s.paidUntil!)}
                           </span>
                         ) : s.paidUntil ? (
-                          <span className="text-amber-800">انتهى {day(s.paidUntil)}</span>
+                          <span className="text-amber-800">
+                            {PERIOD_NAME[s.periodKind].ended} {day(s.paidUntil)}
+                          </span>
                         ) : (
                           <span className="text-[var(--c-muted)]">لا يوجد</span>
                         )}
@@ -129,7 +148,7 @@ export function StoresPage() {
                     <td className="py-2.5 px-1.5">
                       {s.lastPaidAt ? (
                         <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
-                          <span className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</span>
+                          {s.lastMethod === 'platform' ? 'تفعيل يدوي' : <span className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</span>}
                         </AccordionCell>
                       ) : (
                         <span className="text-[var(--c-muted)]">لا يوجد</span>
@@ -148,31 +167,50 @@ export function StoresPage() {
                       </AccordionCell>
                     </td>
                     <td className="py-2.5 px-1.5">
-                      <div className="inline-flex items-center justify-center gap-1">
-                        {s.status === 'suspended' ? (
-                          <RowAction icon={Play} label="تفعيل" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
-                        ) : (
-                          s.status !== 'blocked' && (
-                            <RowAction icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'stop', store: s })} />
-                          )
-                        )}
-                        <RowAction
-                          icon={CalendarPlus}
-                          label="تفعيل اشتراك"
-                          store={s.name}
-                          tone="plain"
-                          onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
-                        />
-                        {s.status === 'blocked' ? (
-                          <RowAction icon={ShieldCheck} label="فك الحظر" store={s.name} tone="brand" onClick={() => setAction({ kind: 'unblock', store: s })} />
-                        ) : (
-                          <RowAction icon={ShieldBan} label="حظر" store={s.name} tone="danger" onClick={() => setAction({ kind: 'block', store: s })} />
-                        )}
-                      </div>
+                      <AccordionCell open={acc.isOpen(s.id, 'actions')} onClick={() => acc.toggle(s.id, 'actions')} title="إجراءات المتجر">
+                        إجراءات
+                      </AccordionCell>
                     </td>
                   </tr>
                   <AccordionRow open={acc.isOpen(s.id)} colSpan={7} className={DETAILS_ROW}>
-                    <div className="w-0 min-w-full">{acc.open?.id === s.id && <StoreDetailsPanel id={s.id} panel={acc.open.panel} />}</div>
+                    <div className="w-0 min-w-full">
+                      {acc.open?.id === s.id &&
+                        (acc.open.panel === 'actions' ? (
+                          <div className="flex flex-wrap items-center justify-center gap-2 py-1">
+                            {s.status === 'suspended' ? (
+                              <RowAction wide icon={Play} label="تفعيل المتجر" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
+                            ) : (
+                              s.status !== 'blocked' && (
+                                <RowAction wide icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'stop', store: s })} />
+                              )
+                            )}
+                            <RowAction
+                              wide
+                              icon={CalendarPlus}
+                              label="تفعيل اشتراك"
+                              store={s.name}
+                              tone="plain"
+                              onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
+                            />
+                            <RowAction
+                              wide
+                              icon={Gift}
+                              label="تجربة مجانية"
+                              store={s.name}
+                              tone="plain"
+                              onClick={() => (setTrial({ amount: '7', unit: 'days' }), setAction({ kind: 'trial', store: s }))}
+                            />
+                            {s.status === 'blocked' ? (
+                              <RowAction wide icon={ShieldCheck} label="فك الحظر" store={s.name} tone="brand" onClick={() => setAction({ kind: 'unblock', store: s })} />
+                            ) : (
+                              <RowAction wide icon={ShieldBan} label="حظر" store={s.name} tone="danger" onClick={() => setAction({ kind: 'block', store: s })} />
+                            )}
+                            <RowAction wide icon={Trash2} label="حذف المتجر" store={s.name} tone="danger" onClick={() => setAction({ kind: 'delete', store: s })} />
+                          </div>
+                        ) : (
+                          <StoreDetailsPanel id={s.id} panel={acc.open.panel} />
+                        ))}
+                    </div>
                   </AccordionRow>
                 </Fragment>
               ))
@@ -193,14 +231,21 @@ export function StoresPage() {
       <ConfirmDialog
         open={action !== null}
         doneMessage={false}
-        destructive={action?.kind === 'stop' || action?.kind === 'block'}
+        destructive={action?.kind === 'stop' || action?.kind === 'block' || action?.kind === 'delete'}
         title={
           action
-            ? { activate: 'تفعيل المتجر', subscribe: 'تفعيل اشتراك', block: 'حظر المتجر نهائيًا', unblock: 'فك حظر المتجر', stop: 'إيقاف المتجر' }[action.kind] +
-              `: ${action.store.name}`
+            ? {
+                activate: 'تفعيل المتجر',
+                subscribe: 'تفعيل اشتراك',
+                trial: 'تجربة مجانية',
+                delete: 'حذف المتجر نهائيًا',
+                block: 'حظر المتجر نهائيًا',
+                unblock: 'فك حظر المتجر',
+                stop: 'إيقاف المتجر',
+              }[action.kind] + `: ${action.store.name}`
             : ''
         }
-        confirmLabel={action ? { activate: 'تفعيل', subscribe: 'تفعيل', block: 'حظر', unblock: 'فك الحظر', stop: 'إيقاف' }[action.kind] : ''}
+        confirmLabel={action ? { activate: 'تفعيل', subscribe: 'تفعيل', trial: 'تفعيل التجربة', delete: 'حذف', block: 'حظر', unblock: 'فك الحظر', stop: 'إيقاف' }[action.kind] : ''}
         description={
           action?.kind === 'subscribe' ? (
             <div className="space-y-2">
@@ -220,6 +265,31 @@ export function StoresPage() {
                 ))}
               </div>
             </div>
+          ) : action?.kind === 'trial' ? (
+            <div className="space-y-2">
+              <p>
+                {action.store.status === 'suspended' ? 'تبدأ التجربة من الآن، ويبقى المتجر متوقفًا حتى يُشغَّل. ' : 'يبدأ المتجر تجربة مجانية من الآن للمدة المكتوبة، '}
+                ويرى صاحبه أنه في تجربة مجانية، ثم صفحة الاشتراك عند نهايتها. لا تُفعَّل فوق اشتراك ما زال ساريًا.
+              </p>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={trial.amount}
+                  onChange={(e) => setTrial((t) => ({ ...t, amount: integerDigits(e.target.value) }))}
+                  inputMode="numeric"
+                  className="max-w-24 text-center"
+                  aria-label="المدة"
+                />
+                <div role="radiogroup" aria-label="الوحدة" className="flex gap-1.5">
+                  {(['days', 'minutes'] as const).map((u) => (
+                    <button key={u} type="button" onClick={() => setTrial((t) => ({ ...t, unit: u }))} className={chipCls(trial.unit === u)}>
+                      {u === 'days' ? 'يوم' : 'دقيقة'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : action?.kind === 'delete' ? (
+            'يُحذف المتجر الآن مع كل بياناته عندنا: الطلبات والمنتجات والعملاء والفريق والصور والإعدادات، ولا يمكن استرجاعه. ما أنشأه المتجر خارج المنصة، مثل قوالب واتساب وإعلانات ميتا، يبقى كما هو عند ميتا.'
           ) : action?.kind === 'block' ? (
             'يُغلق المتجر نهائيًا ولا يعود بالدفع، ويخرج فريقه من لوحة التحكم، ولا يستطيع رقم صاحبه أو بريده أو أي جهاز فُتح عليه الحساب إنشاء متجر جديد. تُحذف بيانات المتجر بعد 30 يومًا ما لم يُفك الحظر.'
           ) : action?.kind === 'unblock' ? (

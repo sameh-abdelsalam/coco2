@@ -68,11 +68,11 @@ export interface StoreRow {
   lastAmount: number | null;
   lastMethod: string;
   lastPlan: '' | '3m' | '6m' | '9m';
-  trial: boolean;
+  /** What the current period is (tenants.period_kind): free trial, paid, or turned on by hand. */
+  periodKind: PeriodKind;
 }
 
 /** The services the platform can turn off for one store. */
-export type StoreService = 'whatsapp' | 'payments' | 'ai' | 'shipping';
 
 /** Everything about one store, for support (GET /platform/stores/{id}). */
 export interface StoreDetails {
@@ -84,12 +84,12 @@ export interface StoreDetails {
   createdAt: string;
   paidUntil: string | null;
   blockedAt: string | null;
-  trial: boolean;
+  /** What the current period is (tenants.period_kind): free trial, paid, or turned on by hand. */
+  periodKind: PeriodKind;
   domains: string[];
   counts: { orders: number; products: number; customers: number };
   team: { name: string; phone: string; email: string; role: string; active: boolean; createdAt: string; signedInAt: string | null }[];
   devices: { id: string; seenAt: string; banned: boolean }[];
-  servicesOff: StoreService[];
   payments: { id: string; refunded: number; amount: number; plan: string; method: string; status: string; mobile: string; createdAt: string; paidAt: string | null; ref: string }[];
   log: { action: string; detail: string; by: string; at: string }[];
 }
@@ -99,12 +99,21 @@ export interface PaymentRow {
   storeId: string;
   storeName: string;
   amount: number;
-  status: 'paid' | 'pending' | 'abandoned';
+  status: 'manual' | 'paid' | 'pending' | 'abandoned';
   method: string;
   easykashRef: string;
   createdAt: string;
   paidAt: string | null;
 }
+
+export type PeriodKind = 'trial' | 'paid' | 'manual';
+
+/** The period's name on every panel screen, running or ended (owner 2026-12-14). */
+export const PERIOD_NAME: Record<PeriodKind, { running: string; ended: string }> = {
+  trial: { running: 'تجربة مجانية', ended: 'انتهت التجربة المجانية' },
+  paid: { running: 'اشتراك مدفوع', ended: 'انتهى الاشتراك المدفوع' },
+  manual: { running: 'تفعيل يدوي', ended: 'انتهى التفعيل اليدوي' },
+};
 
 export interface Page<T, Tab extends string> {
   data: T[];
@@ -128,13 +137,14 @@ export const platformApi = {
   overview: () => call<Overview>('GET', '/overview'),
   stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
   store: (id: string) => call<StoreDetails>('GET', `/stores/${id}`),
-  setService: (id: string, service: StoreService, on: boolean) => call<unknown>('POST', `/stores/${id}/services`, { service, on }),
   refund: (id: string, pid: string, amount: number) => call<{ full: boolean }>('POST', `/stores/${id}/payments/${pid}/refund`, { amount }),
   setStatus: (id: string, status: 'active' | 'suspended') => call<{ status: string }>('POST', `/stores/${id}/status`, { status }),
   block: (id: string) => call<{ status: string }>('POST', `/stores/${id}/block`),
   unblock: (id: string) => call<{ status: string }>('POST', `/stores/${id}/unblock`),
+  trial: (id: string, amount: number, unit: 'days' | 'minutes') => call<{ paidUntil: string }>('POST', `/stores/${id}/trial`, { amount, unit }),
+  remove: (id: string) => call<unknown>('DELETE', `/stores/${id}`),
   activate: (id: string, plan: '3m' | '6m' | '9m') => call<{ paidUntil: string }>('POST', `/stores/${id}/activate`, { plan }),
-  payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),
+  payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'manual' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),
   settings: () => call<{ prices: PlanPrices }>('GET', '/settings'),
   saveSettings: (prices: PlanPrices) => call<{ prices: PlanPrices }>('PUT', '/settings', { prices }),
 };

@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
@@ -56,14 +55,5 @@ func TestRefundAndServices(t *testing.T) {
 	_ = pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, u.TenantID).Scan(&after)
 	if !after.Before(before) {
 		t.Fatalf("full refund kept the months: %v -> %v", before, after)
-	}
-	if err := s.SetService(ctx, u.TenantID, db.ServiceWhatsApp, false, "a@x"); err != nil || !db.ServiceOff(ctx, pool, u.TenantID, db.ServiceWhatsApp) {
-		t.Fatalf("off: %v", err)
-	}
-	if err := s.SetService(ctx, u.TenantID, db.ServiceWhatsApp, true, "a@x"); err != nil || db.ServiceOff(ctx, pool, u.TenantID, db.ServiceWhatsApp) {
-		t.Fatalf("on: %v", err)
-	}
-	if err := s.SetService(ctx, uuid.New(), db.ServiceWhatsApp, true, "a@x"); !errors.Is(err, ErrNoStore) {
-		t.Fatalf("service for unknown store: %v", err)
 	}
 }
