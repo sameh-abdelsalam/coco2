@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/money';
 import { DateLines } from '@/components/common/DateLines';
 import { ReportTable } from './ReportTable';
 import { ReportEmpty } from './ReportEmpty';
+import { recordChip } from '@/components/data-table/record-no';
 
 interface LiveOrdersFeedProps {
   orders: LiveOrder[];
