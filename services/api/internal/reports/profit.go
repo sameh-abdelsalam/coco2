@@ -152,8 +152,8 @@ func (s *Store) goods(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end 
 			GROUP BY 1, 2, 3),
 		line AS (SELECT s.name, s.no_cost, s.today,
 			GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept,
-			ROUND(s.value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)::bigint AS sales,
-			ROUND(COALESCE(s.cost_value, 0) * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)::bigint AS cost
+			ROUND(s.value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))::bigint AS sales,
+			ROUND(COALESCE(s.cost_value, 0) * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))::bigint AS cost
 			FROM sold s LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant)
 		SELECT name, SUM(kept)::int, SUM(sales)::bigint, COALESCE(SUM(cost), 0)::bigint,
 			COUNT(*) FILTER (WHERE kept > 0 AND no_cost), COUNT(*) FILTER (WHERE kept > 0 AND today)
@@ -228,7 +228,10 @@ func monthShare(month string, start, end time.Time, loc *time.Location) (daysSha
 }
 
 func (h *Handler) profit(w http.ResponseWriter, r *http.Request) {
-	start, end := h.store.Period(r.URL.Query().Get("from"), r.URL.Query().Get("to"), time.Now())
+	start, end, ok := h.periodOf(w, r)
+	if !ok {
+		return
+	}
 	p, err := h.store.Profit(r.Context(), auth.TenantID(r), start, end)
 	if err != nil {
 		httpx.Internal(w)

@@ -26,13 +26,13 @@ const receivedSQL = `('delivered', 'partial_return', 'full_return', 'exchanged')
 // keptSalesSQL gives each received order of the period what the customer kept (owner, 2026-12-14):
 // its total less the price of the pieces sent back on a return or exchange (an exchange's new piece
 // is the sale of its own order). A full return keeps nothing, so it adds nothing to the sales.
-const keptSalesSQL = `WITH o AS (SELECT id, created_at, total_piasters FROM orders
+const keptSalesSQL = `WITH o AS (SELECT id, created_at, total_piasters, delivery_status FROM orders
 		WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND delivery_status IN ` + receivedSQL + `),
 	r AS (SELECT rc.order_id, SUM(ri.quantity * ri.unit_price_piasters) AS value
 		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
 		WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o))
 		GROUP BY rc.order_id),
-	k AS (SELECT o.id, o.created_at, GREATEST(o.total_piasters - COALESCE(r.value, 0), 0) AS kept FROM o LEFT JOIN r ON r.order_id = o.id)
+	k AS (SELECT o.id, o.created_at, CASE WHEN o.delivery_status = 'full_return' THEN 0 ELSE GREATEST(o.total_piasters - COALESCE(r.value, 0), 0) END AS kept FROM o LEFT JOIN r ON r.order_id = o.id)
 	`
 
 // Overview is the store's figures for a period (orders created in it).
@@ -328,9 +328,28 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/reports/insights", h.insights)
 }
 
+// periodOf reads ?from=&to=, refusing a date that is not a date instead of silently
+// reporting a different period than the one asked for.
+func (h *Handler) periodOf(w http.ResponseWriter, r *http.Request) (time.Time, time.Time, bool) {
+	from, to := r.URL.Query().Get("from"), r.URL.Query().Get("to")
+	for _, d := range []string{from, to} {
+		if d != "" {
+			if _, err := time.ParseInLocation("2006-01-02", d, h.store.loc); err != nil {
+				httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اكتب التاريخ بصيغة سنة-شهر-يوم.", nil)
+				return time.Time{}, time.Time{}, false
+			}
+		}
+	}
+	start, end := h.store.Period(from, to, time.Now())
+	return start, end, true
+}
+
 func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
-	start, end := h.store.Period(r.URL.Query().Get("from"), r.URL.Query().Get("to"), now)
+	start, end, ok := h.periodOf(w, r)
+	if !ok {
+		return
+	}
 	o, err := h.store.Overview(r.Context(), auth.TenantID(r), start, end, now)
 	if err != nil {
 		httpx.Internal(w)
