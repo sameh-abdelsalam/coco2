@@ -20,13 +20,14 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
   if (!presence.mounted) return null;
   const shown = presence.value;
   return (
-    <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
+    <ModalOverlay onClose={onClose}>
+      <div data-state={presence.state} onClick={onClose} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="view-category-title"
           data-state={presence.state}
+          onClick={(e) => e.stopPropagation()}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-lg w-full overflow-hidden"
         >
           <div className="p-5 border-b border-[var(--c-line)] flex items-center justify-between bg-[var(--c-brand-soft)]">
@@ -65,6 +66,7 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
           </div>
           <div className="p-4 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex justify-end">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] border border-[var(--c-line-strong)] font-bold rounded-control cursor-pointer"
             >
