@@ -68,24 +68,47 @@ func cleanEmail(s string) string { return strings.ToLower(strings.TrimSpace(s)) 
 type pendingCode struct {
 	Hash     string `json:"hash"`
 	Attempts int    `json:"attempts"`
+	Claimed  bool   `json:"claimed,omitempty"`
 }
 
 func codeKey(email string) string { return "platform-code:" + email }
 
 // checkCodeScript compares the code hash and counts a wrong guess atomically, deleting the
-// pending code at the limit. It answers {matched, attempts, found}.
+// pending code at the limit. A match claims the code for this caller alone, so the same code
+// cannot set two passwords at once. It answers {matched, attempts, found, claimed}.
 const checkCodeScript = `
 local raw = redis.call('GET', KEYS[1])
-if not raw then return {0, 0, 0} end
+if not raw then return {0, 0, 0, 0} end
 local p = cjson.decode(raw)
-if p.hash == ARGV[1] then return {1, p.attempts or 0, 1} end
+if p.hash == ARGV[1] then
+  if p.claimed then return {1, p.attempts or 0, 1, 0} end
+  p.claimed = true
+  redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+  return {1, p.attempts or 0, 1, 1}
+end
 p.attempts = (p.attempts or 0) + 1
 if p.attempts >= tonumber(ARGV[2]) then
   redis.call('DEL', KEYS[1])
 else
   redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
 end
-return {0, p.attempts, 1}`
+return {0, p.attempts, 1, 0}`
+
+const releaseCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local p = cjson.decode(raw)
+if p.hash ~= ARGV[1] then return 0 end
+p.claimed = false
+redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+return 1`
+
+const deleteCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local p = cjson.decode(raw)
+if p.hash ~= ARGV[1] then return 0 end
+return redis.call('DEL', KEYS[1])`
 
 func (a *Auth) codeHash(email, code string) string {
 	m := hmac.New(sha256.New, []byte(a.secret))
@@ -169,7 +192,7 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vals, ok := res.([]any)
-	if !ok || len(vals) != 3 {
+	if !ok || len(vals) != 4 {
 		httpx.Internal(w)
 		return
 	}
@@ -177,17 +200,27 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		wrong()
 		return
 	}
+	if claimed, _ := vals[3].(int64); claimed != 1 {
+		httpx.Error(w, http.StatusConflict, "code_in_use", "هذا الكود قيد الاستخدام الآن. انتظر لحظة.", nil)
+		return
+	}
+	codeHash := a.codeHash(email, egypt.NormalizePhone(req.Code))
+	release := func() {
+		_ = a.rdb.Eval(context.WithoutCancel(r.Context()), releaseCodeScript, []string{codeKey(email)}, codeHash).Err()
+	}
 	hash, err := auth.HashSecret(req.Password)
 	if err != nil {
+		release()
 		httpx.Internal(w)
 		return
 	}
 	if _, err := a.pool.Exec(r.Context(), `INSERT INTO platform_admins (email, password_hash) VALUES ($1, $2)
 		ON CONFLICT (email) DO UPDATE SET password_hash = $2, password_changed_at = NOW()`, email, hash); err != nil {
-		httpx.Internal(w) // the code stays, so the same code can retry
+		release() // the code stays, so the same code can retry
+		httpx.Internal(w)
 		return
 	}
-	_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
+	_ = a.rdb.Eval(r.Context(), deleteCodeScript, []string{codeKey(email)}, codeHash).Err()
 	// Signed in a second later than the change, so the new session is not counted as older than it.
 	a.signIn(w, r, email, time.Now().Add(time.Second))
 }
@@ -270,7 +303,7 @@ func (a *Auth) require(next http.Handler) http.Handler {
 			return
 		}
 		claims, err := auth.VerifyJWT(a.key, c.Value, time.Now())
-		if err != nil || claims.Role != role || !a.allowed(claims.UserID) {
+		if err != nil || claims.Role != role || claims.TenantID != "platform" || !a.allowed(claims.UserID) {
 			httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، سجّل الدخول مجددًا.", nil)
 			return
 		}

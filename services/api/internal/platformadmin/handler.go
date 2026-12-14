@@ -312,7 +312,7 @@ func (h *Handler) trial(w http.ResponseWriter, r *http.Request) {
 	if req.Unit == "minutes" {
 		length, unit = time.Duration(req.Amount)*time.Minute, "minutes"
 	}
-	if err != nil || req.Amount < 1 || (unit == "days" && req.Amount > 90) || (unit == "minutes" && req.Amount > 1440) {
+	if err != nil || (req.Unit != "days" && req.Unit != "minutes") || req.Amount < 1 || (unit == "days" && req.Amount > 90) || (unit == "minutes" && req.Amount > 1440) {
 		msg := "اكتب مدة صحيحة: من 1 إلى 90 يومًا، أو من 1 إلى 1440 دقيقة."
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"amount": msg})
 		return
@@ -363,6 +363,11 @@ func (h *Handler) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fields := map[string]string{}
+	for id := range req.Prices {
+		if id != "3m" && id != "6m" && id != "9m" {
+			fields[id] = "خطة غير معروفة."
+		}
+	}
 	for _, id := range []string{"3m", "6m", "9m"} {
 		if p := req.Prices[id]; p < 1 || p > 1_000_000 {
 			fields[id] = "اكتب سعرًا من 1 إلى 1000000 ج.م."
