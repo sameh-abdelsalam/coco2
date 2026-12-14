@@ -16,7 +16,7 @@ export function ChangeTag({ now, before, lowerIsBetter = false }: { now: number;
   return (
     <span className={`inline-flex items-center gap-0.5 text-[11px] font-bold ${good ? 'text-[var(--c-brand)]' : 'text-rose-700'}`} dir="ltr">
       <Icon className="w-3.5 h-3.5" />
-      {`${up ? '+' : ''}${pct}%`}
+      {pct === 0 ? `${up ? '+' : '-'}<1%` : `${up ? '+' : ''}${pct}%`}
       <span className="font-normal text-[var(--c-muted)] mr-1" dir="rtl">
         عن الفترة السابقة
       </span>
