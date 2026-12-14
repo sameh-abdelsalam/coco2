@@ -29,6 +29,8 @@ func writeStoreError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
+	case errors.Is(err, ErrMaxUsesBelowUsed):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "راجع الحقول المطلوبة.", map[string]string{"maxUses": err.Error()})
 	case errors.Is(err, ErrCodeExists):
 		httpx.Error(w, http.StatusConflict, "code_exists", err.Error(), map[string]string{"code": err.Error()})
 	default:

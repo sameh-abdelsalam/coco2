@@ -88,17 +88,31 @@ func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, d Discount) (Discou
 	return d, mapErr(err)
 }
 
-// Update keeps the usage counter: it only moves when an order uses the code.
+// Update keeps the usage counter: it only moves when an order uses the code. The maximum
+// is checked against the counter in the same statement, so a use counted between the
+// handler's read and this update cannot leave max_uses below used.
 func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, d Discount) (Discount, error) {
+	maxUses := d.MaxUses
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		d, err = scan(tx.QueryRow(ctx,
 			`UPDATE discounts SET code = $3, type = $4, value = $5, min_subtotal_piasters = $6, max_uses = $7,
 			   active = $8, starts_at = NULLIF($9, '')::date, ends_at = NULLIF($10, '')::date, show_in_store = $11
-			 WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns,
+			 WHERE tenant_id = $1 AND id = coco_uuid($2) AND ($7::int IS NULL OR $7 >= used) RETURNING `+columns,
 			tid, id, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt, d.ShowInStore))
+		if errors.Is(err, pgx.ErrNoRows) && maxUses != nil {
+			// No row updated: either the code is not this store's, or its counter already
+			// passed the new maximum.
+			var used int
+			if e := tx.QueryRow(ctx, `SELECT used FROM discounts WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id).Scan(&used); e == nil && *maxUses < used {
+				return ErrMaxUsesBelowUsed
+			}
+		}
 		return err
 	})
+	if errors.Is(err, ErrMaxUsesBelowUsed) {
+		return Discount{}, err
+	}
 	return d, mapErr(err)
 }
 

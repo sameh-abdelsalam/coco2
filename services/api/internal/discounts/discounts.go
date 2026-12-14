@@ -12,6 +12,8 @@ import (
 var (
 	ErrNotFound   = errors.New("كود الخصم غير موجود.")
 	ErrCodeExists = errors.New("يوجد كود خصم بنفس الاسم.")
+	// ErrMaxUsesBelowUsed: an update tried to set the maximum below the uses already counted.
+	ErrMaxUsesBelowUsed = errors.New("استُخدم الكود أكثر من الحد الأقصى الجديد.")
 )
 
 var codeRe = regexp.MustCompile(`^[A-Z0-9]+(-[A-Z0-9]+)*$`)
