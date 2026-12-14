@@ -27,7 +27,10 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('motion-micro cursor-default', selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '')}
+        className={cn(
+          'motion-micro cursor-default',
+          selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '',
+        )}
       >
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
