@@ -78,6 +78,50 @@ func TestTrialStopPayReopens(t *testing.T) {
 	}
 }
 
+// A stop by the platform says so and never that the free week ended (owner, 2026-12-14); a restart long
+// after the end asks for the payment, and the store is not deleted.
+func TestPlatformStopIsNotTrialEnd(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	u := lockStore(t, pool)
+	as, s := auth.NewPGStore(pool), NewStore(pool, DefaultPrice)
+	before, _, _, err := as.SubscriptionOf(ctx, u.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "suspended"); err != nil {
+		t.Fatal(err)
+	}
+	until, trial, suspended, err := as.SubscriptionOf(ctx, u.TenantID)
+	if err != nil || !suspended || !trial || !until.Equal(*before) {
+		t.Fatalf("stopped: until %v trial %v suspended %v, %v", until, trial, suspended, err)
+	}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "active"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := as.PermissionsOf(ctx, u.TenantID, u.ID); err != nil {
+		t.Fatalf("restarted inside the free week: %v", err)
+	}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "suspended"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET created_at = NOW() - INTERVAL '60 days', paid_until = NOW() - INTERVAL '53 days' WHERE id = $1`, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "active"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.PurgeStores(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, trial, suspended, err := as.SubscriptionOf(ctx, u.TenantID); err != nil || !trial || suspended {
+		t.Fatalf("restarted after the end: trial %v suspended %v, %v", trial, suspended, err)
+	}
+	if _, err := as.PermissionsOf(ctx, u.TenantID, u.ID); !errors.Is(err, auth.ErrSubscriptionEnded) {
+		t.Fatalf("restarted after the end: %v", err)
+	}
+}
+
 type memDeleter struct{ keys []string }
 
 func (m *memDeleter) Delete(_ context.Context, key string) error {

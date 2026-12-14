@@ -134,7 +134,6 @@ export const platformApi = {
   block: (id: string) => call<{ status: string }>('POST', `/stores/${id}/block`),
   unblock: (id: string) => call<{ status: string }>('POST', `/stores/${id}/unblock`),
   activate: (id: string, plan: '3m' | '6m' | '9m') => call<{ paidUntil: string }>('POST', `/stores/${id}/activate`, { plan }),
-  endSubscription: (id: string) => call<void>('POST', `/stores/${id}/end`),
   payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),
   settings: () => call<{ prices: PlanPrices }>('GET', '/settings'),
   saveSettings: (prices: PlanPrices) => call<{ prices: PlanPrices }>('PUT', '/settings', { prices }),

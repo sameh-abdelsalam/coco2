@@ -289,7 +289,7 @@ func (s *PGStore) SubscriptionOf(ctx context.Context, tid uuid.UUID) (until *tim
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// The free week: never paid, and no plan turned on from the platform panel (an end past it).
 		return tx.QueryRow(ctx, `SELECT t.paid_until, NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
-				AND COALESCE(t.paid_until <= t.created_at + INTERVAL '8 days', TRUE),
+				AND `+db.FreeWeek+`,
 			t.status <> 'active' FROM tenants t WHERE t.id = $1`, tid).Scan(&until, &trial, &suspended)
 	})
 	return until, trial, suspended, err

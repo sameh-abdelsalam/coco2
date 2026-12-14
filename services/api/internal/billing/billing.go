@@ -92,7 +92,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	}
 	st := Status{Price: prices["9m"]}
 	var inFreeWeek bool // no plan turned on from the platform panel either
-	if err = s.pool.QueryRow(ctx, `SELECT paid_until, COALESCE(paid_until <= created_at + INTERVAL '8 days', TRUE) FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
+	if err = s.pool.QueryRow(ctx, `SELECT t.paid_until, `+db.FreeWeek+` FROM tenants t WHERE t.id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
 		return st, err
 	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())

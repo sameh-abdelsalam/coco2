@@ -7,6 +7,7 @@ import { signIn } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
 import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
+import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
 /**
@@ -19,6 +20,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [suspended, setSuspended] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +36,8 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
       await signIn(phone, password);
     } catch (err) {
       setBusy(false);
+      // Stopped by the platform: the whole page says so and how to reach it (owner 2026-12-14).
+      if (err instanceof ApiError && err.code === 'store_suspended') return setSuspended(true);
       const message = errorMessage(err);
       setErrors(err instanceof ApiError && err.status === 401 ? { password: message } : {});
       reshowFieldErrors();
@@ -41,6 +45,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
     }
   };
 
+  if (suspended) return <StoreClosedPage reason="suspended" onBack={() => setSuspended(false)} />;
   if (resetting)
     return (
       <div className="auth-dark min-h-svh bg-[var(--c-surface)] flex items-center justify-center px-4">
