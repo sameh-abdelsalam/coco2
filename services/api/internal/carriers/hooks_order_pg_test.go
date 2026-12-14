@@ -105,6 +105,9 @@ func TestShipAttempts(t *testing.T) {
 	claim(false, nil)
 	release(true) // the answer was lost
 	claim(false, errUnsure)
+	if have, _ := h.claim(ctx, tid, oid.String(), "another", false); have.carrier != "pushy" {
+		t.Fatalf("the company of the lost answer is not named: %+v", have)
+	}
 	claim(true, nil)
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		if err := saveShipment(ctx, tx, tid, "pushy", oid.String(), Shipment{TrackingNumber: "T9", Status: Created}, 0); err != nil {
@@ -116,6 +119,9 @@ func TestShipAttempts(t *testing.T) {
 	}
 	if have, err := h.claim(ctx, tid, oid.String(), "pushy", false); err != nil || have.tracking != "T9" {
 		t.Fatalf("the saved shipment was not found: %+v %v", have, err)
+	}
+	if answerLost(errors.Join(errNotSent, context.DeadlineExceeded)) || !answerLost(errNoNumber) {
+		t.Fatal("answerLost: not sent, or no number")
 	}
 	if answerLost(ErrRejected) || answerLost(&net.OpError{Op: "dial", Err: errors.New("refused")}) || !answerLost(context.DeadlineExceeded) {
 		t.Fatal("answerLost")

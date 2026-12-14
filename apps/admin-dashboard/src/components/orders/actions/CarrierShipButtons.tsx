@@ -23,7 +23,7 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
   const companies = (seen.data ?? []).filter((c) => c.connections.some((x) => x.environment === 'prod' && x.status === 'ok'));
   const failed = !!seen.error && !seen.data;
   const [busy, setBusy] = useState<string | null>(null);
-  const [unsure, setUnsure] = useState<Connected | null>(null);
+  const [unsure, setUnsure] = useState<{ company: Connected; tried: string } | null>(null);
   const [made, setMade] = useState<{ id: string; tracking: string } | null>(null);
 
   // A failed read is said as one: silently hiding the buttons reads as "no company connected".
@@ -41,7 +41,7 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
       });
     } catch (e) {
       // The company's answer was lost: a second shipment goes out only after the merchant looked there.
-      if (e instanceof ApiError && e.code === 'shipment_unsure') setUnsure(c);
+      if (e instanceof ApiError && e.code === 'shipment_unsure') setUnsure({ company: c, tried: e.fields.carrier ?? c.name });
       else notify.error(`تعذّر إنشاء الشحنة في ${c.name}`, { description: errorMessage(e) });
     } finally {
       setBusy(null);
@@ -84,12 +84,12 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
       )}
       <ConfirmDialog
         open={unsure !== null}
-        title={`تأكد من لوحة ${unsure?.name ?? 'الشركة'} أولًا`}
+        title={`تأكد من لوحة ${unsure?.tried ?? 'الشركة'} أولًا`}
         description="لم يصل رد الشركة على المحاولة السابقة، وقد تكون الشحنة أُنشئت عندها. إن وجدت الشحنة هناك فاكتب رقمها هنا يدويًا، وإن لم تجدها فأنشئ شحنة جديدة."
         confirmLabel="لم أجدها، إنشاء شحنة جديدة"
         doneMessage={false}
         onConfirm={() => {
-          const c = unsure;
+          const c = unsure?.company;
           setUnsure(null);
           if (c) void create(c, true);
         }}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -133,7 +134,8 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	// Closing the page never cuts the call to the company midway: its answer would be lost.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
 	defer cancel()
 	tid := auth.TenantID(r)
 	c, cr, env, err := h.credsFor(ctx, tid, chi.URLParam(r, "id"), true)
@@ -163,7 +165,7 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "shipment_running", "شحنة هذا الطلب قيد الإنشاء الآن. انتظر لحظات ثم حاول مرة أخرى.", nil)
 		return
 	case errors.Is(err, errUnsure):
-		httpx.Error(w, http.StatusConflict, "shipment_unsure", unsureMsg, nil)
+		h.unsure(w, have.carrier)
 		return
 	case err != nil:
 		httpx.Internal(w)
@@ -176,14 +178,16 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The order may have been cancelled or shipped by hand while this request waited.
-	if o, err = h.orders(ctx, tid, req.OrderID); err == nil && o.Status != "confirmed" && o.Status != "processing" {
-		err = errors.Join(ErrRejected, errors.New("تغيّرت حالة الطلب، فلم تُنشأ شحنة"))
+	if o, err = h.orders(ctx, tid, req.OrderID); err != nil {
+		err = errors.Join(errNotSent, err)
+	} else if o.Status != "confirmed" && o.Status != "processing" {
+		err = fmt.Errorf("%w: تغيّرت حالة الطلب، فلم تُنشأ شحنة", ErrRejected)
 	}
 	var sh Shipment
 	if err == nil {
 		sh, err = h.createAtCompany(ctx, tid, c, cr, env, o)
 		if err == nil && strings.TrimSpace(sh.TrackingNumber) == "" {
-			err = errors.Join(ErrRejected, errors.New("لم ترجع الشركة رقم شحنة"))
+			err = errNoNumber
 		}
 	}
 	// The answer is recorded even when the browser has left meanwhile.
@@ -196,7 +200,7 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		}
 		if unsure {
 			slog.Warn("carrier answer lost", "carrier", c.ID(), "error", err)
-			httpx.Error(w, http.StatusConflict, "shipment_unsure", unsureMsg, nil)
+			h.unsure(w, c.ID())
 			return
 		}
 		failure(w, err)
@@ -217,7 +221,15 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusCreated, map[string]any{"trackingNumber": sh.TrackingNumber, "status": sh.Status})
 }
 
-const unsureMsg = "لم يصل رد الشركة على محاولة سابقة، وقد تكون الشحنة أُنشئت عندها. افتح لوحة الشركة: إن وجدت الشحنة فاكتب رقمها في الطلب، وإن لم تجدها فأنشئ شحنة جديدة."
+// unsure asks the merchant to look in the panel of the company that was tried, which may not be the
+// one chosen now.
+func (h *Handler) unsure(w http.ResponseWriter, carrier string) {
+	name := carrier
+	if c, ok := h.reg.Get(carrier); ok {
+		name = c.Name()
+	}
+	httpx.Error(w, http.StatusConflict, "shipment_unsure", "لم يصل رد "+name+" على محاولة سابقة، وقد تكون الشحنة أُنشئت عندها. افتح لوحة "+name+": إن وجدت الشحنة فاكتب رقمها في الطلب، وإن لم تجدها فأنشئ شحنة جديدة.", map[string]string{"carrier": name})
+}
 
 // createAtCompany sends one order to the company and returns its shipment.
 func (h *Handler) createAtCompany(ctx context.Context, tid uuid.UUID, c Carrier, cr Credentials, env string, o ShipOrder) (Shipment, error) {
@@ -231,6 +243,9 @@ func (h *Handler) createAtCompany(ctx context.Context, tid uuid.UUID, c Carrier,
 		sr.City, sr.Zone, sr.District, err = res.Resolve(ctx, cr, o.Governorate, o.Area)
 		if err != nil {
 			h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			if Retryable(err) { // a refusal keeps its own words for the merchant
+				err = errors.Join(errNotSent, err)
+			}
 			return Shipment{}, err
 		}
 	}

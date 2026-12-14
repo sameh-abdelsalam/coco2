@@ -25,7 +25,7 @@ var (
 // attemptRuns is longer than the request's own time limit: an older attempt is not running any more.
 const attemptRuns = time.Minute
 
-// live is the order's shipment that is not cancelled, if any.
+// live is the order's shipment that is not cancelled, if any; with errUnsure, the company of the try.
 type live struct{ carrier, tracking string }
 
 // claim starts an attempt for the order, or says why not: its shipment exists, one is being created,
@@ -42,8 +42,9 @@ func (h *Handler) claim(ctx context.Context, tid uuid.UUID, orderID, carrier str
 			return err
 		}
 		var running bool
-		err = tx.QueryRow(ctx, `SELECT started_at > NOW() - make_interval(secs => $3) FROM carrier_ship_attempts WHERE tenant_id = $1 AND order_id = coco_uuid($2)`,
-			tid, orderID, attemptRuns.Seconds()).Scan(&running)
+		var tried string
+		err = tx.QueryRow(ctx, `SELECT carrier, started_at > NOW() - make_interval(secs => $3) FROM carrier_ship_attempts WHERE tenant_id = $1 AND order_id = coco_uuid($2)`,
+			tid, orderID, attemptRuns.Seconds()).Scan(&tried, &running)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 		case err != nil:
@@ -51,6 +52,7 @@ func (h *Handler) claim(ctx context.Context, tid uuid.UUID, orderID, carrier str
 		case running:
 			return errShipping
 		case !checked:
+			have.carrier = tried
 			return errUnsure
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO carrier_ship_attempts (tenant_id, order_id, carrier) VALUES ($1, coco_uuid($2), $3)
@@ -78,9 +80,19 @@ func (h *Handler) release(ctx context.Context, tid uuid.UUID, orderID string, un
 	})
 }
 
+// errNotSent marks a failure before the shipment itself was sent (the order or the company's city
+// list could not be read), errNoNumber an accepted shipment whose number never came.
+var (
+	errNotSent  = errors.New("shipment not sent")
+	errNoNumber = errors.New("the company returned no tracking number")
+)
+
 // answerLost says whether the company may have created the shipment although the call failed: not
-// when it refused, and not when no connection to it was ever made.
+// when it refused, when nothing was sent, or when no connection to it was ever made.
 func answerLost(err error) bool {
+	if errors.Is(err, errNotSent) {
+		return false
+	}
 	var op *net.OpError
 	if errors.As(err, &op) && op.Op == "dial" {
 		return false

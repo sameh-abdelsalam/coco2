@@ -58,6 +58,8 @@ WantedBy=timers.target'
 
 systemctl daemon-reload
 systemctl enable --now coco-backup.timer coco-restore-test.timer coco-monitor.timer
+# One backup now: the monitor expects one younger than 3 hours.
+systemctl start coco-backup.service
 EOF
 echo "Installed. Timers:"
 "${SSH[@]}" "systemctl list-timers 'coco-*' --no-pager"
