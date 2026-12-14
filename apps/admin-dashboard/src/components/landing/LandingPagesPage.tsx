@@ -5,8 +5,6 @@ import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD,
 import { TablePagination } from '@/components/common/table-pagination';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
-import { AiToolsCard } from '@/components/settings/AiToolsCard';
-import { fetchSubscription } from '@/lib/api/subscription-api';
 import { deleteLandingPage, fetchLandingPages, pageAction, renewPagePreview, type LandingPage, type PageAction } from '@/lib/api/pages-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -30,7 +28,6 @@ export function LandingPagesPage() {
   const navigate = useNavigate();
   const [again, setAgain] = useState(0);
   const pages = useLastSeen('landing-pages', fetchLandingPages, { areas: ['pages'], again });
-  const subscription = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'] });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<LandingPage | null>(null);
@@ -153,7 +150,6 @@ export function LandingPagesPage() {
 
       {list.length > TABLE_PAGE_SIZE && <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={rows.length} total={list.length} noun="صفحة" />}
       <StatusNote tone="info" text="لا يرى العملاء أي صفحة أو تعديل قبل نشره. المعاينة تفتح الصفحة كما ستظهر." />
-      <AiToolsCard subscribed={!!subscription.data?.active} />
 
       <ConfirmDialog
         open={deleting !== null}
