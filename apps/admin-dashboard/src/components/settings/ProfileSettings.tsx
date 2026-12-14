@@ -1,5 +1,5 @@
 import { User } from 'lucide-react';
-import { useLastSeen } from '@/lib/last-seen';
+import { useRead } from '@/lib/last-seen';
 import React, { useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -12,7 +12,7 @@ const ROLE_LABEL: Record<Profile['role'], string> = { owner: 'مالك المت�
 
 /** The signed-in account's own data, shown only; the email and password change below it (owner, 2026-12-03). */
 export const ProfileSettings: React.FC = () => {
-  const seen = useLastSeen('profile', fetchProfile, { areas: ['profile'] });
+  const seen = useRead('profile', fetchProfile, { areas: ['profile'] });
   const p: Profile | null = seen.data;
   const failed = seen.data ? '' : seen.error;
   useEffect(() => {
@@ -54,7 +54,7 @@ export const ProfileSettings: React.FC = () => {
           </dl>
         )}
       </Card>
-      {p && <AccountChangeCards phone={p.phone} onEmailChanged={(email) => setP({ ...p, email })} />}
+      {p && <AccountChangeCards phone={p.phone} onEmailChanged={seen.reload} />}
     </>
   );
 };
