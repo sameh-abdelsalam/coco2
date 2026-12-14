@@ -33,6 +33,6 @@ export function useColorMode() {
 export function useForcedLight() {
   useLayoutEffect(() => {
     document.documentElement.classList.add('light');
-    return applyColorMode;
+    return () => void applyColorMode();
   }, []);
 }
