@@ -28,7 +28,7 @@ func TestOpenAPICoversStorefrontRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	route := regexp.MustCompile(`r(?:\.With\(.*?\)\))?\.(Get|Post|Patch|Put|Delete)\("(/[^"]*)"`)
+	route := regexp.MustCompile(`r(?:\.With\(.*\))?\.(Get|Post|Patch|Put|Delete)\("(/[^"]*)"`)
 	doc := string(spec)
 	found := route.FindAllStringSubmatch(string(code), -1)
 	if len(found) < 17 {
@@ -71,7 +71,7 @@ func TestOpenAPIStorefrontRoutesExist(t *testing.T) {
 		code = append(code, part...)
 	}
 	served := map[string]bool{}
-	route := regexp.MustCompile(`r(?:\.With\(.*?\)\))?\.(Get|Post|Patch|Put|Delete)\("(/[^"]*)"`)
+	route := regexp.MustCompile(`r(?:\.With\(.*\))?\.(Get|Post|Patch|Put|Delete)\("(/[^"]*)"`)
 	for _, m := range route.FindAllStringSubmatch(string(code), -1) {
 		path := m[2]
 		if !strings.HasPrefix(path, "/stores/") {
