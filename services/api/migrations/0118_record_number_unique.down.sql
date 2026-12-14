@@ -1,0 +1,11 @@
+DROP INDEX IF EXISTS uq_incoming_transfers_number;
+DROP INDEX IF EXISTS uq_return_cases_number;
+DROP INDEX IF EXISTS uq_integrations_number;
+DROP INDEX IF EXISTS uq_pay_devices_number;
+DROP INDEX IF EXISTS uq_users_number;
+DROP INDEX IF EXISTS uq_abandoned_carts_number;
+DROP INDEX IF EXISTS uq_damaged_items_number;
+DROP INDEX IF EXISTS uq_discounts_number;
+DROP INDEX IF EXISTS uq_categories_number;
+DROP INDEX IF EXISTS uq_products_number;
+DROP INDEX IF EXISTS uq_customers_number;
