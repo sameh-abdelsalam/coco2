@@ -14,27 +14,35 @@ on:
   workflow_dispatch:
     inputs:
       stores:
+        type: number
         description: Stores
         default: "1000"
       big:
+        type: number
         description: Big stores (the first ones)
         default: "5"
       big_orders:
+        type: number
         description: Orders of each big store
         default: "200000"
       small_orders:
+        type: number
         description: Orders of each small store
         default: "300"
       big_products:
+        type: number
         description: Products of each big store
         default: "10000"
       small_products:
+        type: number
         description: Products of each small store
         default: "60"
       concurrency:
+        type: number
         description: Requests in flight at once
         default: "100"
       slow_ms:
+        type: number
         description: A query slower than this (ms) is logged with its plan
         default: "300"
 
