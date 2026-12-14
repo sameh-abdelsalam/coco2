@@ -265,6 +265,9 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		if used {
 			return OrderView{}, &ValidationError{Fields: FieldErrors{"reference": "رقم العملية هذا مسجّل على طلب آخر."}}
 		}
+		if err := clearUnmatched(ctx, tx, tid, ref); err != nil {
+			return OrderView{}, err
+		}
 	}
 	now := s.now()
 	var codeDiscount money.Piasters

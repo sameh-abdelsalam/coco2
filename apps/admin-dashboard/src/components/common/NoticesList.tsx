@@ -7,13 +7,14 @@ import { notify, openPage } from '@/lib/notify';
 import { markNoticesRead, NOTICE_KINDS, type Notice } from '@/lib/notices';
 import { cairoFormat } from '@/lib/order-dates';
 
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
-/** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
+const timeFmt = cairoFormat({ day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
+const yearFmt = cairoFormat({ day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const yearOf = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric' });
+/** The notice's time, with its year when not this year; a missing or broken date shows nothing. */
 const noticeTime = (iso: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric' });
-  return year.format(d) === year.format(new Date()) ? timeFmt.format(d) : `${timeFmt.format(d)} ${year.format(d)}`;
+  return yearOf.format(d) === yearOf.format(new Date()) ? timeFmt.format(d) : yearFmt.format(d);
 };
 
 /**
@@ -30,6 +31,7 @@ export function NoticesList({
   failed,
   loading,
   onRetry,
+  onMore,
 }: {
   list: Notice[];
   unread: number;
@@ -40,8 +42,11 @@ export function NoticesList({
   failed?: boolean;
   loading?: boolean;
   onRetry?: () => void;
+  /** Reads the next older notifications; absent when there are none. */
+  onMore?: () => Promise<void>;
 }) {
   const [marking, setMarking] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const markingRef = useRef(false);
   const openingRef = useRef<number | null>(null);
   const markRead = async (ids: number[]) => {
@@ -129,6 +134,22 @@ export function NoticesList({
             );
           })}
         </ul>
+      )}
+      {onMore && list.length > 0 && (
+        <div className="flex justify-center border-t border-[var(--c-line)] p-2.5">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => {
+              setLoadingMore(true);
+              void onMore().finally(() => setLoadingMore(false));
+            }}
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer disabled:opacity-50"
+          >
+            {loadingMore ? <DotsSpinner className="text-[var(--c-brand)]" /> : null}
+            عرض المزيد
+          </button>
+        </div>
       )}
     </div>
   );

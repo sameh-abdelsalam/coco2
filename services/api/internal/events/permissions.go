@@ -29,8 +29,8 @@ const OwnerOnly = "owner"
 var noticeNeed = map[string]string{
 	"store_order": "orders.view", "order_confirmed": "orders.view", "order_cancelled": "orders.view",
 	"order_delivered": "orders.view", "order_returned": "orders.view", "order_failed": "orders.view",
-	"order_paid": "orders.view",
-	"low_stock":  "catalog.view", "out_of_stock": "catalog.view",
+	"order_paid": "orders.view", "transfer_unmatched": "money.transfers",
+	"low_stock": "catalog.view", "out_of_stock": "catalog.view",
 	"message": "inbox.reply",
 	"channel": OwnerOnly, // «ربط القنوات» and the templates are the owner's
 	"billing": OwnerOnly,

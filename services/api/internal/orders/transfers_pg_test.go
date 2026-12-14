@@ -93,6 +93,13 @@ func TestSuspectTransferNeverMatches(t *testing.T) {
 	if in.OrderID != nil {
 		t.Fatal("a suspect receipt confirmed an order")
 	}
+	// An amount that paid no order is told once, even when the phone sends it again.
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-70001", Suspect: true}); err != nil {
+		t.Fatal(err)
+	}
+	if n := noticeCount(t, s, tid, "transfer_unmatched"); n != 1 {
+		t.Fatalf("unmatched transfer notices: %d, want 1", n)
+	}
 	if err := s.Sweep(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -105,6 +112,9 @@ func TestSuspectTransferNeverMatches(t *testing.T) {
 	}
 	if in.OrderID == nil {
 		t.Fatal("the trusted copy of the receipt should match")
+	}
+	if n := noticeCount(t, s, tid, "transfer_unmatched"); n != 0 {
+		t.Fatalf("a matched transfer kept %d unmatched notices", n)
 	}
 }
 

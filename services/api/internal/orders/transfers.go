@@ -12,6 +12,8 @@ import (
 
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/numbers"
 	"coco/services/api/internal/platform/money"
 )
@@ -75,7 +77,24 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 			return err
 		}
 		// The phone shows at once whether this receipt paid an order.
-		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, in.ID).Scan(&in.OrderID)
+		if err := tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, in.ID).Scan(&in.OrderID); err != nil {
+			return err
+		}
+		if in.OrderID != nil {
+			return nil
+		}
+		// Its number already confirmed an order by hand: nothing to tell.
+		var used bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2)`,
+			tid, in.Reference).Scan(&used); err != nil || used {
+			return err
+		}
+		// An amount that paid no order is told once (owner, 2026-12-14), so it is never forgotten.
+		body := "رقم العملية " + in.Reference
+		if in.SenderPhone != "" {
+			body += " من " + in.SenderPhone
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", "/orders", "transfer:"+in.ID)
 	})
 	return in, err
 }
@@ -212,6 +231,17 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 	return nil
 }
 
+// clearUnmatched removes the «paid no order» notice of the receipts with this number once an order
+// takes it: the receipt often arrives before the customer writes its number.
+func clearUnmatched(ctx context.Context, tx pgx.Tx, tid uuid.UUID, reference string) error {
+	tag, err := tx.Exec(ctx, `DELETE FROM notifications WHERE tenant_id = $1 AND ref IN
+		(SELECT 'transfer:' || id::text FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2) AND ref <> ''`, tid, reference)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	return events.Notify(ctx, tx, tid, "notifications.changed", map[string]any{})
+}
+
 // matchReceipt is one unused "money received" message the pass tries to spend.
 type matchReceipt struct {
 	id                string
@@ -319,6 +349,9 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 	}
 	if tag.RowsAffected() == 0 {
 		return false, nil // another caller spent the receipt between our read and the claim
+	}
+	if err := clearUnmatched(ctx, tx, tid, r.reference); err != nil {
+		return false, err
 	}
 	st.addMoney(MoneyEntry{Kind: "transfer", Amount: r.amount, Channel: r.channel, Reference: r.reference, By: "auto"})
 	t.State, t.Reference, t.FailReason = "matched", r.reference, ""
