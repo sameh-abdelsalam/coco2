@@ -100,6 +100,7 @@ func takeBackPeriod(ctx context.Context, tx pgx.Tx, tid, pid uuid.UUID, months i
 	_, err := tx.Exec(ctx, `UPDATE tenants SET paid_until = GREATEST(paid_until - make_interval(secs => $2), NOW()),
 		period_kind = COALESCE((SELECT CASE WHEN p.method = 'platform' THEN 'manual' ELSE 'paid' END FROM subscription_payments p
 			WHERE p.tenant_id = $1 AND p.status = 'paid' AND p.id <> $3 AND COALESCE(p.period_to, 'infinity') > NOW()
+				AND (p.amount_piasters = 0 OR p.refunded_piasters < p.amount_piasters)
 			ORDER BY p.period_from NULLS FIRST LIMIT 1),
 			CASE WHEN paid_until - make_interval(secs => $2) > NOW() THEN 'trial' ELSE period_kind END)
 		WHERE id = $1`, tid, *unused, pid)

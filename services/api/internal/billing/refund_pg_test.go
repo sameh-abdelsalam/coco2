@@ -3,9 +3,11 @@ package billing
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
@@ -91,15 +93,19 @@ func TestRefundTakesOnlyItsOwnPeriod(t *testing.T) {
 		t.Fatalf("the later plan was cut: until %v want %v, kind %s", until, want, kind)
 	}
 
-	// Alone on a trial: the trial that was running comes back as it was.
+	// Two payments on a trial, both refunded, the later one first: the trial comes back as it was.
 	u = lockStore(t, pool)
 	trialEnd, _ = state()
-	pid = addPayment(t, pool, u.TenantID, "pending")
-	if err := s.MarkPaid(ctx, u.TenantID, pid, 100, "ref2", "card"); err != nil {
-		t.Fatal(err)
+	first, second := addPayment(t, pool, u.TenantID, "pending"), addPayment(t, pool, u.TenantID, "pending")
+	for i, id := range []uuid.UUID{first, second} {
+		if err := s.MarkPaid(ctx, u.TenantID, id, 100, "two-"+strconv.Itoa(i), "card"); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := s.Refund(ctx, u.TenantID, pid, 1, "a@x"); err != nil {
-		t.Fatal(err)
+	for _, id := range []uuid.UUID{second, first} {
+		if _, err := s.Refund(ctx, u.TenantID, id, 1, "a@x"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if until, kind := state(); !near(until, trialEnd) || kind != "trial" {
 		t.Fatalf("the trial did not come back: until %v want %v, kind %s", until, trialEnd, kind)
