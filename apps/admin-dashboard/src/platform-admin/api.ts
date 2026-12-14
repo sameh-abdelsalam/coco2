@@ -26,17 +26,26 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
       method,
       credentials: 'same-origin',
       // X-Coco-Client: another page cannot add it, so the API refuses a forged write (as the store dashboard).
-      headers: body === undefined ? { 'X-Coco-Client': 'platform' } : { 'Content-Type': 'application/json', 'X-Coco-Client': 'platform' },
+      headers: {
+        'X-Coco-Client': 'platform',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // A write sent again after a dropped answer carries the same key shape as the dashboard's.
+        ...(method === 'GET' ? {} : { 'Idempotency-Key': crypto.randomUUID() }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new PlatformError(0, 'تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.');
   }
   if (res.status === 204) return undefined as T;
-  const json = await res.json().catch(() => ({}));
+  const unreadable = Symbol('unreadable');
+  const json = await res.json().catch(() => unreadable);
+  // A success whose body is not JSON (a proxy's page) is a failure, never empty data on screen.
+  if (res.ok && json === unreadable) throw new PlatformError(0, 'تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.');
   if (!res.ok) {
     if (res.status === 401 && !path.startsWith('/auth/')) onSignedOut();
-    throw new PlatformError(res.status, typeof json?.error === 'string' ? json.error : 'حدث خطأ غير متوقع.', json?.fields || {});
+    const fields = json !== unreadable && json?.fields && typeof json.fields === 'object' && !Array.isArray(json.fields) ? json.fields : {};
+    throw new PlatformError(res.status, json !== unreadable && typeof json?.error === 'string' ? json.error : 'حدث خطأ غير متوقع.', fields);
   }
   return json as T;
 }

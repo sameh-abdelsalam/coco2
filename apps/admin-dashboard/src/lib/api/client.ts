@@ -79,6 +79,8 @@ interface RequestOptions {
   readOnly?: boolean;
   /** The answer is a file, not JSON: it is returned as a Blob. */
   blob?: boolean;
+  /** The body is CSV text (a carrier statement), sent as text/csv instead of JSON. */
+  csv?: boolean;
 }
 
 /**
@@ -126,14 +128,14 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
 const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
-async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob }: RequestOptions = {}): Promise<T> {
+async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob, csv }: RequestOptions = {}): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard', 'X-Device': deviceId() };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   // Files go as multipart form data; the browser sets that content type with its boundary.
   const isForm = body instanceof FormData;
-  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = csv ? 'text/csv' : 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
   // approval must not reuse the first one.
   if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = crypto.randomUUID();
@@ -142,11 +144,23 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   let res: Response;
   try {
     for (let tries = 1; ; tries++) {
-      res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), signal });
+      res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm || csv ? (body as BodyInit) : JSON.stringify(body), signal });
       // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again, unseen by the user.
       const wait = Number(res.headers.get('Retry-After'));
       if (res.status !== 503 || !(wait > 0) || tries >= 3) break;
-      await new Promise((r) => setTimeout(r, wait * 1000));
+      // The server asks for 5 seconds; never wait longer than half a minute on its word, and a
+      // cancelled read stops waiting at once instead of after the wait.
+      await new Promise<void>((resolve) => {
+        const t = setTimeout(resolve, Math.min(wait, 30) * 1000);
+        signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(t);
+            resolve();
+          },
+          { once: true },
+        );
+      });
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     }
   } catch (e) {
@@ -167,7 +181,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
     if (res.status === 401 && code === 'unauthorized' && path !== '/auth/login') onUnauthorized();
     if (res.status === 402 || code === 'store_suspended') onPaymentRequired();
     const message = typeof data?.error === 'string' ? data.error : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
-    throw new ApiError(res.status, code, message, data?.fields ?? {});
+    throw new ApiError(res.status, code, message, data?.fields && typeof data.fields === 'object' && !Array.isArray(data.fields) ? data.fields : {});
   }
   return data as T;
 }

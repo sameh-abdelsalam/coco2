@@ -34,15 +34,23 @@ const setState = (next: SessionState) => {
  */
 const NOTICE_KEY = 'coco-notice';
 const openFreshHome = (notice?: string) => {
-  if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
+  try {
+    if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
+  } catch {
+    /* blocked storage: the fresh page still opens, only the notice is lost */
+  }
   window.location.replace(import.meta.env.BASE_URL);
 };
 
 /** The confirmation left by the step that opened the page fresh (sign-out, new store), once. */
 export function takeNotice(): string | null {
-  const notice = sessionStorage.getItem(NOTICE_KEY);
-  sessionStorage.removeItem(NOTICE_KEY);
-  return notice;
+  try {
+    const notice = sessionStorage.getItem(NOTICE_KEY);
+    sessionStorage.removeItem(NOTICE_KEY);
+    return notice;
+  } catch {
+    return null;
+  }
 }
 
 /** Current session; re-renders when it changes. */
@@ -96,6 +104,7 @@ setPaymentRequiredHandler(() => {
 export async function logOut(notice = 'تم تسجيل الخروج') {
   tokenStore.set(null);
   await api('POST', '/auth/logout').catch(() => undefined);
+  forgetSeen(); // the kept answers leave with the account, also from the tab's storage
   openFreshHome(notice);
 }
 
@@ -106,6 +115,7 @@ export async function logOut(notice = 'تم تسجيل الخروج') {
  */
 export async function signIn(phone: string, password: string) {
   await api('POST', '/auth/login', { phone: normalizePhone(phone), password });
+  forgetSeen();
   openFreshHome();
 }
 
@@ -136,6 +146,7 @@ export const startSignup = (d: SignupDetails) => api<{ message: string; expiresI
 export async function verifySignup(phone: string, code: string) {
   const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { phone: normalizePhone(phone), code: code.trim() });
   tokenStore.set(res.token);
+  forgetSeen();
   openFreshHome('تم إنشاء متجرك');
 }
 
