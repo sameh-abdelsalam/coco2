@@ -13,7 +13,6 @@ import { deleteOldLink, fetchOldLinks, saveOldLinks, type OldLink } from '@/lib/
 import { fetchLandingPages } from '@/lib/api/pages-api';
 import { useCategories } from '@/lib/categories-store';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 import { productsStore } from '@/lib/products-store';
 import { OLD_LINKS_IMPORT } from './old-links-import';
@@ -25,11 +24,11 @@ import { OLD_LINKS_IMPORT } from './old-links-import';
 export function OldLinksPanel() {
   const [products] = useCollection(productsStore);
   const categories = useCategories();
-  const landing = useLastSeen('landing-pages-for-links', fetchLandingPages, useLiveTick('pages'));
+  const landing = useLastSeen('landing-pages', fetchLandingPages, { areas: ['pages'] });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [again, setAgain] = useState(0);
-  const links = useLastSeen(`old-links:${search.trim()}:${page}`, () => fetchOldLinks(search.trim(), page), again + useLiveTick('old-links'));
+  const links = useLastSeen(`old-links:${search.trim()}:${page}`, () => fetchOldLinks(search.trim(), page), { areas: ['old-links'], again });
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});

@@ -1,4 +1,5 @@
 import { DetailsTable, NotAvailable } from '@/components/data-table';
+import { useLastSeen } from '@/lib/last-seen';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Pencil, Plus, Wallet } from 'lucide-react';
 import { cn } from 'cn';
@@ -26,17 +27,14 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const [action, setAction] = useState<AccountAction['kind'] | null>(null);
   const saved = apps.find((a) => a.id === appId)?.settings.billing;
 
-  // A failed load must not read as "no movements yet".
-  const [loadFailed, setLoadFailed] = useState(false);
+  // A failed load must not read as "no movements yet". The entries land in carrierAccountStore.
+  const seen = useLastSeen(`carrier-account:${appId}`, () => loadCarrierAccount(appId).then((error) => (error ? Promise.reject(new Error(error)) : true)), {
+    areas: ['integrations', 'orders', 'collections'],
+  });
+  const loadFailed = !!seen.error;
   useEffect(() => {
-    let live = true;
-    loadCarrierAccount(appId).then((error) => {
-      if (!live) return;
-      setLoadFailed(!!error);
-      if (error) notify.error('تعذّر تحميل حركات حساب الشركة', { description: error });
-    });
-    return () => void (live = false);
-  }, [appId]);
+    if (seen.error) notify.error('تعذّر تحميل حركات حساب الشركة', { description: seen.error });
+  }, [seen.error]);
 
   const draftHasAccount = usesBalance(draft) || usesOwed(draft) || draft.mode === 'per_shipment';
   if (!draftHasAccount) return null;

@@ -61,6 +61,7 @@ const DAMAGED_LIST: ServerList<DamagedItem, DamagedPage> = {
   fetchPage: fetchDamagedPage,
   cached: cachedDamagedPage,
   changed: damagedChanged,
+  areas: ['damaged'],
   errorTitle: 'تعذّر تحميل التوالف',
 };
 

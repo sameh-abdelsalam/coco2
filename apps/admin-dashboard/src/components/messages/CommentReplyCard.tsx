@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { MessageSquareReply } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -9,7 +10,6 @@ import { NeedsConnection } from '@/components/common/NeedsConnection';
 import { fetchChannels, fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 const EMPTY: CommentRule = { enabled: false, words: '', publicText: '', privateText: '' };
@@ -19,8 +19,8 @@ const EMPTY: CommentRule = { enabled: false, words: '', publicText: '', privateT
  * sets this rule, and every new comment on a connected page or Instagram account is answered by it.
  */
 export function CommentReplyCard() {
-  const { data, error } = useLastSeen('meta-comment-reply', fetchCommentRule, useLiveTick('meta'));
-  const { data: channels } = useLastSeen('meta-channels', fetchChannels, useLiveTick('meta'));
+  const { data, error } = useLastSeen('meta-comment-reply', fetchCommentRule, { areas: ['meta'], maxAge: META_AGE });
+  const { data: channels } = useLastSeen('meta-channels', fetchChannels, { areas: ['meta'], maxAge: META_AGE });
   // Unknown while loading: not locked yet (no flash of the lock on every visit).
   const social = !channels || channels.some((c) => c.kind !== 'whatsapp');
   const [form, setForm] = useState<CommentRule>(EMPTY);

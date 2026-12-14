@@ -1,6 +1,5 @@
 import { api } from '@/lib/api/client';
 import { useLastSeen, type SeenState } from '@/lib/last-seen';
-import { useLiveTickEvery } from '@/lib/live-areas';
 
 /**
  * The store's figures counted on the server (GET /admin/reports/overview, owner 2026-11-29): the
@@ -64,7 +63,7 @@ export interface Overview {
  * The reports follow the areas that move their figures, read again at most every 10 seconds: they are
  * heavy, and a busy store changes orders many times a second.
  */
-const useReportsTick = () => useLiveTickEvery(10_000, ['orders', 'returns', 'collections', 'transfers', 'damaged', 'products', 'ads']);
+const REPORTS = { areas: ['orders', 'returns', 'collections', 'transfers', 'damaged', 'products', 'ads'], wait: 10_000 };
 
 /** YYYY-MM-DD of a date on the merchant's calendar. */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -79,7 +78,7 @@ export function useOverview(from: string, to: string): SeenState<Overview> {
   return useLastSeen(
     `/admin/reports/overview?${q}`,
     (signal) => api<{ data: Overview }>('GET', `/admin/reports/overview?${q}`, undefined, { signal }).then((r) => r.data),
-    useReportsTick(),
+    REPORTS,
   );
 }
 
@@ -128,11 +127,7 @@ export interface MoneyReport {
 export function useMoneyReport(from: string, to: string): SeenState<MoneyReport> {
   const q = periodQuery(from, to);
   // A period read before shows at once (owner, 2026-12-03: no loading on navigation) and is read again.
-  return useLastSeen(
-    `/admin/reports/money?${q}`,
-    (signal) => api<{ data: MoneyReport }>('GET', `/admin/reports/money?${q}`, undefined, { signal }).then((r) => r.data),
-    useReportsTick(),
-  );
+  return useLastSeen(`/admin/reports/money?${q}`, (signal) => api<{ data: MoneyReport }>('GET', `/admin/reports/money?${q}`, undefined, { signal }).then((r) => r.data), REPORTS);
 }
 
 /** One product's margin before shipping, fees and ads (pieces the customers kept). */
@@ -204,11 +199,7 @@ export interface Profit {
 /** The period's profit; the last answer shows at once while the next loads. */
 export function useProfit(from: string, to: string): SeenState<Profit> {
   const q = periodQuery(from, to);
-  return useLastSeen(
-    `/admin/reports/profit?${q}`,
-    (signal) => api<{ data: Profit }>('GET', `/admin/reports/profit?${q}`, undefined, { signal }).then((r) => r.data),
-    useReportsTick(),
-  );
+  return useLastSeen(`/admin/reports/profit?${q}`, (signal) => api<{ data: Profit }>('GET', `/admin/reports/profit?${q}`, undefined, { signal }).then((r) => r.data), REPORTS);
 }
 
 export interface CountRow {
@@ -244,6 +235,6 @@ export function useInsights(from: string, to: string): SeenState<Insights> {
   return useLastSeen(
     `/admin/reports/insights?${q}`,
     (signal) => api<{ data: Insights }>('GET', `/admin/reports/insights?${q}`, undefined, { signal }).then((r) => r.data),
-    useReportsTick(),
+    REPORTS,
   );
 }

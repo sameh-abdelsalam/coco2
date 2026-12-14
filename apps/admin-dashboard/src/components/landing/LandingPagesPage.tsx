@@ -5,7 +5,6 @@ import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD,
 import { TablePagination } from '@/components/common/table-pagination';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { fetchSubscription } from '@/lib/api/subscription-api';
 import { deleteLandingPage, fetchLandingPages, pageAction, renewPagePreview, type LandingPage, type PageAction } from '@/lib/api/pages-api';
@@ -30,8 +29,8 @@ const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'لم تُنش
 export function LandingPagesPage() {
   const navigate = useNavigate();
   const [again, setAgain] = useState(0);
-  const pages = useLastSeen('landing-pages', fetchLandingPages, again + useLiveTick('pages'));
-  const subscription = useLastSeen('subscription', fetchSubscription, useLiveTick('subscription'));
+  const pages = useLastSeen('landing-pages', fetchLandingPages, { areas: ['pages'], again });
+  const subscription = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'] });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<LandingPage | null>(null);

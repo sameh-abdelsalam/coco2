@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Smartphone } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
@@ -10,8 +10,7 @@ import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-ap
 import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
 import { formatCairoTime, cairoFormat } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
-import { lastSeen, remember } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
+import { useRead } from '@/lib/last-seen';
 
 /**
  * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the CoCo Pay app, which
@@ -19,42 +18,19 @@ import { useLiveTick } from '@/lib/live-areas';
  * state. The owner stops a device at once (lost phone, staff change). Works on the API only.
  */
 export function CocoPayDevicesCard() {
-  const [list, setList] = useState<PayDevice[] | null>(() => lastSeen<PayDevice[]>('pay-devices') ?? null);
-  /** The first read failed: never shown as "no devices". */
-  const [failed, setFailed] = useState(false);
   const [stopping, setStopping] = useState<PayDevice | null>(null);
   const isOwner = currentUser()?.role === 'owner';
-  // Only the newest read may land (the 30-second poll and a read after a stop can overlap).
-  const latest = useRef(0);
-  // One error notification per run of failures, not one every 30 seconds.
-  const reported = useRef(false);
-  const loaded = useRef(lastSeen('pay-devices') !== undefined);
-
-  const reload = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const devices = await loadPayDevices();
-      if (ticket !== latest.current) return;
-      reported.current = false;
-      loaded.current = true;
-      setFailed(false);
-      setList(remember('pay-devices', devices));
-    } catch (e) {
-      if (ticket !== latest.current) return;
-      if (!reported.current) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: errorMessage(e) });
-      reported.current = true;
-      // The devices already on screen stay; with none read yet, the failure is said.
-      if (!loaded.current) setFailed(true);
-    }
-  }, []);
-
   // Read again when a phone reports or a device is added or stopped (live area pay-devices); each
   // minute the card is drawn again so a silent phone shows offline without a read.
-  const tick = useLiveTick('pay-devices');
-  const [, setAged] = useState(0);
+  const seen = useRead('pay-devices', loadPayDevices, { areas: ['pay-devices'] });
+  const list = seen.data;
+  /** The first read failed: never shown as "no devices". */
+  const failed = !!seen.error && !seen.data;
+  const reload = seen.reload;
   useEffect(() => {
-    void reload();
-  }, [reload, tick]);
+    if (seen.error) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: seen.error });
+  }, [seen.error]);
+  const [, setAged] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setAged(Date.now()), 60_000);
     return () => window.clearInterval(t);

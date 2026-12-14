@@ -1,9 +1,9 @@
 import { User } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useLastSeen } from '@/lib/last-seen';
+import React, { useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { fetchProfile, type Profile } from '@/lib/api/profile-api';
-import { errorMessage } from '@/lib/api/client';
 import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 import { AccountChangeCards } from '@/components/settings/AccountChangeCards';
@@ -12,23 +12,12 @@ const ROLE_LABEL: Record<Profile['role'], string> = { owner: 'مالك المت�
 
 /** The signed-in account's own data, shown only; the email and password change below it (owner, 2026-12-03). */
 export const ProfileSettings: React.FC = () => {
-  const [p, setP] = useState<Profile | null>(null);
-  const [failed, setFailed] = useState('');
-
+  const seen = useLastSeen('profile', fetchProfile, { areas: ['profile'] });
+  const p: Profile | null = seen.data;
+  const failed = seen.data ? '' : seen.error;
   useEffect(() => {
-    let live = true;
-    fetchProfile()
-      .then((r) => live && setP(r))
-      .catch((e) => {
-        if (!live) return;
-        const msg = errorMessage(e);
-        setFailed(msg);
-        notify.error('تعذّر تحميل البيانات الشخصية', { description: msg });
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
+    if (seen.error) notify.error('تعذّر تحميل البيانات الشخصية', { description: seen.error });
+  }, [seen.error]);
 
   const rows: [string, string][] = p
     ? [

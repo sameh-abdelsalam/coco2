@@ -3,7 +3,6 @@ import { Download, Trash2 } from 'lucide-react';
 import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, exportToCsv } from '@/components/data-table';
 import { TablePagination } from '@/components/common/table-pagination';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { deleteSubscriber, fetchSubscribers, type Subscriber } from '@/lib/api/newsletter-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -25,7 +24,7 @@ const COLUMNS = [
  */
 export function NewsletterList() {
   const [again, setAgain] = useState(0);
-  const subscribers = useLastSeen('newsletter', fetchSubscribers, again + useLiveTick('customers'));
+  const subscribers = useLastSeen('newsletter', fetchSubscribers, { areas: ['customers'], again });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<Subscriber | null>(null);

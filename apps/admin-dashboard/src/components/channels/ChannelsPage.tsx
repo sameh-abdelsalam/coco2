@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, CircleDashed, PlugZap } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -8,7 +9,6 @@ import { isConnected, PLATFORMS, type Tracking } from '@/components/settings/tra
 import { fetchChannels } from '@/lib/api/inbox-api';
 import { currentUser } from '@/lib/api/session';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import type { AdPlatform } from '@/lib/settings-store';
 import { SocialCard, WhatsAppCard } from './MetaChannelsCards';
@@ -54,7 +54,7 @@ export const ChannelsPage: React.FC = () => {
   const again = () => setReload((n) => n + 1);
   const finishing = useMetaReturn(again);
   // Follows Meta's area live: a connect, a disconnect or a link needing a reconnect shows at once.
-  const seen = useLastSeen(`meta-channels:${reload}`, fetchChannels, useLiveTick('meta'));
+  const seen = useLastSeen('meta-channels', fetchChannels, { areas: ['meta'], again: reload, maxAge: META_AGE });
   const channels = seen.data ?? undefined;
   const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
   const t = draft.tracking;

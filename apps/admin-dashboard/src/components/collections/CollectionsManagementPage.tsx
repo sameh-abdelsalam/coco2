@@ -48,6 +48,7 @@ const COLLECTIONS_LIST: ServerList<CollectionItem, CollectionsPage> = {
   fetchPage: fetchCollectionsPage,
   cached: cachedCollectionsPage,
   changed: collectionsChanged,
+  areas: ['collections'],
   errorTitle: 'تعذّر تحميل التحصيلات',
 };
 

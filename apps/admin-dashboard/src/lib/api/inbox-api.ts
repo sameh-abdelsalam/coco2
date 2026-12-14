@@ -1,5 +1,4 @@
 import { api } from '@/lib/api/client';
-import { createSignal } from '@/lib/signal';
 
 /**
  * The unified inbox (docs/15): WhatsApp, Messenger and Instagram chats of the store, and the
@@ -49,15 +48,8 @@ export interface ChatMessage {
   createdAt: string;
 }
 
-/** A message arrived, was sent, failed or was read: open chat screens read again (live events inbox.*). */
-export const inboxChanged = createSignal();
-/** The chat the last change was about; empty means any chat may have changed (after a reconnect). */
-export const lastInboxChange = { conversationId: '' };
-/** Tells the chat screens what changed. */
-export const announceInboxChange = (conversationId = '') => {
-  lastInboxChange.conversationId = conversationId;
-  inboxChanged.emit();
-};
+/** Meta's side changes without telling the dashboard every time (a template approved, a page removed): its answers are read again after this. */
+export const META_AGE = 10 * 60_000;
 
 export const fetchChannels = () => api<{ data: MetaChannel[] }>('GET', '/admin/meta/channels').then((r) => r.data);
 export const removeChannel = (id: string) => api<void>('DELETE', `/admin/meta/channels/${id}`);

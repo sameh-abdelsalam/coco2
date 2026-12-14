@@ -8,6 +8,20 @@ import { createSignal, type Signal } from '@/lib/signal';
  */
 
 const signals = new Map<string, Signal>();
+/** How many times each area changed, and how many times everything did (a stream gap). */
+const versions = new Map<string, number>();
+let everything = 0;
+/** The id the last signal of each area named (one record changed), or '' for the whole area. */
+const lastIds = new Map<string, string>();
+
+/**
+ * Where the areas stand now: an answer read at this version is still true while none of its areas
+ * changed (lib/last-seen.ts keeps it and reads nothing when the screen opens again).
+ */
+export const areasVersion = (areas: string[]) => `${everything}:${areas.map((a) => versions.get(a) ?? 0).join(',')}`;
+
+/** The record the last signal of an area named, for a listener that updates only that record. */
+export const lastIdOf = (area: string) => lastIds.get(area) ?? '';
 
 function signalOf(area: string): Signal {
   let s = signals.get(area);
@@ -24,11 +38,19 @@ export function areaOfEvent(event: string): string {
   return family;
 }
 
-/** Tells the pages of an area to read again. */
-export const announceArea = (area: string) => signalOf(area).emit();
+/** Tells the pages of an area to read again; `id` when the signal named one record. */
+export const announceArea = (area: string, id = '') => {
+  versions.set(area, (versions.get(area) ?? 0) + 1);
+  lastIds.set(area, id);
+  signalOf(area).emit();
+};
 
 /** Tells every page to read again: the stream was down and could not say what changed. */
-export const announceAll = () => signals.forEach((s) => s.emit());
+export const announceAll = () => {
+  everything++;
+  lastIds.clear();
+  signals.forEach((s) => s.emit());
+};
 
 /** How long a burst of changes is gathered into one read. */
 export const LIVE_GATHER_MS = 800;
@@ -62,6 +84,9 @@ export function useLiveTick(...areas: string[]): number {
 export function useLiveTickEvery(wait: number, areas: string[]): number {
   const [tick, setTick] = useState(0);
   const key = areas.join(',');
-  useEffect(() => followAreas(key.split(','), () => setTick((n) => n + 1), wait), [key, wait]);
+  useEffect(() => (key ? followAreas(key.split(','), () => setTick((n) => n + 1), wait) : undefined), [key, wait]);
   return tick;
 }
+
+/** Every signal of one area at once, ungathered, for a listener that collects the records it named. */
+export const onArea = (area: string, listener: () => void) => signalOf(area).subscribe(listener);

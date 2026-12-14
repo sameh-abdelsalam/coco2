@@ -34,6 +34,7 @@ const CUSTOMERS_LIST: ServerList<Customer, CustomersPage> = {
   fetchPage: fetchCustomersPage,
   cached: cachedCustomersPage,
   changed: customersChanged,
+  areas: ['customers'],
   errorTitle: 'تعذّر تحميل العملاء',
 };
 

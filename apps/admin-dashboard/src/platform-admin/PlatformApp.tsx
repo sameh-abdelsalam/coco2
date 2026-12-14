@@ -9,7 +9,7 @@ import { StoresPage } from './StoresPage';
 import { PaymentsPage } from './PaymentsPage';
 import { DesignRequestsPage } from './DesignRequestsPage';
 import { SettingsPage } from './SettingsPage';
-import { clearStoreDetailsCache } from './StoreDetailsPanel';
+import { clearPlatformMemory } from './use-list';
 import { PlatformBrand } from '@/components/platform-brand';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -56,7 +56,7 @@ export function PlatformApp() {
   const meta = PAGES.find((p) => p.id === page)!;
 
   useEffect(() => {
-    setSignedOutHandler(() => (clearStoreDetailsCache(), setEmail(null)));
+    setSignedOutHandler(() => (clearPlatformMemory(), setEmail(null)));
     platformApi.me().then(
       (m) => setEmail(m.email),
       () => setEmail(null),
@@ -69,7 +69,7 @@ export function PlatformApp() {
 
   const logout = async () => {
     await platformApi.logout().catch(() => {});
-    clearStoreDetailsCache();
+    clearPlatformMemory();
     setEmail(null);
   };
 

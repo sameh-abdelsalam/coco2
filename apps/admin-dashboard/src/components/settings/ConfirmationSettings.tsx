@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { META_AGE } from '@/lib/api/inbox-api';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
 import { useOrdersMatching } from '@/components/orders/use-orders-matching';
@@ -6,7 +7,6 @@ import { ConfirmDialog, StatusNote } from '@/components/data-table';
 import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
@@ -54,7 +54,7 @@ export const ConfirmationSettings: React.FC<{
   const closeQr = useCallback(() => setQrOpen(false), []);
   // The official way; only one of the two ways sends confirmations at a time.
   const [again, setAgain] = useState(0);
-  const officialState = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0) + useLiveTick('meta'));
+  const officialState = useLastSeen('wa-official', () => fetchOfficialConfirm(), { areas: ['meta'], again: again + (wa.linked ? 1000 : 0), maxAge: META_AGE });
   const official = officialState.data;
   const officialOn = !!official?.channelId;
   // The connected way (from the server) locks the other until it is removed (owner 2026-12-06).

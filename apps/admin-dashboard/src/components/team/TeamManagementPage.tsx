@@ -1,5 +1,5 @@
 import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
@@ -14,8 +14,7 @@ import { loadMembers, loadPerformance, removeMember, PERFORMANCE_ACTIONS, type M
 import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import { phoneDigits } from '@/lib/phone';
-import { lastSeen, remember } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
+import { lastSeen, useRead } from '@/lib/last-seen';
 import { DateLines } from '@/components/common/DateLines';
 
 /**
@@ -28,35 +27,27 @@ export function TeamManagementPage() {
   const navigate = useNavigate();
   // Members and the default performance load together and appear at once (one swap, no second
   // jump); the last result is kept so opening the page again shows it at once while it refreshes.
-  const [data, setData] = useState<{ members: TeamMember[]; performance: MemberPerformance[] } | null>(lastLoaded);
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
+  // A member added, changed or stopped elsewhere shows at once (live areas team, employees, managers).
   // A failed read never shows as an empty team: the last real list stays, or the table says it failed.
-  const [failed, setFailed] = useState(false);
+  const seen = useRead(
+    TEAM_KEY,
+    async () => {
+      const [m, p] = await Promise.allSettled([loadMembers(), loadPerformance(...periodRange(DEFAULT_PERIOD))]);
+      if (p.status === 'rejected') notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(p.reason) });
+      if (m.status === 'rejected') throw m.reason;
+      return { members: m.value, performance: p.status === 'fulfilled' ? p.value : (lastSeen<TeamData>(TEAM_KEY)?.performance ?? []) };
+    },
+    { areas: ['team', 'employees', 'managers'] },
+  );
+  const data = seen.data;
+  const failed = !!seen.error;
   const members = data?.members ?? (failed ? [] : null);
-  // Only the newest read is shown (a reload after a delete may overtake the first one), never after leaving.
-  const ticket = useRef(0);
-
-  const reload = useCallback(async () => {
-    const mine = ++ticket.current;
-    const [m, p] = await Promise.allSettled([loadMembers(), loadPerformance(...periodRange(DEFAULT_PERIOD))]);
-    if (mine !== ticket.current) return;
-    if (m.status === 'rejected') notify.error('تعذّر تحميل أعضاء الفريق', { description: errorMessage(m.reason) });
-    if (p.status === 'rejected') notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(p.reason) });
-    setFailed(m.status === 'rejected');
-    if (m.status === 'rejected') return;
-    lastLoaded = { members: m.value, performance: p.status === 'fulfilled' ? p.value : (lastLoaded?.performance ?? []) };
-    setData(remember(TEAM_KEY, lastLoaded));
-  }, []);
-
-  // A member added, changed or stopped elsewhere shows at once.
-  const tick = useLiveTick('team', 'employees', 'managers');
+  const reload = seen.reload;
   useEffect(() => {
-    void reload();
-    return () => {
-      ticket.current++;
-    };
-  }, [reload, tick]);
+    if (seen.error) notify.error('تعذّر تحميل أعضاء الفريق', { description: seen.error });
+  }, [seen.error]);
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -176,7 +167,7 @@ export function TeamManagementPage() {
 
 /** The page's last loaded data, shown at once when the page opens again (a member's edit page reads it too). */
 const TEAM_KEY = 'team';
-let lastLoaded: { members: TeamMember[]; performance: MemberPerformance[] } | null = lastSeen(TEAM_KEY) ?? null;
+type TeamData = { members: TeamMember[]; performance: MemberPerformance[] };
 
 const PERIODS = [
   { id: '1', label: 'اليوم' },

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useRead } from '@/lib/last-seen';
 import { Eye, History, RotateCcw, Send, Store, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog, DetailsTable, StatusNote } from '@/components/data-table';
@@ -64,26 +65,20 @@ function askText(a: Ask): string {
 const PER_PAGE = 10;
 
 export function DesignHistoryCard({ version, onChanged }: { version: number; onChanged: () => void }) {
-  const [list, setList] = useState<Entry[] | null>(null);
-  const [state, setState] = useState<DraftState>({ draft: null, hasLive: false });
   const [asking, setAsking] = useState<Ask | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState('');
 
-  const reload = useCallback(async () => {
-    try {
-      const [h, d] = await Promise.all([api<{ data: Entry[] }>('GET', '/admin/theme/history'), api<DraftState>('GET', '/admin/theme/draft')]);
-      setList(h.data);
-      setState(d);
-      setFailed('');
-    } catch (e) {
-      // Keep what was known; with nothing known the card says it failed, never that the
-      // design never changed.
-      setFailed(errorMessage(e));
-    }
-  }, []);
-  useEffect(() => void reload(), [reload, version]);
+  // Keep what was known; with nothing known the card says it failed, never that the design never changed.
+  const seen = useRead(
+    'theme-history',
+    () => Promise.all([api<{ data: Entry[] }>('GET', '/admin/theme/history'), api<DraftState>('GET', '/admin/theme/draft')]).then(([h, d]) => ({ list: h.data, state: d })),
+    { areas: ['theme'], again: version },
+  );
+  const list = seen.data?.list ?? null;
+  const state = seen.data?.state ?? { draft: null, hasLive: false };
+  const failed = seen.error;
+  const reload = seen.reload;
 
   const previewDraft = async () => {
     const d = state.draft;

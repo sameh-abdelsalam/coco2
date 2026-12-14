@@ -27,6 +27,7 @@ import {
 } from '@/components/data-table';
 import { StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
+import { lastSeen, useLastSeen } from '@/lib/last-seen';
 import { useCollection } from '@/lib/collection';
 import {
   CART_STATUSES,
@@ -54,6 +55,7 @@ const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
   store: abandonedCartsStore,
   fetchPage: fetchCartsPage,
   changed: cartsChanged,
+  areas: ['carts'],
   errorTitle: 'تعذّر تحميل السلات',
 };
 
@@ -108,28 +110,14 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
   // The report of the period (summary and why customers leave), counted by the server.
   // Kept with the period it counts, so another period's numbers never show under the new one.
-  const [statsOf, setStatsOf] = useState<{ key: string; stats: CartStats } | null>(null);
   const dates = periodDates(period, customRange);
-  const statsKey = dates ? `${dates.from}|${dates.to}` : 'all';
-  const stats = statsOf?.key === statsKey ? statsOf.stats : null;
+  const statsKey = `cart-stats|${dates ? `${dates.from}|${dates.to}` : 'all'}`;
+  // «الكل» counts the last year: the server reads at most 366 days (a longer range was refused).
+  const statsSeen = useLastSeen(statsKey, () => (dates ? fetchCartStats(dates.from, dates.to) : fetchCartStats(yearAgoISO(), todayISO())), { areas: ['carts'] });
+  const stats = lastSeen<CartStats>(statsKey) ?? null;
   useEffect(() => {
-    let alive = true;
-    let ticket = 0;
-    const load = () => {
-      const mine = ++ticket;
-      // «الكل» counts the last year: the server reads at most 366 days (a longer range was refused).
-      const d = statsKey === 'all' ? { from: yearAgoISO(), to: todayISO() } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
-      fetchCartStats(d.from, d.to)
-        .then((st) => alive && mine === ticket && setStatsOf({ key: statsKey, stats: st }))
-        .catch((e) => alive && mine === ticket && notify.error('تعذّر تحميل ملخص السلات', { description: errorMessage(e) }));
-    };
-    load();
-    const unsubscribe = cartsChanged.subscribe(load);
-    return () => {
-      alive = false;
-      unsubscribe();
-    };
-  }, [statsKey]);
+    if (statsSeen.error) notify.error('تعذّر تحميل ملخص السلات', { description: statsSeen.error });
+  }, [statsSeen.error]);
 
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: carts, getId: getCartId });

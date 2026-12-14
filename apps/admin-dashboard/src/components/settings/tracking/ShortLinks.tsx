@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useRead } from '@/lib/last-seen';
 import { MousePointerClick, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
 import { FieldError } from '@/components/common/form';
 import { createLink, deleteLink, loadLinks, shortLinkUrl, type ShortLink } from '@/lib/api/ads-api';
-import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
 /**
@@ -12,26 +12,17 @@ import { notify } from '@/lib/notify';
  * cocoorders.com/api/v1/go/<code>, which opens it and counts every click.
  */
 export const ShortLinks: React.FC<{ name: string; url: string; platform: string }> = ({ name, url, platform }) => {
-  const [links, setLinks] = useState<ShortLink[]>([]);
+  // Clicks are counted by the server with no signal to open screens: read again after a minute.
+  const seen = useRead('short-links', loadLinks, { areas: ['ads'], maxAge: 60_000 });
+  const links = seen.data ?? [];
+  const loadFailed = !!seen.error && !seen.data;
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState<ShortLink | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    loadLinks().then(
-      (list) => alive && setLinks(list),
-      (e) => {
-        if (!alive) return;
-        setLoadFailed(true);
-        notify.error('تعذّر تحميل الروابط المختصرة', { description: errorMessage(e) });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (seen.error) notify.error('تعذّر تحميل الروابط المختصرة', { description: seen.error });
+  }, [seen.error]);
 
   const create = async () => {
     if (creating) return;
@@ -39,7 +30,7 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
     try {
       const res = await createLink(name.trim() || 'رابط حملة', url, platform);
       setError(res.fields?.url ?? res.fields?.name ?? '');
-      if (res.link) setLinks((l) => [res.link!, ...l]);
+      if (res.link) seen.reload();
     } finally {
       setCreating(false);
     }
@@ -95,7 +86,7 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
         onConfirm={async () => {
           const l = deleting!;
           setDeleting(null);
-          if (await deleteLink(l.id)) setLinks((list) => list.filter((x) => x.id !== l.id));
+          if (await deleteLink(l.id)) seen.reload();
         }}
       />
     </div>

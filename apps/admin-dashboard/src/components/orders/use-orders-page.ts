@@ -8,6 +8,7 @@ const ORDERS_LIST: ServerList<FullOrder, OrdersListPage> = {
   fetchPage: fetchOrdersPage,
   cached: cachedOrdersPage,
   changed: ordersChanged,
+  areas: ['orders'],
   errorTitle: 'تعذّر تحميل الطلبات',
 };
 

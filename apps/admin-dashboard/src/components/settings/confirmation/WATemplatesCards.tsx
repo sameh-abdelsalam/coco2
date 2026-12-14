@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { BadgeCheck, MessageSquareCheck, Send, ShoppingCart, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -11,7 +12,6 @@ import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/w
 import { useLastSeen } from '@/lib/last-seen';
 import { useMetaPrices } from '@/lib/meta-prices';
 import { formatMoney } from '@/lib/money';
-import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { SectionOf } from '@/lib/section-save';
@@ -152,7 +152,7 @@ type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: Se
 export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
   const [again, setAgain] = useState(0);
   const [sending, setSending] = useState('');
-  const seen = useLastSeen('wa-templates', () => fetchWATemplates(), again + useLiveTick('meta'));
+  const seen = useLastSeen('wa-templates', () => fetchWATemplates(), { areas: ['meta'], again, maxAge: META_AGE });
   const state = seen.data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });

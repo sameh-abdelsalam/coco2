@@ -118,8 +118,9 @@ Record numbers come from the database trigger `assign_number`.
 | `components/ui` | 19 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
 | `components/layout` | 8 | Header, sidebar, `PageContent`, `BottomBars` |
 | `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `messages` (customer chats, comment and post replies), `payments`, `team` |
-| `platform-admin` | 12 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings |
+| `platform-admin` | 12 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings; its memory and stream in `use-list.ts` (`usePlatformRead`) |
 | `lib/api` | 31 | API client, sync after sign-in (`sync.ts`), one file per area |
+| `lib/last-seen.ts`, `lib/live-areas.ts` | 2 | Live cache: every read's last answer with the version of its live areas (`useLastSeen` / `useRead`, `isFresh`); the areas, their versions and the record a signal named (`announceArea`, `lastIdOf`, `followAreas`) |
 | `lib/order-flow` | 7 | Order steps sent to the server, labels and checks only (the server decides) |
 | `lib/print` | 5 | Waybills and courier sheet, every paper size |
 | `lib/sheets` | 3 | Excel and CSV reading and writing |

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useRead } from '@/lib/last-seen';
 import { ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Field, inputCls } from '@/components/common/form';
@@ -37,25 +38,17 @@ const guideTextUrl = () => new URL(`${API_URL}/ai/llms.txt`, window.location.ori
  * Part of the yearly subscription (owner 2026-12-07): without one, no new tool can be connected.
  */
 export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
-  const [list, setList] = useState<AiTool[] | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<AiTool | null>(null);
   const [removing, setRemoving] = useState<AiTool | null>(null);
-  const [loadFailed, setLoadFailed] = useState('');
   const savingRef = useRef(false);
 
-  const reload = useCallback(async () => {
-    try {
-      const res = await api<{ data: AiTool[] }>('GET', '/admin/ai-tools');
-      setList(res.data);
-      setLoadFailed('');
-    } catch (e) {
-      setLoadFailed(errorMessage(e));
-    }
-  }, []);
-  useEffect(() => void reload(), [reload]);
+  const seen = useRead('ai-tools', () => api<{ data: AiTool[] }>('GET', '/admin/ai-tools').then((r) => r.data), { areas: ['ai-tools'] });
+  const list = seen.data;
+  const loadFailed = seen.error;
+  const reload = seen.reload;
 
   const add = async () => {
     if (savingRef.current) return;

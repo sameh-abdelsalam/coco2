@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCollection, type Collection } from '@/lib/collection';
 import type { Signal } from '@/lib/signal';
+import { areasVersion } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 import { errorMessage, storeStopped } from '@/lib/api/client';
 
@@ -24,9 +25,19 @@ export interface ServerList<T extends { id: string }, P extends ServerPage> {
   cached?: (query: string) => P | null;
   /** Told when the server's records may have changed (live stream, delete, a write). */
   changed: Signal;
+  /** The live areas of these records: a page read since none of them changed opens with no read. */
+  areas: string[];
   /** Notification title when a page cannot be read. */
   errorTitle: string;
 }
+
+/** Every page each list read, with the version of its areas when the read started. */
+const pages = new WeakMap<object, Map<string, { page: ServerPage; version: string }>>();
+const memoryOf = (list: object) => {
+  let m = pages.get(list);
+  if (!m) pages.set(list, (m = new Map()));
+  return m;
+};
 
 /**
  * One page of a list, read from the server with the filters on screen (owner, 2026-11-28/29:
@@ -35,8 +46,10 @@ export interface ServerList<T extends { id: string }, P extends ServerPage> {
  */
 export function useServerPage<T extends { id: string }, P extends ServerPage>(list: ServerList<T, P>, query: string, searchKey: string) {
   const [items] = useCollection(list.store);
-  const [page, setPage] = useState<P | null>(() => list.cached?.(query) ?? null);
-  const [loading, setLoading] = useState(true);
+  const known = (q: string) => (memoryOf(list).get(q)?.page as P | undefined) ?? list.cached?.(q) ?? null;
+  const fresh = (q: string) => memoryOf(list).get(q)?.version === areasVersion(list.areas);
+  const [page, setPage] = useState<P | null>(() => known(query));
+  const [loading, setLoading] = useState(() => !fresh(query));
   const [failed, setFailed] = useState(false);
   const latest = useRef(0);
   // Callers may build the list object inline: its identity must not restart the read every render.
@@ -46,11 +59,13 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
   const load = useCallback(async () => {
     const ticket = ++latest.current;
     const current = listRef.current;
-    const cached = current.cached?.(query);
+    const cached = (memoryOf(current).get(query)?.page as P | undefined) ?? current.cached?.(query);
     if (cached) setPage(cached);
     setLoading(true);
+    const version = areasVersion(current.areas);
     try {
       const res = await current.fetchPage(query);
+      memoryOf(current).set(query, { page: res, version });
       if (ticket === latest.current) {
         setPage(res);
         setFailed(false);
@@ -71,6 +86,13 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
     const typed = lastSearch.current !== searchKey;
     lastSearch.current = searchKey;
     if (!typed) {
+      // Opened again with nothing changed since: the page on screen is the server's, no read.
+      if (fresh(query)) {
+        latest.current++;
+        setPage(known(query));
+        setLoading(false);
+        return;
+      }
       void load();
       return;
     }

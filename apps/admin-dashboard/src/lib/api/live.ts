@@ -4,7 +4,6 @@ import { runStream, type StreamHooks } from '@/lib/api/live-stream';
 import { followStores } from '@/lib/api/live-stores';
 import { announceAll, announceArea, areaOfEvent, LIVE_GATHER_MS } from '@/lib/live-areas';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
-import { announceInboxChange } from '@/lib/api/inbox-api';
 import { noticesChanged, showNotice, type Notice } from '@/lib/notices';
 
 /**
@@ -24,7 +23,6 @@ interface LiveOrder {
 async function readAgain() {
   await loadAllData();
   announceAll();
-  announceInboxChange(); // messages that came meanwhile
   noticesChanged.emit(); // and notifications
 }
 
@@ -36,18 +34,24 @@ function apply(event: string, data: unknown) {
     // The stream is down: the open pages check for changes themselves.
     announceAll();
     ordersChanged.emit();
-    noticesChanged.emit();
-    return announceInboxChange();
+    return noticesChanged.emit();
   }
-  announceArea(areaOfEvent(event));
+  // The record the event names, so a screen of one record reads only when it is that one.
+  const named = data as { id?: string; orderId?: string } | null;
+  announceArea(areaOfEvent(event), named?.orderId ?? named?.id ?? '');
   // One source for what the merchant is told: the server's notifications (bell and the pages' tabs).
   if (event === 'notification.created') return showNotice(data as Notice);
   // Notifications marked read on another tab or device: the bell and counters read again.
   if (event === 'notifications.changed') return noticesChanged.emit();
-  // A chat message arrived or changed: only the chat screens read again.
-  if (event.startsWith('inbox.')) return announceInboxChange((data as { conversationId?: string }).conversationId);
+  // A chat message arrived or changed: the chats list (area conversations) and that chat's thread.
+  if (event.startsWith('inbox.')) {
+    const id = (data as { conversationId?: string } | null)?.conversationId;
+    return id ? announceArea(`thread:${id}`) : undefined;
+  }
   if (!event.startsWith('order.')) return;
   const order = data as LiveOrder;
+  // The screens of this one order (its shipments panel) read again; others stay.
+  announceArea(`order:${order.orderId}`);
   // An open orders list reads its page again: the change may move orders between tabs and pages.
   ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([order.orderId]);

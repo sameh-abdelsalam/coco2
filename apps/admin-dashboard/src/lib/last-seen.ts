@@ -1,20 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/lib/api/client';
+import { areasVersion, useLiveTickEvery, LIVE_GATHER_MS } from '@/lib/live-areas';
 
 /**
  * The last answer of every screen's read, kept in memory for the whole visit (owner, 2026-12-03: no
- * loading on navigation). A card or page opened again shows what it showed last time at once and
- * reads again in the background; the dots show only when nothing was ever read. Signing out or in
- * opens the dashboard fresh, so nothing of one account reaches another.
+ * loading on navigation; 2026-12-14: no read at all when nothing changed). Each answer remembers the
+ * version of the live areas it was read at: a screen opened again shows it at once and asks the
+ * server nothing while none of its areas changed; when one did, it reads once, quietly, the old
+ * answer staying on screen. Signing out or in opens the dashboard fresh, so nothing of one account
+ * reaches another.
  */
-const seen = new Map<string, unknown>();
+interface Entry {
+  value: unknown;
+  /** areasVersion at the moment the read started; undefined for an answer kept by hand. */
+  version?: string;
+  at: number;
+}
+const seen = new Map<string, Entry>();
 
 /** The last answer kept under this key, if any. */
-export const lastSeen = <T>(key: string): T | undefined => seen.get(key) as T | undefined;
+export const lastSeen = <T>(key: string): T | undefined => seen.get(key)?.value as T | undefined;
 
-/** Keeps an answer under its key and hands it back. */
+/** Keeps an answer under its key and hands it back (read again on the next open). */
 export function remember<T>(key: string, value: T): T {
-  seen.set(key, value);
+  seen.set(key, { value, at: Date.now() });
+  return value;
+}
+
+/**
+ * Whether the answer under `key` is still true: read at the current version of its areas, and
+ * younger than `maxAge` when the data also changes outside the live signals (Meta, carriers).
+ */
+export function isFresh(key: string, areas: string[], maxAge?: number): boolean {
+  const e = seen.get(key);
+  return !!e && areas.length > 0 && e.version === areasVersion(areas) && (!maxAge || Date.now() - e.at < maxAge);
+}
+
+/** Keeps an answer read at `version` (taken when the read started, so a change during it is not lost). */
+export function rememberAt<T>(key: string, value: T, version: string): T {
+  seen.set(key, { value, version, at: Date.now() });
   return value;
 }
 
@@ -27,23 +51,53 @@ export interface SeenState<T> {
   loading: boolean;
 }
 
+export interface SeenOptions {
+  /** The live areas whose signals change this answer; without any, every open reads again. */
+  areas?: string[];
+  /** Grows to read again now (a button, a write on this screen). */
+  again?: number;
+  /** For data that changes outside the live signals: read again on open once older than this (ms). */
+  maxAge?: number;
+  /** How long a burst of signals is gathered before reading (heavy reads: the reports). */
+  wait?: number;
+}
+
 /**
- * Reads `load` whenever `key` (or `again`) changes, showing the remembered answer for that key at once (or the
- * previous key's answer while a key never read arrives, so the screen never empties).
+ * Shows the remembered answer for `key` at once and reads `load` only when it is not fresh (see
+ * isFresh), when `again` grows, or when one of `areas` changes while the screen is open. While a key
+ * never read arrives, the previous key's answer stays, so the screen never empties.
  */
-export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promise<T>, again = 0): SeenState<T> {
-  const [state, setState] = useState<SeenState<T>>(() => ({ data: lastSeen<T>(key) ?? null, error: '', loading: true }));
+export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promise<T>, options: SeenOptions = {}): SeenState<T> {
+  const { areas = [], again = 0, maxAge, wait = LIVE_GATHER_MS } = options;
+  const tick = useLiveTickEvery(wait, areas);
+  const [state, setState] = useState<SeenState<T>>(() => ({ data: lastSeen<T>(key) ?? null, error: '', loading: !isFresh(key, areas, maxAge) }));
+  // What made the last run: a new key reads only when not fresh; a signal or `again` always reads.
+  const last = useRef<{ key: string; again: number; tick: number } | null>(null);
   useEffect(() => {
-    const ctrl = new AbortController();
+    const prev = last.current;
+    last.current = { key, again, tick };
     const known = lastSeen<T>(key);
+    const pushed = !!prev && prev.key === key && (prev.again !== again || prev.tick !== tick);
+    if (!pushed && isFresh(key, areas, maxAge)) {
+      setState({ data: known ?? null, error: '', loading: false });
+      return;
+    }
+    const ctrl = new AbortController();
+    const version = areasVersion(areas);
     setState((s) => ({ data: known ?? s.data, error: '', loading: true }));
     load(ctrl.signal)
-      .then((data) => !ctrl.signal.aborted && setState({ data: remember(key, data), error: '', loading: false }))
+      .then((data) => !ctrl.signal.aborted && setState({ data: rememberAt(key, data, version), error: '', loading: false }))
       .catch((e) => !ctrl.signal.aborted && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
     return () => ctrl.abort();
-    // `load` is built from the key's own inputs, so the key says when to read again; `again`
-    // reads the same key once more (a live event) without keeping a copy per event.
+    // `load` and `areas` are built from the key's own inputs, so the key says when to read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, again]);
+  }, [key, again, tick]);
   return state;
+}
+
+/** useLastSeen with its own «read again now» for a screen's buttons and writes. */
+export function useRead<T>(key: string, load: (signal: AbortSignal) => Promise<T>, options: SeenOptions = {}): SeenState<T> & { reload: () => void } {
+  const [again, setAgain] = useState(0);
+  const state = useLastSeen(key, load, { ...options, again: (options.again ?? 0) + again });
+  return { ...state, reload: () => setAgain((n) => n + 1) };
 }
