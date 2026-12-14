@@ -90,7 +90,7 @@ class _PermCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: CocoColors.surface,
-          borderRadius: BorderRadius.circular(CocoRadius.surface - 6),
+          borderRadius: BorderRadius.circular(CocoRadius.surface),
           border: Border.all(color: CocoColors.border),
         ),
         child: Row(children: [

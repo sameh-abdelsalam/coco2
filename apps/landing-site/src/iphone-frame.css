@@ -141,7 +141,7 @@
   background: #5c5956;
 }
 
-/* Ours: the site gives every element 30px corners with !important inside the base layer, so the phone's own corners
+/* Ours: the site gives every element 7px corners with !important inside the base layer, so the phone's own corners
    are repeated there. The chat is drawn at its real size inside the shrunk phone. */
 .device-iphone-14-pro {
   --phone-scale: 0.58;
@@ -167,7 +167,7 @@
   .device-iphone-14-pro .device-power {
     border-radius: 2px !important;
   }
-  /* Inside the phone nothing takes the site's 30px (owner, 2026-12-13): WhatsApp's own corners only. */
+  /* Inside the phone nothing takes the site's 7px (owner, 2026-12-13): WhatsApp's own corners only. */
   .phone-screen,
   .phone-screen * {
     border-radius: 0 !important;

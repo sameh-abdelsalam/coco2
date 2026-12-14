@@ -19,12 +19,13 @@ abstract final class CocoColors {
 }
 
 /// Radius tokens, same names and values as the RADIUS SYSTEM in the dashboard's index.css.
+/// Every corner 7 like the dashboard (owner, 2026-12-14).
 abstract final class CocoRadius {
-  static const surface = 22.0;
-  static const container = 14.0;
-  static const control = 12.0;
-  static const icon = 10.0;
-  static const badge = 8.0;
+  static const surface = 7.0;
+  static const container = 7.0;
+  static const control = 7.0;
+  static const icon = 7.0;
+  static const badge = 7.0;
 }
 
 /// Motion tokens (the dashboard's MOTION SYSTEM): only opacity and transform move.

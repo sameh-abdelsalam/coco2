@@ -16,7 +16,7 @@ import { notify } from '@/lib/notify';
 /** A working start for a page written without an AI tool: the product, its gallery and the order form. */
 const STARTER = `<section style="max-width: 720px; margin: 0 auto; padding: 24px 16px; text-align: center">
   <h1>{{ product.name }}</h1>
-  <img src="{{ product.image }}" alt="{{ product.name }}" style="width: 100%; border-radius: 12px" />
+  <img src="{{ product.image }}" alt="{{ product.name }}" style="width: 100%; border-radius: 7px" />
   <p>{{ product.description }}</p>
   <p><strong>{{ product.price | money }}</strong></p>
   <div data-coco-order-form="{{ product.id }}"></div>

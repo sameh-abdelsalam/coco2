@@ -172,12 +172,12 @@ class _SenderTile extends StatelessWidget {
         child: Material(
           color: chosen ? CocoColors.brandLight : CocoColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CocoRadius.surface - 6),
+            borderRadius: BorderRadius.circular(CocoRadius.surface),
             side: BorderSide(color: chosen ? CocoColors.brand : CocoColors.border, width: chosen ? 1.5 : 1),
           ),
           child: InkWell(
             onTap: onTap,
-            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface - 6)),
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface)),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -217,12 +217,12 @@ class _AppTile extends StatelessWidget {
         child: Material(
           color: chosen ? CocoColors.brandLight : CocoColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CocoRadius.surface - 6),
+            borderRadius: BorderRadius.circular(CocoRadius.surface),
             side: BorderSide(color: chosen ? CocoColors.brand : CocoColors.border, width: chosen ? 1.5 : 1),
           ),
           child: InkWell(
             onTap: onTap,
-            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface - 6)),
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface)),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [

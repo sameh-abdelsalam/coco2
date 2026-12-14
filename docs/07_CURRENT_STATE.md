@@ -32,7 +32,7 @@ from that copy is tested every Friday, and a 5-minute monitor emails the owner o
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
 
-Look (owner, 2026-12-13): the dashboard is in the intro site look, dark with lime, 7px corners (back from 15px, 2026-12-14) (sign-in and sign-up 30px, the step-by-step sign-up), with a light mode in the first green and white palette from the header sun/moon button (saved per browser); times are 12 hours with AM/PM, a date with its time on two lines; the intro site is lime on black with the phone card deck, a splash screen and the redesigned menu.
+Look (owner, 2026-12-13): the dashboard is in the intro site look, dark with lime, 7px corners in every app (back from 15px, 2026-12-14; the step-by-step sign-up), with a light mode in the first green and white palette from the header sun/moon button (saved per browser); times are 12 hours with AM/PM, a date with its time on two lines; the intro site is lime on black with the phone card deck, a splash screen and the redesigned menu.
 
 Logo (owner, 2026-12-07): one text logo «كوكو أوردرز» everywhere: dashboard `BrandLogo` (sidebar, sign-in, sign-up, platform admin), intro site `Logo.tsx`, code and admin emails, pay page, CoCo Pay app header. Names in English texts stay `CoCo Orders` / `CoCo Pay`.
 

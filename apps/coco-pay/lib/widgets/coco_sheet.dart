@@ -124,7 +124,7 @@ Future<T?> showCocoSheet<T>(BuildContext context, CocoSheet sheet) {
     // Full screen width on every device (Material caps sheets at 640 wide by default).
     constraints: const BoxConstraints(maxWidth: double.infinity),
     backgroundColor: CocoColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CocoRadius.surface + 6))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CocoRadius.surface))),
     builder: (_) => PopScope(canPop: !busy, child: sheet),
   ).whenComplete(() => Future<void>.delayed(const Duration(milliseconds: 400), motion.dispose));
 }
@@ -148,7 +148,7 @@ Future<void> showLiveSheet(BuildContext context, ValueNotifier<CocoSheet> conten
     transitionAnimationController: motion,
     constraints: const BoxConstraints(maxWidth: double.infinity),
     backgroundColor: CocoColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CocoRadius.surface + 6))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CocoRadius.surface))),
     builder: (_) => PopScope(
       canPop: false,
       child: ValueListenableBuilder<CocoSheet>(

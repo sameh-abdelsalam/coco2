@@ -16,12 +16,12 @@
   section[id] {
     scroll-margin-top: 6rem;
   }
-  /* One font (Thmanyah Sans, src/fonts.css, Regular 400 and Medium 500), English digits, and every corner 30px (owner, 2026-12-13). */
+  /* One font (Thmanyah Sans, src/fonts.css, Regular 400 and Medium 500), English digits, and every corner 7px like the dashboard (owner, 2026-12-14: was 30px). */
   * {
     font-family: 'Thmanyah Sans', sans-serif !important;
     font-synthesis: none;
     font-variant-numeric: lining-nums;
-    border-radius: 30px !important;
+    border-radius: 7px !important;
   }
   body {
     @apply font-sans antialiased bg-white text-[#333333] font-normal;
@@ -181,10 +181,10 @@ body::before {
   }
   /* The footer base layer is rounded on top only (owner, 2026-12-13). */
   footer {
-    border-radius: 30px 30px 0 0 !important;
+    border-radius: 7px 7px 0 0 !important;
   }
 }
-/* Icons and logos are never rounded: the 30px corner cropped them (owner, 2026-12-13). */
+/* Icons and logos are never rounded: a rounded corner cropped them (owner, 2026-12-13). */
 @layer base {
   svg,
   svg *,
@@ -335,13 +335,6 @@ body {
     scale: 0.7;
   }
 }
-/* The calculator's service tiles are small, so their corners are 10px (owner, 2026-12-13). */
-@layer base {
-  .calc-service,
-  .calc-service span {
-    border-radius: 10px !important;
-  }
-}
 /* An open menu (owner, 2026-12-13): the header and the panel under it are two solid dark cards, rounded, no glass. */
 nav[data-menu-open='true'],
 #mobile-menu {
@@ -349,7 +342,7 @@ nav[data-menu-open='true'],
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-/* The 30px corners would cut a box that scrolls, and bend the lines between the plan features. */
+/* Rounded corners would cut a box that scrolls, and bend the lines between the plan features. */
 @layer base {
   .phone-row,
   /* A scrolling box is see-through: a rounded corner on it only cut what sits at its edge (owner, 2026-12-13). */

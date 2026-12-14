@@ -121,7 +121,7 @@ class _UnreadCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: const Color(0xFFFFF8EE),
-          borderRadius: BorderRadius.circular(CocoRadius.surface - 6),
+          borderRadius: BorderRadius.circular(CocoRadius.surface),
           border: Border.all(color: const Color(0xFFF5C27A)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -161,7 +161,7 @@ class _ReceiptCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: CocoColors.surface, borderRadius: BorderRadius.circular(CocoRadius.surface - 6), border: Border.all(color: CocoColors.border)),
+      decoration: BoxDecoration(color: CocoColors.surface, borderRadius: BorderRadius.circular(CocoRadius.surface), border: Border.all(color: CocoColors.border)),
       child: Row(children: [
         Container(
           width: 44,
