@@ -20,14 +20,14 @@ grep -E '^MAIL_FROM=' /etc/coco/coco.env >> /etc/coco/ops.env || true
 
 unit() { printf '%s\n' "\$2" > /etc/systemd/system/\$1; }
 unit coco-backup.service '[Unit]
-Description=coco backup every 6 hours
+Description=coco backup every hour
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/coco-backup.sh'
 unit coco-backup.timer '[Unit]
-Description=coco backup at 03:30, 09:30, 15:30, 21:30 Cairo
+Description=coco backup every hour at :30
 [Timer]
-OnCalendar=*-*-* 03,09,15,21:30:00 Africa/Cairo
+OnCalendar=*-*-* *:30:00 Africa/Cairo
 Persistent=true
 [Install]
 WantedBy=timers.target'

@@ -99,6 +99,7 @@ var rules = []rule{
 	// The phone's own setup, health and receipts (device key only, checked in paydevices/me.go).
 	openRule("GET", "/pay-devices/me/(setup|receipts)"),
 	openRule("PUT", "/pay-devices/me/(setup|health)"),
+	openRule("DELETE", "/pay-devices/me"),
 	openRule("GET", "/manager-auth(/.*)?"),
 	openRule("POST", "/manager-auth(/.*)?"),
 	openRule("DELETE", "/manager-auth(/.*)?"),

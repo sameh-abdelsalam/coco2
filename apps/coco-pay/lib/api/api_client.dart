@@ -50,6 +50,8 @@ class ApiClient {
   Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) =>
       _send(() => _http.put(Uri.parse('$apiBase$path'), headers: _headers(), body: jsonEncode(body)));
 
+  Future<Map<String, dynamic>> delete(String path) => _send(() => _http.delete(Uri.parse('$apiBase$path'), headers: _headers()));
+
   Future<Map<String, dynamic>> get(String path) => _send(() => _http.get(Uri.parse('$apiBase$path'), headers: _headers()));
 
   Map<String, String> _headers() => {

@@ -114,7 +114,7 @@ func (s *Server) Routes(r chi.Router) {
 	// The same tools over plain HTTP, for AI tools without MCP: GET /ai/tools lists them,
 	// POST /ai/tools/{name} with the arguments as the JSON body calls one.
 	r.Get("/ai/tools", func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := s.tenantOf(w, r); ok {
+		if _, _, ok := s.tenantOf(w, r); ok {
 			httpx.JSON(w, http.StatusOK, map[string]any{"tools": tools})
 		}
 	})
@@ -123,7 +123,7 @@ func (s *Server) Routes(r chi.Router) {
 
 // restCall runs one tool over plain HTTP: 200 {"result": ...} or 422 {"error": ...}.
 func (s *Server) restCall(w http.ResponseWriter, r *http.Request) {
-	tid, ok := s.tenantOf(w, r)
+	tid, canPublish, ok := s.tenantOf(w, r)
 	if !ok {
 		return
 	}
@@ -144,7 +144,7 @@ func (s *Server) restCall(w http.ResponseWriter, r *http.Request) {
 	if len(strings.TrimSpace(string(args))) == 0 {
 		args = []byte("{}")
 	}
-	text, isErr := s.call(r.Context(), tid, name, args)
+	text, isErr := s.callAs(r.Context(), tid, canPublish, name, args)
 	var result any = text
 	if json.Valid([]byte(text)) {
 		result = json.RawMessage(text)
@@ -157,38 +157,51 @@ func (s *Server) restCall(w http.ResponseWriter, r *http.Request) {
 }
 
 // tenantOf checks the store's AI token and the per-store call limit; false means it already answered.
-func (s *Server) tenantOf(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+func (s *Server) tenantOf(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool, bool) {
 	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 	if token == "" {
 		writeUnauthorized(w)
-		return uuid.Nil, false
+		return uuid.Nil, false, false
 	}
-	tid, err := s.tokens.Tenant(r.Context(), token)
+	tid, canPublish, err := s.tokens.Tenant(r.Context(), token)
 	if errors.Is(err, ErrUnknownToken) {
 		writeUnauthorized(w)
-		return uuid.Nil, false
+		return uuid.Nil, false, false
 	}
 	if errors.Is(err, ErrNotSubscribed) {
 		httpx.Error(w, http.StatusForbidden, "not_subscribed", notSubscribedMsg, nil)
-		return uuid.Nil, false
+		return uuid.Nil, false, false
 	}
 	if err != nil {
 		// A failed lookup is not a bad token: the tool stays connected, the platform is not answering.
 		httpx.Internal(w)
-		return uuid.Nil, false
+		return uuid.Nil, false, false
 	}
 	if s.limiter != nil {
 		// A limiter error lets the call through: Redis trouble must not cut the tools off.
 		if ok, _, _, err := s.limiter.Allow(r.Context(), "mcp:"+tid.String(), callsPerMinute, time.Minute); err == nil && !ok {
 			httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة من أدوات الذكاء الاصطناعي. انتظر دقيقة ثم حاول مجددًا.", nil)
-			return uuid.Nil, false
+			return uuid.Nil, false, false
 		}
 	}
-	return tid, true
+	return tid, canPublish, true
+}
+
+// goesLive names the tools that change what customers see at once, or delete.
+var goesLive = map[string]bool{"publish_design": true, "publish_page": true, "rollback_design": true, "rollback_page": true, "delete_page": true}
+
+const draftsOnlyMsg = "هذه الأداة مسموح لها بتجهيز المسودات فقط. أرسل رابط المعاينة للتاجر، والنشر أو الحذف يتم من لوحة التحكم."
+
+// callAs runs a tool with what the token allows: one that only prepares drafts never goes live.
+func (s *Server) callAs(ctx context.Context, tid uuid.UUID, canPublish bool, name string, args json.RawMessage) (string, bool) {
+	if !canPublish && goesLive[name] {
+		return draftsOnlyMsg, true
+	}
+	return s.call(ctx, tid, name, args)
 }
 
 func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
-	tid, ok := s.tenantOf(w, r)
+	tid, canPublish, ok := s.tenantOf(w, r)
 	if !ok {
 		return
 	}
@@ -225,7 +238,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			Arguments json.RawMessage `json:"arguments"`
 		}
 		_ = json.Unmarshal(req.Params, &p)
-		text, isErr := s.call(r.Context(), tid, p.Name, p.Arguments)
+		text, isErr := s.callAs(r.Context(), tid, canPublish, p.Name, p.Arguments)
 		res.Result = map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": isErr}
 	default:
 		res.Error = &rpcError{-32601, "method not found: " + req.Method}

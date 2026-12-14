@@ -277,10 +277,16 @@ func integrationName(s *step, id string) string {
 	}
 	var name string
 	if err := s.tx.QueryRow(s.ctx, `SELECT name FROM integrations WHERE tenant_id = $1 AND id = $2`, s.tid, id).Scan(&name); err != nil {
+		if n := walletNames[id]; n != "" {
+			return n
+		}
 		return id
 	}
 	return name
 }
+
+// walletNames are the wallets a receipt may come from that are not payment apps of their own.
+var walletNames = map[string]string{"etisalat_cash": "اتصالات كاش", "orange_money": "أورانج موني"}
 
 // rateCustomer decides the customer's tier for this order now and logs it with what it needs.
 func (s *step) rateCustomer() error {

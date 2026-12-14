@@ -271,7 +271,7 @@ func TestAITokensAdmin(t *testing.T) {
 		created.TokenEnd != created.Token[len(created.Token)-4:] || created.ID == "" || created.CreatedAt.IsZero() {
 		t.Fatalf("created token: %+v", created)
 	}
-	if tid, err := tokens.Tenant(ctx, created.Token); err != nil || tid != owner.TenantID {
+	if tid, live, err := tokens.Tenant(ctx, created.Token); err != nil || tid != owner.TenantID || !live {
 		t.Fatalf("created token does not open the store: %v %v", tid, err)
 	}
 
@@ -307,7 +307,29 @@ func TestAITokensAdmin(t *testing.T) {
 	if rec := call(owner, http.MethodDelete, "/ai-tools/not-a-uuid", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("malformed id: %d", rec.Code)
 	}
-	if _, err := tokens.Tenant(ctx, created.Token); !errors.Is(err, ErrUnknownToken) {
+	if _, _, err := tokens.Tenant(ctx, created.Token); !errors.Is(err, ErrUnknownToken) {
 		t.Fatalf("removed token still opens the store: %v", err)
+	}
+
+	// A drafts-only tool never publishes or deletes; a token idle for 90 days stops by itself.
+	rec = call(owner, http.MethodPost, "/ai-tools", `{"name":"Claude","canPublish":false}`)
+	if err := json.NewDecoder(rec.Body).Decode(&res); err != nil || rec.Code != http.StatusCreated {
+		t.Fatalf("drafts-only: %d %v", rec.Code, err)
+	}
+	tid, live, err := tokens.Tenant(ctx, res.Data.Token)
+	if err != nil || live {
+		t.Fatalf("drafts-only token may publish: %v %v", live, err)
+	}
+	srv := &Server{}
+	for name := range goesLive {
+		if text, isErr := srv.callAs(ctx, tid, live, name, nil); !isErr || text != draftsOnlyMsg {
+			t.Fatalf("%s ran for a drafts-only token: %s", name, text)
+		}
+	}
+	if _, err := pool.Exec(ctx, `UPDATE ai_tool_tokens SET last_used_at = NOW() - INTERVAL '91 days' WHERE tenant_id = $1`, owner.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := tokens.Tenant(ctx, res.Data.Token); !errors.Is(err, ErrUnknownToken) {
+		t.Fatalf("an idle token still opens the store: %v", err)
 	}
 }

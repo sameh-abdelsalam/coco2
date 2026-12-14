@@ -156,18 +156,21 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'manual'
-			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
+		from, err := periodStart(ctx, tx, tid)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoStore
 		}
 		if err != nil {
 			return err
 		}
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = $3::timestamptz + make_interval(months => $2), period_kind = 'manual'
+			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift, from).Scan(&until); err != nil {
+			return err
+		}
 		// Recorded as a paid subscription of 0 ج.م (method platform), so the store is no longer in its
 		// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
-		_, err = tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
-			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3)`, tid, p.ID, p.Paid+p.Gift)
+		_, err = tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months, period_from, period_to)
+			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3, $4, $5)`, tid, p.ID, p.Paid+p.Gift, from, until)
 		if err != nil {
 			return err
 		}

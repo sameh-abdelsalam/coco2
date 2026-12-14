@@ -38,6 +38,35 @@ func TestTransferMatchesByCustomerPhone(t *testing.T) {
 	}
 }
 
+// The store's wallet may be on any network: a receipt from Etisalat Cash pays an order that waits for
+// a wallet transfer by its number; an InstaPay receipt with that number never does.
+func TestOtherWalletReceiptPaysWalletOrder(t *testing.T) {
+	if !sameMethod("vodafone_cash", "orange_money") || !sameMethod("", "etisalat_cash") || sameMethod("instapay", "etisalat_cash") || sameMethod("vodafone_cash", "instapay") {
+		t.Fatal("sameMethod")
+	}
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 21000)
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE orders SET transfer = jsonb_set(transfer, '{channel}', '"vodafone_cash"') WHERE tenant_id = $1 AND id = $2::uuid`, tid, o.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "ET-777", ""); err != nil {
+		t.Fatal(err)
+	}
+	if in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000, Reference: "ET-777"}); err != nil || in.OrderID != nil {
+		t.Fatalf("an InstaPay receipt paid a wallet order: %v %v", in.OrderID, err)
+	}
+	in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "etisalat_cash", Amount: 21000, Reference: "ET-777"})
+	if err != nil || in.OrderID == nil || *in.OrderID != o.ID {
+		t.Fatalf("the Etisalat receipt did not pay the order: %v %v", in.OrderID, err)
+	}
+}
+
 // Every new order saves its customer once (by phone) and counts it as an open order.
 func TestOrderSavesItsCustomer(t *testing.T) {
 	pool := testdb.Open(t)

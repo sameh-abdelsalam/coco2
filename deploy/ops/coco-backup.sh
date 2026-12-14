@@ -1,9 +1,9 @@
 #!/bin/bash
-# Backup every 6 hours (2026-12-08; at most 6 hours of orders lost) of everything coco cannot rebuild from git: the PostgreSQL database "coco" (orders,
-# customers, stores, WhatsApp sessions, ledger), the server's nginx and systemd setup, and the last 6 hours' logs.
+# Backup every hour (2026-12-15; at most one hour of orders lost) of everything coco cannot rebuild from git: the PostgreSQL database "coco" (orders,
+# customers, stores, WhatsApp sessions, ledger), the server's nginx and systemd setup, and the last hour's logs.
 # Product images already live in Cloudflare R2, outside this server.
 #
-# Runs as root from coco-backup.timer. Keeps 14 days on the server in /var/backups/coco. When the
+# Runs as root from coco-backup.timer. Keeps every hour of the last 2 days and eight a day for 14 days in /var/backups/coco. When the
 # rclone remote "coco-offsite" exists (/root/.config/rclone/rclone.conf, set up by the owner), every
 # backup is also copied there and copies older than 30 days are removed.
 set -euo pipefail
@@ -24,8 +24,8 @@ mv "$DIR/.coco-db-$STAMP.dump.tmp" "$DIR/coco-db-$STAMP.dump"
 
 tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/nginx/snippets etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer etc/redis/coco.conf etc/postgresql/18/main/conf.d etc/apt/apt.conf.d/52coco-reboot
 
-# The last 6 hours' logs (coco services and nginx), so a problem can be traced after the server is lost.
-{ journalctl -u 'coco-*' --since '-6 hours' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
+# The last hour's logs (coco services and nginx), so a problem can be traced after the server is lost.
+{ journalctl -u 'coco-*' --since '-1 hour' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
   gzip > "$DIR/coco-logs-$STAMP.txt.gz" || true
 
 # The settings file holds APP_SECRET, the only key that opens the stored secrets (carrier accounts,
@@ -40,6 +40,13 @@ if [ -f /etc/coco/coco.env ]; then
 fi
 
 find "$DIR" -maxdepth 1 -name 'coco-*' -mtime +14 -delete
+# Older than 2 days: eight a day stay (UTC hours below, read from the name, so the server and the
+# offsite copy thin alike and a rebuilt, empty server never removes offsite files it does not hold).
+thin() { while read -r f; do case "$f" in
+  *-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-0[0167]*|*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-1[2389]*) ;;
+  *-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]*) echo "$f" ;;
+esac; done; }
+find "$DIR" -maxdepth 1 -name 'coco-*' -mtime +1 -printf '%f\n' | thin | while read -r f; do rm -f "$DIR/$f"; done
 
 if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'coco-offsite:'; then
   rclone copy "$DIR" coco-offsite:coco-backups --include "coco-*-$STAMP.*"
@@ -47,6 +54,9 @@ if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'co
   echo offsite > "$DIR/LAST_OFFSITE" && date -u +%s >> "$DIR/LAST_OFFSITE"
   # The plaintext settings copy was only a vehicle to the encrypted remote.
   rm -f "$DIR/coco-env-$STAMP.env"
+  # Thinning is housekeeping: a failure here never makes a good backup look failed.
+  { rclone lsf coco-offsite:coco-backups --include 'coco-*' --min-age 2d | thin | while read -r f; do
+    rclone deletefile "coco-offsite:coco-backups/$f"; done; } || true
 fi
 
 date -u +%s > "$DIR/LAST_OK"

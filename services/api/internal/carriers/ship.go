@@ -126,6 +126,8 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		OrderID string `json:"orderId"`
+		// Checked: an earlier answer was lost and the merchant found no shipment at the company.
+		Checked bool `json:"checked"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || req.OrderID == "" {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
@@ -152,55 +154,70 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "bad_state", "تُنشأ الشحنة للطلب المؤكد أو قيد التجهيز فقط.", nil)
 		return
 	}
-	// One creation per order at a time (2026-12-01 review): two taps at once used to find no shipment
-	// each and create two at the company, both billed. The order's lock is held from the check until
-	// the new shipment is saved, so the second tap finds the first one.
-	var existing, existingCarrier string
+	// One creation per order at a time (2026-12-01 review), and none after a lost answer until the
+	// merchant checked the company's panel: two shipments at the company are both billed (attempts.go).
+	orderID := o.ID
+	have, err := h.claim(ctx, tid, orderID, c.ID(), req.Checked)
+	switch {
+	case errors.Is(err, errShipping):
+		httpx.Error(w, http.StatusConflict, "shipment_running", "شحنة هذا الطلب قيد الإنشاء الآن. انتظر لحظات ثم حاول مرة أخرى.", nil)
+		return
+	case errors.Is(err, errUnsure):
+		httpx.Error(w, http.StatusConflict, "shipment_unsure", unsureMsg, nil)
+		return
+	case err != nil:
+		httpx.Internal(w)
+		return
+	case have.tracking != "" && have.carrier != c.ID():
+		httpx.Error(w, http.StatusConflict, "already_shipped", "لهذا الطلب شحنة قائمة لدى شركة أخرى برقم "+have.tracking+"، فلا تُنشأ شحنة ثانية.", nil)
+		return
+	case have.tracking != "":
+		httpx.JSON(w, http.StatusOK, map[string]any{"trackingNumber": have.tracking, "existing": true})
+		return
+	}
+	// The order may have been cancelled or shipped by hand while this request waited.
+	if o, err = h.orders(ctx, tid, req.OrderID); err == nil && o.Status != "confirmed" && o.Status != "processing" {
+		err = errors.Join(ErrRejected, errors.New("تغيّرت حالة الطلب، فلم تُنشأ شحنة"))
+	}
 	var sh Shipment
-	var callErr error
-	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('carrier-ship:' || $1::text || ':' || $2))`, tid, o.ID); err != nil {
-			return err
+	if err == nil {
+		sh, err = h.createAtCompany(ctx, tid, c, cr, env, o)
+		if err == nil && strings.TrimSpace(sh.TrackingNumber) == "" {
+			err = errors.Join(ErrRejected, errors.New("لم ترجع الشركة رقم شحنة"))
 		}
-		err := tx.QueryRow(ctx, `SELECT carrier, tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = coco_uuid($2) AND status <> 'cancelled' ORDER BY created_at LIMIT 1`,
-			tid, o.ID).Scan(&existingCarrier, &existing)
-		if err == nil || !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		sh, callErr = h.createAtCompany(ctx, tid, c, cr, env, o)
-		if callErr == nil && strings.TrimSpace(sh.TrackingNumber) == "" {
-			callErr = errors.Join(ErrRejected, errors.New("لم ترجع الشركة رقم شحنة"))
-		}
-		if callErr != nil {
-			return nil
-		}
-		if sh.COD <= 0 {
-			sh.COD = o.COD // the receivable follows what the order must collect, not the echo
-		}
-		return saveShipment(ctx, tx, tid, c.ID(), o.ID, sh, o.COD)
-	})
-	if existing != "" && existingCarrier != c.ID() {
-		httpx.Error(w, http.StatusConflict, "already_shipped", "لهذا الطلب شحنة قائمة لدى شركة أخرى برقم "+existing+"، فلا تُنشأ شحنة ثانية.", nil)
-		return
 	}
-	if existing != "" {
-		httpx.JSON(w, http.StatusOK, map[string]any{"trackingNumber": existing, "existing": true})
-		return
-	}
-	if callErr != nil {
-		failure(w, callErr)
-		return
-	}
+	// The answer is recorded even when the browser has left meanwhile.
+	save, done := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer done()
 	if err != nil {
-		if sh.TrackingNumber == "" {
-			httpx.Internal(w)
+		unsure := answerLost(err)
+		if rerr := h.release(save, tid, orderID, unsure); rerr != nil {
+			slog.Error("carrier ship attempt not released", "carrier", c.ID(), "error", rerr)
+		}
+		if unsure {
+			slog.Warn("carrier answer lost", "carrier", c.ID(), "error", err)
+			httpx.Error(w, http.StatusConflict, "shipment_unsure", unsureMsg, nil)
 			return
 		}
+		failure(w, err)
+		return
+	}
+	if sh.COD <= 0 {
+		sh.COD = o.COD // the receivable follows what the order must collect, not the echo
+	}
+	if err := db.WithTenantTx(save, h.pool, tid, func(tx pgx.Tx) error {
+		if err := saveShipment(save, tx, tid, c.ID(), o.ID, sh, o.COD); err != nil {
+			return err
+		}
+		return endAttempt(save, tx, tid, o.ID)
+	}); err != nil {
 		// The shipment exists at the company; the tracking number is still returned to the merchant.
 		slog.Error("carrier shipment not recorded", "carrier", c.ID(), "tracking", sh.TrackingNumber, "error", err)
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"trackingNumber": sh.TrackingNumber, "status": sh.Status})
 }
+
+const unsureMsg = "لم يصل رد الشركة على محاولة سابقة، وقد تكون الشحنة أُنشئت عندها. افتح لوحة الشركة: إن وجدت الشحنة فاكتب رقمها في الطلب، وإن لم تجدها فأنشئ شحنة جديدة."
 
 // createAtCompany sends one order to the company and returns its shipment.
 func (h *Handler) createAtCompany(ctx context.Context, tid uuid.UUID, c Carrier, cr Credentials, env string, o ShipOrder) (Shipment, error) {

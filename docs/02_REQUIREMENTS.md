@@ -376,7 +376,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Store (`StoreSettings`): store link (set at sign-up, `<slug>.cocoorders.com`), storefront
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (owner 2026-12-07): first a gift card (`StyleGiftCard`, «مجانًا مع أي باقة», both ways), then the AI tools card (connect any AI tool to edit the store's theme,
-  `internal/mcp` + `internal/themes`) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
+  `internal/mcp` + `internal/themes`; per tool: edit and publish, or drafts the merchant publishes) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
   link, 1-5 uploaded screenshots and notes (`POST /admin/design-requests`, `billing/design.go`,
   migration 0072); one open request at a time; status and the team's reply show to the store. Not
   subscribed: refused with a «اشترك الآن» link. The AI tool is subscription-only too: `POST /admin/ai-tools` and `/mcp` answer 403 `not_subscribed` (`mcp/tokens.go`). The panel page «طلبات التصميم» sets status and reply.
@@ -544,7 +544,8 @@ Android app for automatic payment confirmation: signs in with a dashboard accoun
 revocable device key (`internal/paydevices`, migration `0015`); an always-on service reads new SMS
 from chosen senders and SIMs and chosen apps' notifications, reads amount, transaction number and
 optionally the sender's mobile with templates marked on a real receipt, and sends them to
-`POST /admin/transfers/incoming`. Intro screens are in Egyptian colloquial (owner's exception).
+`POST /admin/transfers/incoming`. Any mobile wallet's receipt (Vodafone Cash, Etisalat Cash, Orange Money) may pay a
+wallet order; InstaPay matches InstaPay by number (2026-12-15). Intro screens are in Egyptian colloquial (owner's exception).
 
 Trusted receipts (owner, 2026-12-04): a template reads a message only when its whole wording matches
 the sample (non-digit words, likeness >= 0.75), so balance enquiries and offers are not read; "هذه

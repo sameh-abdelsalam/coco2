@@ -7,7 +7,7 @@ App Review. Test account: `<reviewer email>` / `<password>` on https://dashboard
 ## Meta app state (checked 2026-12-08)
 - Settings > Basic: App domains `cocoorders.com` (set 2026-12-08), privacy `/privacy`, terms `/terms`,
   data deletion instructions `/data-deletion` (all answer 200). Changing settings by API is off for this app.
-- Business verification: CoCo Orders (994923433300288) verified. Required actions: 0.
+- Business verification: CoCo Orders (id in `.access/IDS.md`) verified. Required actions: 0.
 - App Review draft (2026-12-09, owner: WhatsApp first, the rest later): whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile (manage_events taken out 2026-12-09 by the owner: its video needs a real Click-to-WhatsApp ad); the other 16 (manage_events included) are out of the draft only, still on the app, for a later submission. Not submitted; app unpublished. Tech Provider onboarding: business verification approved, app review step open.
 - manage_events: events dataset created on CoCo's WABA 2026-12-09 (API use for the permission).
 - Webhooks: page `messages, message_echoes, feed, message_deliveries, message_reads` (last two added

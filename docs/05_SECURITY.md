@@ -21,7 +21,7 @@
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
 - CoCo Pay phones do not use the sign-in token: each phone gets its own device key (header
-  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`. A device key of the owner acts with the owner's rights (owner's choice, 2026-12-07).
+  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`. A device key opens only what the app uses (its own setup, health and receipts, the payment apps' list, sending a receipt; `auth.deviceRoute`, 2026-12-15), never orders, customers or settings. It stops on sign-out from the phone, when the owner stops it, or after 60 silent days.
 ```mermaid
 sequenceDiagram
     participant D as Dashboard
@@ -81,7 +81,7 @@ sequenceDiagram
   (`carriers/credentials.go`, `domains/seal.go`). Without `APP_SECRET` a restored database cannot
   open them, so the backup keeps the settings file only in the encrypted off-server copy.
 - Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `koko/metachannels/token/v1`).
-- Device keys and AI tool keys are stored as hashes only.
+- Device keys and AI tool keys are stored as hashes only. An AI key stops after 90 days without use, 10 at most per store, and may be limited to drafts (`can_publish`): then publishing, rolling back and deleting are only from the dashboard.
 - Any address a merchant types is reached through `webhooks.PublicTransport` too: webhook endpoints, asset links, and the Mylerz host (`carriers/mylerz`, 2026-12-13; before it an address could lead to the server's own services). The other carriers have fixed addresses.
 - `coco-api` and `coco-worker` run with no Linux capabilities, no new privileges, a read-only system and closed kernel settings (`deploy/server-setup.sh`, 2026-12-13).
 - `POST /admin/uploads/fetch` reads pictures through `webhooks.PublicTransport` (public addresses only, checked again on each redirect, ports 80 and 443), and answers only bytes that are a JPEG, PNG or WebP. Old links redirect only to the store's own pages (`oldlinks.Target`, and a check on the column).
