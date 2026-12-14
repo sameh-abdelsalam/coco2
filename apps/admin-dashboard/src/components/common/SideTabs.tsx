@@ -33,7 +33,7 @@ export function SideTabs({ base, tabs, active, label, children }: { base: string
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_#C6F432]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
+                sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_var(--c-brand)]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
               )}
             >
               <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-text-2)]')} />

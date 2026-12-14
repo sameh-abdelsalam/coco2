@@ -125,7 +125,7 @@ Record numbers come from the database trigger `assign_number`.
 | `lib/sheets` | 3 | Excel and CSV reading and writing |
 | `lib/*.ts` | 45 | One store per module (`*-store.ts` on `createCollection`), `money`, `phone`, `attention`, `notify`, `page-metadata`, `record-numbers`, `payment-status`, `customer-tier` |
 | `hooks` | 10 | `use-server-page` (paged lists), `use-server-quote`, `use-presence`, `use-pin-gate` |
-| `index.css` | | Theme tokens, radius (15px), the MOTION SYSTEM |
+| `index.css` | | Theme tokens, radius (7px), the MOTION SYSTEM |
 | `theme.css` | | The two looks (owner 2026-12-13): `--c-*` color variables, dark (default, intro site look) and light (`:root.light`, header sun/moon button, `lib/color-mode.ts`); sign-in and sign-up stay dark (`.auth-dark`) |
 
 Read page by page from the server: orders, customers, abandoned carts, returns, collections, damaged

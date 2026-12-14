@@ -77,7 +77,7 @@
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --radius: 15px; /* shadcn base; every rounded corner inside the dashboard is 15px (owner, 2026-12-13) */
+    --radius: 7px; /* shadcn base; every rounded corner inside the dashboard is 7px (owner, 2026-11-28; back to 7px 2026-12-14) */
     --background: var(--c-page);
     --foreground: var(--c-text);
     --card: var(--c-surface);
@@ -214,14 +214,14 @@ h6 {
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge / -bar */
-  --radius-surface: 15px; /* large surfaces, primary cards, sections, dialogs */
-  --radius-container: 15px; /* table containers, search fields, dropdowns, popovers */
-  --radius-control: 15px; /* buttons, filter chips, compact controls */
-  --radius-icon: 15px; /* small icon containers, icon buttons */
-  --radius-badge: 15px; /* badges, counters */
+  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs */
+  --radius-container: 7px; /* table containers, search fields, dropdowns, popovers */
+  --radius-control: 7px; /* buttons, filter chips, compact controls */
+  --radius-icon: 7px; /* small icon containers, icon buttons */
+  --radius-badge: 7px; /* badges, counters */
   --radius-bar: 24px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-12-04: rounder) */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
-  --radius-xs: 15px;
+  --radius-xs: 7px;
   --radius-sm: var(--radius-badge);
   --radius-md: var(--radius-icon);
   --radius-lg: var(--radius-control);

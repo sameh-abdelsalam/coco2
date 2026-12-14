@@ -39,9 +39,9 @@ export const AccordionCell: React.FC<{
 
 /** Row classes: selected, expanded (green with a line on the right), or hover. */
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
-  cn('motion-micro cursor-default', selected ? selectedClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : '');
+  cn('motion-micro cursor-default', selected ? selectedClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '');
 
-export const DETAILS_ROW = 'bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]';
+export const DETAILS_ROW = 'bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_var(--c-brand)]';
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string; extra?: React.ReactNode }> = ({ label, value, sub, tone, extra }) => (
