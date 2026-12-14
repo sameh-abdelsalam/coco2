@@ -64,7 +64,7 @@ export function MetaAudiencesCard() {
         <div className="space-y-4">
           {rows.map((a) => (
             <div key={a.kind} className="space-y-2">
-              <Switch checked={a.enabled} disabled={busy === a.kind} onChange={(v) => void toggle(a, v)} label={COPY[a.kind].label} description={COPY[a.kind].description} />
+              <Switch checked={a.enabled} disabled={busy === a.kind} onChange={(v) => void toggle(a, v)} label={COPY[a.kind]?.label ?? 'قائمة عملاء'} description={COPY[a.kind]?.description ?? ''} />
               {a.enabled && a.error && <StatusNote tone="danger" text={a.error} />}
               {a.enabled && !a.error && (
                 <StatusNote

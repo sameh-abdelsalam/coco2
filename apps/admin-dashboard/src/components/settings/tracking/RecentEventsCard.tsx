@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
 import { cairoFormat } from '@/lib/order-dates';
+import { OrderLink } from '@/components/data-table/record-no';
 
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
@@ -64,7 +65,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                 <span className="font-bold font-mono text-[var(--c-text)]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ?? '-'}</span>
+                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ? <OrderLink orderNumber={e.orderNumber} /> : '-'}</span>
                 <span className="text-[var(--c-text-2)]">
                   {cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
                 </span>

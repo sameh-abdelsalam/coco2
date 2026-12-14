@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
-import { OrderLink } from '@/components/data-table/record-no';
+import { OrderLink, RecordNo } from '@/components/data-table/record-no';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { CONDITION_LABELS, RETURN_STATUSES, customerBalance, isDamaged, itemsValue, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
 import { setReturnStatus, settleReturnCase } from '@/lib/api/returns-api';
@@ -57,7 +57,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         </td>
         <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[var(--c-text)] whitespace-nowrap">
           <OrderLink orderNumber={c.orderNumber} />
-          {c.number && <div className="font-normal text-[10px] text-[var(--c-muted)]">{c.number}</div>}
+          <RecordNo number={c.number} />
         </td>
         <td className="py-3 px-1.5 align-middle">
           <span className="block font-bold text-[var(--c-text)]">{c.customerName}</span>
@@ -202,7 +202,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 </>
               )}
               {c.moneyStatus === 'carried_forward' && (
-                <span className="text-[var(--c-text-2)]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
+                <span className="text-[var(--c-text-2)]">{c.carriedToOrder ? <>أُضيف على الطلب <OrderLink orderNumber={c.carriedToOrder} /></> : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
               )}
               <span className="basis-full text-[11px] text-[var(--c-muted)]">
                 {c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}

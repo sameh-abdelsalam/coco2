@@ -48,8 +48,8 @@ export const MetaPricesBox: React.FC = () => {
       <div className="grid grid-cols-2 gap-2">
         {m.prices.map((p) => (
           <div key={p.category} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] p-2.5">
-            <p className="text-sm font-bold text-[var(--c-text)]">{PRICE_HINTS[p.category].title}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--c-text-2)]">{PRICE_HINTS[p.category].hint}</p>
+            <p className="text-sm font-bold text-[var(--c-text)]">{PRICE_HINTS[p.category]?.title ?? 'رسالة'}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--c-text-2)]">{PRICE_HINTS[p.category]?.hint ?? ''}</p>
             <p className="mt-1.5">
               <span className="text-base font-bold text-[var(--c-text)]">{p.egp ? formatMoney(p.egp) : `${p.usd} دولار`}</span>
               {p.egp > 0 && <span className="ms-1.5 text-[11px] text-[var(--c-muted)]">{p.usd} دولار</span>}
