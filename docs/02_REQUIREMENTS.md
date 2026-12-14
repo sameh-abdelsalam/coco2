@@ -498,7 +498,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0107` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0109` in
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)

@@ -18,7 +18,7 @@ coco/
 │   ├── admin-dashboard/   Merchant dashboard (React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui)
 │   ├── storefront/        The platform store, one build for every merchant (React 19, Vite)
 │   ├── landing-site/      Intro site at cocoorders.com (React, Vite)
-│   ├── coco-pay/          Android app that confirms wallet payments (Flutter)
+│   ├── coco-pay/          Phone app that confirms wallet payments (Flutter, Android and iOS)
 │   └── coco-js/           coco.js: connects any website to a CoCo Orders store
 ├── services/
 │   ├── api/               Go API (coco-api) and background worker (coco-worker), migrations

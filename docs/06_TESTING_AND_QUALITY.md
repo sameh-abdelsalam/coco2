@@ -10,7 +10,10 @@ the merge; merging into `main` deploys.
 | `services/api` | `go build`, `go vet`, `staticcheck` (v0.8.2; `staticcheck.conf`), `gofmt`, `go test -count=1 -p 1 ./...` on real PostgreSQL 18 and Redis 8, `govulncheck` |
 | `services/coco-done` | `go build`, `go vet`, `staticcheck`, `gofmt`, `go test`, `govulncheck` |
 | `apps/admin-dashboard` | Prettier, `npm audit` (high, shipped packages), `tsc --noEmit -p tsconfig.app.json`, unit tests (Vitest), copy rules (`tools/copy-rules.mjs`: forbidden words, digits, emoji, name, tatweel), `npm run build` |
-| `apps/storefront`, `apps/landing-site` | Prettier, `npm audit`, `tsc --noEmit`, `npm run build` |
+| `apps/storefront` | Prettier, `npm audit`, `tsc --noEmit`, unit tests (Vitest), copy rules, `npm run build` |
+| `apps/landing-site` | Prettier, `npm audit`, `tsc --noEmit`, copy rules, `npm run build` (no unit tests) |
+| docs (every pull request) | `node tools/docs-check.mjs` |
+| `deploy/`, `tools/`, hooks, `apps/coco-js`, `e2e/` | shell scripts parse (`bash -n`), node scripts parse (`node --check`, including `apps/coco-js/coco.js`) |
 
 `e2e.yml` (every pull request): Playwright on the real API, worker, PostgreSQL, Redis and dashboard:
 accounts, orders, returns, reports equal real orders to the piaster, parallel deliveries keep stock and
@@ -22,7 +25,7 @@ amounts exact, store isolation, wrong input and double submit never a server err
   flight at once, every query slower than a set time logged with its plan (`cmd/loadtest`).
 - After every deploy, `deploy.yml` job `live-check` runs `tools/live-smoke.sh`, a read-only check of the
   live site.
-- CoCo Pay: `flutter analyze` and `flutter test` in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml`.
+- CoCo Pay: `flutter analyze`, `flutter test` and a debug APK build in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml` only when the app or that workflow changes (no iOS build).
 
 ## 3. Locally
 
@@ -32,5 +35,5 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 
 ## 4. Not in place yet
 
-- No linter for the frontend (no ESLint) and no coverage report; Go has `staticcheck` since 2026-12-07. `/code-review` reviews a change only when run (before every merge); a linter would check every change by itself.
-- `apps/coco-js` has no CI job.
+- The dashboard has an `oxlint` script (`npm run lint`) but CI does not run it; the store and intro site have no linter. No coverage report; Go has `staticcheck` since 2026-12-07. `/code-review` reviews a change only when run (before every merge); a linter in CI would check every change by itself.
+- `apps/coco-js` has no test or build job; CI only parses `coco.js` (`node --check`) in the infra job.

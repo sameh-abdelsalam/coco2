@@ -27,7 +27,7 @@ for the platform emails (sign-up and reset codes go by email until Meta approves
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (CoCo Done stays
-manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
+manual); the database is backed up every 6 hours and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
 from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 

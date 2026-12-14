@@ -26,7 +26,7 @@ need `sudo`.
   needs the owner's yes first.
 - If the key is lost, stop and tell the owner; never ask for a password in chat.
 - Before real orders: off-server backups with a tested restore, and monitoring with alerts (see
-  "Starting on one server" in `01_ARCHITECTURE.md`). Not set up yet, by the owner's choice.
+  "Starting on one server" in `01_ARCHITECTURE.md`). Set up: see "Backups and monitoring" below.
 
 ## The server
 
@@ -62,7 +62,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 ### nginx
 
 - HTTP goes to HTTPS on every host. HSTS and security headers on, nginx version hidden.
-- On both hosts: `/api/` to the API (30 requests a second per address with bursts, 20 MB uploads),
+- On both hosts: `/api/` to the API (per-address limit in `coco-http.conf`: 60 requests a second on the live server since 2026-12-10, while `deploy/server-setup.sh` writes 100; re-running setup overwrites the live value, 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
 - `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from

@@ -9,15 +9,15 @@ migration range), the same pull request updates this file. Live work and the nex
 
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
-| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 44 packages in `internal/`, 106 migrations | `deploy/deploy-api.sh` (with the dashboard) |
+| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 45 packages in `internal/`, 109 migrations | `.github/workflows/deploy.yml` on merge to `main` (scripts in `deploy/` by hand) |
 | `services/coco-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `COCO_DONE=on` to use) | `deploy/deploy-coco-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
-| `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
+| `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | with the API deploy above |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com`, Arabic and English (`src/i18n.tsx`) (`/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai` the AI design guide) | with the store |
 | `apps/coco-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
 | `apps/coco-js` | plain JS | `coco.js`: connects any website to a CoCo Orders store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |
-| `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `live-smoke.sh` (read-only check of the live site, run after every deploy), `graphify.py` | |
+| `tools/` | bash, node, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `live-smoke.sh` (read-only check of the live site, run after every deploy), `graphify.py` | |
 | `e2e/` | Playwright | End-to-end tests on the real API, worker, PostgreSQL, Redis and dashboard (`.github/workflows/e2e.yml`, every PR): accounts, orders, returns, reports match real orders, money races, random money walks, store isolation, wrong input, every page opens | CI only |
 | `docs/` | Markdown | Rules details, state, architecture, schema, API, lifecycle, server | |
 | `plans/handoffs/` | Markdown | Long plans with a progress log (one per big piece of work) | |

@@ -27,7 +27,7 @@ sequenceDiagram
     participant D as Dashboard
     participant A as coco-api
     participant P as PostgreSQL
-    D->>A: POST /auth/login (email, password)
+    D->>A: POST /auth/login (phone, password)
     A->>P: user row, bcrypt check
     A-->>D: coco_session cookie (HttpOnly, Strict) + token in memory
     D->>A: admin call (cookie, X-Coco-Client on writes)
@@ -80,7 +80,7 @@ sequenceDiagram
   with AES-256-GCM using a key derived from `APP_SECRET` by HKDF-SHA256, one label per use
   (`carriers/credentials.go`, `domains/seal.go`). Without `APP_SECRET` a restored database cannot
   open them, so the backup keeps the settings file only in the encrypted off-server copy.
-- Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `coco/metachannels/token/v1`).
+- Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `koko/metachannels/token/v1`).
 - Device keys and AI tool keys are stored as hashes only.
 - Any address a merchant types is reached through `webhooks.PublicTransport` too: webhook endpoints, asset links, and the Mylerz host (`carriers/mylerz`, 2026-12-13; before it an address could lead to the server's own services). The other carriers have fixed addresses.
 - `coco-api` and `coco-worker` run with no Linux capabilities, no new privileges, a read-only system and closed kernel settings (`deploy/server-setup.sh`, 2026-12-13).
@@ -98,7 +98,8 @@ microphone, location, payment and USB.
 ## 7. Checks that run on every pull request
 
 CI (`.github/workflows/ci.yml`) runs `govulncheck` on the Go services and `npm audit` (high and above,
-shipped packages) on the dashboard, the store and the intro site. Only commits from a merged pull
+shipped packages) on the dashboard, the store and the intro site, each only when its part changed
+(path filters; a workflow change runs every job). Only commits from a merged pull
 request are deployed (`.github/workflows/deploy.yml`).
 
 ## 8. Platform admin panel (`internal/platformadmin`)
