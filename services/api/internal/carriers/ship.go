@@ -45,12 +45,27 @@ func (h *Handler) ShipRoutes(r chi.Router) {
 	r.Get("/carrier-shipments", h.shipments)
 }
 
+// envsFor is the environments a call may use, in order. Creating a shipment is a live act, so it
+// only ever uses the prod account: falling back to a test account would ship a real order under
+// it (or fake the shipment) without the merchant choosing that. Reading a label, cancelling and
+// polling keep the fallback, so a shipment made before this rule can still be followed.
+func envsFor(c Carrier, create bool) []string {
+	if create || !SupportsTestEnv(c) {
+		return []string{"prod"}
+	}
+	return []string{"prod", "test"}
+}
+
 func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier, Credentials, string, error) {
+	return h.credsFor(ctx, tid, id, false)
+}
+
+func (h *Handler) credsFor(ctx context.Context, tid uuid.UUID, id string, create bool) (Carrier, Credentials, string, error) {
 	c, ok := h.reg.Get(id)
 	if !ok {
 		return nil, nil, "", errors.New("unknown carrier")
 	}
-	for _, env := range []string{"prod", "test"} {
+	for _, env := range envsFor(c, create) {
 		cr, err := h.store.Load(ctx, tid, id, env)
 		if err == nil {
 			return c, cr, env, nil
@@ -111,7 +126,7 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	tid := auth.TenantID(r)
-	c, cr, env, err := h.creds(ctx, tid, chi.URLParam(r, "id"))
+	c, cr, env, err := h.credsFor(ctx, tid, chi.URLParam(r, "id"), true)
 	if c == nil {
 		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير متاحة.", nil)
 		return

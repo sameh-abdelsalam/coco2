@@ -129,6 +129,19 @@ type Carrier interface {
 	Quote(ctx context.Context, c Credentials, env string, r ShipmentRequest) (Quote, error)
 }
 
+// TestEnvCarrier is a company with a real test environment (its own test host, or a host the
+// merchant types). A company without one must never take "test" credentials: its adapter would
+// send them to the live service, so a trial connect or shipment would be a real one.
+type TestEnvCarrier interface {
+	SupportsTestEnv() bool
+}
+
+// SupportsTestEnv reports whether a company may be connected in the test environment.
+func SupportsTestEnv(c Carrier) bool {
+	t, ok := c.(TestEnvCarrier)
+	return ok && t.SupportsTestEnv()
+}
+
 // ErrRejected marks a company refusing the request itself (a validation error): never retried.
 var ErrRejected = errors.New("COURIER_REJECTED")
 

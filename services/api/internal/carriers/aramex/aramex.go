@@ -39,6 +39,9 @@ func New() *Adapter {
 func (a *Adapter) ID() string   { return "aramex" }
 func (a *Adapter) Name() string { return "أرامكس" }
 
+// SupportsTestEnv: this company has a real test environment, apart from the live one.
+func (a *Adapter) SupportsTestEnv() bool { return true }
+
 func (a *Adapter) Capabilities() carriers.Capabilities {
 	return carriers.Capabilities{
 		Cancel:     false,

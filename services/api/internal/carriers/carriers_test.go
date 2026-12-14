@@ -230,3 +230,29 @@ func TestPiastersRefusesCorruptValues(t *testing.T) {
 		t.Fatalf("Piasters = %d %d %d", Piasters(-5), Piasters(1e30), Piasters(12.5))
 	}
 }
+
+type testEnvStub struct{ *stub }
+
+func (testEnvStub) SupportsTestEnv() bool { return true }
+
+// A company without a test host never takes test credentials (they would reach its live service),
+// and creating a shipment never falls back to a test account.
+func TestTestEnvironmentRules(t *testing.T) {
+	plain := newStub("plain", false)
+	withTest := testEnvStub{newStub("withtest", false)}
+	if SupportsTestEnv(plain) || !SupportsTestEnv(withTest) {
+		t.Fatal("SupportsTestEnv")
+	}
+	for _, tc := range []struct {
+		c      Carrier
+		create bool
+		want   string
+	}{
+		{plain, false, "prod"}, {plain, true, "prod"},
+		{withTest, false, "prod,test"}, {withTest, true, "prod"},
+	} {
+		if got := strings.Join(envsFor(tc.c, tc.create), ","); got != tc.want {
+			t.Fatalf("envsFor(%s, create=%v) = %s, want %s", tc.c.ID(), tc.create, got, tc.want)
+		}
+	}
+}

@@ -99,6 +99,10 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	env, okEnv := envOf(req.Environment)
+	if okEnv && env == "test" && !SupportsTestEnv(c) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "هذه الشركة ليس لها بيئة تجربة منفصلة، فالربط يكون ببيئة التشغيل فقط.", nil)
+		return
+	}
 	if !okEnv {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اختر بيئة التجربة أو التشغيل.", nil)
 		return
