@@ -251,6 +251,11 @@ class SetupStore extends ChangeNotifier {
     sims = const [];
     senders = const [];
     await syncSendersToPhone();
+    // The chosen notification apps are this store's choice too: none stays chosen for the
+    // next sign-in on this phone.
+    try {
+      await const MethodChannel('coco/device').invokeMethod<void>('chooseNotificationApps', {'packages': <String>[]});
+    } catch (_) {}
     notifyListeners();
   }
 }
