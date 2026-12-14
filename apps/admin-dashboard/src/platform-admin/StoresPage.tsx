@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { CalendarPlus, Play, Ban, ExternalLink, ShieldBan, ShieldCheck } from 'lucide-react';
+import { CalendarPlus, CirclePause, ExternalLink, Play, ShieldBan, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -35,7 +35,37 @@ const PLANS: { id: PlanId; label: string }[] = [
 ];
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
-const actionBtn = 'motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border text-[11px] cursor-pointer whitespace-nowrap';
+/** A name on one line: a long one is cut, and shown whole on hover and in the row's details. */
+const ONE_LINE = 'inline-block max-w-32 2xl:max-w-52 truncate align-middle';
+
+/** The store's state in one word. Not paid: stopped for 3 days, then closed until a payment (owner 2026-12-11). */
+export function storeState(s: Pick<StoreRow, 'status' | 'subscribed' | 'paidUntil'>, now = Date.now()): string {
+  if (s.status === 'blocked') return 'محظور';
+  if (s.status === 'suspended') return 'متوقف';
+  if (!s.subscribed) return s.paidUntil && now - new Date(s.paidUntil).getTime() >= 3 * 86_400_000 ? 'مغلق' : 'متوقف';
+  return s.status === 'maintenance' ? 'صيانة' : 'يعمل';
+}
+
+const ACTION_TONES = {
+  brand: 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]',
+  plain: 'border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)]',
+  danger: 'border-rose-300 bg-[var(--c-surface)] text-rose-700',
+};
+
+/** A row action as an icon, like every table; its name shows on hover and the action always confirms. */
+function RowAction({ icon: Icon, label, store, tone, onClick }: { icon: LucideIcon; label: string; store: string; tone: keyof typeof ACTION_TONES; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={`${label}: ${store}`}
+      className={cn('motion-micro p-1.5 rounded-icon border cursor-pointer shrink-0', ACTION_TONES[tone])}
+    >
+      <Icon className="w-3.5 h-3.5" />
+    </button>
+  );
+}
 
 /** Every store: its owner, subscription and last payment; turn a plan on, or stop it (ends the subscription). */
 export function StoresPage() {
@@ -80,7 +110,7 @@ export function StoresPage() {
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['المتجر', 'المالك', 'تاريخ الإنشاء', 'الاشتراك', 'آخر دفعة', 'الحالة', 'إجراءات'].map((h) => (
-                <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
+                <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight xl:whitespace-nowrap">
                   {h}
                 </th>
               ))}
@@ -92,44 +122,40 @@ export function StoresPage() {
             ) : (
               rows.map((s) => (
                 <Fragment key={s.id}>
-                  <tr className={rowClass(false, acc.isOpen(s.id), '')}>
+                  <tr className={cn(rowClass(false, acc.isOpen(s.id), ''), 'xl:whitespace-nowrap')}>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'store')} onClick={() => acc.toggle(s.id, 'store')} title="بيانات المتجر">
-                        <span className="font-medium text-[var(--c-text)]">{s.name}</span>
+                        <span className={cn(ONE_LINE, 'font-medium text-[var(--c-text)]')} title={s.name}>
+                          {s.name}
+                        </span>
                       </AccordionCell>
                       <a
                         href={`https://${s.slug}.${window.location.host.replace(/^dashboard\./, '')}/`}
                         target="_blank"
                         rel="noreferrer"
-                        dir="ltr"
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--c-brand)] hover:text-[var(--c-brand)]"
+                        title={`فتح المتجر: ${s.slug}`}
+                        aria-label={`فتح متجر ${s.name}`}
+                        className="motion-micro inline-flex p-1 align-middle text-[var(--c-brand)]"
                       >
-                        {s.slug}
-                        <ExternalLink className="w-3 h-3" />
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </td>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'team')} onClick={() => acc.toggle(s.id, 'team')} title="الفريق والأجهزة">
-                        {s.ownerName}
+                        <span className={ONE_LINE} title={`${s.ownerName} - ${s.ownerEmail}`}>
+                          {s.ownerName}
+                        </span>
                       </AccordionCell>
-                      <div dir="ltr" className="text-[11px] text-[var(--c-muted)]">
-                        {s.ownerEmail}
-                      </div>
                     </td>
                     <td className="py-2.5 px-1.5 tabular-nums">{day(s.createdAt)}</td>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
                           <span className="text-[var(--c-brand)]">
-                            ساري حتى {day(s.paidUntil!)}
-                            <span className="block text-[11px]">{s.trial ? 'الأسبوع المجاني' : (PLANS.find((p) => p.id === s.lastPlan)?.label ?? 'تفعيل من المنصة')}</span>
+                            {s.trial ? 'مجاني حتى' : 'حتى'} {day(s.paidUntil!)}
                           </span>
                         ) : s.paidUntil ? (
-                          <span className="text-amber-800">
-                            انتهى في {day(s.paidUntil)}
-                            {/* Stopped 3 days, then closed until a payment (owner 2026-12-11). */}
-                            <span className="block text-[11px]">{Date.now() - new Date(s.paidUntil).getTime() < 3 * 86_400_000 ? 'المتجر متوقف' : 'المتجر مغلق'}</span>
-                          </span>
+                          <span className="text-amber-800">انتهى {day(s.paidUntil)}</span>
                         ) : (
                           <span className="text-[var(--c-muted)]">لا يوجد</span>
                         )}
@@ -137,12 +163,9 @@ export function StoresPage() {
                     </td>
                     <td className="py-2.5 px-1.5">
                       {s.lastPaidAt ? (
-                        <>
-                          <div className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</div>
-                          <div className="text-[11px] text-[var(--c-muted)]">
-                            {day(s.lastPaidAt)} {s.lastMethod && `· ${s.lastMethod}`}
-                          </div>
-                        </>
+                        <span className="tabular-nums" title={[day(s.lastPaidAt), s.lastMethod].filter(Boolean).join(' - ')}>
+                          {formatMoney(s.lastAmount ?? 0)}
+                        </span>
                       ) : (
                         <span className="text-[var(--c-muted)]">لا يوجد</span>
                       )}
@@ -151,61 +174,34 @@ export function StoresPage() {
                       <AccordionCell open={acc.isOpen(s.id, 'log')} onClick={() => acc.toggle(s.id, 'log')} title="سجل الإجراءات">
                         <span
                           className={cn(
-                            'inline-block px-2 py-0.5 rounded-control text-[11px] font-medium',
+                            'inline-block whitespace-nowrap px-2 py-0.5 rounded-control text-[11px] font-medium',
                             s.status === 'blocked' || s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]',
                           )}
                         >
-                          {s.status === 'blocked' ? 'محظور' : s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
+                          {storeState(s)}
                         </span>
                       </AccordionCell>
                     </td>
                     <td className="py-2.5 px-1.5">
-                      <div className="flex flex-wrap justify-center gap-1">
+                      <div className="inline-flex items-center justify-center gap-1">
                         {s.status === 'suspended' ? (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'activate', store: s })}
-                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                            تشغيل
-                          </button>
+                          <RowAction icon={Play} label="تشغيل" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
                         ) : (
                           // Stopping is ending the subscription now (owner 2026-12-11): the same lock, close and delete.
                           s.subscribed &&
-                          s.status !== 'blocked' && (
-                            <button type="button" onClick={() => setAction({ kind: 'end', store: s })} className={cn(actionBtn, 'border-rose-300 bg-rose-50 text-rose-700')}>
-                              <Ban className="w-3.5 h-3.5" />
-                              إيقاف
-                            </button>
-                          )
+                          s.status !== 'blocked' && <RowAction icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'end', store: s })} />
                         )}
-                        <button
-                          type="button"
+                        <RowAction
+                          icon={CalendarPlus}
+                          label="تفعيل اشتراك"
+                          store={s.name}
+                          tone="plain"
                           onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
-                          className={cn(actionBtn, 'border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)]')}
-                        >
-                          <CalendarPlus className="w-3.5 h-3.5" />
-                          تفعيل اشتراك
-                        </button>
+                        />
                         {s.status === 'blocked' ? (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'unblock', store: s })}
-                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
-                          >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            فك الحظر
-                          </button>
+                          <RowAction icon={ShieldCheck} label="فك الحظر" store={s.name} tone="brand" onClick={() => setAction({ kind: 'unblock', store: s })} />
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'block', store: s })}
-                            className={cn(actionBtn, 'border-rose-300 bg-[var(--c-surface)] text-rose-700')}
-                          >
-                            <ShieldBan className="w-3.5 h-3.5" />
-                            حظر
-                          </button>
+                          <RowAction icon={ShieldBan} label="حظر" store={s.name} tone="danger" onClick={() => setAction({ kind: 'block', store: s })} />
                         )}
                       </div>
                     </td>

@@ -403,7 +403,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
   `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
   0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
-  (search, tabs, stop/restart, activate a plan, end subscription, block/unblock; a store's details
+  (search, tabs, stop/restart, activate a plan, end subscription, block/unblock; a closed row is one line from 1280px, owner 2026-12-14; a store's details
   panel `StoreDetailsPanel`: team, devices, payments with refunds, service switches, action log),
   subscription payments (paid, awaited, not completed), settings (the three plan prices in
   `platform_settings`), design requests. API list: `docs/04` section 8. A stopped store (`tenants.status`

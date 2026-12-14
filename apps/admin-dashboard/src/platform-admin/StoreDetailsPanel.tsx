@@ -85,6 +85,7 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
       <div className="space-y-2">
         <AccordionFields
           fields={[
+            { label: 'الاسم', value: d.name },
             { label: 'المعرّف', value: d.id, ltr: true },
             { label: 'الرابط', value: d.slug, ltr: true },
             { label: 'النطاقات', value: d.domains.join('، ') },
