@@ -21,11 +21,14 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
     allColumns.map((c) => c.header),
   );
   if (!choice) return;
-  const columns = choice.columns.map((k) => ({ header: k.name || k.header, value: (allColumns[k.index] ?? allColumns.find((c) => c.header === k.header))!.value }));
   const base = filename.replace(/\.csv$/i, '');
   let blob: Blob;
   // Callers start the export without awaiting it, so a failure is reported here, never silently lost.
   try {
+    const columns = choice.columns.flatMap((k) => {
+      const column = allColumns[k.index] ?? allColumns.find((c) => c.header === k.header);
+      return column ? [{ header: k.name || k.header, value: column.value }] : [];
+    });
     if (choice.format === 'xlsx') {
       // Numbers stay numbers in Excel; everything else is text.
       const cell = (v: string | number) => (typeof v === 'number' ? { value: v } : { value: String(v ?? '') });

@@ -31,7 +31,7 @@ export function AccordionRow({
   return (
     <tr id={id} className={className}>
       <td colSpan={colSpan} className="p-0">
-        <div className="motion-accordion" data-state={presence.state}>
+        <div className="motion-accordion" data-state={presence.state} inert={presence.state === 'closed'} aria-hidden={presence.state === 'closed' || undefined}>
           <div>
             <div className={cellClassName}>{presence.value.children}</div>
           </div>
