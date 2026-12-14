@@ -276,7 +276,7 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 	// An emptied list still replaces: without the call Meta keeps the old people for ever
 	// (expired carts, customers who stopped refusing) while the card says zero.
 	if fp != oldFP || fresh {
-		session := rand.Int64N(1 << 50)
+		session := rand.Int64N(1 << 50) // #nosec G404 -- a batch id for Meta, not a secret
 		for i := 0; i < max(len(hashes), 1); i += audienceBatch {
 			end := min(i+audienceBatch, len(hashes))
 			data := make([][]string, 0, end-i)
