@@ -116,6 +116,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		e.Events = []string{}
 	}
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		// One create at a time per store, so two at once cannot both pass the cap count.
+		if _, err := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtext('webhook-endpoints:' || $1::text))`, tid); err != nil {
+			return err
+		}
 		var n int
 		if err := tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM webhook_endpoints WHERE tenant_id = $1`, tid).Scan(&n); err != nil {
 			return err
@@ -173,7 +177,7 @@ func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
 		env := Envelope{ID: uuid.NewString()}
 		tag, err := tx.Exec(r.Context(), `INSERT INTO webhook_deliveries (id, tenant_id, endpoint_id, event, payload)
 			SELECT $1::uuid, $2, e.id, 'ping', jsonb_build_object('id', $1::uuid::text, 'event', 'ping', 'createdAt', NOW(), 'data', $4::jsonb)
-			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id = coco_uuid($3)`, env.ID, tid, id, `{"message": "تجربة من CoCo Orders"}`)
+			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id = coco_uuid($3) AND e.active`, env.ID, tid, id, `{"message": "تجربة من CoCo Orders"}`)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}

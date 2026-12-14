@@ -147,7 +147,7 @@ func (s *Store) Click(ctx context.Context, code string) (string, error) {
 func (s *Store) OwnDomain(ctx context.Context, tid uuid.UUID) (string, error) {
 	var d string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1`, tid).Scan(&d)
+		err := tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1 AND status = 'active' AND NOT away`, tid).Scan(&d)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

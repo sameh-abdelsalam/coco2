@@ -20,6 +20,11 @@ const MaxAttempts = 6
 // batch is how many events one store sends per run.
 const batch = 50
 
+// claimLease must outlast the whole batch: 50 events sent one by one, each up to the 15s
+// client timeout, is over 12 minutes; at 5 minutes a second worker claimed the tail and the
+// platforms received those events twice.
+const claimLease = 15 * time.Minute
+
 // Worker queues the order signals and sends the queued events of every store.
 type Worker struct {
 	pool   *pgxpool.Pool
@@ -116,7 +121,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 			}
 		}
 		for _, q := range due {
-			if _, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, q.id, now.Add(5*time.Minute)); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, q.id, now.Add(claimLease)); err != nil {
 				return err
 			}
 		}
@@ -130,15 +135,15 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 			// Switched off (or the token was removed) after queueing is not a refusal: the event
 			// waits and goes out when the merchant turns it back on. Only an event too old for
 			// the platforms to accept (7 days) fails, with the reason.
-			if q.ev.Time.Before(now.Add(-7 * 24 * time.Hour)) {
-				if err := w.record(ctx, tid, q, &PermanentError{Msg: "الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ، ومرّ على الحدث أكثر من 7 أيام."}, now); err != nil {
+			if q.ev.Time.Before(time.Now().Add(-7 * 24 * time.Hour)) {
+				if err := w.record(ctx, tid, q, &PermanentError{Msg: "الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ، ومرّ على الحدث أكثر من 7 أيام."}, time.Now()); err != nil {
 					return err
 				}
 				continue
 			}
 			if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 				_, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = $3, error = $4 WHERE tenant_id = $1 AND id = $2`,
-					tid, q.id, now.Add(30*time.Minute), "ينتظر: الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ.")
+					tid, q.id, time.Now().Add(30*time.Minute), "ينتظر: الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ.")
 				return err
 			}); err != nil {
 				return err
@@ -146,7 +151,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 			continue
 		}
 		sendErr := w.sender.Send(ctx, q.platform, cfg.Pixel(q.platform), q.ev)
-		if err := w.record(ctx, tid, q, sendErr, now); err != nil {
+		if err := w.record(ctx, tid, q, sendErr, time.Now()); err != nil {
 			return err
 		}
 	}
@@ -155,11 +160,12 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 
 // failMsg is the reason saved on an event, capped so one long platform answer cannot fill the log.
 func failMsg(err error) string {
-	msg := err.Error()
-	if r := []rune(msg); len(r) > 500 {
-		return string(r[:500])
+	// []rune replaces invalid UTF-8 from a platform answer, which PostgreSQL text would refuse.
+	r := []rune(err.Error())
+	if len(r) > 500 {
+		r = r[:500]
 	}
-	return msg
+	return string(r)
 }
 
 // record saves the answer: sent, retried later with a growing wait, or failed with the reason.
