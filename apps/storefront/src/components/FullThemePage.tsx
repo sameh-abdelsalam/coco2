@@ -77,12 +77,16 @@ export const FullThemePage: React.FC<Props> = (p) => {
     if (!el) return;
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
-      if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!a || a.target === '_blank' || a.hasAttribute('download') || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      e.preventDefault();
+      // A same-page anchor keeps the browser's own jump; only store addresses open in the app.
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
       const base = appPath('/').replace(/\/$/, '');
-      navigateTo((url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname) + url.search || '/');
+      const inside = !base || url.pathname === base || url.pathname.startsWith(`${base}/`);
+      if (!inside) return; // another store or a platform page: a real navigation
+      e.preventDefault();
+      navigateTo((base ? url.pathname.slice(base.length) : url.pathname) + url.search + url.hash || '/');
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
