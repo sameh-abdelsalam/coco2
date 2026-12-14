@@ -67,7 +67,7 @@ const follow: Record<string, () => void> = {
 };
 
 /** Areas that move the side menu's counters («يحتاج انتباهك»). */
-const COUNTED = ['orders', 'returns', 'collections', 'carts', 'conversations'];
+const COUNTED = ['orders', 'returns', 'collections', 'carts', 'damaged'];
 
 /** Starts following; the returned function stops it (sign out). */
 export function followStores(): () => void {

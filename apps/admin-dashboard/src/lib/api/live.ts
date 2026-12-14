@@ -49,7 +49,8 @@ function apply(event: string, data: unknown) {
     return id ? announceArea(`thread:${id}`) : undefined;
   }
   if (!event.startsWith('order.')) return;
-  const order = data as LiveOrder;
+  const order = data as LiveOrder | null;
+  if (!order?.orderId) return; // a malformed event must not break the stream reader
   // The screens of this one order (its shipments panel) read again; others stay.
   announceArea(`order:${order.orderId}`);
   // An open orders list reads its page again: the change may move orders between tabs and pages.

@@ -47,7 +47,9 @@ async function read(body: NonNullable<Response['body']>, onEvent: StreamHooks['o
         const msg = JSON.parse(data.slice(6)) as { event: string; data?: unknown };
         onEvent(id, msg.event, msg.data);
       } catch {
-        // A malformed event is skipped; the next one still applies.
+        // A malformed event is skipped, but its id still counts as seen: without that, every
+        // reconnect replays the same unreadable event forever.
+        if (id) onEvent(id, '', undefined);
       }
     }
   }
@@ -68,6 +70,7 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
     const onStop = () => conn.abort();
     stop.addEventListener('abort', onStop);
     let idle = false;
+    let openedAt = 0;
     // What the server asked for (Retry-After): the random part comes on top, never taken off it.
     let atLeast = 0;
     const offIdle = h.onIdle(() => {
@@ -90,8 +93,7 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
       const retry = Number(res.headers.get('Retry-After'));
       if ((res.status === 429 || res.status === 503) && retry > 0) atLeast = retry * 1000;
       if (!res.ok || !res.body) throw new Error(String(res.status));
-      delay = 1000;
-      failures = 0;
+      openedAt = Date.now();
       if (reconnecting && !h.lastId()) h.onGap();
       await read(res.body, h.onEvent);
     } catch {
@@ -104,6 +106,13 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
     reconnecting = true;
     // Paused because no tab is in view: wait for one, then resume from the last id at once.
     if (idle) continue;
+    // Only a connection that stayed up a while proves the stream is healthy: one that opens
+    // and closes at once (a proxy or a restarting API) is a failure like any other, so the
+    // backoff grows and the pages start checking themselves instead of reconnecting forever.
+    if (openedAt && Date.now() - openedAt >= 10_000) {
+      failures = 0;
+      delay = 1000;
+    }
     h.onDown(++failures);
     await sleep(atLeast + jitter(delay), stop);
     delay = Math.min(delay * 2, 30000);

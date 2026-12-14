@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createCollection } from '@/lib/collection';
 import { heldTile, remitErrors } from '@/lib/collections-store';
 
 describe('heldTile', () => {
@@ -36,5 +37,31 @@ describe('remitErrors', () => {
   it('refuses more than was collected and negative fees', () => {
     expect(remitErrors(100, 90, 20).received).toBeTruthy();
     expect(remitErrors(100, 90, -5).fees).toBeTruthy();
+  });
+});
+
+describe('collection remove', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('drops a removed record after the fade-out', () => {
+    vi.useFakeTimers();
+    const store = createCollection([{ id: 'a' }, { id: 'b' }]);
+    store.remove(['a']);
+    expect(store.getAll().map((x) => x.id)).toEqual(['a', 'b']); // still fading
+    vi.advanceTimersByTime(140);
+    expect(store.getAll().map((x) => x.id)).toEqual(['b']);
+  });
+
+  it('keeps a record that comes back inside the fade-out window', () => {
+    vi.useFakeTimers();
+    const store = createCollection([{ id: 'a' }, { id: 'b' }]);
+    store.remove(['a']);
+    store.add({ id: 'a' }); // a live read or an undo brings it back at once
+    vi.advanceTimersByTime(1000);
+    expect(store.getAll().map((x) => x.id)).toEqual(['a', 'b']);
+    store.remove(['b']);
+    store.set([{ id: 'a' }, { id: 'b' }]); // a whole-list read that still holds it
+    vi.advanceTimersByTime(1000);
+    expect(store.getAll().map((x) => x.id)).toEqual(['a', 'b']);
   });
 });

@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 // merchant dashboard. Relative asset paths, so nginx can serve it at the secret path set on the server.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { 'import.meta.env.VITE_BUILD_ID': JSON.stringify(String(Date.now())) },
   base: './',
   server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
