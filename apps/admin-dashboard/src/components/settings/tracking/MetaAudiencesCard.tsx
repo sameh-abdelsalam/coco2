@@ -9,6 +9,7 @@ import { fetchAdsLink, fetchAudiences, setAudience, type AudienceKind, type Meta
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { formatCairoTime } from '@/lib/order-dates';
 
 const COPY: Record<AudienceKind, { label: string; description: string }> = {
   buyers: {
@@ -70,7 +71,7 @@ export function MetaAudiencesCard() {
                   tone={a.syncedAt ? 'success' : 'waiting'}
                   text={
                     a.syncedAt
-                      ? `آخر تحديث ${new Date(a.syncedAt).toLocaleString('ar-EG-u-nu-latn')}: ${a.people.toLocaleString('en-US')} عميل${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
+                      ? `آخر تحديث ${formatCairoTime(a.syncedAt)}: ${a.people.toLocaleString('en-US')} عميل${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
                       : 'ستُرسل القائمة إلى Meta خلال دقائق.'
                   }
                 />

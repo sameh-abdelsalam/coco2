@@ -6,7 +6,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { Card } from '@/components/ui/card';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
-import { apiDay, monthStart, useAdSources } from './use-ad-sources';
+import { monthStart, useAdSources } from './use-ad-sources';
+import { todayISO } from '@/lib/order-dates';
 
 const GRID = 'grid grid-cols-[1.2fr_1fr_0.8fr_1fr_1fr_0.8fr] gap-2 px-3 py-2';
 const money = (n: number) => formatMoney(Math.round(n));
@@ -18,7 +19,7 @@ const money = (n: number) => formatMoney(Math.round(n));
  * kept after returns and refunds (a full return counts as nothing).
  */
 export function AdReturnsCard({ t, set, section }: TrackingCardProps) {
-  const rows = useAdSources(monthStart(), apiDay(new Date()));
+  const rows = useAdSources(monthStart(), todayISO());
   return (
     <Card
       icon={TrendingUp}

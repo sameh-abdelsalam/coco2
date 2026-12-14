@@ -3,7 +3,7 @@ import { BellRing, Wallet } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
-import { Chips, SectionActions, UnitInput } from '@/components/common/form';
+import { Chips, FieldError, SectionActions, UnitInput } from '@/components/common/form';
 import { CouponSelect } from '@/components/common/CouponSelect';
 import { HourSelect } from '@/components/common/HourSelect';
 import type { SectionOf } from '@/lib/section-save';
@@ -15,6 +15,7 @@ type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: Se
 
 /** Reminders of an unanswered confirmation request. */
 const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
+  const [error, setError] = React.useState('');
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
   const quiet = m.quiet ?? null;
@@ -33,7 +34,7 @@ const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
       <Collapse open={r.count > 0} innerClassName="space-y-3">
         <label className="flex flex-col gap-1.5 max-w-sm">
           <span className="text-xs font-bold text-[var(--c-text-2)]">يُرسل بعد وصول طلب التأكيد بمدة</span>
-          <UnitInput value={String(r.afterHours)} onChange={(v) => setR({ afterHours: Number(v) || 0 })} unit="ساعة" />
+          <UnitInput value={String(r.afterHours)} onChange={(v) => (setR({ afterHours: Number(v) || 0 }), setError(''))} unit="ساعة" />
           <span className="text-[11px] text-[var(--c-muted)]">من نصف ساعة إلى 48 ساعة، والتذكير الثاني بعد نفس المدة. اجعلها أقل من مهلة الرد.</span>
         </label>
         <Switch
@@ -61,7 +62,15 @@ const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
           <HourSelect label="إلى الساعة" value={quiet?.to ?? 9} onChange={(h) => set({ quiet: { from: quiet?.from ?? 23, to: h } })} />
         </Collapse>
       </Collapse>
-      <SectionActions saveLabel="حفظ تذكير التأكيد" section={section('reminder', ['confirmReminder', 'quiet'])} />
+      <FieldError message={error} />
+      <SectionActions
+        saveLabel="حفظ تذكير التأكيد"
+        section={section('reminder', ['confirmReminder', 'quiet'], () => {
+          const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى 48 ساعة.' : '';
+          setError(bad);
+          return !bad;
+        })}
+      />
     </Card>
   );
 };

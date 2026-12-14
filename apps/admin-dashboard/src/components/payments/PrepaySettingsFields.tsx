@@ -25,7 +25,7 @@ export const PrepaySettingsFields: React.FC<{
       onChange={(id) => onChange({ mode: id as PrepaySettings['mode'] })}
       options={[
         { id: 'full', label: 'قيمة الطلب كاملة' },
-        { id: 'deposit', label: 'عربون فقط' },
+        { id: 'deposit', label: 'دفع جزئي فقط' },
         { id: 'choice', label: 'يختار العميل' },
       ]}
     />
@@ -34,7 +34,7 @@ export const PrepaySettingsFields: React.FC<{
         which question it belongs to); inputs keep a reading width, the rows span the card. */}
     <Collapse open={p.mode !== 'full'} innerClassName="space-y-3">
       <Chips
-        label="كيف يُحسب العربون"
+        label="كيف يُحسب الدفع الجزئي"
         value={p.depositRule}
         onChange={(id) => onChange({ depositRule: id as PrepaySettings['depositRule'] })}
         options={[
@@ -44,12 +44,12 @@ export const PrepaySettingsFields: React.FC<{
         ]}
       />
       <Collapse open={p.depositRule === 'fixed'}>
-        <Field error={errors.depositValue} label="مبلغ العربون" hint="يحوّله العميل مقدمًا على كل طلب." className="max-w-sm">
+        <Field error={errors.depositValue} label="مبلغ الدفع الجزئي" hint="يحوّله العميل مقدمًا على كل طلب." className="max-w-sm">
           <UnitInput value={numStr(p.depositValue)} onChange={(v) => onChange({ depositValue: toNum(v) })} unit="ج.م" />
         </Field>
       </Collapse>
       <Collapse open={p.depositRule === 'percent'}>
-        <Field error={errors.depositValue} label="نسبة العربون" hint="تُحسب من قيمة الطلب. مثال: 20% على طلب 500 ج.م عربون 100 ج.م." className="max-w-sm">
+        <Field error={errors.depositValue} label="نسبة الدفع الجزئي" hint="تُحسب من قيمة الطلب. مثال: 20% على طلب 500 ج.م دفع جزئي 100 ج.م." className="max-w-sm">
           <UnitInput value={numStr(p.depositPercent)} onChange={(v) => onChange({ depositPercent: toNum(v) })} unit="%" />
         </Field>
       </Collapse>
@@ -62,10 +62,10 @@ export const PrepaySettingsFields: React.FC<{
         onChange={(id) => onChange({ defaultChoice: id as PrepaySettings['defaultChoice'] })}
         options={[
           { id: 'full', label: 'الدفع الكامل' },
-          { id: 'deposit', label: 'العربون' },
+          { id: 'deposit', label: 'الدفع الجزئي' },
         ]}
       />
-      <Field error={errors.depositMinOrder} label="أقل قيمة طلب يظهر عندها العربون (اختياري)" hint="اتركها فارغة ليظهر العربون لكل الطلبات." className="max-w-sm">
+      <Field error={errors.depositMinOrder} label="أقل قيمة طلب يظهر عندها الدفع الجزئي (اختياري)" hint="اتركها فارغة ليظهر الدفع الجزئي لكل الطلبات." className="max-w-sm">
         <UnitInput value={numStr(p.depositMinOrder)} onChange={(v) => onChange({ depositMinOrder: toNum(v) })} unit="ج.م" />
       </Field>
     </Collapse>
