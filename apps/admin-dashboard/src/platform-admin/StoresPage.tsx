@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { CalendarPlus, CirclePause, Gift, Play, ShieldBan, ShieldCheck, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
@@ -60,9 +60,14 @@ export function StoresPage() {
   const [trial, setTrial] = useState<{ amount: string; unit: 'days' | 'minutes' }>({ amount: '7', unit: 'days' });
   const acc = useRowAccordion<StorePanel>();
 
+  // The dialog closes before the write lands, so a second confirm could send the same
+  // activation or trial again while the first is on its way: one action at a time.
+  const running = useRef(false);
   const run = async () => {
-    if (!action) return;
+    if (!action || running.current) return;
     const { kind, store } = action;
+    if (kind === 'trial' && !(Number(trial.amount) >= 1)) return notify.error('اكتب مدة صحيحة للتجربة المجانية');
+    running.current = true;
     setAction(null);
     try {
       // Stopping never touches the subscription: the store returns as it was (owner 2026-12-14).
@@ -90,6 +95,8 @@ export function StoresPage() {
       reload();
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
+    } finally {
+      running.current = false;
     }
   };
 
