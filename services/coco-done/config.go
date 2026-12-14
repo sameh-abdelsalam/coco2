@@ -43,7 +43,7 @@ func loadConfig() config {
 
 func seconds(key string, def int) time.Duration {
 	n, err := strconv.Atoi(env(key, strconv.Itoa(def)))
-	if err != nil || n < 0 {
+	if err != nil || n < 0 || n > 3600 {
 		n = def
 	}
 	return time.Duration(n) * time.Second

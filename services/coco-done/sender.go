@@ -34,7 +34,7 @@ type sender struct {
 	cfg  config
 	s    *session
 	pub  *publisher
-	poll func(id string, options []string, chat types.JID) // remembers a sent poll
+	poll func(tenant, id string, options []string, chat types.JID) // remembers a sent poll
 	jobs chan sendJob
 	done chan struct{}
 	once sync.Once
@@ -53,6 +53,8 @@ func (snd *sender) enqueue(j sendJob) error {
 	default:
 	}
 	select {
+	case <-snd.done:
+		return errNoSession
 	case snd.jobs <- j:
 		return nil
 	default:
@@ -151,7 +153,7 @@ func (snd *sender) send(j sendJob) (string, error) {
 		poll := cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)
 		if pr, err := cli.SendMessage(ctx, to, poll); err == nil {
 			if snd.poll != nil {
-				snd.poll(pr.ID, j.Poll.Options, to.ToNonAD())
+				snd.poll(snd.s.tenant, pr.ID, j.Poll.Options, to.ToNonAD())
 			}
 			keepPollSecret(ctx, cli, to, pr.ID, poll.GetMessageContextInfo().GetMessageSecret())
 		} else {
