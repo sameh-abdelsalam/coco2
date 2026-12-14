@@ -29,11 +29,11 @@ export function refundAmount(amount: string, left: number): number | null {
 const ACTIONS: Record<string, string> = {
   paid: 'دفع اشتراك',
   activated: 'تفعيل اشتراك من المنصة',
-  stopped: 'إيقاف (إنهاء الاشتراك)',
+  stopped: 'إنهاء الاشتراك',
   blocked: 'حظر',
   unblocked: 'فك الحظر',
-  status_active: 'تشغيل',
-  status_suspended: 'إيقاف قديم',
+  status_active: 'تفعيل المتجر',
+  status_suspended: 'إيقاف المتجر',
   deleted: 'حذف المتجر',
   refunded: 'استرداد مبلغ',
   service_off: 'إيقاف خدمة',
@@ -48,7 +48,7 @@ const SERVICES: { id: StoreService; label: string; note: string }[] = [
   { id: 'shipping', label: 'ربط شركات الشحن', note: 'إنشاء الشحنات عند شركات الشحن المربوطة' },
 ];
 const SERVICE_NAME = Object.fromEntries(SERVICES.map((x) => [x.id, x.label])) as Record<string, string>;
-const STATE = { open: 'يعمل', paused: 'متوقف', closed: 'مغلق' };
+const STATE = { open: 'يعمل', paused: 'منتهي الاشتراك', closed: 'مغلق' };
 
 /** The details of one store under its row; read once, then refreshed in the background (tick). */
 export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: StorePanel; tick: number }) {
@@ -89,7 +89,7 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
             { label: 'المعرّف', value: d.id, ltr: true },
             { label: 'الرابط', value: d.slug, ltr: true },
             { label: 'النطاقات', value: d.domains.join('، ') },
-            { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${at(d.blockedAt)}` : STATE[d.state] },
+            { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${at(d.blockedAt)}` : d.status === 'suspended' ? 'موقوف من الإدارة' : STATE[d.state] },
             { label: 'الاشتراك حتى', value: at(d.paidUntil) + (d.trial ? ' (الأسبوع المجاني)' : '') },
             { label: 'أُنشئ', value: at(d.createdAt) },
             { label: 'الطلبات', value: String(d.counts.orders) },

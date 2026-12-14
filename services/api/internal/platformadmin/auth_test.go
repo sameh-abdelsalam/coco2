@@ -39,7 +39,7 @@ func TestMerchantTokenRefused(t *testing.T) {
 func TestWriteNeedsClientHeader(t *testing.T) {
 	a := NewAuth(nil, nil, nil, nil, "0123456789abcdef0123456789abcdef", []string{"admin@example.com"}, "")
 	h := a.require(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
-	req := httptest.NewRequest(http.MethodPost, "/platform/stores/x/end", nil)
+	req := httptest.NewRequest(http.MethodPost, "/platform/stores/x/block", nil)
 	req.AddCookie(&http.Cookie{Name: cookieName, Value: "any"})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

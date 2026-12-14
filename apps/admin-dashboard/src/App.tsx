@@ -18,7 +18,7 @@ import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { ExportColumnsPrompt } from '@/components/common/ExportColumnsPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
-import { SubscriptionLock } from '@/components/layout/SubscriptionLock';
+import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
@@ -42,10 +42,18 @@ export function App() {
   // A transition: the page on screen stays until the next one is ready, never a loading screen between pages.
   const handleNavigate = (pageId: string) => startTransition(() => void navigate(pageId === 'home' ? '/' : `/${pageId}`));
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
-  // Ended unpaid (owner 2026-12-11): only the subscription page opens until a payment.
+  // Stopped by the platform, or ended unpaid: the closed-store page replaces the whole dashboard (owner 2026-12-14).
   const sub = useSubscription();
-  const locked = sub.suspended || (sub.ended && location.pathname !== '/settings/subscription');
-  useDocumentTitle(currentMeta.title);
+  const closed = sub.suspended ? 'suspended' : sub.ended ? (sub.trial ? 'trial' : 'ended') : null;
+  useDocumentTitle(closed ? (closed === 'suspended' ? 'المتجر موقوف' : 'الاشتراك') : currentMeta.title);
+
+  if (closed)
+    return (
+      <>
+        <StoreClosedPage reason={closed} />
+        <Toaster />
+      </>
+    );
 
   return (
     <SidebarProvider defaultOpen={true}>
@@ -60,11 +68,7 @@ export function App() {
         <Suspense fallback={<PageLoading />}>
           <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
             <PageNoticesHost title={currentMeta.title}>
-              {locked ? (
-                <SubscriptionLock trial={sub.trial} suspended={sub.suspended} />
-              ) : (
-                <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
-              )}
+              <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
             </PageNoticesHost>
           </div>
         </Suspense>

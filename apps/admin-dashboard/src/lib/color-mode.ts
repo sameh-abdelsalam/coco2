@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 /** The dashboard's look, dark (default) or light, kept on this browser (owner, 2026-12-13). */
 const KEY = 'coco-color-mode';
@@ -27,4 +27,12 @@ export function useColorMode() {
     setLight(next);
   };
   return { light, toggle };
+}
+
+/** The light look while the calling screen is shown, whatever this browser saved (the closed-store page). */
+export function useForcedLight() {
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('light');
+    return () => void applyColorMode();
+  }, []);
 }

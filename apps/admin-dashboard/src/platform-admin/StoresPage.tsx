@@ -26,7 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'suspended', label: 'موقوفة' },
 ];
 
-type Action = { kind: 'activate' | 'subscribe' | 'end' | 'block' | 'unblock'; store: StoreRow };
+type Action = { kind: 'activate' | 'subscribe' | 'stop' | 'block' | 'unblock'; store: StoreRow };
 type PlanId = '3m' | '6m' | '9m';
 
 // The plans the platform can turn on for a store (billing plans: paid months plus gift months).
@@ -38,15 +38,15 @@ const PLANS: { id: PlanId; label: string }[] = [
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
 
-/** The store's state in one word. Not paid: stopped for 3 days, then closed until a payment (owner 2026-12-11). */
+/** The store's state in one word: stopped is the platform's doing; not paid is ended for 3 days, then closed until a payment. */
 export function storeState(s: Pick<StoreRow, 'status' | 'subscribed' | 'paidUntil'>, now = Date.now()): string {
   if (s.status === 'blocked') return 'محظور';
   if (s.status === 'suspended') return 'متوقف';
-  if (!s.subscribed) return s.paidUntil && now - new Date(s.paidUntil).getTime() >= 3 * 86_400_000 ? 'مغلق' : 'متوقف';
+  if (!s.subscribed) return s.paidUntil && now - new Date(s.paidUntil).getTime() >= 3 * 86_400_000 ? 'مغلق' : 'منتهي';
   return s.status === 'maintenance' ? 'صيانة' : 'يعمل';
 }
 
-/** Every store: its owner, subscription and last payment; turn a plan on, or stop it (ends the subscription). */
+/** Every store: its owner, subscription and last payment; stop or restart it, turn a plan on, or block it. */
 export function StoresPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
@@ -62,13 +62,13 @@ export function StoresPage() {
     const { kind, store } = action;
     setAction(null);
     try {
-      // Only a store stopped the old way (status suspended) is restarted; stopping now ends the subscription.
+      // Stopping never touches the subscription: the store returns as it was (owner 2026-12-14).
       if (kind === 'activate') await platformApi.setStatus(store.id, 'active');
-      if (kind === 'end') await platformApi.endSubscription(store.id);
+      if (kind === 'stop') await platformApi.setStatus(store.id, 'suspended');
       if (kind === 'subscribe') await platformApi.activate(store.id, plan);
       if (kind === 'block') await platformApi.block(store.id);
       if (kind === 'unblock') await platformApi.unblock(store.id);
-      notify.success({ activate: 'تم تشغيل المتجر', subscribe: 'تم تفعيل الاشتراك', block: 'تم حظر المتجر', unblock: 'تم فك حظر المتجر', end: 'تم إيقاف المتجر' }[kind], {
+      notify.success({ activate: 'تم تفعيل المتجر', subscribe: 'تم تفعيل الاشتراك', block: 'تم حظر المتجر', unblock: 'تم فك حظر المتجر', stop: 'تم إيقاف المتجر' }[kind], {
         description: store.name,
       });
       reload();
@@ -151,11 +151,11 @@ export function StoresPage() {
                     <td className="py-2.5 px-1.5">
                       <div className="inline-flex items-center justify-center gap-1">
                         {s.status === 'suspended' ? (
-                          <RowAction icon={Play} label="تشغيل" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
+                          <RowAction icon={Play} label="تفعيل" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
                         ) : (
-                          // Stopping is ending the subscription now (owner 2026-12-11): the same lock, close and delete.
-                          s.subscribed &&
-                          s.status !== 'blocked' && <RowAction icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'end', store: s })} />
+                          s.status !== 'blocked' && (
+                            <RowAction icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'stop', store: s })} />
+                          )
                         )}
                         <RowAction
                           icon={CalendarPlus}
@@ -194,14 +194,14 @@ export function StoresPage() {
       <ConfirmDialog
         open={action !== null}
         doneMessage={false}
-        destructive={action?.kind === 'end' || action?.kind === 'block'}
+        destructive={action?.kind === 'stop' || action?.kind === 'block'}
         title={
           action
-            ? { activate: 'تشغيل المتجر', subscribe: 'تفعيل اشتراك', block: 'حظر المتجر نهائيًا', unblock: 'فك حظر المتجر', end: 'إيقاف المتجر' }[action.kind] +
+            ? { activate: 'تفعيل المتجر', subscribe: 'تفعيل اشتراك', block: 'حظر المتجر نهائيًا', unblock: 'فك حظر المتجر', stop: 'إيقاف المتجر' }[action.kind] +
               `: ${action.store.name}`
             : ''
         }
-        confirmLabel={action ? { activate: 'تشغيل', subscribe: 'تفعيل', block: 'حظر', unblock: 'فك الحظر', end: 'إيقاف' }[action.kind] : ''}
+        confirmLabel={action ? { activate: 'تفعيل', subscribe: 'تفعيل', block: 'حظر', unblock: 'فك الحظر', stop: 'إيقاف' }[action.kind] : ''}
         description={
           action?.kind === 'subscribe' ? (
             <div className="space-y-2">
@@ -232,7 +232,7 @@ export function StoresPage() {
               'يعود صاحب المتجر إلى صفحة الاشتراك فقط، لأن اشتراكه منتهٍ؛ لا يستقبل المتجر الطلبات حتى يُفعَّل اشتراك.'
             )
           ) : (
-            'يتوقف المتجر الآن كما عند انتهاء الاشتراك، دون استرداد للمبلغ: تُقفل لوحة التحكم عدا صفحة الاشتراك ويتوقف استقبال الطلبات، ويُغلق المتجر بعد 3 أيام، وتُحذف بياناته بعد 30 يومًا من الإغلاق (90 يومًا إذا دفع من قبل). يعود المتجر بدفع الاشتراك أو بتفعيل باقة.'
+            'تظهر لصاحب المتجر وفريقه صفحة أن المتجر موقوف من الإدارة مع رقم التواصل، ويتوقف استقبال الطلبات. لا يتغير الاشتراك ولا تُحذف البيانات، ومدة الاشتراك تستمر في العد. يعود المتجر كما كان بزر «تفعيل».'
           )
         }
         onConfirm={run}

@@ -23,6 +23,7 @@ import (
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
@@ -92,7 +93,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	}
 	st := Status{Price: prices["9m"]}
 	var inFreeWeek bool // no plan turned on from the platform panel either
-	if err = s.pool.QueryRow(ctx, `SELECT paid_until, COALESCE(paid_until <= created_at + INTERVAL '8 days', TRUE) FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
+	if err = s.pool.QueryRow(ctx, `SELECT t.paid_until, `+db.FreeWeek+` FROM tenants t WHERE t.id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
 		return st, err
 	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
@@ -236,6 +237,10 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, detail, by_who) VALUES ($1, 'paid', $2, 'EasyKash')`,
 			tid, fmt.Sprintf("%d ج.م، %d شهور", int64(amount)/100, months)); err != nil {
+			return err
+		}
+		// The warnings about the old period's end are untrue now.
+		if err := notify.ClearKindInTx(ctx, tx, tid, notify.KindBilling); err != nil {
 			return err
 		}
 		// The subscription page shows the payment at once.

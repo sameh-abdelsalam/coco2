@@ -61,7 +61,6 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Post("/stores/{id}/activate", h.activate)
 		r.Post("/stores/{id}/block", h.block)
 		r.Post("/stores/{id}/unblock", h.unblock)
-		r.Post("/stores/{id}/end", h.end)
 		r.Get("/payments", h.payments)
 		r.Get("/design-requests", h.designRequests)
 		r.Post("/design-requests/{store}/{id}", h.answerDesign)
@@ -310,20 +309,6 @@ func (h *Handler) activate(w http.ResponseWriter, r *http.Request) {
 	h.log.Info("platform store activated", "store", id, "plan", req.Plan, "by", r.Context().Value(emailKey{}))
 	h.logAction(r, id, "activated", req.Plan)
 	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
-}
-
-func (h *Handler) end(w http.ResponseWriter, r *http.Request) {
-	id, ok := storeID(w, r)
-	if !ok {
-		return
-	}
-	if err := h.store.EndSubscription(r.Context(), id); err != nil {
-		h.fail(w, "end subscription", err)
-		return
-	}
-	h.log.Info("platform store end", "store", id, "by", r.Context().Value(emailKey{}))
-	h.logAction(r, id, "stopped", "")
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) settings(w http.ResponseWriter, r *http.Request) {

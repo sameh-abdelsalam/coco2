@@ -10,6 +10,7 @@ import (
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -72,7 +73,7 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.slug::text, t.status, t.created_at, t.paid_until,
-				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COALESCE(p.plan, ''), p.paid_at IS NULL AND COALESCE(t.paid_until <= t.created_at + INTERVAL '8 days', TRUE), COUNT(*) OVER ()
+				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COALESCE(p.plan, ''), p.paid_at IS NULL AND `+db.FreeWeek+`, COUNT(*) OVER ()
 			FROM tenants t
 			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
 			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method, plan FROM subscription_payments
@@ -112,9 +113,13 @@ var ErrStoreBlocked = errors.New("billing: store is blocked")
 
 // SetStoreStatus stops (suspended) or restarts (active) a store; a stopped store's team cannot
 // sign in and its shop stops answering. A blocked store is refused here: restarting it this way
-// would leave its bans and blocked_at behind and could make it deletable at once.
+// would leave its bans and blocked_at behind and could make it deletable at once. The subscription is
+// not touched by a stop (owner, 2026-12-14); one that ended meanwhile counts from the restart, so the
+// store asks for the payment and is never closed or deleted at once.
 func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1 AND status <> 'blocked'`, tid, status)
+	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2::text,
+		paid_until = CASE WHEN $2::text = 'active' AND status = 'suspended' THEN GREATEST(paid_until, NOW()) ELSE paid_until END
+		WHERE id = $1 AND status <> 'blocked'`, tid, status)
 	if err == nil && tag.RowsAffected() == 0 {
 		var current string
 		if qerr := s.pool.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1`, tid).Scan(&current); qerr == nil && current == "blocked" {
@@ -152,7 +157,10 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 		// free week anywhere (the bar, the free-week messages) and the activation shows in its payments.
 		_, err = tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, status, paid_at, plan, months)
 			VALUES ($1, 0, 'platform', 'paid', NOW(), $2, $3)`, tid, p.ID, p.Paid+p.Gift)
-		return err
+		if err != nil {
+			return err
+		}
+		return notify.ClearKindInTx(ctx, tx, tid, notify.KindBilling)
 	})
 	if err != nil {
 		return nil, err
@@ -161,18 +169,6 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 		events.Publish(tid, "subscription.changed", nil)
 	}
 	return until, err
-}
-
-// EndSubscription ends a store's subscription now.
-func (s *Store) EndSubscription(ctx context.Context, tid uuid.UUID) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET paid_until = LEAST(paid_until, NOW()) WHERE id = $1`, tid)
-	if err == nil && tag.RowsAffected() == 0 {
-		return ErrNoStore
-	}
-	if err == nil {
-		events.Publish(tid, "subscription.changed", nil)
-	}
-	return err
 }
 
 // PaymentRow is one subscription payment attempt.

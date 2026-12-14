@@ -9,3 +9,8 @@ const StoreState = `CASE WHEN t.paid_until > NOW() THEN 'open'
 // StoreOpen is the SQL condition of a store whose subscription runs (alias t): workers skip the rest.
 // A store the platform stopped or blocked runs nothing either.
 const StoreOpen = `(t.status = 'active' AND COALESCE(t.paid_until > NOW(), FALSE))`
+
+// FreeWeek is the SQL condition of an end date that is still the free week's (alias t): a store that
+// never paid and has it is, or was, on the free week. An end already passed counts too: restarting a
+// stopped store may have moved it to that day (billing.SetStoreStatus).
+const FreeWeek = `COALESCE(t.paid_until <= GREATEST(t.created_at + INTERVAL '8 days', NOW()), TRUE)`
