@@ -63,6 +63,17 @@ func AddInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, title, body, l
 	return events.Notify(ctx, tx, tid, "notification.created", n)
 }
 
+// ClearKindInTx removes every notification of one kind, inside the caller's tenant transaction, and
+// tells open dashboards to read the bell again: a subscription that runs again makes every earlier
+// warning about its end untrue (owner, 2026-12-14).
+func ClearKindInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind string) error {
+	tag, err := tx.Exec(ctx, `DELETE FROM notifications WHERE tenant_id = $1 AND kind = $2`, tid, kind)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	return events.Notify(ctx, tx, tid, "notifications.changed", map[string]any{})
+}
+
 func clip(s string, max int) string {
 	if r := []rune(s); len(r) > max {
 		return string(r[:max]) + "..."

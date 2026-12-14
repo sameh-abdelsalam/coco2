@@ -79,6 +79,11 @@ func TestActivateGrantsAndRecords(t *testing.T) {
 	if _, err := s.Activate(ctx, uuid.New(), "3m"); err != ErrNoStore {
 		t.Fatalf("unknown store: %v", err)
 	}
+	// Warnings about the old end go once the plan runs (owner 2026-12-14); other notices stay.
+	if _, err := pool.Exec(ctx, `INSERT INTO notifications (tenant_id, kind, title, link) VALUES ($1, 'billing', 'انتهى الاشتراك', '/settings/subscription'),
+		($1, 'store_order', 'طلب جديد', '/orders')`, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
 	until, err := s.Activate(ctx, u.TenantID, "3m")
 	if err != nil || until == nil || until.Before(time.Now().AddDate(0, 2, 0)) {
 		t.Fatalf("activate: %v %v", until, err)
@@ -86,5 +91,9 @@ func TestActivateGrantsAndRecords(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1 AND method = 'platform' AND status = 'paid' AND amount_piasters = 0`, u.TenantID).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("activation records: %d %v", n, err)
+	}
+	var billing, other int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE kind = 'billing'), COUNT(*) FILTER (WHERE kind <> 'billing') FROM notifications WHERE tenant_id = $1`, u.TenantID).Scan(&billing, &other); err != nil || billing != 0 || other != 1 {
+		t.Fatalf("notices after activation: billing %d other %d %v", billing, other, err)
 	}
 }
