@@ -30,3 +30,24 @@ func TestApplyEdits(t *testing.T) {
 		t.Fatalf("replaceAll: %q %q", msg, texts["home"])
 	}
 }
+
+// A replace-all chain cannot expand a text without bound.
+func TestApplyEditsExpansionBounded(t *testing.T) {
+	texts := map[string]string{"home": strings.Repeat("a", 1000)}
+	get := func(in string) (string, bool) { v, ok := texts[in]; return v, ok }
+	set := func(in, v string) { texts[in] = v }
+	edits := make([]edit, 0, 30)
+	for range 30 {
+		edits = append(edits, edit{In: "home", Old: "a", New: "aa", ReplaceAll: true})
+	}
+	if msg := applyEdits(edits, get, set); msg == "" {
+		t.Fatal("unbounded expansion accepted")
+	}
+	if len(texts["home"]) != 1000 {
+		t.Fatal("a refused edit chain still changed the text")
+	}
+	many := make([]edit, 201)
+	if msg := applyEdits(many, get, set); msg == "" {
+		t.Fatal("more than 200 edits accepted")
+	}
+}

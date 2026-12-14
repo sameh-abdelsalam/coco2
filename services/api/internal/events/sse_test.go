@@ -63,3 +63,15 @@ func TestFutureID(t *testing.T) {
 		t.Fatal("a real id is not future")
 	}
 }
+
+// A family nobody listed is the owner's only: a new area must not reach every member by
+// accident, while the open families still do.
+func TestAllowedUnknownFamilyIsOwnerOnly(t *testing.T) {
+	none := func(string) bool { return false }
+	if Allowed("newarea.changed", "", none) || Allowed("wa-log.changed", "", none) || Allowed("stock.changed", "", none) {
+		t.Fatal("an unlisted or owner area reached a member without permission")
+	}
+	if !Allowed("store.status", "", none) || !Allowed("notifications.changed", "", none) {
+		t.Fatal("open families must reach every member")
+	}
+}

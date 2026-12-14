@@ -55,7 +55,7 @@ func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
 	var tid uuid.UUID
 	var active bool
 	err := s.pool.QueryRow(ctx, `UPDATE ai_tool_tokens a SET last_used_at = NOW() FROM tenants t
-		WHERE a.token_hash = $1 AND t.id = a.tenant_id RETURNING a.tenant_id, COALESCE(t.paid_until > NOW(), FALSE)`, hashToken(token)).Scan(&tid, &active)
+		WHERE a.token_hash = $1 AND t.id = a.tenant_id RETURNING a.tenant_id, COALESCE(t.paid_until > NOW() AND t.period_kind IN ('paid', 'manual') AND t.status NOT IN ('suspended', 'blocked'), FALSE)`, hashToken(token)).Scan(&tid, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrUnknownToken
 	}
@@ -67,7 +67,7 @@ func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
 
 func (s *Tokens) subscribed(ctx context.Context, tid uuid.UUID) (bool, error) {
 	var active bool
-	err := s.pool.QueryRow(ctx, `SELECT COALESCE(paid_until > NOW(), FALSE) FROM tenants WHERE id = $1`, tid).Scan(&active)
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(paid_until > NOW() AND period_kind IN ('paid', 'manual') AND status NOT IN ('suspended', 'blocked'), FALSE) FROM tenants WHERE id = $1`, tid).Scan(&active)
 	return active, err
 }
 
