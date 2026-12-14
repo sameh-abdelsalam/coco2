@@ -5,7 +5,9 @@
 package paypage
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"path"
@@ -65,6 +67,9 @@ func (h *Handler) page(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("X-Robots-Tag", "noindex")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
+	// The page is one inline script and style and talks only to this origin: nothing else may
+	// load, frame, or be submitted from it, even if a store-written value ever reached markup.
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	_, _ = w.Write(page)
 }
 
@@ -72,7 +77,10 @@ func (h *Handler) allowed(w http.ResponseWriter, r *http.Request, key string, li
 	if h.limiter == nil {
 		return true
 	}
-	ok, _, _, err := h.limiter.Allow(r.Context(), key+":"+r.RemoteAddr, limit, time.Minute)
+	// Per address and per link: customers behind one NAT do not lock each other out, and
+	// guessing references on one order is limited whoever asks.
+	sum := sha256.Sum256([]byte(chi.URLParam(r, "token")))
+	ok, _, _, err := h.limiter.Allow(r.Context(), key+":"+r.RemoteAddr+":"+hex.EncodeToString(sum[:8]), limit, time.Minute)
 	if err == nil && !ok {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. انتظر دقيقة ثم حاول مجددًا.", nil)
 		return false
@@ -94,6 +102,7 @@ func (h *Handler) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	httpx.JSON(w, http.StatusOK, info)
 }
 

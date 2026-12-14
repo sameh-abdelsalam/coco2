@@ -58,6 +58,12 @@ func hash(secret string) []byte {
 	return h[:]
 }
 
+// maxDevices bounds the live phones of one store: each key acts as its user, so keys are not
+// minted without end.
+const maxDevices = 20
+
+var ErrTooManyDevices = errors.New("too many pay devices")
+
 // Register adds a phone for the signed-in user and returns its key (shown once, never stored).
 func (s *Store) Register(ctx context.Context, tid, uid uuid.UUID, name string) (Device, string, error) {
 	raw := make([]byte, 32)
@@ -67,6 +73,13 @@ func (s *Store) Register(ctx context.Context, tid, uid uuid.UUID, name string) (
 	secret := base64.RawURLEncoding.EncodeToString(raw)
 	var d Device
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var live int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM pay_devices WHERE tenant_id = $1 AND revoked_at IS NULL`, tid).Scan(&live); err != nil {
+			return err
+		}
+		if live >= maxDevices {
+			return ErrTooManyDevices
+		}
 		return tx.QueryRow(ctx, `INSERT INTO pay_devices (tenant_id, user_id, name, secret_hash) VALUES ($1, $2, $3, $4)
 			RETURNING id, user_id, name, created_at`, tid, uid, strings.TrimSpace(name), hash(secret)).Scan(&d.ID, &d.UserID, &d.Name, &d.CreatedAt)
 	})
@@ -80,7 +93,8 @@ func (s *Store) Register(ctx context.Context, tid, uid uuid.UUID, name string) (
 // It implements auth.DeviceVerifier. The user must still be active.
 func (s *Store) VerifyDevice(ctx context.Context, key string) (auth.Claims, error) {
 	parts := strings.Split(key, ".")
-	if len(parts) != 4 || parts[0] != prefix {
+	// The secret is 32 random bytes, base64url without padding: exactly 43 characters.
+	if len(parts) != 4 || parts[0] != prefix || len(parts[3]) != 43 {
 		return auth.Claims{}, ErrRevoked
 	}
 	tid, err1 := uuid.Parse(parts[1])
@@ -122,7 +136,7 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Device, error) {
 	out := []Device{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT d.id, d.user_id, u.name, d.name, d.created_at, d.last_seen_at, d.revoked_at IS NOT NULL, d.number, d.health, d.health_at, d.setup_at
-			FROM pay_devices d JOIN users u ON u.id = d.user_id WHERE d.tenant_id = $1 ORDER BY d.created_at DESC`, tid)
+			FROM pay_devices d JOIN users u ON u.id = d.user_id WHERE d.tenant_id = $1 ORDER BY d.created_at DESC LIMIT 100`, tid)
 		if err != nil {
 			return err
 		}
@@ -182,7 +196,15 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "بيانات الجلسة غير صالحة.", nil)
 		return
 	}
+	if len([]rune(strings.TrimSpace(req.Name))) > 80 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اسم الهاتف أطول من المسموح.", nil)
+		return
+	}
 	d, key, err := h.store.Register(r.Context(), auth.TenantID(r), uid, req.Name)
+	if errors.Is(err, ErrTooManyDevices) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "too_many_devices", "عدد الهواتف المرتبطة وصل إلى الحد الأقصى. ألغِ هاتفًا قديمًا أولًا.", nil)
+		return
+	}
 	if err != nil {
 		httpx.Internal(w)
 		return

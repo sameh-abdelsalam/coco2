@@ -38,8 +38,8 @@ const api = '/api/v1/pay/' + encodeURIComponent(token);
 const app = document.getElementById('app');
 // The page is plain HTML: every value written by the store (its name, the wallet app and numbers)
 // or by the customer (the reference) goes in as text, never markup.
-const esc = (s) => (s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ج.م';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
 let timer;
 
 function left(deadline) {
@@ -91,7 +91,10 @@ function bind() {
     if (!ref) { err.textContent = 'اكتب رقم العملية.'; return; }
     send.disabled = true;
     // A request that never answers (the phone went offline) must not leave the button dead and the page silent.
-    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref, senderPhone: sender }) }).catch(() => null);
+    const ctl = new AbortController();
+    const giveUp = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref, senderPhone: sender }), signal: ctl.signal }).catch(() => null);
+    clearTimeout(giveUp);
     send.disabled = false;
     if (!r) { err.textContent = 'حدث خطأ، حاول مجددًا.'; return; }
     const d = await r.json().catch(() => ({}));
