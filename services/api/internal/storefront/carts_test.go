@@ -1,6 +1,10 @@
 package storefront
 
-import "testing"
+import (
+	"testing"
+
+	"coco/services/api/internal/catalog"
+)
 
 // Split lines of one variant merge into one, and the merged quantity keeps the cap.
 func TestCleanItemsMergesDuplicates(t *testing.T) {
@@ -17,5 +21,24 @@ func TestCleanItemsMergesDuplicates(t *testing.T) {
 		{ProductID: "p1", VariantID: "v1", Quantity: 99},
 	}); err == nil {
 		t.Fatal("198 of one variant in two lines accepted")
+	}
+}
+
+// The same variant named by product id, by product number, and with the variant id left
+// out is one variant: past 99 pieces together it is a problem checkout refuses.
+func TestResolveCapsOneVariantNamedTwoWays(t *testing.T) {
+	products := []catalog.Product{{ID: "p1", Number: "P-1", Name: "قميص", Status: "published",
+		Variants: []catalog.ProductVariant{{ID: "v1", Name: "أساسي", Price: 10000, Stock: 500}}}}
+	items := []CartItem{
+		{ProductID: "p1", VariantID: "v1", Quantity: 99},
+		{ProductID: "P-1", Quantity: 99},
+	}
+	_, _, problems := resolve(items, products, nil)
+	if problems["products"] == "" {
+		t.Fatal("198 of one variant under two names accepted")
+	}
+	_, _, problems = resolve(items[:1], products, nil)
+	if len(problems) != 0 {
+		t.Fatalf("99 of one variant refused: %v", problems)
 	}
 }
