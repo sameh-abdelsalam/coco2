@@ -85,11 +85,13 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
       <div className="space-y-2">
         <AccordionFields
           fields={[
+            { label: 'الاسم', value: d.name },
             { label: 'المعرّف', value: d.id, ltr: true },
             { label: 'الرابط', value: d.slug, ltr: true },
             { label: 'النطاقات', value: d.domains.join('، ') },
             { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${at(d.blockedAt)}` : STATE[d.state] },
             { label: 'الاشتراك حتى', value: at(d.paidUntil) + (d.trial ? ' (الأسبوع المجاني)' : '') },
+            { label: 'أُنشئ', value: at(d.createdAt) },
             { label: 'الطلبات', value: String(d.counts.orders) },
             { label: 'المنتجات', value: String(d.counts.products) },
             { label: 'العملاء', value: String(d.counts.customers) },

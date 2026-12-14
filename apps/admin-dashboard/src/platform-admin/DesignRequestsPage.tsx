@@ -1,16 +1,19 @@
-import { useState } from 'react';
-import { ExternalLink, MessageSquareReply } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { MessageSquareReply } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { TABLE_CARD } from '@/components/data-table/table-card';
+import { AccordionFields, AccordionRow, useRowAccordion } from '@/components/data-table';
+import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
 import { Chips, textareaCls } from '@/components/common/form';
 import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 import { designApi, type DesignRequestRow } from './api';
+import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { useList } from './use-list';
 
 type Tab = 'all' | 'new' | 'in_progress' | 'done';
@@ -51,6 +54,7 @@ export function DesignRequestsPage() {
     }
   };
 
+  const acc = useRowAccordion<'store' | 'request' | 'images' | 'reply'>();
   const rows = data?.data ?? [];
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 30)));
 
@@ -61,8 +65,8 @@ export function DesignRequestsPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
-              {['المتجر', 'المتجر المطلوب تقليده', 'الصور', 'الملاحظات', 'الحالة', 'التاريخ', 'إجراءات'].map((h) => (
+            <tr className={cn(ONE_LINE_ROW, 'bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium')}>
+              {['المتجر', 'الطلب', 'الصور', 'الحالة', 'التاريخ', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
                 </th>
@@ -72,7 +76,7 @@ export function DesignRequestsPage() {
           <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {!data || rows.length === 0 ? (
               <EmptyTableRow
-                colSpan={7}
+                colSpan={6}
                 loading={!data && !failed}
                 failed={failed}
                 filtered={!!q || tab !== 'all'}
@@ -81,57 +85,94 @@ export function DesignRequestsPage() {
               />
             ) : (
               rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="py-2.5 px-1.5">
-                    <div className="font-medium">{r.storeName}</div>
-                    <a
-                      href={`https://${r.storeSlug}.${window.location.host.replace(/^dashboard\./, '')}/`}
-                      target="_blank"
-                      rel="noreferrer"
-                      dir="ltr"
-                      className="text-[11px] text-[var(--c-brand)] hover:text-[var(--c-brand)]"
-                    >
-                      {r.storeSlug}
-                    </a>
-                  </td>
-                  <td className="py-2.5 px-1.5">
-                    <a
-                      href={r.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      dir="ltr"
-                      className="inline-flex items-center gap-1 text-[var(--c-brand)] hover:text-[var(--c-brand)] break-all"
-                    >
-                      {r.link}
-                      <ExternalLink className="w-3 h-3 shrink-0" />
-                    </a>
-                  </td>
-                  <td className="py-2.5 px-1.5">
-                    <div className="flex flex-wrap justify-center gap-1">
-                      {r.images.map((src, i) => (
-                        <a key={src} href={src} target="_blank" rel="noreferrer">
-                          <img src={src} alt={`صورة ${i + 1}`} className="w-10 h-10 object-cover rounded-control border border-[var(--c-line)]" />
-                        </a>
-                      ))}
+                <Fragment key={r.id}>
+                  <tr className={cn(rowClass(false, acc.isOpen(r.id), ''), ONE_LINE_ROW)}>
+                    <td className="py-2.5 px-1.5">
+                      <AccordionCell open={acc.isOpen(r.id, 'store')} onClick={() => acc.toggle(r.id, 'store')} title="بيانات المتجر">
+                        <span className="font-medium text-[var(--c-text)]">{shortStoreName(r.storeName)}</span>
+                      </AccordionCell>
+                      <OpenLink href={storeUrl(r.storeSlug)} label={`فتح متجر ${r.storeName}`} />
+                    </td>
+                    <td className="py-2.5 px-1.5">
+                      <AccordionCell open={acc.isOpen(r.id, 'request')} onClick={() => acc.toggle(r.id, 'request')} title="المتجر المطلوب تقليده والملاحظات">
+                        عرض الطلب
+                      </AccordionCell>
+                    </td>
+                    <td className="py-2.5 px-1.5">
+                      {r.images.length ? (
+                        <AccordionCell open={acc.isOpen(r.id, 'images')} onClick={() => acc.toggle(r.id, 'images')} title="صور الطلب">
+                          <span className="tabular-nums">{r.images.length}</span>
+                        </AccordionCell>
+                      ) : (
+                        <span className="text-[var(--c-muted)]">لا يوجد</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-1.5">
+                      <AccordionCell open={acc.isOpen(r.id, 'reply')} onClick={() => acc.toggle(r.id, 'reply')} title="الرد على المتجر">
+                        <span className={cn('inline-block whitespace-nowrap px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[r.status].cls)}>
+                          {STATUS[r.status].label}
+                        </span>
+                      </AccordionCell>
+                    </td>
+                    <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(r.createdAt, { dateStyle: 'medium' })}</td>
+                    <td className="py-2.5 px-1.5">
+                      <RowAction
+                        icon={MessageSquareReply}
+                        label="الحالة والرد"
+                        store={r.storeName}
+                        tone="brand"
+                        onClick={() => (setStatus(r.status === 'new' ? 'in_progress' : r.status), setReply(r.reply), setEditing(r))}
+                      />
+                    </td>
+                  </tr>
+                  <AccordionRow open={acc.isOpen(r.id)} colSpan={6} className={DETAILS_ROW}>
+                    <div className="w-0 min-w-full">
+                      {acc.isOpen(r.id, 'store') && (
+                        <AccordionFields
+                          fields={[
+                            { label: 'اسم المتجر', value: r.storeName },
+                            { label: 'الرابط', value: r.storeSlug, ltr: true },
+                            { label: 'وقت الطلب', value: formatCairoTime(r.createdAt) },
+                          ]}
+                        />
+                      )}
+                      {acc.isOpen(r.id, 'request') && (
+                        <AccordionFields
+                          fields={[
+                            {
+                              label: 'المتجر المطلوب تقليده',
+                              value: (
+                                <OpenLink href={r.link} label="فتح المتجر المطلوب تقليده">
+                                  <span dir="ltr" className="break-all">
+                                    {r.link}
+                                  </span>
+                                </OpenLink>
+                              ),
+                            },
+                            { label: 'الملاحظات', value: r.notes && <span className="whitespace-pre-line">{r.notes}</span> },
+                          ]}
+                        />
+                      )}
+                      {acc.isOpen(r.id, 'images') && (
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {r.images.map((src, i) => (
+                            <a key={src} href={src} target="_blank" rel="noreferrer">
+                              <img src={src} alt={`صورة ${i + 1}`} className="w-20 h-20 object-cover rounded-control border border-[var(--c-line)]" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      {acc.isOpen(r.id, 'reply') && (
+                        <AccordionFields
+                          fields={[
+                            { label: 'الحالة', value: STATUS[r.status].label },
+                            { label: 'الرد الظاهر للمتجر', value: r.reply && <span className="whitespace-pre-line">{r.reply}</span> },
+                          ]}
+                        />
+                      )}
                     </div>
-                  </td>
-                  <td className="py-2.5 px-1.5 max-w-60 whitespace-pre-line">{r.notes || <span className="text-[var(--c-muted)]">لا يوجد</span>}</td>
-                  <td className="py-2.5 px-1.5">
-                    <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[r.status].cls)}>{STATUS[r.status].label}</span>
-                    {r.reply && <div className="mt-1 text-[11px] text-[var(--c-muted)]">{r.reply}</div>}
-                  </td>
-                  <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(r.createdAt)}</td>
-                  <td className="py-2.5 px-1.5">
-                    <button
-                      type="button"
-                      onClick={() => (setStatus(r.status === 'new' ? 'in_progress' : r.status), setReply(r.reply), setEditing(r))}
-                      className="motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)] text-[11px] cursor-pointer"
-                    >
-                      <MessageSquareReply className="w-3.5 h-3.5" />
-                      الحالة والرد
-                    </button>
-                  </td>
-                </tr>
+                  </AccordionRow>
+                </Fragment>
               ))
             )}
           </tbody>

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { CalendarPlus, Play, Ban, ExternalLink, ShieldBan, ShieldCheck } from 'lucide-react';
+import { CalendarPlus, CirclePause, Play, ShieldBan, ShieldCheck } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -11,9 +11,11 @@ import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
+import { formatTwoPartName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { platformApi, type StoreRow } from './api';
 import { useList, usePlatformLive } from './use-list';
+import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
 
 type Tab = 'all' | 'paid' | 'unpaid' | 'suspended';
@@ -35,7 +37,14 @@ const PLANS: { id: PlanId; label: string }[] = [
 ];
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
-const actionBtn = 'motion-micro inline-flex items-center gap-1 px-2 py-1 rounded-control border text-[11px] cursor-pointer whitespace-nowrap';
+
+/** The store's state in one word. Not paid: stopped for 3 days, then closed until a payment (owner 2026-12-11). */
+export function storeState(s: Pick<StoreRow, 'status' | 'subscribed' | 'paidUntil'>, now = Date.now()): string {
+  if (s.status === 'blocked') return 'محظور';
+  if (s.status === 'suspended') return 'متوقف';
+  if (!s.subscribed) return s.paidUntil && now - new Date(s.paidUntil).getTime() >= 3 * 86_400_000 ? 'مغلق' : 'متوقف';
+  return s.status === 'maintenance' ? 'صيانة' : 'يعمل';
+}
 
 /** Every store: its owner, subscription and last payment; turn a plan on, or stop it (ends the subscription). */
 export function StoresPage() {
@@ -78,7 +87,7 @@ export function StoresPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
+            <tr className={cn(ONE_LINE_ROW, 'bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium')}>
               {['المتجر', 'المالك', 'تاريخ الإنشاء', 'الاشتراك', 'آخر دفعة', 'الحالة', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
@@ -92,44 +101,27 @@ export function StoresPage() {
             ) : (
               rows.map((s) => (
                 <Fragment key={s.id}>
-                  <tr className={rowClass(false, acc.isOpen(s.id), '')}>
+                  <tr className={cn(rowClass(false, acc.isOpen(s.id), ''), ONE_LINE_ROW)}>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'store')} onClick={() => acc.toggle(s.id, 'store')} title="بيانات المتجر">
-                        <span className="font-medium text-[var(--c-text)]">{s.name}</span>
+                        <span className="font-medium text-[var(--c-text)]">{shortStoreName(s.name)}</span>
                       </AccordionCell>
-                      <a
-                        href={`https://${s.slug}.${window.location.host.replace(/^dashboard\./, '')}/`}
-                        target="_blank"
-                        rel="noreferrer"
-                        dir="ltr"
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--c-brand)] hover:text-[var(--c-brand)]"
-                      >
-                        {s.slug}
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <OpenLink href={storeUrl(s.slug)} label={`فتح متجر ${s.name}`} />
                     </td>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'team')} onClick={() => acc.toggle(s.id, 'team')} title="الفريق والأجهزة">
-                        {s.ownerName}
+                        {formatTwoPartName(s.ownerName)}
                       </AccordionCell>
-                      <div dir="ltr" className="text-[11px] text-[var(--c-muted)]">
-                        {s.ownerEmail}
-                      </div>
                     </td>
                     <td className="py-2.5 px-1.5 tabular-nums">{day(s.createdAt)}</td>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
                           <span className="text-[var(--c-brand)]">
-                            ساري حتى {day(s.paidUntil!)}
-                            <span className="block text-[11px]">{s.trial ? 'الأسبوع المجاني' : (PLANS.find((p) => p.id === s.lastPlan)?.label ?? 'تفعيل من المنصة')}</span>
+                            {s.trial ? 'مجاني حتى' : 'حتى'} {day(s.paidUntil!)}
                           </span>
                         ) : s.paidUntil ? (
-                          <span className="text-amber-800">
-                            انتهى في {day(s.paidUntil)}
-                            {/* Stopped 3 days, then closed until a payment (owner 2026-12-11). */}
-                            <span className="block text-[11px]">{Date.now() - new Date(s.paidUntil).getTime() < 3 * 86_400_000 ? 'المتجر متوقف' : 'المتجر مغلق'}</span>
-                          </span>
+                          <span className="text-amber-800">انتهى {day(s.paidUntil)}</span>
                         ) : (
                           <span className="text-[var(--c-muted)]">لا يوجد</span>
                         )}
@@ -137,12 +129,9 @@ export function StoresPage() {
                     </td>
                     <td className="py-2.5 px-1.5">
                       {s.lastPaidAt ? (
-                        <>
-                          <div className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</div>
-                          <div className="text-[11px] text-[var(--c-muted)]">
-                            {day(s.lastPaidAt)} {s.lastMethod && `· ${s.lastMethod}`}
-                          </div>
-                        </>
+                        <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
+                          <span className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</span>
+                        </AccordionCell>
                       ) : (
                         <span className="text-[var(--c-muted)]">لا يوجد</span>
                       )}
@@ -151,61 +140,34 @@ export function StoresPage() {
                       <AccordionCell open={acc.isOpen(s.id, 'log')} onClick={() => acc.toggle(s.id, 'log')} title="سجل الإجراءات">
                         <span
                           className={cn(
-                            'inline-block px-2 py-0.5 rounded-control text-[11px] font-medium',
+                            'inline-block whitespace-nowrap px-2 py-0.5 rounded-control text-[11px] font-medium',
                             s.status === 'blocked' || s.status === 'suspended' || !s.subscribed ? 'bg-rose-50 text-rose-700' : 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]',
                           )}
                         >
-                          {s.status === 'blocked' ? 'محظور' : s.status === 'suspended' || !s.subscribed ? 'متوقف' : s.status === 'maintenance' ? 'صيانة' : 'يعمل'}
+                          {storeState(s)}
                         </span>
                       </AccordionCell>
                     </td>
                     <td className="py-2.5 px-1.5">
-                      <div className="flex flex-wrap justify-center gap-1">
+                      <div className="inline-flex items-center justify-center gap-1">
                         {s.status === 'suspended' ? (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'activate', store: s })}
-                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                            تشغيل
-                          </button>
+                          <RowAction icon={Play} label="تشغيل" store={s.name} tone="brand" onClick={() => setAction({ kind: 'activate', store: s })} />
                         ) : (
                           // Stopping is ending the subscription now (owner 2026-12-11): the same lock, close and delete.
                           s.subscribed &&
-                          s.status !== 'blocked' && (
-                            <button type="button" onClick={() => setAction({ kind: 'end', store: s })} className={cn(actionBtn, 'border-rose-300 bg-rose-50 text-rose-700')}>
-                              <Ban className="w-3.5 h-3.5" />
-                              إيقاف
-                            </button>
-                          )
+                          s.status !== 'blocked' && <RowAction icon={CirclePause} label="إيقاف" store={s.name} tone="danger" onClick={() => setAction({ kind: 'end', store: s })} />
                         )}
-                        <button
-                          type="button"
+                        <RowAction
+                          icon={CalendarPlus}
+                          label="تفعيل اشتراك"
+                          store={s.name}
+                          tone="plain"
                           onClick={() => (setPlan('9m'), setAction({ kind: 'subscribe', store: s }))}
-                          className={cn(actionBtn, 'border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)]')}
-                        >
-                          <CalendarPlus className="w-3.5 h-3.5" />
-                          تفعيل اشتراك
-                        </button>
+                        />
                         {s.status === 'blocked' ? (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'unblock', store: s })}
-                            className={cn(actionBtn, 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
-                          >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            فك الحظر
-                          </button>
+                          <RowAction icon={ShieldCheck} label="فك الحظر" store={s.name} tone="brand" onClick={() => setAction({ kind: 'unblock', store: s })} />
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setAction({ kind: 'block', store: s })}
-                            className={cn(actionBtn, 'border-rose-300 bg-[var(--c-surface)] text-rose-700')}
-                          >
-                            <ShieldBan className="w-3.5 h-3.5" />
-                            حظر
-                          </button>
+                          <RowAction icon={ShieldBan} label="حظر" store={s.name} tone="danger" onClick={() => setAction({ kind: 'block', store: s })} />
                         )}
                       </div>
                     </td>

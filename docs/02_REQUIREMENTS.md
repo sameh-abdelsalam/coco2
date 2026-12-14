@@ -397,13 +397,13 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   of EasyKash (`cash-api/inquire`) and a PAID one counts once. Unpaid: the subscription lock above.
   Phone in its own card, filled from the store phone; a way tapped with no phone says so under
   the field. A payment opened and not confirmed shows its own card with the window above. Prices: each plan set in the platform admin panel, else the defaults (9 months: `SUBSCRIPTION_PRICE_EGP`).
-- Platform admin panel (owner 2026-12-07): own bundle (`apps/admin-dashboard/platform.html`,
+- Platform admin panel (owner 2026-12-07; always the dashboard's light look, `class="light"` in `platform.html`, owner 2026-12-14): own bundle (`apps/admin-dashboard/platform.html`,
   `src/platform-admin/`, `vite.platform.config.ts` -> `dist-platform`, deployed to
   `/var/www/coco/platform`), served at a secret path from `/etc/nginx/snippets/coco-platform.conf`
   (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
   `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
   0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
-  (search, tabs, stop/restart, activate a plan, end subscription, block/unblock; a store's details
+  (search, tabs, stop/restart, activate a plan, end subscription, block/unblock; every table of the panel (stores, payments, design requests; shared pieces `platform-admin/cells.tsx`) opens its details under the row, and a closed row is one line from 1280px with the store's first two words and no dots, owner 2026-12-14; a store's details
   panel `StoreDetailsPanel`: team, devices, payments with refunds, service switches, action log),
   subscription payments (paid, awaited, not completed), settings (the three plan prices in
   `platform_settings`), design requests. API list: `docs/04` section 8. A stopped store (`tenants.status`
