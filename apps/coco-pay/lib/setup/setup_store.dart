@@ -20,12 +20,16 @@ class WalletNumber {
 
 Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
   final res = await api.get('/admin/integrations');
-  final list = (res['data'] ?? res['integrations'] ?? res['items']) as List? ?? const [];
+  final rawList = res['data'] ?? res['integrations'] ?? res['items'];
+  final list = rawList is List ? rawList : const [];
   final out = <WalletNumber>[];
   for (final raw in list) {
-    final i = raw as Map;
+    if (raw is! Map) continue;
+    final i = raw;
     if (i['kind'] != 'payment' || i['installed'] != true) continue;
-    for (final acc in ((i['settings'] as Map?)?['accounts'] as List? ?? const [])) {
+    final settings = i['settings'];
+    final accounts = settings is Map ? settings['accounts'] : null;
+    for (final acc in (accounts is List ? accounts : const [])) {
       final n = localPhone('$acc');
       if (RegExp(r'^01[0125][0-9]{8}$').hasMatch(n)) out.add(WalletNumber(number: n, app: '${i['name'] ?? ''}', appId: '${i['id'] ?? ''}'));
     }
@@ -49,13 +53,22 @@ class SetupStore extends ChangeNotifier {
 
   static const _dirtyKey = 'coco_setup_dirty';
   int _pushGen = 0;
+  Future<void> _pushChain = Future.value();
 
   /// Whether this phone changed its setup since the server last took it. Absent (a setup from
   /// before this flag) counts as changed once, so an offline change still reaches the server.
   Future<bool> _isDirty() async => (await SharedPreferences.getInstance()).getBool(_dirtyKey) ?? true;
 
   /// Saves the setup on the server; a failure (no internet) is retried on the next change or start.
-  Future<void> push() async {
+  /// Pushes run one after another: two changes in a row must never reach the server out of
+  /// order and leave the older setup saved last.
+  Future<void> push() {
+    final run = _pushChain.then((_) => _pushNow());
+    _pushChain = run.catchError((_) {});
+    return run;
+  }
+
+  Future<void> _pushNow() async {
     final a = api;
     if (a == null || !(a.authorization ?? '').startsWith('Device ')) return;
     final gen = ++_pushGen;
@@ -87,14 +100,22 @@ class SetupStore extends ChangeNotifier {
       final own = res['from'] == 'phone';
       // The merchant started setting up by hand while the answer was on its way: that wins.
       if (!isEmpty) return await push();
+      // Read the whole setup before saving any of it: half a setup (senders without their
+      // templates) would stop the phone asking the server again and read nothing.
+      final newSims = own
+          ? List<ChosenSim>.unmodifiable(((data['sims'] as List?) ?? const []).map((m) => ChosenSim.fromJson(m as Map)))
+          : sims;
+      final newSenders = List<String>.unmodifiable(((data['senders'] as List?) ?? const []).map((x) => '$x'));
+      final newTemplates =
+          List<ReceiptTemplate>.unmodifiable(((data['templates'] as List?) ?? const []).map((m) => ReceiptTemplate.fromJson(m as Map)));
       final p = await SharedPreferences.getInstance();
       if (own) {
-        sims = List.unmodifiable(((data['sims'] as List?) ?? const []).map((m) => ChosenSim.fromJson(m as Map)));
+        sims = newSims;
         await p.setString(_simsKey, jsonEncode(sims.map((s) => s.toJson()).toList()));
       }
-      senders = List.unmodifiable(((data['senders'] as List?) ?? const []).map((x) => '$x'));
+      senders = newSenders;
       await p.setStringList(_sendersKey, senders);
-      templates = List.unmodifiable(((data['templates'] as List?) ?? const []).map((m) => ReceiptTemplate.fromJson(m as Map)));
+      templates = newTemplates;
       await p.setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
       await p.setBool(_dirtyKey, false);
       notifyListeners();
