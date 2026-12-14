@@ -103,7 +103,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]IncomingTransfer, error) {
 	out := []IncomingTransfer{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, received_at, order_id::text, number, suspect
+		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, COALESCE(sender_phone, ''), received_at, order_id::text, number, suspect
 			FROM incoming_transfers WHERE tenant_id = $1 ORDER BY received_at DESC LIMIT 500`, tid)
 		if err != nil {
 			return err
@@ -111,7 +111,7 @@ func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]Inc
 		defer rows.Close()
 		for rows.Next() {
 			var t IncomingTransfer
-			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.ReceivedAt, &t.OrderID, &t.Number, &t.Suspect); err != nil {
+			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.SenderPhone, &t.ReceivedAt, &t.OrderID, &t.Number, &t.Suspect); err != nil {
 				return err
 			}
 			out = append(out, t)
@@ -369,6 +369,7 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 // is still matched if the money arrives later (matchTransfers).
 func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('awaiting', 'checking')
+		AND COALESCE(transfer->>'deadline', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'
 		AND (transfer->>'deadline')::timestamptz <= $2`, tid, now)
 	if err != nil {
 		return err

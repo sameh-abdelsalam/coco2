@@ -105,7 +105,13 @@ func payCode(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 		if token, err = newPayCode(ctx, tx, tid); err != nil {
 			return "", err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO pay_links (tenant_id, order_id, token) VALUES ($1, $2::uuid, $3)`, tid, orderID, token)
+		// Two callers making the first link at once (the merchant and the WhatsApp button) must
+		// both get the one link, not a conflict error: the loser reads the winner's token.
+		err = tx.QueryRow(ctx, `INSERT INTO pay_links (tenant_id, order_id, token) VALUES ($1, $2::uuid, $3)
+			ON CONFLICT (tenant_id, order_id) DO NOTHING RETURNING token`, tid, orderID, token).Scan(&token)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = tx.QueryRow(ctx, `SELECT token FROM pay_links WHERE tenant_id = $1 AND order_id = coco_uuid($2)`, tid, orderID).Scan(&token)
+		}
 	}
 	return token, err
 }

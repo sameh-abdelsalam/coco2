@@ -77,6 +77,9 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			errs[k] = msg
 		}
 		req.Items = priced
+		if _, fits := productsTotalFits(req.Items); !fits && errs["products"] == "" {
+			errs["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
+		}
 		itemsChanged := !sameItems(o.Items, req.Items)
 		if itemsChanged && IsShipped(o) {
 			errs["products"] = "خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك."
@@ -142,7 +145,26 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		if p := o.Pricing; p != nil {
 			prepaidDiscount, codFee, extraFee = p.PrepaidDiscount, p.CodFee, p.ExtraFee
 		}
-		o.Total = max(products-o.CodeDiscount-prepaidDiscount+o.ShippingFee+codFee+extraFee, 0) + o.PreviousDue
+		newTotal := max(products-o.CodeDiscount-prepaidDiscount+o.ShippingFee+codFee+extraFee, 0) + o.PreviousDue
+		if IsShipped(o) || o.DeliveryStatus == "cancelled_before_ship" {
+			// Items and shipping are frozen here, and the total is history: a short collection
+			// lowered it on delivery, and recomputing from the pieces would raise it back.
+			newTotal = o.Total
+		}
+		// An edit never drops the total below what the customer already paid: the excess would
+		// sit in the ledger with no refund due on a live order. Cancel and refund, or keep it.
+		if net := MoneySummary(o).Net; newTotal < net {
+			return &ValidationError{Fields: FieldErrors{"total": "الإجمالي الجديد أقل مما دفعه العميل (" + net.Format() + ")، فلا يمكن حفظ التعديل."}}
+		}
+		o.Total = newTotal
+		// The amount the customer was told to transfer follows the new total.
+		if o.Transfer != nil && o.Transfer.State != "matched" {
+			if missing := MoneySummary(o).PrepaidMissing; missing > 0 {
+				t := *o.Transfer
+				t.Amount = missing
+				o.Transfer = &t
+			}
+		}
 		if o.Pricing != nil {
 			p := *o.Pricing
 			p.Products, p.Shipping, p.FreeShipping, p.Total = products, o.ShippingFee, p.FreeShipping && o.ShippingFee == 0, o.Total
