@@ -22,8 +22,8 @@ export const MessageLogCard: React.FC = () => {
   const acc = useRowAccordion<'text'>();
 
   // The worker sends the messages and says nothing to open screens: a page older than a minute, or
-  // any order change, reads again. shortcut: no wa-log signal from the worker, add one if a minute is too slow.
-  const seen = useLastSeen(`wa-log:${tab}:${page}`, () => fetchWaLog(tab, page), { areas: ['orders'], again, maxAge: 60_000 });
+  // read again when opened. shortcut: no wa-log signal from the worker, add one if a minute is too slow.
+  const seen = useLastSeen(`wa-log:${tab}:${page}`, () => fetchWaLog(tab, page), { areas: ['wa-log'], again, maxAge: 60_000 });
   const res: WaLogPage | null = seen.data;
   const failed = seen.data ? '' : seen.error;
 

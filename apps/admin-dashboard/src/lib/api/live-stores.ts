@@ -55,6 +55,8 @@ function followRecords<T extends { id: string }>(area: string, r: RemoteResource
 }
 
 const follow: Record<string, () => void> = {
+  categories: () => quiet(loadRecords(remoteCategories)),
+  discounts: () => quiet(loadRecords(remoteDiscounts)),
   integrations: () => quiet(loadIntegrations()),
   settings: () => quiet(loadSettings()),
   customers: () => customersChanged.emit(),
@@ -70,7 +72,8 @@ const COUNTED = ['orders', 'returns', 'collections', 'carts', 'conversations'];
 /** Starts following; the returned function stops it (sign out). */
 export function followStores(): () => void {
   const stops = Object.entries(follow).map(([area, read]) => followAreas([area], read));
-  stops.push(followRecords('products', remoteProducts), followRecords('categories', remoteCategories), followRecords('discounts', remoteDiscounts));
+  // Only products have a one-record read (GET /admin/products/{id}); categories and discounts read their list.
+  stops.push(followRecords('products', remoteProducts));
   stops.push(followAreas(COUNTED, () => quiet(loadAttention())));
   return () => stops.forEach((s) => s());
 }

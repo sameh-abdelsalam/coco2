@@ -20,7 +20,8 @@ const browseTTL = 10 * time.Second
 // the store did not change, up to keepMax; a burst of changes reads at most once per keepMin.
 const (
 	keepMin = 2 * time.Second
-	keepMax = 5 * time.Minute
+	// keepMax stays short: a few changes carry no event (a discount reaching its end time).
+	keepMax = time.Minute
 )
 
 // ttlCache keeps one value per key for browseTTL; concurrent misses for the same key share one

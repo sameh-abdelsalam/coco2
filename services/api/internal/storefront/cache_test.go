@@ -37,7 +37,7 @@ func TestVersionedCacheKeepsWhileUnchanged(t *testing.T) {
 	var loads atomic.Int32
 	load := func() (int, error) { return int(loads.Add(1)), nil }
 	_, _ = c.get("t1", load)
-	now = now.Add(time.Minute) // unchanged store: no read past browseTTL
+	now = now.Add(30 * time.Second) // unchanged store: no read past browseTTL
 	if _, _ = c.get("t1", load); loads.Load() != 1 {
 		t.Fatalf("unchanged store read again: %d", loads.Load())
 	}
