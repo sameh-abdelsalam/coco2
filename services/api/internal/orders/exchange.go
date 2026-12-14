@@ -32,6 +32,14 @@ type ReplacementItem struct {
 // line; the original gets originalLine when given (empty when the caller writes it later).
 func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, originalID string, items []ReplacementItem,
 	credit, customerShare, surcharge money.Piasters, note, originalLine, createdLine string, actor Actor) (FullOrder, error) {
+	return s.createExchangeOrder(ctx, tx, tid, originalID, items, credit, customerShare, surcharge, nil, note, originalLine, createdLine, actor)
+}
+
+// createExchangeOrder is CreateExchangeOrder with an optional total of its own: a lost shipment
+// resent keeps the original order's total (its discount, shipping and fees were already agreed),
+// so the customer is never charged the discount again and paid shipping is never dropped.
+func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, originalID string, items []ReplacementItem,
+	credit, customerShare, surcharge money.Piasters, totalOverride *money.Piasters, note, originalLine, createdLine string, actor Actor) (FullOrder, error) {
 	original, err := loadOrder(ctx, tx, tid, originalID, true)
 	if err != nil {
 		return FullOrder{}, err
@@ -44,18 +52,32 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 			return FullOrder{}, &StepError{Message: "بيانات قطع الاستبدال غير صحيحة."}
 		}
 	}
-	var value money.Piasters
 	orderItems := make([]OrderItem, len(items))
 	names := make([]string, len(items))
 	count := 0
 	for i, it := range items {
-		value += it.UnitPrice * money.Piasters(it.Quantity)
 		orderItems[i] = OrderItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice}
 		names[i] = it.Name
 		count += it.Quantity
 	}
+	value, fits := productsTotalFits(orderItems)
+	if !fits || count < 0 {
+		return FullOrder{}, &StepError{Message: "بيانات قطع الاستبدال غير صحيحة."}
+	}
 	total := value + customerShare + surcharge
+	if totalOverride != nil {
+		total = *totalOverride
+	}
+	if total < 0 {
+		return FullOrder{}, &StepError{Message: "بيانات طلب الاستبدال غير صحيحة."}
+	}
 	usedCredit := min(credit, total)
+	// With no credit the replacement is plain cash on delivery: a deposit plan with a zero
+	// deposit offers no way to record one, so a critical customer could never be processed.
+	plan := "deposit"
+	if usedCredit == 0 {
+		plan = "cod"
+	}
 	short, err := catalog.ShortagesInTx(ctx, tx, tid, stockItems(orderItems))
 	if err != nil {
 		return FullOrder{}, err
@@ -72,7 +94,7 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		CustomerOpenOrders: original.CustomerOpenOrders,
 		Items:              orderItems, ItemsCount: count, ItemsSummary: strings.Join(names, " + "),
 		Total: total, Currency: money.Currency, PaymentMethod: "cod", PaymentChannel: "كاش",
-		PaymentPlan: "deposit", DepositAmount: usedCredit, ShippingFee: customerShare,
+		PaymentPlan: plan, DepositAmount: usedCredit, ShippingFee: customerShare,
 		DeliveryStatus: "new", Confirmation: &ConfirmationCheck{State: "manual", Channel: "manual"},
 		StockHeld: held, Carrier: original.Carrier, CarrierLabel: original.CarrierLabel, TrackingNumber: "-", Notes: note,
 	}
@@ -175,7 +197,7 @@ func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, a
 			items[i] = ReplacementItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice}
 		}
 		paid := max(MoneySummary(original).Net, 0)
-		created, err := s.CreateExchangeOrder(ctx, tx, tid, original.ID, items, paid, 0, 0,
+		created, err := s.createExchangeOrder(ctx, tx, tid, original.ID, items, paid, 0, 0, &original.Total,
 			"إعادة إرسال للطلب "+original.OrderNumber+" بعد فقد الشحنة",
 			"أُنشئ طلب إعادة الإرسال %s ("+actor.Name+")", "إعادة إرسال للطلب "+original.OrderNumber, actor)
 		if err != nil {

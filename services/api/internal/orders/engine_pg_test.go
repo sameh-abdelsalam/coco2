@@ -440,3 +440,46 @@ func TestOpenOrdersFollowLostResendAndReopen(t *testing.T) {
 		t.Fatalf("open after reopen: %d, want %d", open(), before+1)
 	}
 }
+
+// A wallet order cancelled before paying and reopened waits for its transfer again: without the
+// record it could never be paid, confirmed by hand, reminded or switched to cash.
+func TestReopenCancelledUnpaidWalletWaitsForTransfer(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	o := newWalletOrder(t, s, tid, 21000)
+	o = run(t, s, tid, o.ID, "cancel", ActionInput{Reason: "سبب"})
+	if o.Transfer != nil {
+		t.Fatalf("cancelled unpaid transfer: %+v", o.Transfer)
+	}
+	o = run(t, s, tid, o.ID, "reopen", ActionInput{Reason: "رجع العميل"})
+	if o.Transfer == nil || o.Transfer.State != "awaiting" || o.Transfer.Amount != 21000 || o.PaymentStatus != "awaiting_transfer" {
+		t.Fatalf("reopened order waits for its transfer: %+v status %s", o.Transfer, o.PaymentStatus)
+	}
+	if !hasAction(o.Actions, "confirm_transfer") || !hasAction(o.Actions, "switch_cod") {
+		t.Fatalf("reopened order offers a way to pay: %+v", o.Actions)
+	}
+}
+
+// A lost shipment resent keeps the original total: its shipping (and any discount) was already
+// agreed, so the replacement collects the same amount, not the pieces' price alone.
+func TestResendLostKeepsOriginalTotal(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قميص", 1) // pieces 200, shipping 50, total 250
+	for _, step := range []string{"confirm", "process"} {
+		o = run(t, s, tid, o.ID, step, ActionInput{})
+	}
+	o = run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "own"})
+	o = run(t, s, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "carrier", Resolution: "resend"})
+	v, err := s.ResendLost(ctx, tid, o.ID, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Total != 25000 || v.MoneySummary.DueOnDelivery != 25000 || v.PaymentPlan != "cod" {
+		t.Fatalf("resent order: total %v due %v plan %s", v.Total, v.MoneySummary.DueOnDelivery, v.PaymentPlan)
+	}
+}

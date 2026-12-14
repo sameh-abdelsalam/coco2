@@ -1,9 +1,12 @@
 package orders
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
@@ -182,6 +185,11 @@ func stepDeliver(s *step, in ActionInput) error {
 	// A lower amount is agreed with the customer, so it lowers the order total too.
 	if collected < due {
 		o.Total -= due - collected
+		if o.Pricing != nil {
+			pricing := *o.Pricing
+			pricing.Total = o.Total
+			o.Pricing = &pricing
+		}
 	}
 	o.DeliveryStatus = "delivered"
 	text := "تم التوصيل"
@@ -338,17 +346,35 @@ func stepReopen(s *step, in ActionInput) error {
 	s.order.Confirmation = nil
 	// Money that was refunded is owed again: the old matched transfer must not let the reopened
 	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
-	if t := s.order.Transfer; t != nil && MoneySummary(s.order).PrepaidMissing > 0 {
-		minutes := t.TimeoutMinutes
-		if minutes <= 0 || minutes > MaxTransferMinutes {
-			minutes = DefaultPrepay().TimeoutMinutes
+	if missing := MoneySummary(s.order).PrepaidMissing; missing > 0 {
+		if t := s.order.Transfer; t != nil {
+			minutes := t.TimeoutMinutes
+			if minutes <= 0 || minutes > MaxTransferMinutes {
+				minutes = DefaultPrepay().TimeoutMinutes
+			}
+			next := *t
+			next.State, next.Reference, next.FailReason, next.RemindedAt = "awaiting", "", "", ""
+			next.StartedAt = s.now.UTC().Format(time.RFC3339)
+			next.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+			next.TimeoutMinutes = minutes
+			s.order.Transfer = &next
+		} else if PaymentPlanOf(s.order) != "cod" {
+			// Cancelled before the transfer arrived, the transfer record was dropped with the
+			// cancellation; without a new one the reopened order could never be paid: confirm
+			// waits for the transfer, and confirm-by-hand, remind and switch-to-cash all need
+			// the record. Open it again on the method the order names, with that method's rules.
+			channel := ""
+			err := s.tx.QueryRow(s.ctx, `SELECT id FROM integrations WHERE tenant_id = $1 AND kind = 'payment' AND name = $2 LIMIT 1`,
+				s.tid, s.order.PaymentChannel).Scan(&channel)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			prepay, err := LoadPrepay(s.ctx, s.tx, s.tid, channel)
+			if err != nil {
+				return err
+			}
+			s.order.Transfer = startTransfer(prepay, s.now, channel, missing)
 		}
-		next := *t
-		next.State, next.Reference, next.FailReason, next.RemindedAt = "awaiting", "", "", ""
-		next.StartedAt = s.now.UTC().Format(time.RFC3339)
-		next.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
-		next.TimeoutMinutes = minutes
-		s.order.Transfer = &next
 	}
 	s.log("delivery", "أُعيد فتح الطلب")
 	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
