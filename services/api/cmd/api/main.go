@@ -217,13 +217,14 @@ func main() {
 	newsletterHandler := newsletter.NewHandler(pool, limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
+	var imageDeleter billing.ObjectDeleter
 	if cfg.Images.Ready() {
 		client, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
 		if err != nil {
 			log.Error("image storage setup failed", "error", err)
 			os.Exit(1)
 		}
-		imageStore = client
+		imageStore, imageDeleter = client, client
 	}
 	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL, pool)
 	// Live dashboard stream: changes go through Redis; each server reads only the stores connected to it.
@@ -271,6 +272,7 @@ func main() {
 	platformAdmin := platformadmin.NewHandler(platformadmin.NewAuth(pool, rdb, limiter,
 		mailer, cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
 	platformAdmin.Live(hub)
+	platformAdmin.Images(imageDeleter)
 
 	hookSealer, err := webhooks.NewSealer(cfg.AppSecret)
 	if err != nil {
@@ -386,8 +388,8 @@ func main() {
 				ordersHandler.Routes(r)
 				quoteHandler.Routes(r)
 				integrationsHandler.Routes(r)
-				carriersHandler.ShipRoutes(r.With(db.ServiceGuard(pool, db.ServiceShipping, auth.TenantID))) // shipments at a connected company (orders.fulfil)
-				importtemplates.NewHandler(pool).Routes(r)                                                   // saved column mappings for import files
+				carriersHandler.ShipRoutes(r)              // shipments at a connected company (orders.fulfil)
+				importtemplates.NewHandler(pool).Routes(r) // saved column mappings for import files
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)

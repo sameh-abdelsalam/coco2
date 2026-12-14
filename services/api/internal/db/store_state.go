@@ -12,5 +12,6 @@ const StoreOpen = `(t.status = 'active' AND COALESCE(t.paid_until > NOW(), FALSE
 
 // FreeWeek is the SQL condition of an end date that is still the free week's (alias t): a store that
 // never paid and has it is, or was, on the free week. An end already passed counts too: restarting a
-// stopped store may have moved it to that day (billing.SetStoreStatus).
-const FreeWeek = `COALESCE(t.paid_until <= GREATEST(t.created_at + INTERVAL '8 days', NOW()), TRUE)`
+// stopped store may have moved it to that day (billing.SetStoreStatus). A trial the platform gave
+// (tenants.trial_until, billing.GiveTrial) counts as the free week until a plan goes past it.
+const FreeWeek = `COALESCE(t.paid_until <= GREATEST(t.created_at + INTERVAL '8 days', NOW(), t.trial_until), TRUE)`

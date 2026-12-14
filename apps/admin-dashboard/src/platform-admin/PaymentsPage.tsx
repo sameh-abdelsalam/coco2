@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { DateLines } from '@/components/common/DateLines';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -17,12 +18,14 @@ type Tab = 'all' | 'paid' | 'pending' | 'abandoned';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'all', label: 'الكل' },
   { id: 'paid', label: 'مدفوعة' },
+  { id: 'manual', label: 'تفعيل يدوي' },
   { id: 'pending', label: 'بانتظار الدفع' },
   { id: 'abandoned', label: 'لم تكتمل' },
 ];
 
 const STATUS = {
   paid: { label: 'مدفوعة', cls: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' },
+  manual: { label: 'تفعيل يدوي', cls: 'bg-sky-50 text-sky-800' },
   pending: { label: 'بانتظار الدفع', cls: 'bg-amber-50 text-amber-800' },
   abandoned: { label: 'لم تكتمل', cls: 'bg-[var(--c-surface-2)] text-[var(--c-text-2)]' },
 };
@@ -48,7 +51,7 @@ export function PaymentsPage() {
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className={cn(ONE_LINE_ROW, 'bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium')}>
-              {['المتجر', 'المبلغ', 'طريقة الدفع', 'الحالة', 'التاريخ'].map((h) => (
+              {['المتجر', 'المبلغ', 'طريقة التفعيل', 'الحالة', 'التاريخ'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
                 </th>
@@ -75,21 +78,27 @@ export function PaymentsPage() {
                       </AccordionCell>
                     </td>
                     <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
-                    <td className="py-2.5 px-1.5">{WAYS[p.method] ?? (p.method || 'لا يوجد')}</td>
+                    <td className="py-2.5 px-1.5">{p.method === 'platform' ? 'تفعيل يدوي' : `تفعيل تلقائي${WAYS[p.method] ? ` (${WAYS[p.method]})` : ''}`}</td>
                     <td className="py-2.5 px-1.5">
                       <span className={cn('inline-block whitespace-nowrap px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[p.status].cls)}>
                         {STATUS[p.status].label}
                       </span>
                     </td>
-                    <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(p.createdAt, { dateStyle: 'medium' })}</td>
+                    <td className="py-2.5 px-1.5 tabular-nums">
+                      <DateLines text={formatCairoTime(p.paidAt ?? p.createdAt)} />
+                    </td>
                   </tr>
                   <AccordionRow open={acc.isOpen(p.id)} colSpan={5} className={DETAILS_ROW}>
                     <div className="w-0 min-w-full">
                       <AccordionFields
                         fields={[
                           { label: 'اسم المتجر', value: p.storeName },
-                          { label: 'بدأت في', value: formatCairoTime(p.createdAt) },
-                          { label: 'دُفعت في', value: p.paidAt && formatCairoTime(p.paidAt) },
+                          ...(p.method === 'platform'
+                            ? [{ label: 'فُعّل في', value: formatCairoTime(p.createdAt) }]
+                            : [
+                                { label: 'بدأت في', value: formatCairoTime(p.createdAt) },
+                                { label: 'دُفعت في', value: p.paidAt && formatCairoTime(p.paidAt) },
+                              ]),
                           { label: 'رقم EasyKash', value: p.easykashRef, ltr: true },
                         ]}
                       />

@@ -403,9 +403,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
   `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
   0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
-  (search, tabs, stop/restart, activate a plan, block/unblock; every table of the panel (stores, payments, design requests; shared pieces `platform-admin/cells.tsx`) opens its details under the row, and a closed row is one line from 1280px with the store's first two words and no dots, owner 2026-12-14; a store's details
-  panel `StoreDetailsPanel`: team, devices, payments with refunds, service switches, action log),
-  subscription payments (paid, awaited, not completed), settings (the three plan prices in
+  (search, tabs; the row's «إجراءات» opens under it: stop/restart, activate a plan, a free trial of days or minutes, block/unblock, delete the store with all its data here (Meta's side untouched), owner 2026-12-14; every table of the panel (stores, payments, design requests; shared pieces `platform-admin/cells.tsx`) opens its details under the row, and a closed row is one line from 1280px with the store's first two words and no dots, owner 2026-12-14; a store's details
+  panel `StoreDetailsPanel`: the owner's phone, a short id copied on click, dates with the time under them, team, devices, payments with refunds, action log),
+  subscription payments (paid, activated by hand (never counted as paid), awaited, not completed; «تفعيل يدوي» or «تفعيل تلقائي»), settings (the three plan prices in
   `platform_settings`), design requests. API list: `docs/04` section 8. A stopped store (`tenants.status`
   suspended): its team cannot sign in or use the API, its shop is already hidden.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain

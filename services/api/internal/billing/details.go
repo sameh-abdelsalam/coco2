@@ -39,8 +39,6 @@ type StoreDetails struct {
 	Devices  []Device       `json:"devices"`
 	Payments []StorePayment `json:"payments"`
 	Log      []ActionEntry  `json:"log"`
-	// ServicesOff: the services the platform turned off for this store.
-	ServicesOff []string `json:"servicesOff"`
 }
 
 type TeamMember struct {
@@ -81,7 +79,7 @@ type ActionEntry struct {
 
 // Details reads one store for the platform panel.
 func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error) {
-	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}, ServicesOff: []string{}}
+	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}}
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `SELECT t.id, t.name, t.slug::text, t.status, `+db.StoreState+`, t.created_at, t.paid_until, t.blocked_at,
 				NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
@@ -131,13 +129,6 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 	}); err != nil {
 		return d, err
 	}
-	rows, err = s.pool.Query(ctx, `SELECT service FROM store_services_off WHERE tenant_id = $1 ORDER BY service`, tid)
-	if err != nil {
-		return d, err
-	}
-	if d.ServicesOff, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-		return d, err
-	}
 	rows, err = s.pool.Query(ctx, `SELECT action, detail, by_who, created_at FROM platform_actions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 200`, tid)
 	if err != nil {
 		return d, err
@@ -175,9 +166,6 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 	}
 	if d.Devices == nil {
 		d.Devices = []Device{}
-	}
-	if d.ServicesOff == nil {
-		d.ServicesOff = []string{}
 	}
 	if d.Log == nil {
 		d.Log = []ActionEntry{}
