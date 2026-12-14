@@ -1,6 +1,8 @@
 # 07. Current state
 
-Last checked against the code, GitHub and the live server: 2026-12-12 (main `ad5f460e`, #193, live).
+State refreshed against the code: 2026-12-14 (base `9e7136dc` plus the integrated full-review
+fixes; migrations to `0119` in the code). What is live on the server was last checked 2026-12-12
+(main `ad5f460e`, #193); the review fixes are not live until they are merged and deployed.
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -22,12 +24,12 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`coco-api` and `coco-api-b`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `coco-worker` and `coco-worker-b` (two copies, one runs each job; timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations up to `0102_refunds_services`, checked 2026-12-12), Redis 8, Postfix with DKIM
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations to `0119` in the code; the live server was at `0102` when checked 2026-12-12), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
-(`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
+(`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health every 15 minutes (and on every receipt), shown per phone on the dashboard (أجهزة CoCo Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (CoCo Done stays
-manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
+manual); the database is backed up every 6 hours and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
 from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
@@ -41,16 +43,19 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 ## 2. Run, check and deploy
 
 - Local: `bash tools/testdb.sh start` (PostgreSQL on 5433, Redis on 6380), then the launch configs
-  `coco-api` (`tools/dev-api.sh`, port 8080) and `admin-dashboard-api` (port 5190, proxies `/api`).
-  Sample mode: launch config `admin-dashboard`. Test account in `.tools/dev-account.txt` (not in git).
+  in `.claude/launch.json`: `coco-api` (`tools/dev-api.sh`, port 8080), `admin-dashboard-api`
+  (proxies `/api`), `storefront`, `landing-site`, `admin-dashboard-live` (local dashboard against
+  the live API through `API_TARGET`). There is no sample mode. Test account in
+  `.tools/dev-account.txt` (not in git). Tests themselves run on GitHub (owner, 2026-12-09).
 - Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; store
   `npx tsc --noEmit` and `npm run build`; API `go vet ./...` and
   `TEST_DATABASE_URL="postgres://coco@127.0.0.1:5433/coco_test?sslmode=disable" go test -count=1 -p 1 ./...`.
-- Deploy (owner's yes each time): `bash deploy/deploy-api.sh` (API, worker and dashboard from one
-  commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-coco-done.sh`.
-  Details in `10_SERVER_ACCESS.md`.
+- Deploy: merging into `main` deploys (`deploy.yml` after CI; CoCo Done stays manual). The hand
+  scripts (`deploy/deploy-api.sh`, `deploy/deploy-storefront.sh`, `deploy/deploy-coco-done.sh`)
+  are for server work with the owner's yes. Details in `10_SERVER_ACCESS.md`, rollback scope in
+  `12_TROUBLESHOOTING.md`.
 - GitHub Actions (repo public since 2026-12-02, minutes free): `ci.yml` on every PR and on demand
-  (Actions, CI, Run workflow runs every job); `e2e.yml` (20 Playwright tests, `e2e/`) on every PR;
+  (Actions, CI, Run workflow runs every job); `e2e.yml` (Playwright, `e2e/tests/`, 26 tests) on every PR;
   `loadtest.yml` on demand (1,000 stores, 1.3M orders, fails on a full scan of a big table, results in
   load test); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
   runs `tools/live-smoke.sh "$BASE_DOMAIN"` (repo variable `BASE_DOMAIN`). E2E runs clear the
@@ -61,8 +66,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 - Production review (2026-12-09, `docs/17_PRODUCTION_REVIEW.md`): load test of 1000 stores and 1,995,000 orders on the server (0 crashes), 17,412 hostile requests on 259 routes (0 crashes). Fixed: Liquid `include` read server files (critical), unbounded Liquid loops and strings, backups/monitor/restore test broken by the rename, webhook test button 500, overview money scanned every store. Open: dashboard p50 2.4 s at 200 at once on stores of 400,000 orders (heavy reports; next: daily totals table).
 - Full review 2 (2026-12-08, closed; PRs #96-#101): readiness. Tested: full Go suite on PostgreSQL (49 packages), dashboard 66 tests, e2e, load test of 1000 stores (store phase 732 requests/s, checkout p95 1.4 s, no timeouts, no full scan of a big table), live smoke after every deploy. Fixed in it: checkout froze the API at 16 checkouts at once (pricing took a second connection inside the transaction), order numbers scanned the whole store, cart phones per address, tracking by phone alone, backups every 6 hours, two APIs behind nginx, notifications from one source. Not tested here: real Meta, carriers and EasyKash (fake or sandbox only), CoCo Pay on a real phone. Left by choice: the window shell repeated in 17 dashboard files (approved UI). open: the first backup copy to R2 fails once (rclone 1.60, the retry succeeds), the overview report 0.7 s on a store of 300,000 orders under load (the daily tier refresh, 16 s for such a store, runs once a day in the worker).
 
-- Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
-  delivery statuses of own couriers and private companies are moved by hand on the order.
+- Linked shipping companies are built (`internal/carriers`: Bosta, ShipBlu, Mylerz, Aramex, Turbo adapters, pushes and a poller, COD receivables); a company the store has not connected, and own couriers, are moved by hand on the order.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `coco/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The home page
   ad and shipping sub-tabs still show figures from the dashboard data. Settings > التتبع never reads
@@ -94,8 +98,10 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   (`internal/mcp`, JSON-RPC over HTTP, migration `0037`). Settings > ستايل المتجر > "عدّل متجرك بأداة
   الذكاء الاصطناعي" makes a token (kept hashed, shown once) and shows the address. Tools: theme
   contract, read the design, check a template, save a checked design (no scripts), list products and
-  categories (read only), the store link. No tool touches prices, stock, orders, customers or money.
-  Not built yet: a draft with a preview and a version history (a save publishes at once).
+  categories (read only), the store link; 24 tools in all, including starter theme, exact edits,
+  `render_page`, landing pages and assets. A save is a draft with a 24-hour preview link; publishing
+  keeps the replaced design, and `store_theme_history` keeps the last 30 designs for restore. No
+  tool touches prices, stock, orders, customers or money.
 - Connecting any store (storefront plan S6, 2026-11-29): `coco.js` (`apps/coco-js`, served at
   `/store/coco.js`: visit source, events, cart and checkout in a few calls), the OpenAPI file
   `services/api/openapi.yaml` (every public route, checked by `TestOpenAPICoversStorefrontRoutes`), the
@@ -106,9 +112,9 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 - Financial report (2026-11-29): the home page tab "المبالغ" (`MoneyPanel`, `GET /admin/reports/money`) reads the
   orders' money ledger by the time each amount moved: in by kind and channel, refunds, carrier fees, the
   net, cash remitted, what each carrier holds, is owed or has prepaid now, and every movement as a CSV.
-- Notifications center and stock (2026-11-29, migration `0035`): the bell (`NotificationsBell`, `internal/notify`)
-  lists new store orders, low stock and finished stock with an unread counter (refreshed every minute,
-  mark one or all read, each opens its record). Every stock change is logged in `stock_movements` with
+- Notifications and stock (migration `0035`, live since 2026-12-08): one server source
+  (`internal/notify`) streamed live (`notification.created`): the bell, the side menu and each
+  page's «الإشعارات» tab, read per member (`notification_reads`, `0108`), no polling and no toast. Every stock change is logged in `stock_movements` with
   its reason (order, release, return, edit, initial), order and member (`catalog/stock_log.go`), shown
   on the product page (`StockMovementsStep`). The low-stock limit is Settings > الطلبات والدفع > تنبيه
   المخزون (`orderFlow.lowStockAt`, 3 by default, 0 off).
@@ -122,9 +128,9 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   `{% liquid %}` block expanded), the template checker, the store design per store
   (`/admin/theme`) and, since 2026-12-09, full themes: every store page rendered by `/storefront/page`
   (store `FullThemePage`, `data-coco-*` actions). All 720 home templates of the 144 bought themes check and render with
-  CoCo Orders data (test). Not built yet: importing a bundle theme into a store (images still on the other
-  platform's servers must move to R2 first), the theme picker in Settings > ستايل المتجر, and the
-  MCP server for AI tools (S3c). Without a saved theme the store shows its built-in home.
+  Without a saved theme the store shows its built-in home. The 144 bought themes were deleted
+  (owner, 2026-12-07): there is no theme bundle import and no theme picker; designs come from the
+  AI tools (MCP, above), the design-request service, or the built-in home.
 
 ## 4. Next steps
 
@@ -351,7 +357,6 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 **Orders, customers, shipping**
 - Fake orders page (design not agreed yet).
 - Products table shows draft or published.
-- Linked shipping companies connected to their systems (now «قريبًا»; statuses moved by hand).
 
 **Security**
 - Sign-in protection part 2: an email code when wrong tries on one account come from many addresses.

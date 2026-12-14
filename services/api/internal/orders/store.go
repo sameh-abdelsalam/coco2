@@ -120,7 +120,7 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 		if err := rows.Err(); err != nil {
 			return err
 		}
-		if err := loadChildren(ctx, tx, list); err != nil {
+		if err := loadChildren(ctx, tx, tid, list); err != nil {
 			return err
 		}
 		ids := make([]string, len(list))

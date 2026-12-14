@@ -101,7 +101,7 @@ export const StoreDesignOffer: React.FC = () => {
                   <a href={r.link} target="_blank" rel="noreferrer" dir="ltr" className="text-xs text-[var(--c-brand)] hover:text-[var(--c-brand)] break-all">
                     {r.link}
                   </a>
-                  <span className={cn('px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[r.status].cls)}>{STATUS[r.status].label}</span>
+                  <span className={cn('px-2 py-0.5 rounded-control text-[11px] font-medium', (STATUS[r.status] ?? STATUS.new).cls)}>{(STATUS[r.status] ?? STATUS.new).label}</span>
                 </div>
                 <p className="text-[11px] text-[var(--c-muted)] tabular-nums">أُرسل في {formatCairoTime(r.createdAt)}</p>
                 {r.reply && <p className="text-xs text-[var(--c-text)] bg-[var(--c-surface-2)] rounded-control p-2">رد فريق المنصة: {r.reply}</p>}

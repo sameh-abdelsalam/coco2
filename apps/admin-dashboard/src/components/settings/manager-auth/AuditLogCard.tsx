@@ -1,6 +1,6 @@
-import { TABLE_PAGE_SIZE } from '@/components/data-table';
+import { EmptyTableRow, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { formatCairoTime } from '@/lib/order-dates';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { format } from 'date-fns';
 import { RefreshCw, ScrollText } from 'lucide-react';
 import { Card, CardTable } from '@/components/ui/card';
 import { TablePagination } from '@/components/common/ModulePage';
@@ -83,7 +83,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
             {rows.map((e) => (
               <tr key={e.id} className="motion-row">
                 <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">
-                  {format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}
+                  {formatCairoTime(e.createdAt)}
                 </td>
                 <td className="px-2 py-2.5">{e.actorName || '-'}</td>
                 <td className="px-2 py-2.5">{e.actionLabel || e.action}</td>
@@ -97,13 +97,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
                 <td className="px-2 py-2.5">{e.managerName || '-'}</td>
               </tr>
             ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={6} className="px-2 py-6 text-[var(--c-muted)]">
-                  {loading ? 'جارٍ التحميل.' : 'لا توجد طلبات موافقة بعد.'}
-                </td>
-              </tr>
-            )}
+            {!rows.length && <EmptyTableRow colSpan={6} loading={loading} filtered={false} empty="لا توجد طلبات موافقة بعد." noMatch="لا توجد طلبات موافقة بعد." />}
           </tbody>
         </table>
         <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={total} noun="طلب موافقة" />

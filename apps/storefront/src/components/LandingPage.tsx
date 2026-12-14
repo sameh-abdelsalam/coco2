@@ -51,7 +51,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
   }, [slug, attempt]);
 
   useEffect(() => {
-    if (!page || page === 'missing') return;
+    if (!page || typeof page !== 'object') return;
     applyLandingSeo(page.title, page.description, page.productId, !!page.preview);
     const el = document.createElement('style');
     el.setAttribute('data-coco-page-style', '');

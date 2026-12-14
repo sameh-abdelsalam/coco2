@@ -152,7 +152,7 @@ func (s *Store) ListPage(ctx context.Context, tid uuid.UUID, p ListParams) (Page
 			inTab = tab
 		}
 		var counts struct{ all, attention, awaiting, transit, received, closed int }
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status <> 'closed'),
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status <> 'closed' OR money_status IN ('refund_pending', 'collect_pending')),
 				COUNT(*) FILTER (WHERE status = 'awaiting'), COUNT(*) FILTER (WHERE status = 'in_transit'),
 				COUNT(*) FILTER (WHERE status = 'received'), COUNT(*) FILTER (WHERE status = 'closed'),
 				COUNT(*) FILTER (WHERE `+where+` AND `+inTab+`),
@@ -173,7 +173,7 @@ func (s *Store) ListPage(ctx context.Context, tid uuid.UUID, p ListParams) (Page
 			where += " AND " + tab
 		}
 		args = append(args, p.Limit, (p.Page-1)*p.Limit)
-		list, err := queryCasesTail(ctx, tx, fmt.Sprintf("%s ORDER BY created_at DESC, id LIMIT $%d OFFSET $%d", where, len(args)-1, len(args)), args...)
+		list, err := queryCasesTail(ctx, tx, tid, fmt.Sprintf("%s ORDER BY created_at DESC, id LIMIT $%d OFFSET $%d", where, len(args)-1, len(args)), args...)
 		if err != nil {
 			return err
 		}
@@ -191,7 +191,7 @@ func (s *Store) ForOrder(ctx context.Context, tid uuid.UUID, orderID string) ([]
 	var list []ReturnCase
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		list, err = queryCases(ctx, tx, `tenant_id = $1 AND order_id = coco_uuid($2)`, tid, orderID)
+		list, err = queryCases(ctx, tx, tid, `tenant_id = $1 AND order_id = coco_uuid($2)`, tid, orderID)
 		return err
 	})
 	return list, err

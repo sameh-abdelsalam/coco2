@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"coco/services/api/internal/carriers"
+	"coco/services/api/internal/webhooks"
 )
 
 const (
@@ -30,14 +31,23 @@ const (
 type Adapter struct {
 	HTTP *http.Client
 	Base map[string]string // environment -> base; tests point both at a local server
+	// labels fetches the label link Aramex returns: public addresses only, like Mylerz's host,
+	// so a label link can never lead the server to its own services.
+	labels *http.Client
 }
 
 func New() *Adapter {
-	return &Adapter{HTTP: &http.Client{Timeout: 30 * time.Second}, Base: map[string]string{"prod": prodBase, "test": testBase}}
+	t := webhooks.PublicTransport()
+	t.ResponseHeaderTimeout = 0 // the client's own limit below
+	return &Adapter{HTTP: &http.Client{Timeout: 30 * time.Second}, Base: map[string]string{"prod": prodBase, "test": testBase},
+		labels: &http.Client{Transport: t, Timeout: 30 * time.Second}}
 }
 
 func (a *Adapter) ID() string   { return "aramex" }
 func (a *Adapter) Name() string { return "أرامكس" }
+
+// SupportsTestEnv: this company has a real test environment, apart from the live one.
+func (a *Adapter) SupportsTestEnv() bool { return true }
 
 func (a *Adapter) Capabilities() carriers.Capabilities {
 	return carriers.Capabilities{
@@ -207,11 +217,18 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, env string
 }
 
 func (a *Adapter) download(ctx context.Context, url string) ([]byte, error) {
+	if !strings.HasPrefix(url, "https://") && a.labels != nil {
+		return nil, fmt.Errorf("aramex label link is not https")
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := a.HTTP.Do(req)
+	cli := a.labels
+	if cli == nil { // a test adapter built by hand
+		cli = a.HTTP
+	}
+	res, err := cli.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +236,11 @@ func (a *Adapter) download(ctx context.Context, url string) ([]byte, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("aramex label %d", res.StatusCode)
 	}
-	return io.ReadAll(io.LimitReader(res.Body, 10<<20))
+	pdf, err := io.ReadAll(io.LimitReader(res.Body, 10<<20))
+	if err == nil && !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		err = fmt.Errorf("aramex label answer is not a PDF")
+	}
+	return pdf, err
 }
 
 // statusOf reads Aramex's update description ([VERIFY] the update codes with Aramex).

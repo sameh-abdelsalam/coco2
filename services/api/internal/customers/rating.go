@@ -61,8 +61,11 @@ const RatingColumns = `COALESCE(r.delivered, 0), COALESCE(r.refused, 0), COALESC
 func RatingOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (Rating, error) {
 	var r Rating
 	digits := NormalizePhone(phone)
+	// Blocked by either number: ordering from the extra number must not slip past the block
+	// (the order flags already match both numbers).
 	err := tx.QueryRow(ctx, `SELECT `+RatingColumns+` FROM customer_rating($1, $2,
-		COALESCE((SELECT bool_or(blocked) FROM customers WHERE tenant_id = $1 AND phone_digits = $2), false)) r`,
+		COALESCE((SELECT bool_or(blocked) FROM customers WHERE tenant_id = $1
+			AND (phone_digits = $2 OR alt_phone_digits = $2)), false)) r`,
 		tid, digits).Scan(&r.Delivered, &r.Refused, &r.Returned, &r.Refused30d, &r.Rate, &r.ReturnRate, &r.Tier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Rating{Tier: TierNew}, nil

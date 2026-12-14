@@ -105,7 +105,7 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 			// The case's day is the store's Cairo day, never the server's UTC day.
 			c.Date = s.now().In(s.loc).Format("2006-01-02")
 		}
-		m, errs, err := caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money)
+		m, errs, err := caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money, "")
 		if err != nil {
 			return err
 		}
@@ -220,6 +220,9 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 	if errs := c.validate(false, 0); len(errs) > 0 {
 		return c, &ValidationError{Fields: errs}
 	}
+	if why := piecesError(c.Type, c.Items, nil); why != "" {
+		return c, &ValidationError{Fields: FieldErrors{"items": why}}
+	}
 	var saved ReturnCase
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		prev, err := loadCase(ctx, tx, tid, id)
@@ -230,6 +233,12 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		// and an exchange's replacement order were written for it at register, and a return
 		// flipped into a refusal would un-count its pieces, so they could be returned again.
 		c.Type = prev.Type
+		// The share stays within the shipping cost, except a refusal keeping the deposit whose
+		// share is the paid amount itself (checked against the saved case, never the request).
+		keepDeposit := prev.Type == "refusal" && prev.PaidByCustomer > 0 && prev.CustomerShare == prev.PaidByCustomer
+		if c.CustomerShare > c.ShippingCost && !(keepDeposit && c.CustomerShare <= prev.CustomerShare) {
+			return &ValidationError{Fields: FieldErrors{"share": "ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن."}}
+		}
 		if prev.OrderID != "" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
 			if err != nil {
@@ -246,6 +255,19 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		// Identity, links and what already happened stay as they were.
 		c.ID, c.OrderID, c.OrderNumber, c.CustomerName, c.CustomerPhone = prev.ID, prev.OrderID, prev.OrderNumber, prev.CustomerName, prev.CustomerPhone
 		c.ExchangeOrderID, c.ExchangeOrderNumber, c.CarriedToOrder = prev.ExchangeOrderID, prev.ExchangeOrderNumber, prev.CarriedToOrder
+		// Pieces already inspected moved stock, and an exchange's replacement was priced from
+		// them: editing the pieces now would let the same piece be returned and refunded again.
+		if prev.Received || prev.ExchangeOrderID != "" {
+			c.Items = prev.Items
+		}
+		if prev.Received && c.Status != "received" && c.Status != "closed" {
+			c.Status = prev.Status
+		}
+		// Settled money already moved (refunded, collected, carried, waived): its amounts are
+		// history, or the case balance would drift from the ledger and the carried amount.
+		if settledMoney[prev.MoneyStatus] {
+			c.ShippingCost, c.CustomerShare, c.Surcharge = prev.ShippingCost, prev.CustomerShare, prev.Surcharge
+		}
 		wantReceive := (c.Status == "received" || c.Status == "closed") && !prev.Received
 		c.Received = prev.Received
 		// A surcharge is for pieces the customer damaged only, and never negative (a negative
@@ -465,6 +487,6 @@ func (s *Store) Carried(ctx context.Context, tid uuid.UUID, phone string) ([]Ret
 // CarriedInTx is Carried inside the caller's transaction: the order's price adds these amounts on
 // the server, and saving the order links the same cases to it (markCarriedCases).
 func CarriedInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) ([]ReturnCase, error) {
-	return queryCases(ctx, tx, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
+	return queryCases(ctx, tx, tid, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
 		AND customer_phone_digits = $2`, tid, customers.NormalizePhone(phone))
 }

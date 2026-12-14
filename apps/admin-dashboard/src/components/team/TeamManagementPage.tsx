@@ -51,7 +51,8 @@ export function TeamManagementPage() {
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return (members ?? []).filter((m) => !q || numberMatches(m.number, q) || m.name.toLowerCase().includes(q) || phoneDigits(m.phone).includes(phoneDigits(q)));
+    const digits = phoneDigits(q);
+    return (members ?? []).filter((m) => !q || numberMatches(m.number, q) || m.name.toLowerCase().includes(q) || (digits !== '' && phoneDigits(m.phone).includes(digits)));
   }, [members, searchQuery]);
 
   return (

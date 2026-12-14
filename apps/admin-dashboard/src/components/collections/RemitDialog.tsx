@@ -21,11 +21,12 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
   const presence = usePresence(items);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="remit-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
@@ -74,7 +75,9 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 className="text-sm font-bold text-[var(--c-text)]">تسجيل توريد {items.length} طلب</h3>
+        <h3 id="remit-title" className="text-sm font-bold text-[var(--c-text)]">
+          تسجيل توريد {items.length} طلب
+        </h3>
         <p className="text-[11px] text-[var(--c-text-2)]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
         </p>

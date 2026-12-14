@@ -195,7 +195,14 @@ func (h *Handler) templatesEnsure(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "not_connected", "اربط رقم واتساب للتأكيد أولًا.", nil)
 		return
 	}
-	if err := ensureTemplates(ctx, h, tid, waba, r.URL.Query().Get("key")); err != nil {
+	key := r.URL.Query().Get("key")
+	if key != "" {
+		if _, ok := baseDef(key); !ok {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "رسالة غير معروفة.", nil)
+			return
+		}
+	}
+	if err := ensureTemplates(ctx, h, tid, waba, key); err != nil {
 		slog.Error("whatsapp templates", "tenant", tid, "error", err)
 		httpx.Error(w, http.StatusBadGateway, "meta_error", "تعذّر إرسال بعض الرسائل إلى Meta للمراجعة. حاول مرة أخرى بعد قليل.", nil)
 		return

@@ -30,28 +30,51 @@ export function createCollection<T extends { id: string }>(initial: T[]): Collec
   let items = initial;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
+  // One drop timer per leaving record: a record that comes back (a live read, an undo, a
+  // re-save) inside the fade-out window cancels its own drop instead of vanishing after it.
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const cancelLeaving = (ids: string[]) =>
+    ids.forEach((id) => {
+      const t = timers.get(id);
+      if (t) {
+        clearTimeout(t);
+        timers.delete(id);
+        leaving.delete(id);
+      }
+    });
 
-  const set: Collection<T>['set'] = (next) => {
-    items = typeof next === 'function' ? next(items) : next;
+  const rawSet = (next: T[]) => {
+    items = next;
     emit();
+  };
+  const set: Collection<T>['set'] = (next) => {
+    const value = typeof next === 'function' ? next(items) : next;
+    cancelLeaving(value.map((x) => x.id));
+    rawSet(value);
   };
 
   return {
     getAll: () => items,
     get: (id) => items.find((x) => x.id === id),
     set,
-    add: (item) => set((prev) => [item, ...prev]),
+    add: (item) => set((prev) => [item, ...prev.filter((x) => x.id !== item.id)]),
     update: (id, patch) => set((prev) => prev.map((x) => (x.id !== id ? x : typeof patch === 'function' ? patch(x) : { ...x, ...patch }))),
     remove: (ids) => {
-      const drop = new Set(ids);
-      if (!items.some((x) => drop.has(x.id))) return;
+      if (!items.some((x) => ids.includes(x.id))) return;
       ids.forEach((id) => leaving.add(id));
       // A new list, so every reader re-renders and the rows take `data-leaving`.
-      set((prev) => [...prev]);
-      setTimeout(() => {
-        ids.forEach((id) => leaving.delete(id));
-        set((prev) => prev.filter((x) => !drop.has(x.id)));
-      }, LEAVE_MS);
+      rawSet([...items]);
+      ids.forEach((id) => {
+        clearTimeout(timers.get(id));
+        timers.set(
+          id,
+          setTimeout(() => {
+            timers.delete(id);
+            leaving.delete(id);
+            rawSet(items.filter((x) => x.id !== id));
+          }, LEAVE_MS),
+        );
+      });
     },
     subscribe: (listener) => {
       listeners.add(listener);

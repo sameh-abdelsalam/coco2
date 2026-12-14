@@ -43,6 +43,8 @@ export function useSubscription(): SubscriptionView {
     return () => window.clearInterval(t);
   }, [stopped]);
   if (!sub) return { ended: false, suspended: false, trial: false, daysLeft: 0, show: false };
+  // An unreadable paid-until date must not read as NaN days left, nor close the store.
+  if (Number.isNaN(until)) return { ended: false, suspended: !!sub.suspended, trial: sub.trial, daysLeft: 0, show: false };
   const ended = until <= now;
   const daysLeft = ended ? 0 : Math.ceil((until - now) / DAY);
   if (sub.suspended) return { ended, suspended: true, trial: sub.trial, daysLeft, show: false };

@@ -76,13 +76,22 @@ class _SendersScreenState extends State<SendersScreen> {
   List<SmsSender>? _senders;
   List<NotificationApp> _apps = const [];
   bool _appsLoaded = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  void _load() {
+    if (_loadFailed) setState(() => _loadFailed = false);
     if (!widget.apps) {
       Device.smsSenders().then((s) {
         if (mounted) setState(() => _senders = s);
+      }).catchError((_) {
+        // A failed phone read says so with a retry, never an endless spinner.
+        if (mounted) setState(() { _senders = const []; _loadFailed = true; });
       });
     }
     // The phone's apps with their icons; a chosen one is kept by its name, like a sender. The apps
@@ -95,6 +104,8 @@ class _SendersScreenState extends State<SendersScreen> {
           if (widget.apps) _senders = const [];
         });
       }
+    }).catchError((_) {
+      if (mounted) setState(() { _appsLoaded = true; _loadFailed = true; if (widget.apps) _senders = const []; });
     });
   }
 
@@ -105,7 +116,7 @@ class _SendersScreenState extends State<SendersScreen> {
     // the apps list loaded used to wipe them, and InstaPay notifications stopped being read.
     if (widget.apps) await chooseNotificationApps([for (final a in _apps) if (_chosen.contains(a.label)) a.package]);
     if (!mounted) return;
-    showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.success, title: 'تم حفظ جهات الرسائل', message: 'تُقرأ رسائل هذه الجهات فقط.'));
+    showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.success, title: 'تم حفظ جهات الرسائل', message: 'تُقرأ رسائل هذه الجهات فقط.'), dismissible: false);
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (nav.canPop()) nav.pop();
     if (nav.canPop()) nav.pop();
@@ -131,13 +142,21 @@ class _SendersScreenState extends State<SendersScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 120), children: [
                     if (!widget.apps) ...[
                     const ScreenHeading(title: 'من يرسل رسائل الاستلام؟', description: 'اختر جهة المحفظة أو البنك (مثل فودافون كاش أو انستا باي). يمكن اختيار أكثر من جهة.'),
-                    if (senders.isEmpty)
+                    if (_loadFailed) ...[
+                      const EmptyCard(icon: LucideIcons.triangleAlert, title: 'تعذّرت قراءة جهات الرسائل', message: 'تأكد من السماح للتطبيق بقراءة الرسائل ثم حاول مرة أخرى.'),
+                      const SizedBox(height: 10),
+                      OutlinedButton(onPressed: _load, child: const Text('حاول مرة أخرى')),
+                    ] else if (senders.isEmpty)
                       const EmptyCard(icon: LucideIcons.inbox, title: 'لا توجد رسائل', message: 'لم يُعثر على رسائل في صندوق الوارد بهذا الهاتف.')
                     else
                       for (final s in senders) _SenderTile(sender: s, chosen: _chosen.contains(s.address), onTap: () => setState(() => _chosen.contains(s.address) ? _chosen.remove(s.address) : _chosen.add(s.address))),
                     ] else ...[
                     const ScreenHeading(title: 'تطبيقات الإشعارات', description: 'اختر انستا باي وتطبيقات البنوك التي تصلك منها إشعارات التحويل.'),
-                    if (_apps.isEmpty)
+                    if (_loadFailed) ...[
+                      const EmptyCard(icon: LucideIcons.triangleAlert, title: 'تعذّرت قراءة تطبيقات الهاتف', message: 'حاول مرة أخرى.'),
+                      const SizedBox(height: 10),
+                      OutlinedButton(onPressed: _load, child: const Text('حاول مرة أخرى')),
+                    ] else if (_apps.isEmpty)
                       const EmptyCard(icon: LucideIcons.bellRing, title: 'لا توجد تطبيقات', message: 'لم يُعثر على تطبيقات على هذا الهاتف.')
                     else
                       for (final a in _apps) _AppTile(app: a, chosen: _chosen.contains(a.label), onTap: () => setState(() => _chosen.contains(a.label) ? _chosen.remove(a.label) : _chosen.add(a.label))),

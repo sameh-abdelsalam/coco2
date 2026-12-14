@@ -79,6 +79,13 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	setBool(&s.AutoSend, c.AutoSend)
 	setInt(&s.ReplyHours, c.ReplyHours)
 	setInt(&s.AutoCancelHours, c.AutoCancelHours)
+	// Saved values are read defensively: a zero or negative reply time would fail every
+	// confirmation at once, and an unbounded one overflows the sweep's time math.
+	if s.ReplyHours <= 0 {
+		s.ReplyHours = defaultFlowSettings().ReplyHours
+	}
+	s.ReplyHours = min(s.ReplyHours, 24*30)
+	s.AutoCancelHours = min(max(s.AutoCancelHours, 0), 24*30)
 	return s, nil
 }
 

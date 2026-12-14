@@ -1,6 +1,9 @@
 package customers
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestIsEgyptMobileAndDeliveryRate(t *testing.T) {
 	cases := []struct {
@@ -49,5 +52,12 @@ func TestNormalizePhoneDropsCountryPrefix(t *testing.T) {
 		if got := NormalizePhone(in); got != "01012345678" {
 			t.Errorf("NormalizePhone(%q) = %q", in, got)
 		}
+	}
+}
+
+// A page number past the end is an empty page, never an overflowed offset.
+func TestParseListParamsCapsPage(t *testing.T) {
+	if p := ParseListParams(url.Values{"page": {"999999999"}}); p.Page > 100000 {
+		t.Fatalf("page %d", p.Page)
 	}
 }

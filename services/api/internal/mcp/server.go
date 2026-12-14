@@ -266,10 +266,13 @@ func (s *Server) saveDraft(ctx context.Context, tid uuid.UUID, next themes.Desig
 	}
 	link := s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken)
 	out := map[string]any{"saved": "draft", "previewUrl": link, "sayToMerchant": askMerchant(link)}
-	if f, err := s.designs.Check(ctx, tid, next); err == nil && len(f) > 0 {
+	if f, err := s.designs.Check(ctx, tid, next); err != nil {
+		// Unknown is not clean: say the check did not run instead of implying it passed.
+		out["problems"] = []string{"تعذّر فحص المسودة الآن؛ أعد الحفظ أو افحص الصفحات باستخدام render_page قبل إرسال الرابط."}
+	} else if len(f) > 0 {
 		out["problems"] = f
 		out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
-	} else if err == nil {
+	} else {
 		out["next"] = "افحص الصفحات التي غيرتها بـ render_page قبل إرسال الرابط."
 	}
 	return asJSON(out), false

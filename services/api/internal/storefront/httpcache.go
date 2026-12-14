@@ -5,6 +5,7 @@ import (
 	"hash/fnv"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/storekeys"
@@ -28,10 +29,22 @@ func writePublic(w http.ResponseWriter, r *http.Request, maxAge int, v any) {
 	w.Header().Add("Vary", storekeys.HeaderKey)
 	w.Header().Set("Cache-Control", "public, no-cache, s-maxage="+strconv.Itoa(maxAge))
 	w.Header().Set("ETag", etag)
-	if r.Header.Get("If-None-Match") == etag {
+	if etagMatches(r.Header.Get("If-None-Match"), etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_, _ = w.Write(append(body, '\n'))
+}
+
+// etagMatches reads If-None-Match as HTTP defines it: a comma list of tags compared weakly
+// (a W/ prefix on either side is ignored), or * for any current tag.
+func etagMatches(header, etag string) bool {
+	for _, tag := range strings.Split(header, ",") {
+		tag = strings.TrimSpace(tag)
+		if tag == "*" || strings.TrimPrefix(tag, "W/") == strings.TrimPrefix(etag, "W/") {
+			return true
+		}
+	}
+	return false
 }

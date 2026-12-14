@@ -100,7 +100,10 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
       if (shipping.trim() === '') e.shipping = 'اكتب سعر الشحن، أو اكتب 0 إذا كان الشحن مجانيًا.';
       return;
     }
-    if (!quote) return;
+    if (!quote) {
+      e.total = failed ? 'تعذّر حساب مبالغ الطلب. حاول مرة أخرى.' : 'جارٍ حساب مبالغ الطلب، انتظر لحظة ثم احفظ.';
+      return;
+    }
     for (const [k, msg] of Object.entries(quote.errors)) if (k !== 'products' || !e.products) e[k] = msg;
   };
 

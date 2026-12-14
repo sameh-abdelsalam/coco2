@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -88,7 +89,11 @@ func readTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integ
 		return err
 	}
 	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &out.Settings)
+		// Corrupt settings must not read as empty ones: a later save would overwrite the
+		// company balance and amount owed with zeros.
+		if err := json.Unmarshal(raw, &out.Settings); err != nil {
+			return fmt.Errorf("integrations: settings of %s: %w", id, err)
+		}
 	}
 	return nil
 }
@@ -258,7 +263,9 @@ func listTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]Integration, error
 			return nil, err
 		}
 		if len(raw) > 0 {
-			_ = json.Unmarshal(raw, &it.Settings)
+			if err := json.Unmarshal(raw, &it.Settings); err != nil {
+				return nil, fmt.Errorf("integrations: settings of %s: %w", it.ID, err)
+			}
 		}
 		out = append(out, it)
 	}
@@ -268,6 +275,11 @@ func listTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]Integration, error
 // checkCoverage refuses a shipping method that would serve a governorate another enabled
 // method already serves.
 func checkCoverage(ctx context.Context, tx pgx.Tx, tid uuid.UUID, candidate Integration) error {
+	// One coverage change at a time per store: two methods enabled at once for the same
+	// governorate would each see the other still off and both pass.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('integrations-coverage:' || $1::text))`, tid); err != nil {
+		return err
+	}
 	apps, err := listTx(ctx, tx, tid)
 	if err != nil {
 		return err
@@ -382,7 +394,7 @@ func (s *PGStore) RecordAccount(ctx context.Context, tid uuid.UUID, id string, a
 		case a.Kind == EntryPay && usesOwed(*b) && a.Amount > 0 && a.Amount <= b.Owed:
 			b.Owed -= a.Amount
 			amount = a.Amount
-		case a.Kind == EntryAdjust && balance && strings.TrimSpace(a.Note) != "":
+		case a.Kind == EntryAdjust && balance && a.Amount >= 0 && strings.TrimSpace(a.Note) != "":
 			amount = a.Amount - b.Balance
 			b.Balance = a.Amount
 		case a.Kind == EntryAdjust && usesOwed(*b) && a.Amount >= 0 && strings.TrimSpace(a.Note) != "":

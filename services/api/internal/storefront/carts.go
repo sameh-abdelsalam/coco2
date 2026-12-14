@@ -165,6 +165,12 @@ func resolve(items []CartItem, products []catalog.Product, categories []catalog.
 			}
 		}
 		wanted[v.ID] += it.Quantity
+		// The same variant named two ways (product id and number, variant id given and
+		// left out) is still one variant: its lines together keep the per-line cap that
+		// cleanItems holds for identical lines.
+		if wanted[v.ID] > maxLineQuantity {
+			problems["products"] = "الكمية من منتج واحد لا تزيد على 99 قطعة."
+		}
 		if v.Stock < wanted[v.ID] {
 			problems["products"] = "الكمية المطلوبة من بعض المنتجات أكبر من المتاح."
 		}

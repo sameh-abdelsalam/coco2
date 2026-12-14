@@ -43,7 +43,7 @@ export interface Toast extends NotifyOptions {
 const DURATIONS: Record<NotifyType, number> = { success: 4000, info: 5000, warning: 6000, error: 8000, loading: 0 };
 const MAX_KEPT = 20;
 /** How long the exit animation runs before a toast is removed (matches --motion-overlay-out). */
-const EXIT_MS = 160;
+const EXIT_MS = 140;
 
 let toasts: Toast[] = [];
 const listeners = new Set<() => void>();

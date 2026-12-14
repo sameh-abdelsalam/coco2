@@ -82,3 +82,17 @@ func TestNormalizeHost(t *testing.T) {
 		}
 	}
 }
+
+func TestAllowedOriginShapes(t *testing.T) {
+	hosts := []string{"mystore.com", "localhost:3000"}
+	for _, origin := range []string{"https://mystore.com", "https://www.mystore.com:443", "https://mystore.com.", "http://localhost:3000"} {
+		if !Allowed(origin, hosts) {
+			t.Errorf("%s refused", origin)
+		}
+	}
+	for _, origin := range []string{"ftp://mystore.com", "https://user@mystore.com", "https://mystore.com/path", "https://mystore.com?x=1"} {
+		if Allowed(origin, hosts) {
+			t.Errorf("%s accepted", origin)
+		}
+	}
+}

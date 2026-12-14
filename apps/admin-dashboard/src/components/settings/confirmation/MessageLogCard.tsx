@@ -89,7 +89,7 @@ export const MessageLogCard: React.FC = () => {
                     <td className="px-2 py-2.5">{m.orderNumber ? <OrderLink orderNumber={m.orderNumber} /> : <NotAvailable />}</td>
                     <td className="px-2 py-2.5">
                       <AccordionCell open={open} onClick={() => acc.toggle(m.id, 'text')} title="عرض نص الرسالة">
-                        <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                        <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                         <span>{WA_KIND_LABEL[m.kind] ?? 'رسالة'}</span>
                       </AccordionCell>
                     </td>

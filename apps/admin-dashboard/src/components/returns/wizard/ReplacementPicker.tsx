@@ -59,6 +59,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ابحث عن القطعة البديلة"
+          aria-label="ابحث عن القطعة البديلة"
           className={cn(smallInputCls, 'pr-8')}
         />
       </div>

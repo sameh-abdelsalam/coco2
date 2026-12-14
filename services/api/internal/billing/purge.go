@@ -74,8 +74,8 @@ func (s *Store) DeleteStore(ctx context.Context, tid uuid.UUID, images ObjectDel
 func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDeleter, cond, by string) (bool, error) {
 	var keys []string
 	if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT key FROM uploaded_images WHERE tenant_id = $1
-			UNION SELECT thumb_key FROM uploaded_images WHERE tenant_id = $1`, tid)
+		rows, err := tx.Query(ctx, `SELECT key FROM uploaded_images WHERE tenant_id = $1 AND key <> ''
+			UNION SELECT thumb_key FROM uploaded_images WHERE tenant_id = $1 AND thumb_key <> ''`, tid)
 		if err != nil {
 			return err
 		}

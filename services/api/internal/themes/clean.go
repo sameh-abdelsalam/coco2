@@ -62,8 +62,25 @@ func localMedia(src string) string {
 			}
 			t.Attr = kept
 		}
+		// An SVG paint server may point only at a fragment of the same page, never outside.
+		if tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken {
+			kept := t.Attr[:0]
+			for _, a := range t.Attr {
+				if (a.Key == "fill" || a.Key == "stroke") && !paintAllowed(a.Val) {
+					continue
+				}
+				kept = append(kept, a)
+			}
+			t.Attr = kept
+		}
 		b.WriteString(t.String())
 	}
+}
+
+// paintAllowed keeps a plain color and a same-page fragment paint server (url(#grad)).
+func paintAllowed(v string) bool {
+	low := strings.ToLower(strings.TrimSpace(v))
+	return !strings.Contains(low, "url(") || strings.HasPrefix(low, "url(#")
 }
 
 func srcsetAllowed(v string) bool {

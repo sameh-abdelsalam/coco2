@@ -12,6 +12,15 @@ export const ORDERS_PAGE_SIZE = TABLE_PAGE_SIZE;
 
 export const getOrderId = (o: FullOrder) => o.id;
 
+/** The delivery rate as the owner reads it: "استلم 8 من 10 • 80%", never a bare percent. */
+export const deliveryRateText = (o: FullOrder): string => {
+  if (!o.customerTier || o.customerTier === 'new') return 'عميل جديد';
+  const delivered = o.customerDeliveredOrders;
+  const refused = o.customerRefusedOrders;
+  if (delivered !== undefined && refused !== undefined && delivered + refused > 0) return `استلم ${delivered} من ${delivered + refused} • ${o.deliverySuccessRate}%`;
+  return `نسبة الاستلام ${o.deliverySuccessRate}%`;
+};
+
 export const ORDER_CSV_COLUMNS: CsvColumn<FullOrder>[] = [
   { header: 'رقم الطلب', value: (o) => o.orderNumber },
   { header: 'التاريخ', value: (o) => o.date },
@@ -19,7 +28,7 @@ export const ORDER_CSV_COLUMNS: CsvColumn<FullOrder>[] = [
   { header: 'العميل', value: (o) => o.customerName },
   { header: 'الهاتف', value: (o) => o.customerPhone },
   { header: 'المدينة', value: (o) => o.customerCity },
-  { header: 'نسبة الاستلام', value: (o) => `${o.deliverySuccessRate}%` },
+  { header: 'نسبة الاستلام', value: (o) => deliveryRateText(o) },
   { header: 'المنتجات', value: (o) => o.itemsSummary },
   { header: 'الإجمالي', value: (o) => `${o.total} ${o.currency}` },
   { header: 'حالة الدفع', value: (o) => getPaymentStatus(o.paymentStatus).label },

@@ -27,3 +27,17 @@ func TestWritePublic(t *testing.T) {
 		t.Fatalf("changed data answered %d", w.Code)
 	}
 }
+
+// If-None-Match is a list compared weakly: a strong form, a list holding the tag, and *
+// all match; another tag does not.
+func TestETagMatchesForms(t *testing.T) {
+	etag := `W/"abc"`
+	for header, want := range map[string]bool{
+		`W/"abc"`: true, `"abc"`: true, `W/"x", "abc"`: true, `*`: true,
+		`W/"abd"`: false, ``: false,
+	} {
+		if got := etagMatches(header, etag); got != want {
+			t.Errorf("etagMatches(%q) = %v, want %v", header, got, want)
+		}
+	}
+}

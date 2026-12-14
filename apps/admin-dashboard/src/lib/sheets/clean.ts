@@ -1,3 +1,4 @@
+import { decimalText } from '@/lib/csv';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import { phoneDigits } from '@/lib/phone';
 
@@ -19,11 +20,14 @@ export function cleanPhone(v: string): string | undefined {
   return /^01[0125]\d{8}$/.test(d) ? d : undefined;
 }
 
-/** "1,250 ج.م", "1250ج", "EGP 1250.50", "١٢٥٠" -> 1250 / 1250.5. */
+/** "1,250 ج.م", "99,5", "1250ج", "EGP 1250.50", "١٢٥٠" -> 1250 / 99.5 / 1250.5. */
 export function cleanMoney(v: string): number | undefined {
-  const s = latinDigits(v)
-    .replace(/[,\s]/g, '')
-    .replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, '');
+  // decimalText decides the comma: "99,5" is 99.5, never 995; "1,250" keeps its thousands.
+  const s = decimalText(
+    latinDigits(v)
+      .replace(/\s/g, '')
+      .replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, ''),
+  );
   if (s === '') return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined;
@@ -86,12 +90,17 @@ export function cleanGovernorate(v: string): string | undefined {
   return undefined;
 }
 
-/** "2026-11-29", "29/11/2026", "29-11-2026", Excel serial 46355 -> "2026-11-29". */
+/** "2026-11-29", "29/11/2026", "29-11-2026", Excel serial 46355 -> "2026-11-29"; a day that does not exist is refused. */
 export function cleanDate(v: string): string | undefined {
   const s = latinDigits(v).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const real = (y: number, mo: number, d: number) => {
+    const t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  };
+  const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) return real(Number(ymd[1]), Number(ymd[2]), Number(ymd[3])) ? s.slice(0, 10) : undefined;
   const dmy = s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  if (dmy) return real(Number(dmy[3]), Number(dmy[2]), Number(dmy[1])) ? `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}` : undefined;
   if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000).toISOString().slice(0, 10);
   return undefined;
 }

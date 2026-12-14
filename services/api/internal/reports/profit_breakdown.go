@@ -64,7 +64,7 @@ const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping
 		LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
 		WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN ` + keptSQL + `))
 		GROUP BY i.order_id, i.name, i.variant),
-	g AS (SELECT s.order_id, SUM(ROUND(s.cost_value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / s.quantity)) AS goods
+	g AS (SELECT s.order_id, SUM(ROUND(s.cost_value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))) AS goods
 		FROM sold s
 		LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant
 		GROUP BY s.order_id),

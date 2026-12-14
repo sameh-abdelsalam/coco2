@@ -6,6 +6,7 @@ import { useEffect, type RefObject } from 'react';
 import { addToCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
 import { coco, CocoError } from './client';
+import { appPath } from './paths';
 import { normalizeEgyptianPhone } from '../utils/validation';
 
 interface Handlers {
@@ -77,7 +78,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         e.preventDefault();
         const path = '/search?q=' + encodeURIComponent(q);
         if (onNavigate) onNavigate(path);
-        else window.location.assign(path);
+        else window.location.assign(appPath(path));
       });
       box.appendChild(input);
     });

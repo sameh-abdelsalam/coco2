@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -54,5 +55,18 @@ func TestHookSecretsAndRefusals(t *testing.T) {
 	r2.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad body with the right secret = %d", rec.Code)
+	}
+}
+
+// A push stamped far in the future must not freeze the shipment (every later push would look
+// late), and returned/cancelled are final.
+func TestCleanEventAndFinalStatus(t *testing.T) {
+	now := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	ev := cleanEvent(Event{At: now.Add(30 * 24 * time.Hour), Attempts: -3, Reason: strings.Repeat("x", 900)}, now)
+	if !ev.At.Equal(now) || ev.Attempts != 0 || len(ev.Reason) != 500 {
+		t.Fatalf("cleanEvent = %+v", ev)
+	}
+	if !finalStatus(Returned) || !finalStatus(Cancelled) || finalStatus(Delivered) || finalStatus(InTransit) {
+		t.Fatal("finalStatus")
 	}
 }

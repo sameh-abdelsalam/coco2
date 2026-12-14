@@ -331,7 +331,8 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 // reminder button does, so the customer never opens an ended page from it.
 func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('awaiting', 'failed')
-		AND COALESCE(transfer->>'remindedAt', '') = '' AND COALESCE((transfer->>'remindAfter')::int, 0) > 0
+		AND COALESCE(transfer->>'remindedAt', '') = ''
+		AND COALESCE(transfer->>'remindAfter', '') ~ '^[0-9]{1,9}$' AND (transfer->>'remindAfter')::int > 0
 		AND COALESCE(transfer->>'startedAt', '') ~ '^[0-9]{4}-'
 		AND (transfer->>'startedAt')::timestamptz + make_interval(mins => (transfer->>'remindAfter')::int) <= $2`, tid, now)
 	if err != nil {

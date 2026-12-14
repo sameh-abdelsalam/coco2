@@ -63,6 +63,10 @@ export function SearchSelect({
     return q && q !== normalize(chosen) ? options.filter((o) => normalize(o.label).includes(q)) : options;
   }, [query, chosen, options]);
   useEffect(() => setActive(0), [results]);
+  // Keyboard movement keeps the active option visible inside the scrolling list.
+  useEffect(() => {
+    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, open, listId]);
 
   const pick = (o: SelectOption) => {
     window.clearTimeout(blurTimer.current);
@@ -130,7 +134,7 @@ export function SearchSelect({
           }}
           placeholder={placeholder}
           role="combobox"
-          aria-expanded={open}
+          aria-expanded={open && results.length > 0}
           aria-controls={listId}
           aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
           aria-autocomplete="list"

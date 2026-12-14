@@ -33,7 +33,7 @@ try {
     reasons.push(
       `Update your lane in ${nowPath.replace(/\\/g, '/')} (what is done, the exact next step, worktree, branch, PR) so another account can continue.`,
     );
-  } else if (newest && branch && branch !== 'main' && !readFileSync(nowPath, 'utf8').includes(branch)) {
+  } else if (newest && branch && branch !== 'main' && !(existsSync(nowPath) && readFileSync(nowPath, 'utf8').includes(branch))) {
     // A lane must name its branch, or the next account cannot find the work (owner, 2026-12-12).
     reasons.push(`NOW.md has no lane naming branch ${branch}: add it (worktree, PR, done, exact next step).`);
   }

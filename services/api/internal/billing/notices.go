@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -61,7 +62,7 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.ema
 		('ended', t.paid_until <= NOW() AND t.paid_until > NOW() - INTERVAL '7 days'),
 		('trial_started', NOT p.paid AND t.paid_until > NOW() AND t.paid_until <= t.created_at + INTERVAL '8 days' AND t.created_at > NOW() - INTERVAL '1 day'),
 		('trial3', NOT p.paid AND t.paid_until <= t.created_at + INTERVAL '8 days' AND t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '3 days'),
-		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day'),
+		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day' AND t.created_at > NOW() - INTERVAL '7 days'),
 		('closing', t.paid_until <= NOW() - INTERVAL '2 days' AND t.paid_until > NOW() - INTERVAL '3 days'),
 		('deleting', t.paid_until <= NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END + INTERVAL '7 days'
 			AND t.paid_until > NOW() - CASE WHEN p.paid THEN ` + purgePaid + ` ELSE ` + purgeTrial + ` END)) k(kind, due)
@@ -125,6 +126,13 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 }
 
 func sendNotice(ctx context.Context, n Notices, x notice) error {
+	if x.kind == "pay" || x.kind == "closing" || x.kind == "deleting" {
+		if n.Mail == nil {
+			return errors.New("billing: notice mailer is not set")
+		}
+	} else if n.WA == nil {
+		return errors.New("billing: notice WhatsApp sender is not set")
+	}
 	switch x.kind {
 	case "pay":
 		if x.email == "" {

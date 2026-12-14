@@ -7,6 +7,6 @@ export const CURRENCY = 'ج.م';
  * absolute value first when they need to.
  */
 export const formatMoney = (n: number) => {
-  const piasters = Math.round(n * 100) / 100 || 0;
+  const piasters = Number.isFinite(n) ? Math.round(n * 100) / 100 || 0 : 0;
   return `${piasters.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${CURRENCY}`;
 };

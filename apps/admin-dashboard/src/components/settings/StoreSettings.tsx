@@ -313,7 +313,7 @@ export const StoreSettings: React.FC<{
           </Field>
           <Field label="رقم واتساب" error={errors.whatsapp}>
             <div className="relative">
-              <WhatsAppIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#25D366]" />
+              <WhatsAppIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
               <input value={s.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} dir="ltr" inputMode="tel" placeholder="مثال: 01012345678" className={cn(ltr, 'pl-9')} />
             </div>
           </Field>
@@ -324,8 +324,8 @@ export const StoreSettings: React.FC<{
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(
             [
-              ['facebook', 'فيسبوك', <FacebookIcon key="f" className="w-4 h-4 text-[#0866FF]" />, 'facebook.com/yourstore'],
-              ['instagram', 'إنستجرام', <InstagramIcon key="i" className="w-4 h-4 text-[#E4405F]" />, 'instagram.com/yourstore'],
+              ['facebook', 'فيسبوك', <FacebookIcon key="f" className="w-4 h-4" />, 'facebook.com/yourstore'],
+              ['instagram', 'إنستجرام', <InstagramIcon key="i" className="w-4 h-4" />, 'instagram.com/yourstore'],
               ['tiktok', 'تيك توك', <TikTokIcon key="t" className="w-4 h-4 text-[var(--c-text)]" />, 'tiktok.com/@yourstore'],
             ] as const
           ).map(([k, label, icon, ph]) => (

@@ -106,8 +106,10 @@ class _Badge extends StatelessWidget {
 /// Opens a sheet. Its main button pops true, a choice in [CocoSheet.body] pops its own value. A progress sheet cannot be
 /// dismissed by the user; close it with [Navigator.pop] when the work ends. Its slide keeps playing
 /// when the phone's animations are turned off (see appear.dart).
-Future<T?> showCocoSheet<T>(BuildContext context, CocoSheet sheet) {
-  final busy = sheet.tone == SheetTone.progress;
+/// [dismissible] false for a sheet the code closes itself after a moment (a success note):
+/// a tap outside it must not close it early and leave the code popping the page under it.
+Future<T?> showCocoSheet<T>(BuildContext context, CocoSheet sheet, {bool dismissible = true}) {
+  final busy = sheet.tone == SheetTone.progress || !dismissible;
   final motion = AnimationController(
     vsync: Navigator.of(context),
     duration: const Duration(milliseconds: 300),

@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+process.chdir(decodeURIComponent(new URL('..', import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, ''));
 const root = process.cwd();
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const goFiles = (dir) =>

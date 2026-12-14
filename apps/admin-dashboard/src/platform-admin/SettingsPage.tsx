@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BadgeDollarSign } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -29,7 +29,9 @@ export function SettingsPage() {
     );
   }, []);
 
+  const saving = useRef(false);
   const save = async () => {
+    if (saving.current) return;
     const bad: Record<string, string> = {};
     for (const { id } of PLANS) {
       const n = Number(prices[id]);
@@ -38,6 +40,7 @@ export function SettingsPage() {
     setErrors(bad);
     setError('');
     if (Object.keys(bad).length) return;
+    saving.current = true;
     setBusy(true);
     try {
       const s = await platformApi.saveSettings({ '3m': Number(prices['3m']), '6m': Number(prices['6m']), '9m': Number(prices['9m']) });
@@ -47,6 +50,7 @@ export function SettingsPage() {
       if (e instanceof PlatformError) setErrors(e.fields);
       setError(e instanceof PlatformError ? e.message : 'تعذر الحفظ.');
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };

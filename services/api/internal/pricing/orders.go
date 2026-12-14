@@ -92,9 +92,20 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 			}
 		}
 	}
-	var products money.Piasters
-	for _, it := range items {
-		products += it.UnitPrice * money.Piasters(it.Quantity)
+	// The quote sums the same lines the save validates: a quantity or typed price no real order
+	// carries must be refused here too, not wrap into a wrong total on the create page.
+	products, fits := orders.ProductsTotalFits(items)
+	if !fits {
+		products = 0
+		if q.Errors["products"] == "" {
+			q.Errors["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
+		}
+	}
+	// An unknown plan is refused, never silently priced as cash on delivery.
+	switch req.PaymentPlan {
+	case "", "cod", "wallet", "deposit":
+	default:
+		q.Errors["method"] = "اختر طريقة الدفع."
 	}
 
 	apps, err := integrations.ListInTx(ctx, tx, tid)
@@ -168,8 +179,12 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 			return q, err
 		}
 		for _, c := range cases {
-			q.Owed += abs(c.CustomerBalance())
-			q.OwedOrders = append(q.OwedOrders, c.OrderNumber)
+			// Carried forward means the customer owes: a positive balance is the store owing
+			// the customer and must never be added to the new order as a debt.
+			if owed := -c.CustomerBalance(); owed > 0 {
+				q.Owed += owed
+				q.OwedOrders = append(q.OwedOrders, c.OrderNumber)
+			}
 		}
 		if req.AddCarried {
 			in.Carried = q.Owed
@@ -237,13 +252,6 @@ func activeApp(apps []integrations.Integration, kind, id string) *integrations.I
 		}
 	}
 	return nil
-}
-
-func abs(v money.Piasters) money.Piasters {
-	if v < 0 {
-		return -v
-	}
-	return v
 }
 
 // OrderPricingOf is what an order keeps of its totals: every amount its total was made from.

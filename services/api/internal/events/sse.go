@@ -67,11 +67,25 @@ func NewHub(rdb *redis.Client) *Hub {
 // back by themselves, and what was published meanwhile is read from each store's stream.
 func (h *Hub) Run(ctx context.Context, log *slog.Logger) {
 	ch := h.ps.ChannelWithSubscriptions(redis.WithChannelSize(1000))
+	retry := time.NewTicker(30 * time.Second)
+	defer retry.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			_ = h.ps.Close()
 			return
+		case <-retry.C:
+			// A subscribe that failed (Redis down at that moment) is tried again, instead of
+			// the store's stream staying silent until every dashboard of it leaves.
+			h.mu.Lock()
+			tids := make([]string, 0, len(h.clients))
+			for tid := range h.clients {
+				tids = append(tids, tid)
+			}
+			h.mu.Unlock()
+			for _, tid := range tids {
+				h.follow(tid)
+			}
 		case m, open := <-ch:
 			if !open {
 				return
@@ -110,9 +124,17 @@ func (h *Hub) fillGap(ctx context.Context, tid string, log *slog.Logger) {
 	if from == "" {
 		return
 	}
-	xs, err := h.rdb.XRangeN(ctx, key(tid), "("+from, "+", catchUpMax).Result()
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	xs, err := h.rdb.XRangeN(ctx, key(tid), "("+from, "+", catchUpMax+1).Result()
 	if err != nil {
 		log.Error("events fill gap", "error", err)
+		return
+	}
+	if len(xs) > catchUpMax {
+		// Too much was missed to replay: say reset, so dashboards read their page again
+		// instead of silently keeping a state that is missing the tail of the gap.
+		h.deliver(tid, message{id: xs[len(xs)-1].ID, body: `{"event":"reset"}`, name: "reset"})
 		return
 	}
 	for _, x := range xs {
@@ -129,7 +151,9 @@ func (h *Hub) deliver(tid string, m message) {
 	if _, ok := h.clients[tid]; !ok {
 		return
 	}
-	h.last[tid] = m.id
+	if after(m.id, h.last[tid]) {
+		h.last[tid] = m.id
+	}
 	for c := range h.clients[tid] {
 		select {
 		case c.ch <- m:
@@ -173,10 +197,10 @@ func (h *Hub) follow(tid string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	if want {
-		_ = h.ps.Subscribe(ctx, key(tid))
-		h.subscribed[tid] = true
-	} else {
-		_ = h.ps.Unsubscribe(ctx, key(tid))
+		if err := h.ps.Subscribe(ctx, key(tid)); err == nil {
+			h.subscribed[tid] = true
+		}
+	} else if err := h.ps.Unsubscribe(ctx, key(tid)); err == nil {
 		delete(h.subscribed, tid)
 	}
 }
@@ -216,7 +240,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 	c := &client{ch: make(chan message, 64), can: can}
 	if ok, server := h.add(tid, user, c); !ok {
 		// Spread the retries so a full server is not hit again by everyone at once.
-		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25)))
+		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25))) // #nosec G404 -- spreads retries, not a secret
 		if server {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 		} else {
@@ -320,6 +344,8 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 	sent := lastID
 	for _, x := range xs {
 		body, _ := x.Values["d"].(string)
+		// A replayed StoreStatus is written like any other and never ends the stream: this request
+		// has just passed the sign-in check, and ending here without its id would replay it forever.
 		if c.can(eventName(body), body) {
 			write(message{id: x.ID, body: body})
 		}

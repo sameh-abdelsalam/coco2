@@ -117,6 +117,11 @@ void main() {
     expect(piastersOf('جنيه'), isNull);
   });
 
+  test('a wallet wording without the sender mobile waits for marking', () {
+    final noPhone = a.replaceAll('01012345678', 'احمد');
+    expect(wallet().read(noPhone), isNull);
+  });
+
   test('message centers match whatever way they are written', () {
     expect(sameCenter('+201000000123', '00201000000123'), isTrue);
     expect(sameCenter('+201000000123', '201000000123'), isTrue);

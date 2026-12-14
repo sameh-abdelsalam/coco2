@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, MapPin } from 'lucide-react';
 import { formatEGP } from '../../coco/money';
+import { searchText } from '../../utils/search-text';
 
 export interface SearchOption {
   name: string;
@@ -37,8 +38,8 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [value]);
 
-  const typed = search.trim().toLowerCase();
-  const filtered = typed && typed !== value.toLowerCase() ? options.filter((o) => o.name.toLowerCase().includes(typed)) : options;
+  const typed = searchText(search.trim());
+  const filtered = typed && typed !== searchText(value) ? options.filter((o) => searchText(o.name).includes(typed)) : options;
 
   const listId = `${id || 'search-select'}-list`;
   const select = (name: string) => {

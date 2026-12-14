@@ -39,18 +39,18 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
           {(
             [
-              ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».'],
-              ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
-              ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.'],
+              ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».', 6],
+              ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.', 0],
+              ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.', 6],
             ] as const
           )
             .filter(([k]) => !(official && k === 'sendResultHours'))
-            .map(([k, label, hint]) => (
+            .map(([k, label, hint, fallback]) => (
               <label key={k} className="flex flex-col gap-1.5">
                 <span className="text-xs font-bold text-[var(--c-text-2)]">{label}</span>
                 <div className="relative">
                   <input
-                    value={String(c[k] ?? 6)}
+                    value={String(c[k] ?? fallback)}
                     onChange={(e) => (set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 }), setError(''))}
                     inputMode="numeric"
                     className={cn(inputCls, 'pl-14')}

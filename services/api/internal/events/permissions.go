@@ -2,8 +2,8 @@ package events
 
 import "strings"
 
-// need is the team permission an event family needs; a family not listed is seen by every member
-// (its events carry ids and labels only).
+// need is the team permission an event family needs; a family not listed is the owner's only,
+// so a new area is never shown to every member by accident.
 var need = map[string]string{
 	"order": "orders.view", "orders": "orders.view", "quote": "orders.view",
 	"inbox": "inbox.reply", "conversations": "inbox.reply",
@@ -19,7 +19,13 @@ var need = map[string]string{
 	// Routes no rule opens to members (auth.RequiredPermissions): their areas are the owner's too.
 	"subscription": OwnerOnly, "design-requests": OwnerOnly, "team": OwnerOnly, "employees": OwnerOnly, "managers": OwnerOnly,
 	"webhooks": OwnerOnly, "ai-tools": OwnerOnly, "store-connection": OwnerOnly, "whatsapp": OwnerOnly, "carriers": OwnerOnly,
+	"wa-log": OwnerOnly, "pay-devices": OwnerOnly,
+	"stock": "catalog.view", "carrier-shipments": "orders.view", "integrations": "settings.manage",
 }
+
+// openFamilies every signed-in member sees: the store's own status (its stream ends on it),
+// the bell's recount, and the attention list every screen reads.
+var openFamilies = map[string]bool{"store": true, "notifications": true, "attention": true, "reset": true, "hello": true}
 
 // OwnerOnly is a permission no member holds: only the owner passes auth.Can with it.
 const OwnerOnly = "owner"
@@ -61,8 +67,11 @@ func Allowed(event, body string, can func(perm string) bool) bool {
 	if family == "notification" {
 		return can(NoticeNeed(field(body, "kind")))
 	}
+	if openFamilies[family] {
+		return true
+	}
 	p, ok := need[family]
-	return !ok || can(p)
+	return ok && can(p)
 }
 
 // field reads a string field of the event's data without decoding the rest.

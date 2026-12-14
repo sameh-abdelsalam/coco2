@@ -20,6 +20,9 @@ func New(appSecret, purpose string) (*Sealer, error) {
 	if strings.TrimSpace(appSecret) == "" {
 		return nil, errors.New("seal: application secret is empty")
 	}
+	if strings.TrimSpace(purpose) == "" {
+		return nil, errors.New("seal: purpose is empty")
+	}
 	key, err := hkdf.Key(sha256.New, []byte(appSecret), nil, purpose, 32)
 	if err != nil {
 		return nil, err

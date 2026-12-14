@@ -10,6 +10,7 @@ import type { useWhatsApp } from '@/lib/api/whatsapp-api';
 import type { StoreSettings } from '@/lib/settings-store';
 import type { FullOrder } from '@/types';
 import { Card } from '@/components/ui/card';
+import { OrderLink } from '@/components/data-table/record-no';
 import { Box, Bullets } from './confirmation-parts';
 
 type Confirmation = StoreSettings['confirmation'];
@@ -140,7 +141,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
         <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] divide-y divide-[var(--c-line)]">
           {waiting.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-              <span className="font-bold font-mono text-[var(--c-text)]">{o.orderNumber}</span>
+              <OrderLink orderNumber={o.orderNumber} className="font-bold font-mono text-[var(--c-text)]" />
               <span className="text-[var(--c-text)]">{o.customerName}</span>
               <span className="text-[var(--c-text-2)]">{formatMoney(o.total)}</span>
               <a
@@ -149,7 +150,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
                 rel="noreferrer"
                 className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[var(--c-brand)]/30 bg-[var(--c-brand-soft)] text-[var(--c-brand)] font-bold hover:bg-[var(--c-brand-soft)]"
               >
-                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                <WhatsAppIcon className="w-3.5 h-3.5" />
                 تأكيد عبر واتساب
               </a>
             </div>

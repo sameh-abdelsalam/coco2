@@ -6,6 +6,10 @@ describe('formatMoney', () => {
   it('shows whole pounds with a thousands comma', () => expect(formatMoney(1250)).toBe('1,250 ج.م'));
   it('keeps at most two decimals', () => expect(formatMoney(350.456)).toBe('350.46 ج.م'));
   it('never shows -0', () => expect(formatMoney(-0.001)).toBe('0 ج.م'));
+  it('never shows Infinity or NaN', () => {
+    expect(formatMoney(Number.POSITIVE_INFINITY)).toBe('0 ج.م');
+    expect(formatMoney(Number.NaN)).toBe('0 ج.م');
+  });
 });
 
 describe('phones', () => {

@@ -27,7 +27,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [active, setActive] = useState(existing?.active ?? true);
   const [showInStore, setShowInStore] = useState(existing?.showInStore ?? false);
   const [period, setPeriod] = useState<DateRange | undefined>(
-    existing?.startsAt || existing?.endsAt ? { from: fromIso(existing.startsAt ?? existing.endsAt), to: fromIso(existing.endsAt ?? existing.startsAt) } : undefined,
+    existing?.startsAt || existing?.endsAt ? { from: fromIso(existing.startsAt), to: fromIso(existing.endsAt) } : undefined,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   // A second tap while the first save is on its way would add the code twice.
@@ -63,7 +63,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
       active,
       showInStore,
       startsAt: toIso(period?.from),
-      endsAt: toIso(period?.to ?? period?.from),
+      endsAt: toIso(period?.to),
     };
     setSaving(true);
     const error = await saveDiscount(existing?.id, data);
@@ -150,7 +150,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
                 </button>
               )}
             </FloatingRangeCalendar>
-            {period?.from && (
+            {(period?.from || period?.to) && (
               <button
                 type="button"
                 onClick={() => setPeriod(undefined)}

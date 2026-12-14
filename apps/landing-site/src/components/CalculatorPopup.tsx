@@ -10,8 +10,20 @@ const KEY = 'calculator-popup';
 const PLANS_READ = 8_000;
 const EXIT_AFTER = 15_000;
 
-const markUsed = () => localStorage.setItem(KEY, 'used');
-const done = () => localStorage.getItem(KEY) === 'used' || sessionStorage.getItem(KEY) === 'shown';
+const markUsed = () => {
+  try {
+    localStorage.setItem(KEY, 'used');
+  } catch {
+    // Blocked storage: the popup may offer itself again next visit.
+  }
+};
+const done = () => {
+  try {
+    return localStorage.getItem(KEY) === 'used' || sessionStorage.getItem(KEY) === 'shown';
+  } catch {
+    return false;
+  }
+};
 
 export function CalculatorPopup() {
   const { t } = useLang();
@@ -28,7 +40,11 @@ export function CalculatorPopup() {
     const open = () => {
       const box = section.getBoundingClientRect();
       if (done() || (box.bottom > 0 && box.top < window.innerHeight)) return;
-      sessionStorage.setItem(KEY, 'shown');
+      try {
+        sessionStorage.setItem(KEY, 'shown');
+      } catch {
+        // Blocked storage never stops the popup itself.
+      }
       dialog.current?.showModal();
     };
     // The plans count as being read while they cross the middle of the screen.

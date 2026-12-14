@@ -35,13 +35,14 @@ func (n *Notifier) Notify(subject string, lines ...string) {
 	}
 	m := Message(subject, lines)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
 		for _, to := range n.to {
+			// A fresh budget per admin: one slow relay must not eat the others' time.
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			m.To = to
 			if err := n.sender.Send(ctx, m); err != nil && n.log != nil {
 				n.log.Warn("admin notify", "err", err, "subject", subject)
 			}
+			cancel()
 		}
 	}()
 }

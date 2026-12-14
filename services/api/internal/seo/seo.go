@@ -208,8 +208,13 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 		return nil, err
 	}
 	rows.Close()
-	rows, err = tx.Query(ctx, `SELECT id::text, updated_at FROM products WHERE tenant_id = $1 AND status = 'published'
-		ORDER BY updated_at DESC LIMIT 48800`, tid)
+	// A published product in a hidden category is not shown in the store, so its address
+	// stays out of the sitemap too (it would answer 404 and name a product kept private).
+	rows, err = tx.Query(ctx, `SELECT p.id::text, p.updated_at FROM products p
+		WHERE p.tenant_id = $1 AND p.status = 'published'
+		  AND NOT EXISTS (SELECT 1 FROM categories c
+			WHERE c.tenant_id = p.tenant_id AND c.name = p.category_name AND c.status <> 'published')
+		ORDER BY p.updated_at DESC LIMIT 48800`, tid)
 	if err != nil {
 		return nil, err
 	}

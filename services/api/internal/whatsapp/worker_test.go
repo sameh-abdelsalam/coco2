@@ -29,6 +29,7 @@ func TestDailyLimitWarmsUpNewNumbers(t *testing.T) {
 		{"new", now, 20},
 		{"new", now.Add(-3 * 24 * time.Hour), 20 + 180*3/7},
 		{"new", now.Add(-8 * 24 * time.Hour), 200},
+		{"new", now.Add(48 * time.Hour), 20}, // connected_since ahead of now: first day, not less
 		{"", now, 200},
 	}
 	for _, c := range cases {

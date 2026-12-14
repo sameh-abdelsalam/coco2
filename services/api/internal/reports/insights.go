@@ -278,7 +278,10 @@ func (s *Store) stock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Insigh
 }
 
 func (h *Handler) insights(w http.ResponseWriter, r *http.Request) {
-	start, end := h.store.Period(r.URL.Query().Get("from"), r.URL.Query().Get("to"), time.Now())
+	start, end, ok := h.periodOf(w, r)
+	if !ok {
+		return
+	}
 	in, err := h.store.Insights(r.Context(), auth.TenantID(r), start, end)
 	if err != nil {
 		httpx.Internal(w)

@@ -42,7 +42,9 @@ type Sender struct {
 // NewSender uses the platforms' real addresses.
 func NewSender() *Sender {
 	return &Sender{
-		Client:    &http.Client{Timeout: 15 * time.Second},
+		// No redirects: a redirect could carry a platform token header to another host.
+		Client: &http.Client{Timeout: 15 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		MetaURL:   "https://graph.facebook.com/v21.0",
 		TikTokURL: "https://business-api.tiktok.com/open_api/v1.3/event/track/",
 		SnapURL:   "https://tr.snapchat.com/v3",

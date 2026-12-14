@@ -109,8 +109,12 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		return err
 	}
 	for _, d := range list {
-		code, sendErr := w.send(ctx, d, now)
-		if err := w.record(ctx, tid, d, code, sendErr, now); err != nil {
+		// Each delivery is signed and recorded at its own time: the batch can take minutes,
+		// and a signature stamped at the batch start is already old when the tail is sent
+		// (receivers refuse old signatures), with its backoff already past.
+		at := time.Now()
+		code, sendErr := w.send(ctx, d, at)
+		if err := w.record(ctx, tid, d, code, sendErr, at); err != nil {
 			return err
 		}
 	}

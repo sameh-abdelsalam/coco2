@@ -31,9 +31,12 @@ type Client struct {
 // New returns a client for a bucket on an S3-compatible endpoint.
 func New(endpoint, bucket, accessKey, secretKey string) (*Client, error) {
 	u, err := url.Parse(endpoint)
-	if err != nil || u.Scheme != "https" || u.Host == "" {
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
+		(u.Path != "" && u.Path != "/") || strings.TrimSpace(bucket) == "" || strings.ContainsAny(bucket, "/\\") ||
+		accessKey == "" || secretKey == "" {
 		return nil, fmt.Errorf("objectstore: endpoint must be an https address")
 	}
+	u.Path = ""
 	return &Client{endpoint: u, bucket: bucket, accessKey: accessKey, secretKey: secretKey, region: "auto", http: &http.Client{Timeout: 60 * time.Second}}, nil
 }
 
@@ -53,6 +56,9 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 }
 
 func (c *Client) do(ctx context.Context, method, key string, h http.Header, body []byte) error {
+	if key == "" || strings.HasPrefix(key, "/") || strings.Contains(key, "..") {
+		return fmt.Errorf("objectstore: bad key")
+	}
 	u := *c.endpoint
 	u.Path = "/" + c.bucket + "/" + key
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(body))
@@ -88,7 +94,7 @@ func sign(req *http.Request, payloadHash, accessKey, secretKey, region string, n
 	for k, v := range req.Header {
 		lk := strings.ToLower(k)
 		names = append(names, lk)
-		values[lk] = strings.Join(v, ",")
+		values[lk] = strings.Join(strings.Fields(strings.Join(v, ",")), " ")
 	}
 	sort.Strings(names)
 	var canonHeaders strings.Builder

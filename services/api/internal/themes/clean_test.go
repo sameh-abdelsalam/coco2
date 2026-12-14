@@ -23,6 +23,19 @@ func TestCleanStripsScripts(t *testing.T) {
 	}
 }
 
+// A backslash or tab address reads as protocol-relative in a browser, and an SVG paint
+// server may not point outside: both are dropped, a same-page fragment stays.
+func TestCleanDropsDisguisedOutsideAddresses(t *testing.T) {
+	out := Clean(`<img srcset="/\evil.example/x.gif 1x"><img src="/&#9;/evil.example/y.gif">` +
+		`<svg viewBox="0 0 1 1"><path d="M0 0" fill="url(https://evil.example/p)"/><path d="M0 0" fill="url(#grad)"/></svg>`)
+	if strings.Contains(out, "evil.example") {
+		t.Fatalf("outside address kept: %s", out)
+	}
+	if !strings.Contains(out, `fill="url(#grad)"`) {
+		t.Fatalf("same-page paint server dropped: %s", out)
+	}
+}
+
 func TestCleanBlankLinksGetNoopener(t *testing.T) {
 	out := Clean(`<a href="https://example.com" target="_blank">x</a>`)
 	if !strings.Contains(out, `rel="noopener noreferrer"`) {

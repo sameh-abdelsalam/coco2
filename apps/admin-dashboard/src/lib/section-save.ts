@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { notify } from '@/lib/notify';
 
 /**
  * One save button per container, each saving only its own fields (owner, 2026-12-04).
@@ -64,9 +65,11 @@ export function useSectionSaves<T>(opts: {
     return {
       dirty,
       saving: busy === id,
-      note: done === id ? 'تم الحفظ.' : undefined,
+      note: done === id && !dirty ? 'تم الحفظ.' : undefined,
       onSave: () => {
-        if (busyRef.current) return; // one save at a time; a second press while the first is on its way sends nothing
+        // One save at a time: a press while another container saves sends nothing, and says so
+        // instead of looking like a dead button.
+        if (busyRef.current) return notify.warning('جارٍ حفظ قسم آخر، انتظر لحظة ثم احفظ هذا القسم.');
         if (validate && !validate()) return;
         busyRef.current = id;
         setBusy(id);

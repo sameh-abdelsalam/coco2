@@ -35,6 +35,10 @@ func Middleware(pool *pgxpool.Pool, tenantOf func(*http.Request) uuid.UUID) func
 				return
 			}
 			tid := tenantOf(r)
+			if tid == uuid.Nil {
+				httpx.Internal(w)
+				return
+			}
 			prev, claimed, err := claim(r.Context(), pool, tid, key, r.Method, r.URL.Path)
 			if err != nil {
 				httpx.Internal(w)
@@ -55,6 +59,8 @@ func Middleware(pool *pgxpool.Pool, tenantOf func(*http.Request) uuid.UUID) func
 			}()
 			next.ServeHTTP(rec, r)
 			// A server error may succeed on retry, so its key is released; anything else is final.
+			// If storing the answer fails, the claim is kept: a retry then answers in-progress
+			// instead of running the write a second time.
 			if rec.status >= 500 {
 				_ = release(context.WithoutCancel(r.Context()), pool, tid, key)
 				return
@@ -86,8 +92,21 @@ func claim(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID, key, method, 
 		var body []byte
 		err = tx.QueryRow(ctx, `SELECT method, path, status_code, response_body FROM idempotency_keys
 			WHERE tenant_id = $1 AND key = $2`, tid, key).Scan(&s.method, &s.path, &s.status, &body)
+		if err != nil {
+			return err
+		}
 		s.body = body
-		return err
+		// A claim left in progress by a process that stopped is taken over after ten
+		// minutes, instead of refusing the retry until the daily cleanup.
+		if s.status == 0 && s.method == method && s.path == path {
+			tag, err := tx.Exec(ctx, `UPDATE idempotency_keys SET created_at = NOW()
+				WHERE tenant_id = $1 AND key = $2 AND status_code = 0 AND created_at < NOW() - INTERVAL '10 minutes'`, tid, key)
+			if err != nil {
+				return err
+			}
+			claimed = tag.RowsAffected() == 1
+		}
+		return nil
 	})
 	return s, claimed, err
 }
@@ -130,15 +149,29 @@ type recorder struct {
 	http.ResponseWriter
 	status int
 	body   bytes.Buffer
+	wrote  bool
 }
 
 func (r *recorder) WriteHeader(code int) {
+	if r.wrote {
+		return
+	}
+	r.wrote = true
 	r.status = code
 	r.ResponseWriter.WriteHeader(code)
 }
 
 func (r *recorder) Write(b []byte) (int, error) {
-	r.body.Write(b)
+	if !r.wrote {
+		r.WriteHeader(http.StatusOK)
+	}
+	if r.body.Len() < 1<<20 {
+		keep := b
+		if room := (1 << 20) - r.body.Len(); len(keep) > room {
+			keep = keep[:room]
+		}
+		r.body.Write(keep)
+	}
 	return r.ResponseWriter.Write(b)
 }
 

@@ -270,10 +270,19 @@ func ItemsText(items []string) string {
 
 // FillText is the message as the customer reads it (the dashboard's message log, and the free text
 // sent inside the customer's 24 hours): the body with its values, and the link of a link button.
+var fillRe = regexp.MustCompile(`\{\{(\d+)\}\}`)
+
 func (c TplCopy) FillText(values map[string]string) string {
-	text := c.Body
-	for i, s := range c.Slots {
-		text = strings.ReplaceAll(text, fmt.Sprintf("{{%d}}", i+1), values[s])
-	}
-	return text
+	// One pass: a value that itself contains {{2}} (a customer name, a product) must stay
+	// literal, not be filled with another slot's value on a later pass.
+	return fillRe.ReplaceAllStringFunc(c.Body, func(m string) string {
+		n := 0
+		for _, r := range m[2 : len(m)-2] {
+			n = n*10 + int(r-'0')
+		}
+		if n < 1 || n > len(c.Slots) {
+			return m
+		}
+		return values[c.Slots[n-1]]
+	})
 }

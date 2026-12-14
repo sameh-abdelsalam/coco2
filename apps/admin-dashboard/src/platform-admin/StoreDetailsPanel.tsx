@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Copy, Undo2 } from 'lucide-react';
 import { DateLines } from '@/components/common/DateLines';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
@@ -71,13 +71,20 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
   const { data: d, failed } = usePlatformRead(`store:${id}`, () => platformApi.store(id), again);
   const [refund, setRefund] = useState<{ pid: string; left: number } | null>(null);
   const [amount, setAmount] = useState('');
+  // The refund dialog closes before the write lands: one action at a time, so the same
+  // refund is never recorded twice from a second confirm.
+  const running = useRef(false);
   const act = async (work: () => Promise<unknown>, done: string) => {
+    if (running.current) return;
+    running.current = true;
     try {
       await work();
       notify.success(done);
       setAgain((n) => n + 1);
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
+    } finally {
+      running.current = false;
     }
   };
   const owner = d?.team.find((m) => m.role === 'owner');

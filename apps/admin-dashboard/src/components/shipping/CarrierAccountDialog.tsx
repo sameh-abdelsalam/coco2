@@ -26,7 +26,7 @@ export function CarrierAccountDialog({ appId, kind, onClose }: { appId: string; 
   const presence = usePresence(kind);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div
         data-state={presence.state}
         className="motion-backdrop fixed inset-0 bg-[var(--c-text)]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
@@ -35,6 +35,7 @@ export function CarrierAccountDialog({ appId, kind, onClose }: { appId: string; 
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="carrier-account-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
@@ -85,7 +86,9 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 className="text-sm text-[var(--c-text)]">{TITLES[kind]}</h3>
+        <h3 id="carrier-account-title" className="text-sm text-[var(--c-text)]">
+          {TITLES[kind]}
+        </h3>
         <p className="text-xs text-[var(--c-text-2)]">
           {name}: {balance ? 'الرصيد الحالي' : 'المستحق حاليًا'} {formatMoney(current)}
         </p>

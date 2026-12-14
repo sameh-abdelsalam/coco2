@@ -30,6 +30,7 @@ class MainActivity : FlutterActivity() {
                     "notificationApps" -> result.success(NotificationApps.installedList(this))
                     "chosenAppLabels" -> result.success(NotificationApps.chosenLabels(this))
                     "chooseNotificationApps" -> { NotificationApps.choose(this, call.argument<List<String>>("packages") ?: emptyList()); result.success(null) }
+                    "setSenders" -> { SmsSenders.choose(this, call.argument<List<String>>("senders") ?: emptyList()); result.success(null) }
                     "stopService" -> { CocoService.stop(this); result.success(null) }
                     "deviceName" -> result.success("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
                     "openNotificationAccess" -> { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null) }
@@ -93,7 +94,7 @@ class MainActivity : FlutterActivity() {
         contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SERVICE_CENTER),
-            "${Telephony.Sms.ADDRESS} IN ($marks)", senders.toTypedArray(), "${Telephony.Sms.DATE} DESC LIMIT $limit",
+            "${Telephony.Sms.ADDRESS} IN ($marks)", senders.toTypedArray(), "${Telephony.Sms.DATE} DESC LIMIT ${limit.coerceIn(1, 200)}",
         )?.use { c ->
             while (c.moveToNext()) out.add(mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to c.getLong(2), "center" to (c.getString(3) ?: "")))
         }

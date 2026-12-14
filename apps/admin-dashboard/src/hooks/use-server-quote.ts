@@ -52,5 +52,5 @@ export function useServerQuote<Req, Res>(ask: (req: Req, signal: AbortSignal) =>
   }, [key]);
 
   // With no question there is no answer: a late answer to the last one must not stay on screen.
-  return { answer: key ? answer : null, failed: !!key && failed, pending: !!key && key !== answered };
+  return { answer: key ? answer : null, failed: !!key && failed && answered === key, pending: !!key && key !== answered };
 }

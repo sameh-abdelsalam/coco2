@@ -12,6 +12,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"net/textproto"
 	"strings"
@@ -40,7 +41,9 @@ func NewSender(host string, port int, from, fromName string) *Sender {
 
 // Send hands the message to the relay. It fails when the relay refuses it or cannot be reached.
 func (s *Sender) Send(ctx context.Context, m Message) error {
-	if strings.ContainsAny(m.To, " \t\r\n<>") || !strings.Contains(m.To, "@") {
+	// One plain address only: a comma would put a second recipient in the To header while
+	// the envelope went to the first string as written.
+	if addr, err := mail.ParseAddress(m.To); err != nil || addr.Address != m.To || strings.Count(m.To, "@") != 1 {
 		return fmt.Errorf("mail: bad recipient")
 	}
 	body, err := s.build(m)

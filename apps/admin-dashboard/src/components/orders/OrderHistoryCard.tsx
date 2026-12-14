@@ -28,7 +28,7 @@ export function OrderHistoryCard({ order }: { order: FullOrder }) {
   return (
     <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[var(--c-brand)]/30">
       {events.map((e, i) => {
-        const Icon = ICONS[e.kind];
+        const Icon = ICONS[e.kind] ?? Pencil;
         return (
           <li key={i} className="relative flex items-start gap-3">
             <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-badge bg-[var(--c-brand-soft)] text-[var(--c-brand)] ring-2 ring-[var(--c-surface)]">

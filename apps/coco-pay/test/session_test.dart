@@ -78,6 +78,21 @@ void main() {
     expect(prefs.getStringList('coco_senders'), isNull);
   });
 
+  test('the same mobile signing in to another store still drops the previous setup', () async {
+    SharedPreferences.setMockInitialValues({
+      'coco_senders': ['VF-Cash'],
+      'coco_receipts': '[]',
+    });
+    _mockStorage({
+      'coco_auth': 'Device old',
+      'coco_merchant': '{"name":"old","email":"","role":"owner","phone":"01012345678","tenantId":"store-1"}',
+    });
+    final session = Session(api: _FakeApi(tenantId: 'store-2'));
+    await session.setup.load();
+    await session.signIn('01012345678', 'secret');
+    expect(session.setup.senders, isEmpty);
+  });
+
   test('a server error registering the phone stops sign-in instead of keeping a day token', () async {
     SharedPreferences.setMockInitialValues({});
     _mockStorage({});

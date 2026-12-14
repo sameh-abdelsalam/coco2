@@ -83,7 +83,7 @@ const PILL = { success: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]', waitin
 const CATEGORY: Record<string, string> = { UTILITY: 'خدمية', MARKETING: 'تسويقية' };
 
 const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit }) => {
-  const review = REVIEW[t.status];
+  const review = REVIEW[t.status] ?? REVIEW[''];
   const price = useMetaPrices()?.prices.find((p) => p.category === t.category);
   return (
     <div className="h-full flex flex-col rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] overflow-hidden min-w-0">

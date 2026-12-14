@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // One id per build: answers kept across a tab reload (lib/last-seen.ts) never outlive a deploy.
+  define: { 'import.meta.env.VITE_BUILD_ID': JSON.stringify(String(Date.now())) },
   // In development /api goes to the local Go API (tools/dev-api.sh), like nginx does on the server,
   // so the dashboard calls the same address everywhere (VITE_API_URL=/api/v1).
   server: {

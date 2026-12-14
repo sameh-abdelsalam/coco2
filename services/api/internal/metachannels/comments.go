@@ -200,8 +200,12 @@ func (s *Sender) answerComment(ctx context.Context, pool *pgxpool.Pool, c commen
 				channelID, c.commentID, sendErr.Error())
 			return err
 		})
+		// One try per comment (the claim above): returning the error would make Process retry
+		// the whole webhook body, and every retry would find the claim and answer nothing,
+		// while re-running the body's messages and order replies each time.
+		return nil
 	}
-	return sendErr
+	return nil
 }
 
 // sendCommentAnswer posts the public reply under the comment and the private message, each only

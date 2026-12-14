@@ -19,7 +19,7 @@ const CAIRO_PARTS = new Intl.DateTimeFormat('en-US', {
 const cairoClock = (d: Date) => {
   const parts = CAIRO_PARTS.formatToParts(d);
   const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
-  return { y: part('year'), mo: part('month'), d: part('day'), h: part('hour'), mi: part('minute') };
+  return { y: part('year'), mo: part('month'), d: part('day'), h: part('hour') % 24, mi: part('minute') };
 };
 
 /** "YYYY/MM/DD HH:mm" of a moment in Cairo, the same text the API stores on an order. */
@@ -33,7 +33,10 @@ export function parseOrderDate(text: string): Date | undefined {
   const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(text.trim());
   if (!m) return undefined;
   const [, y, mo, d, h = '0', mi = '0'] = m;
+  // A day or time that does not exist is not a date: Date.UTC would roll it into the next month.
   const wall = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
+  const back = new Date(wall);
+  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d) || Number(h) > 23 || Number(mi) > 59) return undefined;
   // Cairo's offset at that moment (summer time included): the wall clock read as UTC minus the moment.
   const offsetAt = (t: number) => {
     const c = cairoClock(new Date(t));
@@ -96,4 +99,6 @@ export const addDaysISO = (iso: string, days: number) => {
 export const showOrderDate = (text?: string) =>
   /\b(AM|PM)\b/.test(text ?? '')
     ? (text ?? '')
-    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (_, h: string, m: string) => `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`);
+    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (whole, h: string, m: string) =>
+        Number(h) > 23 || Number(m) > 59 ? whole : `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`,
+      );

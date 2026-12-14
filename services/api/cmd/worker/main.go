@@ -319,42 +319,53 @@ func main() {
 			}
 			// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
 			if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
-				lastTierRefresh = time.Now()
 				var n int
 				if err := job("tiers", func() (err error) { n, err = customers.RefreshTiers(ctx, pool); return err }); err != nil && ctx.Err() == nil {
 					log.Error("customer tier refresh failed", "error", err)
-				} else if n > 0 {
+				} else if lastTierRefresh = time.Now(); n > 0 {
 					log.Info("customer tiers refreshed", "changed", n)
 				}
 			}
 			if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
-				lastNotices = time.Now()
 				if err := job("notices", func() error { return billingStore.SendNotices(ctx, notices, log) }); err != nil && ctx.Err() == nil {
 					log.Error("subscription notices failed", "error", err)
+				} else {
+					lastNotices = time.Now()
 				}
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
-				lastKeysCleanup = time.Now()
+				done := true
 				var n int
 				if err := job("store-purge", func() (err error) { n, err = billingStore.PurgeStores(ctx, purgeImages); return err }); err != nil && ctx.Err() == nil {
 					log.Error("store purge failed", "error", err)
+					done = false
 				} else if n > 0 {
 					log.Info("stores deleted after the subscription ended", "count", n)
 				}
 				if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 					log.Error("idempotency cleanup failed", "error", err)
+					done = false
 				}
 				if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 					log.Error("notifications cleanup failed", "error", err)
+					done = false
+				}
+				if done {
+					lastKeysCleanup = time.Now()
 				}
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
-				lastCartSweep = time.Now()
+				done := true
 				if err := job("carts", func() error { return shop.SweepCarts(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("cart recovery sweep failed", "error", err)
+					done = false
 				}
 				if err := job("domains", func() error { return domainsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("domains sweep failed", "error", err)
+					done = false
+				}
+				if done {
+					lastCartSweep = time.Now()
 				}
 			}
 		}

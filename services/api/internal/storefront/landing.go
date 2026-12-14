@@ -52,7 +52,7 @@ func (s *Service) Landing(ctx context.Context, tid uuid.UUID, slug, preview stri
 	if err != nil {
 		return LandingPage{}, err
 	}
-	b["page"] = map[string]any{"slug": l.Slug, "title": l.Title, "description": l.Description}
+	b["page"] = pageBinding(l)
 	out := LandingPage{Slug: l.Slug, Title: l.Title, Description: l.Description, ProductID: l.ProductID, Style: l.Style, Preview: mode}
 	out.HTML, out.Themed, err = renderOwnPage(d, l.Body, b)
 	if err != nil {
@@ -67,6 +67,12 @@ func (s *Service) Landing(ctx context.Context, tid uuid.UUID, slug, preview stri
 		out.Style = d.Style + "\n" + l.Style
 	}
 	return out, nil
+}
+
+// pageBinding is the page's own values for its template, escaped like every store text
+// (themes.Esc): a title is text, never markup.
+func pageBinding(l themes.Landing) map[string]any {
+	return map[string]any{"slug": themes.Esc(l.Slug), "title": themes.Esc(l.Title), "description": themes.Esc(l.Description)}
 }
 
 // renderOwnPage renders a landing or own page: inside the full theme's layout when the store has a
@@ -98,7 +104,7 @@ func (s *Service) RenderOwnPage(ctx context.Context, tid uuid.UUID, l themes.Lan
 	if err != nil {
 		return "", err
 	}
-	b["page"] = map[string]any{"slug": l.Slug, "title": l.Title, "description": l.Description}
+	b["page"] = pageBinding(l)
 	html, _, err := renderOwnPage(d, body, b)
 	return html, err
 }

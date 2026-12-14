@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -94,14 +95,41 @@ func (h *Handler) receiveHook(w http.ResponseWriter, r *http.Request) {
 // lateMargin is how far a carrier's clock may lag ours before a push counts as late.
 const lateMargin = 15 * time.Minute
 
+// maxEventsKept bounds a shipment's stored history: a company pushing ever-rising attempt
+// counts must not grow the row without end.
+const maxEventsKept = 200
+
+// cleanEvent makes a pushed or polled event safe to store: a clock far in the future would make
+// every later push look late and freeze the status, and a negative attempt count is nonsense.
+func cleanEvent(ev Event, now time.Time) Event {
+	if ev.At.After(now.Add(lateMargin)) {
+		ev.At = now
+	}
+	if ev.Attempts < 0 {
+		ev.Attempts = 0
+	}
+	if len(ev.Reason) > 500 {
+		ev.Reason = ev.Reason[:500]
+	}
+	return ev
+}
+
+// finalStatus reports a status nothing may move a shipment out of: the pieces are back at the
+// store, or the shipment was cancelled. (Delivered may still become a return.)
+func finalStatus(s Status) bool { return s == Returned || s == Cancelled }
+
 func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, tracking string, ev Event, collected *money.Piasters, push bool) error {
+	ev = cleanEvent(ev, time.Now().UTC())
+	if collected != nil && *collected < 0 {
+		collected = nil
+	}
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		var status string
 		var attempts int
-		var events []byte
+		var history []byte
 		err := tx.QueryRow(ctx, `SELECT id, status, attempts, events FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 FOR UPDATE`,
-			tid, carrier, tracking).Scan(&id, &status, &attempts, &events)
+			tid, carrier, tracking).Scan(&id, &status, &attempts, &history)
 		if err == pgx.ErrNoRows {
 			return nil // a shipment created outside coco: nothing to update
 		}
@@ -111,14 +139,20 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		if ev.Status == Unknown || (Status(status) == ev.Status && ev.Attempts <= attempts) {
 			return nil
 		}
+		if finalStatus(Status(status)) {
+			return nil // a replayed or late push never un-returns or un-cancels a shipment
+		}
 		var list []Event
-		_ = json.Unmarshal(events, &list)
+		_ = json.Unmarshal(history, &list)
 		// A push that arrives late, older than the last one recorded, never moves the status back; the
 		// margin covers the company's clock against ours (polls are stamped by us).
 		if n := len(list); push && n > 0 && !ev.At.IsZero() && ev.At.Before(list[n-1].At.Add(-lateMargin)) {
 			return nil
 		}
 		list = append(list, ev)
+		if len(list) > maxEventsKept {
+			list = list[len(list)-maxEventsKept:]
+		}
 		all, _ := json.Marshal(list)
 		if ev.Attempts < attempts {
 			ev.Attempts = attempts
@@ -128,8 +162,11 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 			return err
 		}
 		if ev.Status == Delivered && collected != nil {
-			_, err = tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = NOW(), status = 'collected' WHERE shipment_id = $1 AND status = 'expected'`, id, int64(*collected))
+			if _, err = tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = NOW(), status = 'collected' WHERE shipment_id = $1 AND status = 'expected'`, id, int64(*collected)); err != nil {
+				return err
+			}
 		}
-		return err
+		// Live everywhere: the order page follows the shipment without a reload.
+		return events.Notify(ctx, tx, tid, "orders.changed", map[string]any{"trackingNumber": tracking, "status": string(ev.Status)})
 	})
 }

@@ -126,6 +126,15 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 		return fmt.Errorf("insights for %s: more than 50 pages", accountID)
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// The account may have been switched while Meta was read: the old account's spend must
+		// not land on the new link (chooseAds cleared it for the new account to start again).
+		var current string
+		if err := tx.QueryRow(ctx, `SELECT ad_account_id FROM meta_ad_links WHERE tenant_id = $1`, tid).Scan(&current); err != nil {
+			return err
+		}
+		if current != accountID {
+			return nil
+		}
 		// The window is replaced whole, so a campaign Meta no longer reports for a day goes away.
 		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE tenant_id = $3 AND day >= $1::date AND day <= $2::date`, since, until, tid); err != nil {
 			return err

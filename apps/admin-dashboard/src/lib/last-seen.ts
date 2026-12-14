@@ -20,11 +20,11 @@ const seen = new Map<string, Entry>();
 
 /**
  * Kept across a reload of the tab (owner, 2026-12-14): the answers go to sessionStorage, per member
- * and per build (this file's hashed address changes with every build, so an old shape never comes
- * back). The tab's storage ends with the tab and on sign-out. A restored answer has no version: it
+ * and per build (the build id vite stamps in, so an old shape never comes back after a deploy).
+ * The tab's storage ends with the tab and on sign-out. A restored answer has no version: it
  * shows at once and is read again quietly, since what changed while the page was away is not known.
  */
-const BUILD = import.meta.url;
+const BUILD = String(import.meta.env.VITE_BUILD_ID || import.meta.url);
 let storeKey = '';
 let saving: ReturnType<typeof setTimeout> | undefined;
 
@@ -45,7 +45,11 @@ function save() {
 
 /** Brings back this member's answers after a reload (AuthGate, once signed in). */
 export function restoreSeen(userId: string) {
-  storeKey = `coco-seen:${userId}`;
+  const key = `coco-seen:${userId}`;
+  // Another member's answers still in memory (a sign-in without the fresh page) never carry over,
+  // and never get saved under this member's key.
+  if (storeKey && storeKey !== key) seen.clear();
+  storeKey = key;
   try {
     const kept = JSON.parse(sessionStorage.getItem(storeKey) ?? 'null') as { build: string; out: Record<string, unknown> } | null;
     if (kept?.build !== BUILD) return;
@@ -60,7 +64,11 @@ export function forgetSeen() {
   seen.clear();
   clearTimeout(saving);
   saving = undefined;
-  if (storeKey) sessionStorage.removeItem(storeKey);
+  try {
+    if (storeKey) sessionStorage.removeItem(storeKey);
+  } catch {
+    /* blocked storage: memory is already forgotten */
+  }
   storeKey = '';
 }
 
@@ -122,13 +130,24 @@ export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promi
   const { areas = [], again = 0, maxAge, wait = LIVE_GATHER_MS } = options;
   const tick = useLiveTickEvery(wait, areas);
   const [state, setState] = useState<SeenState<T>>(() => ({ data: lastSeen<T>(key) ?? null, error: '', loading: !isFresh(key, areas, maxAge) }));
+  // Data that changes outside the signals (Meta, carriers, the message log) is read again when
+  // its age passes, also while the screen stays open: maxAge is a bound, not only an open check.
+  const [aged, setAged] = useState(0);
+  useEffect(() => {
+    if (!maxAge) return;
+    const at = seen.get(key)?.at ?? 0;
+    const left = at ? at + maxAge - Date.now() : 0;
+    if (left <= 0 && !state.error) return; // a read is on its way; its answer sets the next wait
+    const t = setTimeout(() => setAged((n) => n + 1), left > 0 ? left : maxAge);
+    return () => clearTimeout(t);
+  }, [key, maxAge, state]);
   // What made the last run: a new key reads only when not fresh; a signal or `again` always reads.
-  const last = useRef<{ key: string; again: number; tick: number } | null>(null);
+  const last = useRef<{ key: string; again: number; tick: number; aged: number } | null>(null);
   useEffect(() => {
     const prev = last.current;
-    last.current = { key, again, tick };
+    last.current = { key, again, tick, aged };
     const known = lastSeen<T>(key);
-    const pushed = !!prev && prev.key === key && (prev.again !== again || prev.tick !== tick);
+    const pushed = !!prev && prev.key === key && (prev.again !== again || prev.tick !== tick || prev.aged !== aged);
     if (!pushed && isFresh(key, areas, maxAge)) {
       setState({ data: known ?? null, error: '', loading: false });
       return;
@@ -142,7 +161,7 @@ export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promi
     return () => ctrl.abort();
     // `load` and `areas` are built from the key's own inputs, so the key says when to read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, again, tick]);
+  }, [key, again, tick, aged]);
   return state;
 }
 

@@ -170,6 +170,29 @@ func TestQuietStoreReconnectsWithoutReset(t *testing.T) {
 	}
 }
 
+// A store status change ends the open stream; the dashboard comes back with the id it had before
+// it, gets the change once with its own id, and stays live (it never loops on the same event).
+func TestReconnectAfterStoreStatusStaysLive(t *testing.T) {
+	rdb := testRedis(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	tid := uuid.New()
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
+	hello := idLine.FindAllStringSubmatch(stream(hub, tid.String(), "owner", "", all, 300*time.Millisecond), -1)
+	if len(hello) == 0 {
+		t.Fatal("no hello id")
+	}
+	events.Publish(tid, events.StoreStatus, nil)
+	got := make(chan string)
+	go func() { got <- stream(hub, tid.String(), "owner", hello[0][1], all, 900*time.Millisecond) }()
+	time.Sleep(300 * time.Millisecond)
+	events.Publish(tid, "products.changed", nil)
+	if r := <-got; !strings.Contains(r, events.StoreStatus) || !strings.Contains(r, "products.changed") {
+		t.Fatalf("the stream ended on a replayed store status: %s", r)
+	}
+}
+
 // The platform panel's stream gets the store changes it shows, as its own areas.
 func TestPlatformStreamGetsStoreChanges(t *testing.T) {
 	rdb := testRedis(t)

@@ -68,6 +68,11 @@ func init() {
 // applyEdits runs edits on the texts get gives and set keeps, all or nothing; the message says
 // exactly which edit failed and why.
 func applyEdits(list []edit, get func(in string) (string, bool), set func(in, v string)) string {
+	// Bounded: a replace-all chain can otherwise expand a text far past the request size
+	// that carried it, in memory, before any design check sees it.
+	if len(list) > 200 {
+		return "تعديلات كثيرة في مرة واحدة (200 بحد أقصى). قسّمها."
+	}
 	work := map[string]string{}
 	for i, e := range list {
 		cur, ok := work[e.In]
@@ -89,6 +94,9 @@ func applyEdits(list []edit, get func(in string) (string, bool), set func(in, v 
 			work[e.In] = strings.ReplaceAll(cur, e.Old, e.New)
 		} else {
 			work[e.In] = strings.Replace(cur, e.Old, e.New, 1)
+		}
+		if len(work[e.In]) > 1<<20 {
+			return fmt.Sprintf("التعديل %d: النص الناتج أكبر من المسموح.", i+1)
 		}
 	}
 	for in, v := range work {

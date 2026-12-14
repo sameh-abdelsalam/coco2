@@ -30,7 +30,7 @@ func TestCounts(t *testing.T) {
 		_, err := tx.Exec(ctx, `INSERT INTO return_cases (tenant_id, type, order_number, customer_name, customer_phone,
 			governorate, fault_by, status, money_status, case_date) VALUES
 			($1, 'return', 'OR-1', 'أ', '01000000001', 'القاهرة', 'store', 'closed', 'refund_pending', '2026-12-01'),
-			($1, 'return', 'OR-2', 'ب', '01000000002', 'القاهرة', 'store', 'closed', 'settled', '2026-12-01')`, u.TenantID)
+			($1, 'return', 'OR-2', 'ب', '01000000002', 'القاهرة', 'store', 'closed', 'refunded', '2026-12-01')`, u.TenantID)
 		return err
 	}); err != nil {
 		t.Fatal(err)

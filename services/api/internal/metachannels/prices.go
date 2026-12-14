@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"net/http"
@@ -36,7 +37,10 @@ var usdEGP struct {
 	at   time.Time
 }
 
-var rateHTTP = &http.Client{Timeout: 10 * time.Second}
+// No redirects: the rate list is one fixed address; a redirect could point the server at an
+// internal one.
+var rateHTTP = &http.Client{Timeout: 10 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func rateUSDEGP(ctx context.Context) (float64, string) {
 	usdEGP.Lock()
@@ -70,11 +74,14 @@ func fetchRate(ctx context.Context) (float64, error) {
 		return 0, err
 	}
 	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("rate answer status %d", res.StatusCode)
+	}
 	var body struct {
 		Result string             `json:"result"`
 		Rates  map[string]float64 `json:"rates"`
 	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&body); err != nil {
 		return 0, err
 	}
 	rate := body.Rates["EGP"]

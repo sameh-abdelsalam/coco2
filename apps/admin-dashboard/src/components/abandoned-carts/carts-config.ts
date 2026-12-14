@@ -5,7 +5,8 @@ import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 
 export const getCartId = (c: AbandonedCart) => c.id;
-export const statusOf = (id: CartStatus) => CART_STATUSES.find((s) => s.id === id)!;
+export const statusOf = (id: CartStatus) =>
+  CART_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
 
 export const PERIODS = [
   { id: 'today', label: 'اليوم', days: 1 },
@@ -23,7 +24,7 @@ export function periodDates(period: PeriodId, customRange: DateRange | undefined
   // Presets count Cairo days (the server's day), never the device's; a picked range is the
   // calendar days the merchant tapped.
   if (period === 'custom') return customRange?.from ? { from: isoDay(customRange.from), to: isoDay(customRange.to ?? customRange.from) } : null;
-  const days = PERIODS.find((p) => p.id === period)!.days;
+  const days = PERIODS.find((p) => p.id === period)?.days ?? 0;
   if (!days) return null;
   const today = todayISO();
   return { from: addDaysISO(today, -(days - 1)), to: today };

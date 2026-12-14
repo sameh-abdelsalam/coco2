@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"net"
 	"net/http"
 	"strings"
@@ -31,6 +32,9 @@ type StoreEvent struct {
 	Attribution *Attribution `json:"attribution,omitempty"`
 }
 
+// maxEventValue bounds an event's value and item prices, in pounds.
+const maxEventValue = 100_000_000
+
 // ErrBadEvent is an event with an unknown name or a missing id.
 var ErrBadEvent = errors.New("bad event")
 
@@ -41,6 +45,17 @@ func (s *Service) RecordEvent(ctx context.Context, tid uuid.UUID, in StoreEvent,
 	in.EventID = strings.TrimSpace(in.EventID)
 	if !ads.StoreEvents[in.Name] || in.EventID == "" || len(in.EventID) > 100 || len(in.Items) > 50 {
 		return ErrBadEvent
+	}
+	// The value and item prices go to the ad platforms as the store's own numbers: a
+	// negative or absurd one only poisons the merchant's reporting, so refuse it here.
+	if in.Value < 0 || in.Value > maxEventValue || math.IsNaN(in.Value) || math.IsInf(in.Value, 0) {
+		return ErrBadEvent
+	}
+	for _, it := range in.Items {
+		if it.Price < 0 || it.Price > maxEventValue || math.IsNaN(it.Price) || math.IsInf(it.Price, 0) ||
+			it.Quantity < 0 || it.Quantity > maxLineQuantity {
+			return ErrBadEvent
+		}
 	}
 	if in.Name == ads.Purchase {
 		return nil

@@ -82,7 +82,10 @@ func (s *Store) saveSetup(ctx context.Context, tid, did uuid.UUID, in Setup) err
 		return err
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE pay_devices SET setup = $3, setup_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
+		tag, err := tx.Exec(ctx, `UPDATE pay_devices SET setup = $3, setup_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = ErrRevoked // revoked between the key check and the save: say so, never pretend
+		}
 		return err
 	})
 }
@@ -134,7 +137,10 @@ func (s *Store) saveHealth(ctx context.Context, tid, did uuid.UUID, h Health) er
 		return err
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE pay_devices SET health = $3, health_at = NOW(), last_seen_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
+		tag, err := tx.Exec(ctx, `UPDATE pay_devices SET health = $3, health_at = NOW(), last_seen_at = NOW() WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`, tid, did, raw)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = ErrRevoked
+		}
 		return err
 	})
 }
@@ -209,6 +215,10 @@ func (h *Handler) putSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.store.saveSetup(r.Context(), auth.TenantID(r), did, in); err != nil {
+		if errors.Is(err, ErrRevoked) {
+			httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الهاتف لم يعد مرتبطًا بالمتجر.", nil)
+			return
+		}
 		httpx.Internal(w)
 		return
 	}
@@ -226,6 +236,10 @@ func (h *Handler) putHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.store.saveHealth(r.Context(), auth.TenantID(r), did, in); err != nil {
+		if errors.Is(err, ErrRevoked) {
+			httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الهاتف لم يعد مرتبطًا بالمتجر.", nil)
+			return
+		}
 		httpx.Internal(w)
 		return
 	}

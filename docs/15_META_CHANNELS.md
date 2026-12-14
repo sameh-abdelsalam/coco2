@@ -14,7 +14,7 @@ Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". M
   - `connect.go`: OAuth code exchange -> long-lived user token -> page / WABA / IG account tokens;
     subscribe the app to each page / WABA webhook.
   - `seal.go`: tokens sealed AES-256-GCM, key from `APP_SECRET` via HKDF label
-    `coco/metachannels/token/v1`, bound to tenant + channel id (same pattern as
+    `koko/metachannels/token/v1`, bound to tenant + channel id (same pattern as
     `carriers/credentials.go`). Tokens never leave the server, never logged.
   - `webhook.go`: public `GET/POST /webhooks/meta`. GET answers the verify challenge
     (`META_VERIFY_TOKEN`). POST checks `X-Hub-Signature-256` with `META_APP_SECRET` before anything,

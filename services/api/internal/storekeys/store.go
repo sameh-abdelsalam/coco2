@@ -237,7 +237,9 @@ func (s *Store) Connection(ctx context.Context, tid uuid.UUID) (Connection, erro
 				return err
 			}
 			if k.Kind == Public {
-				c.PublicKey = k
+				if c.PublicKey.ID == uuid.Nil {
+					c.PublicKey = k
+				}
 			} else {
 				c.SecretKeys = append(c.SecretKeys, k)
 			}
@@ -308,8 +310,13 @@ func NormalizeHost(in string) (string, error) {
 		h = h[:i]
 	}
 	h = strings.TrimPrefix(strings.TrimSuffix(h, "."), "www.")
-	if h == "" || len(h) > 253 || !hostRe.MatchString(h) {
+	if h == "" || len(h) > 253 || strings.Contains(h, "@") || !hostRe.MatchString(h) {
 		return "", ErrBadHost
+	}
+	for _, label := range strings.Split(strings.Split(h, ":")[0], ".") {
+		if len(label) > 63 {
+			return "", ErrBadHost
+		}
 	}
 	if i := strings.LastIndex(h, ":"); i >= 0 {
 		if port, err := strconv.Atoi(h[i+1:]); err != nil || port < 1 || port > 65535 {

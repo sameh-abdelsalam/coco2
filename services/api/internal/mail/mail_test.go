@@ -55,3 +55,14 @@ func TestSendQuitFailureAfterAccept(t *testing.T) {
 		t.Fatalf("accepted message reported failed: %v", err)
 	}
 }
+
+// One plain recipient only: a comma must not smuggle a second address into the To header.
+func TestSendRefusesSmuggledRecipient(t *testing.T) {
+	s := NewSender("127.0.0.1", 1, "from@example.com", "CoCo")
+	for _, to := range []string{"a@example.com,b@example.com", "a@example.com\r\nBcc: b@example.com", "Name <a@example.com>", "a@@example.com"} {
+		if err := s.Send(context.Background(), Message{To: to, Subject: "x"}); err == nil ||
+			!strings.Contains(err.Error(), "bad recipient") {
+			t.Fatalf("%q: %v", to, err)
+		}
+	}
+}

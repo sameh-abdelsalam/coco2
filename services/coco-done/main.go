@@ -22,6 +22,12 @@ import (
 )
 
 func main() {
+	// Parked (owner, 2026-12-08): official Meta ways only. Starting this service by accident
+	// (a stray enable or restart) must not reconnect every merchant's WhatsApp session, so it
+	// refuses to run until COCO_DONE=on is set again, the same switch the API reads.
+	if os.Getenv("COCO_DONE") != "on" {
+		log.Fatal("coco-done is parked: set COCO_DONE=on to turn it back on")
+	}
 	cfg := loadConfig()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -47,7 +53,7 @@ func main() {
 	mgr := newManager(cfg, container, sessions, newPublisher(rdb, cfg.EventsStream))
 	must(mgr.restoreAll(ctx), "restore sessions")
 
-	srv := &http.Server{Addr: cfg.Addr, Handler: newAPI(cfg, mgr), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.Addr, Handler: newAPI(cfg, mgr), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 1 << 20}
 	go func() {
 		log.Printf("coco-done listening on %s", cfg.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

@@ -230,3 +230,54 @@ func TestPiastersRefusesCorruptValues(t *testing.T) {
 		t.Fatalf("Piasters = %d %d %d", Piasters(-5), Piasters(1e30), Piasters(12.5))
 	}
 }
+
+type testEnvStub struct{ *stub }
+
+func (testEnvStub) SupportsTestEnv() bool { return true }
+
+// A company without a test host never takes test credentials (they would reach its live service),
+// and creating a shipment never falls back to a test account.
+func TestTestEnvironmentRules(t *testing.T) {
+	plain := newStub("plain", false)
+	withTest := testEnvStub{newStub("withtest", false)}
+	if SupportsTestEnv(plain) || !SupportsTestEnv(withTest) {
+		t.Fatal("SupportsTestEnv")
+	}
+	for _, tc := range []struct {
+		c      Carrier
+		create bool
+		want   string
+	}{
+		{plain, false, "prod"}, {plain, true, "prod"},
+		{withTest, false, "prod,test"}, {withTest, true, "prod"},
+	} {
+		if got := strings.Join(envsFor(tc.c, tc.create), ","); got != tc.want {
+			t.Fatalf("envsFor(%s, create=%v) = %s, want %s", tc.c.ID(), tc.create, got, tc.want)
+		}
+	}
+}
+
+// A corrected line later in the same statement settles a shipment whose first line was a
+// discrepancy; a decimal comma is refused instead of multiplying the amount by 100.
+func TestStatementCorrectedLineAndDecimalComma(t *testing.T) {
+	open := []Receivable{{TrackingNumber: "T-1", Expected: 100000}}
+	lines := []StatementLine{
+		{TrackingNumber: "T-1", Amount: 50000},
+		{TrackingNumber: "T-1", Amount: 97500, Fees: 2500},
+		{TrackingNumber: "T-1", Amount: 100000},
+	}
+	matched, unknown := MatchStatement(open, lines)
+	if len(matched) != 1 || matched[0].Status != "remitted" || matched[0].Remitted != 97500 || len(unknown) != 1 {
+		t.Fatalf("matched = %+v unknown = %+v", matched, unknown)
+	}
+	if _, err := ParseStatementCSV(strings.NewReader("tracking,amount\nT-1,\"12,50\"\n")); err == nil {
+		t.Fatal("a decimal comma must be refused")
+	}
+	got, err := ParseStatementCSV(strings.NewReader("tracking,amount\nT-1,\"1,250.50\"\n"))
+	if err != nil || len(got) != 1 || got[0].Amount != 125050 {
+		t.Fatalf("thousands comma = %+v %v", got, err)
+	}
+	if _, err := ParseStatementCSV(strings.NewReader("tracking,amount\nT-1,20000000\n")); err == nil {
+		t.Fatal("an amount above the statement cap must be refused")
+	}
+}

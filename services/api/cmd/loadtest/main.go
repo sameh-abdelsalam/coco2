@@ -88,15 +88,13 @@ func main() {
 	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
 	// loopback. A comment saying "never live" is not a safeguard against a copied command.
 	for _, target := range []string{*base, *dbURL} {
-		u, err := url.Parse(target)
-		ip := net.ParseIP(u.Hostname())
-		if err != nil || u.Hostname() == "" || (u.Hostname() != "localhost" && (ip == nil || !ip.IsLoopback())) {
+		if !loopbackTarget(target) {
 			fmt.Fprintf(os.Stderr, "refusing non-loopback target %q: loadtest runs only against a throwaway local copy\n", target)
 			os.Exit(2)
 		}
 	}
-	if *conc < 1 || *dur <= 0 || (*mix != "all" && *mix != "admin" && *mix != "store") {
-		fmt.Fprintln(os.Stderr, "-c must be >= 1, -d > 0 and -mix one of all/admin/store")
+	if *conc < 1 || *conc > 10000 || *storeKeys < 0 || *dur <= 0 || (*mix != "all" && *mix != "admin" && *mix != "store") {
+		fmt.Fprintln(os.Stderr, "-c must be 1..10000, -keys >= 0, -d > 0 and -mix one of all/admin/store")
 		os.Exit(2)
 	}
 	secret := os.Getenv("APP_SECRET")
@@ -692,4 +690,18 @@ func report(eps []endpoint, stats map[string]*stat, dur time.Duration, total int
 			fmt.Printf("errors %-27s %s  first: %s\n", e.name, codes, st.sample)
 		}
 	}
+}
+
+// loopbackTarget reports whether a target address is this machine. A malformed address is
+// refused, never dereferenced.
+func loopbackTarget(target string) bool {
+	u, err := url.Parse(target)
+	if err != nil || u == nil || u.Hostname() == "" {
+		return false
+	}
+	if u.Hostname() == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(u.Hostname())
+	return ip != nil && ip.IsLoopback()
 }

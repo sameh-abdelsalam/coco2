@@ -66,6 +66,11 @@ func (s *Store) Prices(ctx context.Context) (map[string]int, error) {
 
 // SetPrices stores the plan prices set in the platform panel.
 func (s *Store) SetPrices(ctx context.Context, p map[string]int) error {
+	for _, id := range []string{"3m", "6m", "9m"} {
+		if p[id] < 1 || p[id] > 1_000_000 {
+			return errNoPlan
+		}
+	}
 	_, err := s.pool.Exec(ctx, `INSERT INTO platform_settings (id, price_3m, price_6m, subscription_price) VALUES (TRUE, $1, $2, $3)
 		ON CONFLICT (id) DO UPDATE SET price_3m = $1, price_6m = $2, subscription_price = $3`, p["3m"], p["6m"], p["9m"])
 	return err
@@ -77,7 +82,7 @@ func (s *Store) SetPrices(ctx context.Context, p map[string]int) error {
 func planViews(ctx context.Context, tx pgx.Tx, tid uuid.UUID, prices map[string]int) ([]PlanView, error) {
 	locked := map[string]int{}
 	rows, err := tx.Query(ctx, `SELECT DISTINCT ON (plan) plan, amount_piasters / 100 FROM subscription_payments
-		WHERE tenant_id = $1 AND status = 'paid' AND refunded_piasters < amount_piasters ORDER BY plan, paid_at DESC`, tid)
+		WHERE tenant_id = $1 AND status = 'paid' AND method <> 'platform' AND amount_piasters > 0 AND refunded_piasters < amount_piasters ORDER BY plan, paid_at DESC, created_at DESC`, tid)
 	if err != nil {
 		return nil, err
 	}

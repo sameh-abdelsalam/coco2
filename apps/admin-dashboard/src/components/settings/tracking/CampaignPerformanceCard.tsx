@@ -1,4 +1,4 @@
-import { isoDay, todayISO } from '@/lib/order-dates';
+import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChartColumn, Plus, Wallet } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
@@ -33,9 +33,10 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
   const [range, setRange] = useState<DateRange>();
   // Orders and ad spend move the figures: read again at most every 10 s (a heavy read).
   const custom = days === 0 && range?.from ? range : undefined;
-  const from = custom?.from ?? new Date(Date.now() - (days - 1) * 86400000);
-  const to = custom ? (custom.to ?? from) : new Date();
-  const seen = useLastSeen(`campaigns|${custom ? `${day(from)}_${day(to)}` : days}`, () => loadPerformance(day(from), day(to)), {
+  // Presets count Cairo days (the server's day), never the device's.
+  const from = custom ? day(custom.from!) : addDaysISO(todayISO(), -(days - 1));
+  const to = custom ? day(custom.to ?? custom.from!) : todayISO();
+  const seen = useLastSeen(`campaigns|${custom ? `${from}_${to}` : days}`, () => loadPerformance(from, to), {
     areas: ['orders', 'ads'],
     again: reloadKey,
     wait: 10_000,

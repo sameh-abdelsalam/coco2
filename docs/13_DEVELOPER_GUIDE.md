@@ -37,7 +37,7 @@ CoCo Orders، ويعطيك السلة والطلب:
 ```js
 await Coco.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
 await Coco.cart.update({ governorate: 'القاهرة' });
-const order = await Coco.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
+const order = await Coco.cart.checkout({ customerName: 'منى علي', customerPhone: '01xxxxxxxxx', address: 'الدقي، شارع التحرير' });
 // order.orderNumber = "OR-10401"، order.next = "confirmation" أو "transfer"
 ```
 
@@ -115,7 +115,7 @@ CART=$(curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
 curl -s -X PATCH -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"governorate":"القاهرة","payment":"cod"}' $API/carts/$CART
 curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
-  -d '{"customerName":"منى علي","customerPhone":"01012345678","address":"الدقي"}' $API/carts/$CART/checkout
+  -d '{"customerName":"منى علي","customerPhone":"01xxxxxxxxx","address":"الدقي"}' $API/carts/$CART/checkout
 ```
 
 ```js
@@ -163,9 +163,47 @@ function verify(secret, header, rawBody) {
   const [, t, v1] = header.match(/^t=(\d+),v1=([0-9a-f]+)$/) || [];
   if (!t || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
   const want = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(v1));
+  const got = Buffer.from(v1);
+  return got.length === want.length && crypto.timingSafeEqual(Buffer.from(want), got);
 }
 ```
 
 Any 2xx answer is a success; anything else is retried after 1 minute, 5 minutes, 30 minutes,
 2 hours and 6 hours, then marked failed. The delivery log is on the same page.
+
+### MCP and AI design tools
+
+A merchant can connect an AI tool to design the store (Settings > ستايل المتجر): the dashboard
+makes a token (`coco_ai_...`, shown once, kept hashed) for the MCP server at
+`POST https://cocoorders.com/api/v1/mcp` (Streamable HTTP, JSON-RPC 2.0: `initialize`,
+`tools/list`, `tools/call`, `Authorization: Bearer <token>`). The same 24 tools answer over plain
+HTTP for tools without MCP: `GET /api/v1/ai/tools` lists them and `POST /api/v1/ai/tools/{name}`
+calls one. The tools cover the theme contract, reading and saving a design draft with a preview
+link, publishing and rollback, landing pages, assets, and read-only product/category lists; no
+tool touches prices, stock, orders, customers or money. Limit: 120 calls a minute per store.
+The public guide for the AI model itself is `GET /api/v1/ai/llms.txt` (readable at
+`cocoorders.com/ai`).
+
+---
+
+## Working on this repo
+
+One command per app. Tests run on GitHub, never on the owner's computer (owner, 2026-12-09):
+push the branch and open a draft pull request; CI (`.github/workflows/ci.yml`, `e2e.yml`,
+`coco-pay.yml`) runs the checks in `06_TESTING_AND_QUALITY.md`. The commands below are what CI
+runs, for a sandbox or a new developer machine.
+
+| Part | Run | Test | Build |
+| --- | --- | --- | --- |
+| API + worker (`services/api`) | `bash tools/testdb.sh start`, then `bash tools/dev-api.sh` | `go test -count=1 -p 1 ./...` (needs `TEST_DATABASE_URL`, `TEST_REDIS_URL`) | `go build ./...` |
+| CoCo Done (`services/coco-done`, parked) | only with `COCO_DONE=on` | `go test -count=1 ./...` | `go build ./...` |
+| Dashboard (`apps/admin-dashboard`) | `npm run dev` | `npm test` | `npm run build` (panel: `npm run build:platform`) |
+| Store (`apps/storefront`) | `npm run dev` | `npm test` | `npm run build` |
+| Intro site (`apps/landing-site`) | `npm run dev` | no unit tests; `npx tsc --noEmit` | `npm run build` |
+| CoCo Pay (`apps/coco-pay`, Android) | `flutter run` | `flutter test` | `flutter build apk --release` (debug-signed) |
+| coco.js (`apps/coco-js`) | served with the store | `node --check apps/coco-js/coco.js` | none |
+| E2E (`e2e/`) | CI only | `npx playwright test` (needs the full stack, see `e2e.yml`) | none |
+| Docs | `node tools/docs-check.mjs` | `node tools/copy-rules.mjs` | none |
+
+Start with `CLAUDE.md` (the rules), `PROJECT_MAP.md` (the map) and `07_CURRENT_STATE.md` (the
+state). Merging into `main` deploys; never push to `main`.

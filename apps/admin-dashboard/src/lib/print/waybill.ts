@@ -67,8 +67,9 @@ function css(paper: WaybillPaper): string {
     .v { flex: 1; }
     .name { font-size: ${3.8 * u}mm; }
     .addr .v { overflow-wrap: anywhere; }
-    .items { list-style: none; margin: 0; padding: 0; font-size: ${2.9 * u}mm; flex: 1; overflow: hidden; }
+    .items { list-style: none; margin: 0; padding: 0; font-size: ${2.9 * u}mm; flex: 1; min-height: 0; overflow: hidden; }
     .items li { display: flex; justify-content: space-between; gap: 2mm; border-bottom: 0.2mm dotted #000; padding: 0.6mm 0; }
+    header, .to, .due, .notes { flex-shrink: 0; }
     .due { display: flex; justify-content: space-between; align-items: center; border: 0.6mm solid #000; padding: ${1.6 * u}mm ${2 * u}mm; }
     .amount { font-size: ${5 * u}mm; }
     .notes { font-size: ${2.8 * u}mm; overflow-wrap: anywhere; }`;

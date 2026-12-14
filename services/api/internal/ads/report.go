@@ -52,7 +52,7 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 	out := []Campaign{}
 	end := to.AddDate(0, 0, 1)
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT source, COALESCE(NULLIF(attribution->>'campaign', ''), ''),
+		rows, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(source, ''), 'direct'), COALESCE(NULLIF(attribution->>'campaign', ''), ''),
 				COUNT(*),
 			COUNT(*) FILTER (WHERE delivery_status IN ('confirmed','processing','shipped','delivered','partial_return','full_return','exchanged')),
 			COUNT(*) FILTER (WHERE delivery_status IN ('delivered','partial_return','exchanged')),
@@ -107,6 +107,9 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 			spends = append(spends, x)
 		}
 		spend.Close()
+		if err := spend.Err(); err != nil {
+			return err
+		}
 		official, err := metaSpend(ctx, tx, tid, from, to)
 		if err != nil {
 			return err
@@ -144,9 +147,9 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 			if err := carts.Scan(&p, &c, &n); err != nil {
 				return err
 			}
-			if i, ok := index[p+"\x00"+c]; ok {
-				out[i].AbandonedCarts = n
-			}
+			// A campaign with carts but no orders yet still shows: its carts are the report's
+			// earliest sign the campaign is bringing people who do not buy.
+			row(p, c).AbandonedCarts = n
 		}
 		return carts.Err()
 	})

@@ -213,7 +213,7 @@ func TestOverviewReturns(t *testing.T) {
 			var rc string
 			if err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
 				fault_by, shipping_cost_piasters, status, money_status, case_date) VALUES ($1, 'return', $2::uuid, 'x', 'عميل', '01012345678', 'القاهرة',
-				'customer', 0, 'received', 'settled', '2026-01-01') RETURNING id::text`, tid, id).Scan(&rc); err != nil {
+				'customer', 0, 'received', 'refunded', '2026-01-01') RETURNING id::text`, tid, id).Scan(&rc); err != nil {
 				return err
 			}
 			_, err := tx.Exec(ctx, `INSERT INTO return_items (tenant_id, return_case_id, name, quantity, unit_price_piasters, condition)
@@ -244,5 +244,50 @@ func TestOverviewReturns(t *testing.T) {
 	}
 	if len(o.Products) != 1 || o.Products[0].Quantity != 1 || o.Products[0].Sales != 30000 {
 		t.Fatalf("products %+v", o.Products)
+	}
+}
+
+// A full return keeps nothing, not even the shipping inside its total: sales stay zero.
+func TestOverviewFullReturnWithShippingKeepsNothing(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "fr-"+suffix, "المالك", "", "fr-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		var id, rc string
+		// Total 65000 = pieces 60000 + shipping 5000; both pieces came back.
+		if err := tx.QueryRow(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone,
+			delivery_status, total_piasters, created_at) VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', 'full_return', 65000, NOW() - INTERVAL '1 day')
+			RETURNING id::text`, tid, uuid.NewString()[:8]).Scan(&id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO order_items (order_id, tenant_id, name, quantity, unit_price_piasters, position) VALUES ($1::uuid, $2, 'ساعة', 2, 30000, 0)`, id, tid); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
+			fault_by, shipping_cost_piasters, status, money_status, case_date) VALUES ($1, 'return', $2::uuid, 'x', 'عميل', '01012345678', 'القاهرة',
+			'customer', 0, 'received', 'refunded', '2026-01-01') RETURNING id::text`, tid, id).Scan(&rc); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO return_items (tenant_id, return_case_id, name, quantity, unit_price_piasters, condition)
+			VALUES ($1, $2::uuid, 'ساعة', 2, 30000, 'good')`, tid, rc)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	now := time.Now()
+	start, end := s.Period("", "", now)
+	o, err := s.Overview(ctx, tid, start, end, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Sales != 0 {
+		t.Fatalf("full return sales = %v, want 0 (shipping is not a sale)", o.Sales)
 	}
 }

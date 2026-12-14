@@ -9,6 +9,7 @@ import { fetchAdsLink, fetchAudiences, setAudience, type AudienceKind, type Meta
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { formatCairoTime } from '@/lib/order-dates';
 
 const COPY: Record<AudienceKind, { label: string; description: string }> = {
   buyers: {
@@ -63,14 +64,20 @@ export function MetaAudiencesCard() {
         <div className="space-y-4">
           {rows.map((a) => (
             <div key={a.kind} className="space-y-2">
-              <Switch checked={a.enabled} disabled={busy === a.kind} onChange={(v) => void toggle(a, v)} label={COPY[a.kind].label} description={COPY[a.kind].description} />
+              <Switch
+                checked={a.enabled}
+                disabled={busy === a.kind}
+                onChange={(v) => void toggle(a, v)}
+                label={COPY[a.kind]?.label ?? 'قائمة عملاء'}
+                description={COPY[a.kind]?.description ?? ''}
+              />
               {a.enabled && a.error && <StatusNote tone="danger" text={a.error} />}
               {a.enabled && !a.error && (
                 <StatusNote
                   tone={a.syncedAt ? 'success' : 'waiting'}
                   text={
                     a.syncedAt
-                      ? `آخر تحديث ${new Date(a.syncedAt).toLocaleString('ar-EG-u-nu-latn')}: ${a.people.toLocaleString('en-US')} عميل${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
+                      ? `آخر تحديث ${formatCairoTime(a.syncedAt)}: ${a.people.toLocaleString('en-US')} عميل${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
                       : 'ستُرسل القائمة إلى Meta خلال دقائق.'
                   }
                 />

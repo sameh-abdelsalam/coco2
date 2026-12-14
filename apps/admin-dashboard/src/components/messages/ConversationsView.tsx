@@ -123,7 +123,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
 
   // Opening a chat clears its unread count; the list follows through the live event.
   useEffect(() => {
-    if (c.unread > 0) void markRead(c.id);
+    if (c.unread > 0) void markRead(c.id).catch(() => undefined);
   }, [c.id, c.unread]);
   // The newest message stays in view inside the chat box only, never moving the page, and
   // never yanking the merchant away from older messages being read.
@@ -143,7 +143,8 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
     setSending(true);
     try {
       await sendReply(c.id, body);
-      setText('');
+      // Only the sent text is cleared; anything typed while it was on its way stays.
+      setText((t) => (t.trim() === body ? '' : t));
     } catch (e) {
       notify.error('تعذّر إرسال الرسالة', { description: errorMessage(e) });
     } finally {
@@ -203,7 +204,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
             value={text}
             onChange={(e) => (setText(e.target.value), setError(''))}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void send();
               }

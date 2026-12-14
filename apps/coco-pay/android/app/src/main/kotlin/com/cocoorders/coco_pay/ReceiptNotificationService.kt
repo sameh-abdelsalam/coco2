@@ -25,11 +25,14 @@ class ReceiptNotificationService : NotificationListenerService() {
         val pkg = n.packageName ?: return
         if (pkg == packageName || n.isOngoing) return
         if (pkg == Telephony.Sms.getDefaultSmsPackage(this)) return
-        val label = appLabel(this, pkg)
         if (!NotificationApps.isChosen(this, pkg) || !CocoService.wanted(this)) return
+        val label = appLabel(this, pkg)
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
+        // Some bank apps put the receipt in the inbox lines, not in the big text.
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString(" ") { it.toString() } ?: ""
+        val text = ((extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: "")
+            .ifBlank { lines }
         if (text.isBlank() || text.none { it.isDigit() }) return // a receipt always carries numbers
         Inbox.add(this, label, if (title.isBlank()) text else "$title $text", n.postTime, -1, "notification")
         CocoService.drain(this)

@@ -7,7 +7,7 @@ import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { Card } from '@/components/ui/card';
 import { sourceLabel } from './tracking-config';
-import { apiDay } from './use-ad-sources';
+import { addDaysISO, todayISO } from '@/lib/order-dates';
 
 /** Downloads the last 7 days by source, counted on the server when the button is pressed. */
 export function WeeklyReportCard() {
@@ -15,9 +15,8 @@ export function WeeklyReportCard() {
   const download = async () => {
     setLoading(true);
     try {
-      const to = new Date();
-      const from = new Date(to.getTime() - 6 * 86_400_000);
-      const rows = await loadSources(apiDay(from), apiDay(to));
+      const to = todayISO();
+      const rows = await loadSources(addDaysISO(to, -6), to);
       exportToCsv(
         rows,
         [

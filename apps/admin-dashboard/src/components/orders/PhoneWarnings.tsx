@@ -6,7 +6,7 @@ import { useCollection } from '@/lib/collection';
 import { blockedText, isCustomerBlocked } from '@/lib/customers-store';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { ordersStore } from '@/lib/orders-store';
-import { normalizePhone } from '@/lib/phone';
+import { isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { parseOrderDate } from '@/lib/order-dates';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,7 +24,7 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   // A number seen before shows its warning at once while it is read again.
   const [sameNumber, setSameNumber] = useState<{ phone: string; ids: string[] }>(() => ({ phone: p, ids: lastSeen<string[]>(`same-number:${p}`) ?? [] }));
   useEffect(() => {
-    if (p.length < 11) return;
+    if (!isEgyptMobile(p)) return;
     const known = lastSeen<string[]>(`same-number:${p}`);
     if (known) setSameNumber({ phone: p, ids: known });
     let alive = true;
@@ -35,13 +35,14 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
       alive = false;
     };
   }, [p]);
-  if (p.length < 11) return null;
+  if (!isEgyptMobile(p)) return null;
 
   const blocked = customer && isCustomerBlocked(customer) ? blockedText(customer) : '';
   const now = Date.now();
   const ids = new Set(sameNumber.phone === p ? sameNumber.ids : []);
   const recent = orders.filter((o) => {
-    if (!ids.has(o.id) || o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship' || normalizePhone(o.customerPhone) !== p) return false;
+    if (!ids.has(o.id) || o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship') return false;
+    if (normalizePhone(o.customerPhone) !== p && normalizePhone(o.customerAltPhone ?? '') !== p) return false;
     const at = parseOrderDate(o.date)?.getTime();
     return at !== undefined && at <= now && now - at <= DAY_MS;
   });

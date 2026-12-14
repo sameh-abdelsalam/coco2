@@ -15,7 +15,7 @@ export function AddShippingDialog({ open, onClose }: { open: boolean; onClose: (
   const presence = usePresence(open);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div
         data-state={presence.state}
         className="motion-backdrop fixed inset-0 bg-[var(--c-text)]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
@@ -24,6 +24,7 @@ export function AddShippingDialog({ open, onClose }: { open: boolean; onClose: (
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="add-shipping-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full overflow-hidden"
@@ -55,7 +56,9 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
   return (
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <h3 className="text-sm text-[var(--c-text)]">إضافة شركة شحن خاصة</h3>
+        <h3 id="add-shipping-title" className="text-sm text-[var(--c-text)]">
+          إضافة شركة شحن خاصة
+        </h3>
         <p className="text-xs text-[var(--c-text-2)]">شركة تسلّمها الطلبات بأسعارها وسياساتها. الشركة التي لها ربط تلقائي تُربط من «شركات الشحن المربوطة بحسابك».</p>
       </header>
       <div className="p-4 space-y-3 text-xs">

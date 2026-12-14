@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -45,6 +46,7 @@ const DiscrepancyBps = 200
 // that match no receivable are returned apart so the merchant sees them.
 func MatchStatement(open []Receivable, lines []StatementLine) (matched []Match, unknown []StatementLine) {
 	byTracking := map[string]Receivable{}
+	discrepancyAt := map[string]int{}
 	for _, r := range open {
 		byTracking[strings.TrimSpace(r.TrackingNumber)] = r
 	}
@@ -58,7 +60,6 @@ func MatchStatement(open []Receivable, lines []StatementLine) (matched []Match, 
 			unknown = append(unknown, l)
 			continue
 		}
-		delete(byTracking, key)
 		got := l.Amount + l.Fees // the company may pay the net of its fees
 		status := "remitted"
 		gap := int64(r.Expected - got)
@@ -68,10 +69,31 @@ func MatchStatement(open []Receivable, lines []StatementLine) (matched []Match, 
 		if (r.Expected == 0 && got != 0) || (r.Expected > 0 && gap*10000 > int64(r.Expected)*DiscrepancyBps) {
 			status = "discrepancy"
 		}
-		matched = append(matched, Match{TrackingNumber: r.TrackingNumber, Expected: r.Expected, Remitted: l.Amount, Fees: l.Fees, Ref: l.Ref, Status: status})
+		m := Match{TrackingNumber: r.TrackingNumber, Expected: r.Expected, Remitted: l.Amount, Fees: l.Fees, Ref: l.Ref, Status: status}
+		if status == "remitted" {
+			delete(byTracking, key) // settled once; a second line for it is unknown
+		}
+		// A discrepancy settles nothing, so a corrected line later in the same file still
+		// matches; it replaces the discrepancy row instead of listing the shipment twice.
+		if i, seen := discrepancyAt[key]; seen {
+			matched[i] = m
+			if status == "remitted" {
+				delete(discrepancyAt, key)
+			}
+			continue
+		}
+		if status == "discrepancy" {
+			discrepancyAt[key] = len(matched)
+		}
+		matched = append(matched, m)
 	}
 	return matched, unknown
 }
+
+// maxStatementPiasters is the largest amount or fee one statement line may carry (10 million EGP).
+const maxStatementPiasters = 1_000_000_000
+
+var thousandsRe = regexp.MustCompile(`^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$`)
 
 // ParseStatementCSV reads a company statement exported as CSV. The header names the columns:
 // tracking (required), amount (required, pounds), fees (optional, pounds), ref (optional).
@@ -116,6 +138,11 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 			}
 			return 0, nil
 		}
+		// A comma is a thousands separator only in groups of three: "12,50" written with a
+		// decimal comma must be refused, not read as 1250 pounds.
+		if strings.Contains(s, ",") && !thousandsRe.MatchString(s) {
+			return 0, strconv.ErrSyntax
+		}
 		f, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
 		if err != nil {
 			return 0, err
@@ -123,7 +150,9 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 		// A value whose piasters do not fit int64 would wrap through the float conversion and
 		// corrupt every amount written from the statement, so it is refused like a bad number.
 		p := math.Round(f * 100)
-		if math.IsNaN(p) || p < 0 || math.Abs(p) >= float64(1<<63) {
+		// No shipment collects more than this; a bigger figure is a broken file, and keeping
+		// amounts bounded keeps the matching arithmetic (amount + fees, gap x 10000) exact.
+		if math.IsNaN(p) || p < 0 || p > maxStatementPiasters {
 			return 0, strconv.ErrRange
 		}
 		return money.Piasters(p), nil
@@ -148,6 +177,9 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 		fees, err := pounds(cell(row, "fees"), false)
 		if err != nil {
 			return nil, errors.New("رسوم غير صحيحة في السطر " + strconv.Itoa(line))
+		}
+		if len(t) > 100 || len(cell(row, "ref")) > 100 {
+			return nil, errors.New("رقم شحنة أو مرجع أطول من المسموح في السطر " + strconv.Itoa(line))
 		}
 		out = append(out, StatementLine{TrackingNumber: t, Amount: amount, Fees: fees, Ref: cell(row, "ref")})
 	}

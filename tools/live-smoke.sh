@@ -3,11 +3,12 @@
 # up, protected routes refuse without sign-in, and the deployed build is the new one. It never signs
 # in and never writes. Usage: bash tools/live-smoke.sh <BASE_DOMAIN>
 D="${1:?usage: bash tools/live-smoke.sh <base domain>}"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 fail=0
 check() { # name url expected-status [text that must be in the body]
   local code
-  code=$(curl -s -m 20 -o /tmp/live-smoke.body -w '%{http_code}' "$2")
-  if [ "$code" != "$3" ] || { [ -n "$4" ] && ! grep -aq -- "$4" /tmp/live-smoke.body; }; then
+  code=$(curl -s -m 20 -o $TMP/body -w '%{http_code}' "$2")
+  if [ "$code" != "$3" ] || { [ -n "$4" ] && ! grep -aq -- "$4" $TMP/body; }; then
     echo "FAIL $1 ($2): status $code"
     fail=1
   else
@@ -44,10 +45,10 @@ if [ -z "$js" ]; then
   echo "FAIL dashboard script not found"
   fail=1
 else
-  curl -s -m 30 "https://dashboard.$D/$js" -o /tmp/live-smoke.js
-  if grep -q "thmanyah-font-web" /tmp/live-smoke.js; then echo "FAIL old font package in the dashboard build"; fail=1; else echo "ok   no old font package"; fi
+  curl -s -m 30 "https://dashboard.$D/$js" -o $TMP/dashboard.js
+  if grep -q "thmanyah-font-web" $TMP/dashboard.js; then echo "FAIL old font package in the dashboard build"; fail=1; else echo "ok   no old font package"; fi
   found=0
-  for c in $(grep -o 'assets/[A-Za-z0-9_.-]*\.js' /tmp/live-smoke.js | sort -u); do
+  for c in $(grep -o 'assets/[A-Za-z0-9_.-]*\.js' $TMP/dashboard.js | sort -u); do
     if curl -s -m 20 "https://dashboard.$D/$c" | grep -q "reports/profit"; then found=1; break; fi
   done
   if [ $found = 1 ]; then echo "ok   build has the profit report"; else echo "FAIL build has no profit report (old deploy?)"; fail=1; fi

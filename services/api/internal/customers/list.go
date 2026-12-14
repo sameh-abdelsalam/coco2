@@ -49,7 +49,7 @@ func ParseListParams(q url.Values) ListParams {
 	if p.Governorate == "" {
 		p.Governorate = "all"
 	}
-	p.Page = max(p.Page, 1)
+	p.Page = min(max(p.Page, 1), 100000) // a page past the end is empty, never an overflowed offset
 	p.Limit = min(max(p.Limit, 1), maxPageSize)
 	return p
 }

@@ -105,6 +105,17 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
 paths:
+  /feeds/{file}:
+    get:
+      summary: The store's product feed for Meta and Google (no key needed), file is {slug}.xml
+      security: []
+      parameters: [{ name: file, in: path, required: true, schema: { type: string }, description: "The store link name with .xml, e.g. mystore.xml" }]
+      responses:
+        "200":
+          description: RSS product feed of the store's active products
+          content:
+            application/xml: { schema: { type: string } }
+        "404": { $ref: "#/components/responses/Problem" }
   /stores/{slug}:
     get:
       summary: Find a store by its link name and get its public key (no key needed)

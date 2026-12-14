@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
 import { cairoFormat } from '@/lib/order-dates';
+import { OrderLink } from '@/components/data-table/record-no';
 
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
@@ -55,16 +56,16 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
       {events.length === 0 && loaded && <p className="text-xs text-[var(--c-muted)]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
       <div className="rounded-container border border-[var(--c-line)] overflow-hidden divide-y divide-[var(--c-line)]">
         {events.map((e) => {
-          const p = PLATFORMS.find((x) => x.key === e.platform)!;
+          const p = PLATFORMS.find((x) => x.key === e.platform);
           const open = openEvent === e.id;
           return (
             <div key={e.id} className={cn(open && 'bg-rose-50/60')}>
               <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
-                <span>{p.icon}</span>
+                <span>{p?.icon}</span>
                 <span className="font-bold font-mono text-[var(--c-text)]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ?? '-'}</span>
+                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ? <OrderLink orderNumber={e.orderNumber} /> : '-'}</span>
                 <span className="text-[var(--c-text-2)]">
                   {cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
                 </span>
@@ -87,7 +88,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     فشل
-                    <ChevronDown className={cn('w-3.5 h-3.5 transition-transform duration-200', open && 'rotate-180')} />
+                    <ChevronDown className={cn('motion-micro w-3.5 h-3.5', open && 'rotate-180')} />
                   </button>
                 )}
               </div>
@@ -102,7 +103,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     onClick={() => onFixPlatform(e.platform)}
                     className="motion-micro motion-press px-3 py-1.5 rounded-control bg-rose-700 text-white hover:bg-rose-800 font-bold cursor-pointer"
                   >
-                    {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p.name}`}
+                    {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p?.name ?? 'المنصة'}`}
                   </button>
                 </div>
               </Collapse>

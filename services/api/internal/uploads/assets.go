@@ -12,6 +12,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -49,7 +51,26 @@ type Assets struct {
 // NewAssets returns the asset fetcher; store nil means storage is not set up on this server.
 func NewAssets(store Putter, publicURL string, pool *pgxpool.Pool) *Assets {
 	return &Assets{store: store, publicURL: publicURL, pool: pool,
-		client: &http.Client{Transport: webhooks.PublicTransport(), Timeout: 20 * time.Second}}
+		client: &http.Client{Transport: webhooks.PublicTransport(), Timeout: 20 * time.Second,
+			// A redirect must stay on the same terms as the link itself: https on the usual
+			// port only, so a public link cannot bounce the server to a plain or odd-port
+			// address (fetch.go holds its redirects the same way).
+			CheckRedirect: func(r *http.Request, via []*http.Request) error {
+				if len(via) > 4 || !assetURLAllowed(r.URL.String()) {
+					return ErrAsset
+				}
+				return nil
+			}}}
+}
+
+// assetURLAllowed is the link rule for a design asset: https to a public host (webhooks.CheckURL)
+// on the usual port only.
+func assetURLAllowed(link string) bool {
+	if webhooks.CheckURL(link) != nil {
+		return false
+	}
+	u, err := url.Parse(strings.TrimSpace(link))
+	return err == nil && (u.Port() == "" || u.Port() == "443")
 }
 
 func refuse(msg string) error { return fmt.Errorf("%w: %s", ErrAsset, msg) }
@@ -120,7 +141,7 @@ func (a *Assets) FromURL(ctx context.Context, tid uuid.UUID, link string) (strin
 	if a.store == nil {
 		return "", refuse("رفع الملفات غير مفعّل على الخادم بعد.")
 	}
-	if err := webhooks.CheckURL(link); err != nil {
+	if !assetURLAllowed(link) {
 		return "", refuse("الرابط يجب أن يكون https لموقع عام.")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)

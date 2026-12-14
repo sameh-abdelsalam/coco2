@@ -83,7 +83,7 @@ export function InsightsCards({ i, section }: { i: Insights; section: InsightSec
         </>
       )}
 
-      {r.products.length > 0 && (
+      {section === 'returns' && r.products.length > 0 && (
         <Card icon={PackageX} title="المنتجات الأكثر إرجاعًا" description="المنتجات التي عادت أكثر في الفترة، وعدد قطعها.">
           <ReportTable headers={['المنتج', 'القطع']} rows={r.products.map((x) => [x.name, x.count])} />
         </Card>

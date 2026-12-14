@@ -15,6 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 )
 
@@ -92,6 +93,9 @@ func DailyLimit(numberAge string, connectedSince, now time.Time) int {
 	if days >= 7 {
 		return 200
 	}
+	if days < 0 { // connected_since ahead of now (a clock moved): the first day, not less
+		days = 0
+	}
 	return 20 + (200-20)*days/7
 }
 
@@ -128,6 +132,9 @@ func (w *Worker) Deliver(ctx context.Context) error {
 			w.log.Error("whatsapp delivery failed", "tenant", tid, "error", err)
 			continue
 		}
+		// The message log follows the wa-log area; without this it only refreshed on its
+		// one-minute age limit, long after a message was sent or failed.
+		events.Publish(tid, "wa-log.changed", nil)
 		if err := w.clearDue(ctx, tid); err != nil {
 			w.log.Error("whatsapp due list", "tenant", tid, "error", err)
 		}
@@ -237,7 +244,9 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 			return err
 		}
 		if hours != nil && *hours > 0 {
-			timeout = time.Duration(*hours * float64(time.Hour))
+			// Capped: an absurd setting overflowed the duration negative and failed every
+			// handed message at once. A week is past any result wait.
+			timeout = time.Duration(min(*hours, 24*7) * float64(time.Hour))
 		}
 		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = 'لم تصل نتيجة الإرسال من خدمة واتساب', done_at = $2
 			WHERE tenant_id = $1 AND status = 'handed' AND handed_at < $3

@@ -31,3 +31,16 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 
 The API address is `https://dashboard.cocoorders.com/api/v1`; a local API is chosen with
 `--dart-define=COCO_API=...`. The release build is debug-signed until a signing key is made.
+
+Platform notes:
+
+- Android is the working platform: the SMS receiver, the notification listener and the
+  always-on service are Android code (`android/.../kotlin`). The `ios/` folder is the Flutter
+  scaffold only; iOS gives no app access to SMS or other apps' notifications, so the reader
+  cannot run there and the app must not be shipped for iPhone as it stands.
+- The release build is still debug-signed (see `android/app/build.gradle`): a real signing key
+  and Play Console setup are needed before any store release, and the SMS and notification
+  access permissions need a Play policy declaration (core functionality) plus the data safety
+  form. Until then the app is installed directly on the store's phone.
+- `appVersion` in `lib/api/api_client.dart` is sent with the health report; keep it equal to
+  `version` in `pubspec.yaml` when either changes.

@@ -131,6 +131,9 @@ class Unread {
   /// The SIM an SMS arrived on (-1 for a notification or when the phone does not say).
   final int subId;
 
+  /// The same message caught twice (a notification posted again) is one waiting message.
+  String get key => '$sender|$source|${receivedAt.millisecondsSinceEpoch}|$body';
+
   Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId};
   factory Unread.fromJson(Map m) => Unread(
         sender: '${m['sender']}',
@@ -203,11 +206,15 @@ class ReceiptLog {
   }
 }
 
-/// An amount in piasters as shown in the app: 450 or 450.50 (then ج.م).
+/// An amount in piasters as shown in the app, like the dashboard's formatMoney without the
+/// currency: thousands separated, piasters only when there are any (450, 1,250.50).
 String formatAmount(int piasters) {
-  final whole = piasters ~/ 100;
-  final frac = piasters % 100;
-  return frac == 0 ? '$whole' : '$whole.${frac.toString().padLeft(2, '0')}';
+  final sign = piasters < 0 ? '-' : '';
+  final abs = piasters.abs();
+  final whole = '${abs ~/ 100}';
+  final grouped = whole.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  final frac = abs % 100;
+  return frac == 0 ? '$sign$grouped' : '$sign$grouped.${frac.toString().padLeft(2, '0')}';
 }
 
 /// The payment app a sender belongs to (the API's integration id), from its name.

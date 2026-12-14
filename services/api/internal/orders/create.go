@@ -86,6 +86,9 @@ func (r CreateRequest) ProductsSubtotal() money.Piasters {
 // productsTotalFits is the lines' subtotal when every amount fits in money.Piasters. A quantity or
 // price no real order carries would silently wrap every amount of the order (the total, the code
 // discount, the ledger), so Validate refuses it as a products problem.
+// ProductsTotalFits is productsTotalFits for the pricing quote, which sums the same lines.
+func ProductsTotalFits(items []OrderItem) (money.Piasters, bool) { return productsTotalFits(items) }
+
 func productsTotalFits(items []OrderItem) (money.Piasters, bool) {
 	var sum uint64
 	for _, it := range items {

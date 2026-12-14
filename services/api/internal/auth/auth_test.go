@@ -338,15 +338,20 @@ func (s *memSignupStore) Delete(_ context.Context, email string) error {
 	return nil
 }
 
-func (s *memSignupStore) CheckCode(_ context.Context, key, codeHash string, max int) (bool, int, bool, error) {
+func (s *memSignupStore) ClaimCode(_ context.Context, key, codeHash string, max int) (PendingSignup, bool, bool, bool, int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p, ok := s.m[key]
 	if !ok {
-		return false, 0, false, nil
+		return PendingSignup{}, false, false, false, 0, nil
 	}
 	if p.CodeHash == codeHash {
-		return true, p.Attempts, true, nil
+		if p.Claimed {
+			return p, true, false, true, p.Attempts, nil
+		}
+		p.Claimed = true
+		s.m[key] = p
+		return p, true, true, true, p.Attempts, nil
 	}
 	p.Attempts++
 	if p.Attempts >= max {
@@ -354,7 +359,26 @@ func (s *memSignupStore) CheckCode(_ context.Context, key, codeHash string, max 
 	} else {
 		s.m[key] = p
 	}
-	return false, p.Attempts, true, nil
+	return PendingSignup{}, false, false, true, p.Attempts, nil
+}
+
+func (s *memSignupStore) ReleaseCode(_ context.Context, key, codeHash string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.m[key]; ok && p.CodeHash == codeHash {
+		p.Claimed = false
+		s.m[key] = p
+	}
+	return nil
+}
+
+func (s *memSignupStore) DeleteCode(_ context.Context, key, codeHash string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.m[key]; ok && p.CodeHash == codeHash {
+		delete(s.m, key)
+	}
+	return nil
 }
 
 // memSender keeps the sent codes so the test can read them.
@@ -457,7 +481,7 @@ func TestSignupBanRecheckedAtVerify(t *testing.T) {
 
 // Parallel wrong guesses each count once: after codeMaxAttempts counted guesses the code is gone,
 // however many arrived at the same moment.
-func TestCheckCodeCountsParallelGuesses(t *testing.T) {
+func TestClaimCodeCountsParallelGuesses(t *testing.T) {
 	s := newMemSignupStore()
 	_ = s.Put(context.Background(), "01012345678", PendingSignup{CodeHash: "right"}, codeTTL)
 	var wg sync.WaitGroup
@@ -467,7 +491,7 @@ func TestCheckCodeCountsParallelGuesses(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			matched, _, found, err := s.CheckCode(context.Background(), "01012345678", "wrong", codeMaxAttempts)
+			_, matched, _, found, _, err := s.ClaimCode(context.Background(), "01012345678", "wrong", codeMaxAttempts)
 			if err == nil && found && !matched {
 				mu.Lock()
 				counted++
@@ -495,5 +519,30 @@ func TestLoginBrokenLookup(t *testing.T) {
 	h.Login(rec, httptest.NewRequest("POST", "/", &buf))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("login during outage = %d", rec.Code)
+	}
+}
+
+// The right code is claimed by one caller only, however many present it at once.
+func TestClaimCodeOnlyOnce(t *testing.T) {
+	s := newMemSignupStore()
+	_ = s.Put(context.Background(), "01012345678", PendingSignup{CodeHash: "right"}, codeTTL)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	claimed := 0
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, matched, got, found, _, err := s.ClaimCode(context.Background(), "01012345678", "right", codeMaxAttempts)
+			if err == nil && found && matched && got {
+				mu.Lock()
+				claimed++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if claimed != 1 {
+		t.Fatalf("claimed %d times, want 1", claimed)
 	}
 }

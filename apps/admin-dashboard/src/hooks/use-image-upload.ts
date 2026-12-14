@@ -15,13 +15,14 @@ export function useImageUpload() {
   const upload = async (files: File[]): Promise<string[]> => {
     // The same file picked twice in one batch uploads once.
     const seen = new Set<string>();
+    let skipped = 0;
     const accepted = files.filter((f) => {
       const key = `${f.name}:${f.size}:${f.lastModified}`;
-      if (seen.has(key)) return false;
+      if (seen.has(key)) return false; // a duplicate is not a refused file: no warning for it
       seen.add(key);
+      if (!isAcceptedImage(f)) skipped++;
       return isAcceptedImage(f);
     });
-    const skipped = files.length - accepted.length;
     if (skipped) notify.warning(`تم تجاهل ${skipped} ملف`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
     setUploading((n) => n + accepted.length);
     const urls: string[] = [];

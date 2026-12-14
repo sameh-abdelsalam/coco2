@@ -102,6 +102,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
             value={productQuery}
             onChange={(e) => setProductQuery(e.target.value)}
             placeholder="ابحث باسم المنتج أو المتغير أو الكود"
+            aria-label="ابحث باسم المنتج أو المتغير أو الكود"
             className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
           />
         </div>

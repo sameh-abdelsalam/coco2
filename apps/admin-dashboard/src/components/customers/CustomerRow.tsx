@@ -225,7 +225,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                   { label: 'استلم', value: String(r?.delivered ?? 0) },
                   { label: 'رفض', value: String(r?.refused ?? 0) },
                   { label: 'أرجع بعد الاستلام', value: `${r?.returned ?? 0}${r && r.delivered ? ` (${r.returnRate}%)` : ''}` },
-                  { label: 'ملغي أو قيد التنفيذ', value: String(c.openOrders) },
+                  { label: 'ملغي أو قيد التنفيذ', value: String(c.openOrders ?? 0) },
                 ]}
               />
               <RecommendationBadge tier={r?.tier ?? 'new'} />

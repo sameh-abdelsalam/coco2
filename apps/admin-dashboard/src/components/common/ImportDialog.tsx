@@ -129,8 +129,13 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
   const [link, setLink] = useState('');
   const fields = fieldsOf(spec as ImportSpec<unknown>);
 
-  const review = (file: string, headers: string[], records: Record<string, string>[], mapping: ColumnMapping) =>
-    setPhase({ kind: 'review', rows: spec.read(applyMapping(records, fields, mapping)) as ImportRow<unknown>[], file, headers, records, mapping });
+  const review = (file: string, headers: string[], records: Record<string, string>[], mapping: ColumnMapping) => {
+    try {
+      setPhase({ kind: 'review', rows: spec.read(applyMapping(records, fields, mapping)) as ImportRow<unknown>[], file, headers, records, mapping });
+    } catch (e) {
+      notify.error('تعذّر قراءة الملف', { description: errorMessage(e) });
+    }
+  };
 
   // Any CSV, Excel or Google Sheet: a saved mapping for this file shape first, then matching by
   // column names; the mapping step only when a required column is still unknown.

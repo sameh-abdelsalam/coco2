@@ -4,6 +4,7 @@
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 EMAIL="${1:?alert email required}"
+case "$EMAIL" in *[!A-Za-z0-9._%+@-]*|*@*@*|@*|*@) echo "not an email address: $EMAIL" >&2; exit 1;; esac
 
 for f in coco-backup.sh coco-restore-test.sh coco-monitor.sh; do
   "${SSH[@]}" "sudo -n tee /usr/local/bin/$f >/dev/null && sudo -n chmod 755 /usr/local/bin/$f" < "deploy/ops/$f"

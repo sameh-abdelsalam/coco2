@@ -19,7 +19,7 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
   const presence = usePresence(open || null);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
         <div
           role="dialog"

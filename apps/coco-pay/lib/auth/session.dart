@@ -10,6 +10,12 @@ import '../reader/receipts.dart';
 import '../setup/permissions.dart';
 import '../setup/setup_store.dart';
 
+/// The phone's secure storage. On iPhone the key must be readable after the first unlock, not
+/// only while unlocked, or the background reader could not send receipts from a locked phone.
+const cocoSecureStorage = FlutterSecureStorage(
+  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+);
+
 /// The signed-in merchant: the same account as the dashboard (POST /auth/login, GET /auth/me).
 class Merchant {
   const Merchant({required this.name, required this.email, required this.role, this.phone = '', this.tenantId = ''});
@@ -44,7 +50,7 @@ class Merchant {
 class Session extends ChangeNotifier {
   Session({ApiClient? api, FlutterSecureStorage? storage})
       : api = api ?? ApiClient(),
-        _storage = storage ?? const FlutterSecureStorage();
+        _storage = storage ?? cocoSecureStorage;
 
   final ApiClient api;
   final FlutterSecureStorage _storage;
@@ -75,7 +81,7 @@ class Session extends ChangeNotifier {
       final saved = await _storage.read(key: _merchantKey);
       if (auth != null) {
         api.authorization = auth;
-        merchant = saved == null ? null : Merchant.fromJson(jsonDecode(saved) as Map);
+        merchant = saved == null ? null : _savedMerchant(saved);
         try {
           merchant = await _me();
           await _storage.write(key: _merchantKey, value: jsonEncode(merchant!.toJson()));
@@ -112,25 +118,48 @@ class Session extends ChangeNotifier {
 
   Merchant? _pending;
 
+  /// A damaged saved merchant (an interrupted write, another version's shape) reads as none; the
+  /// key is still tried with the API, which answers with the real merchant.
+  Merchant? _savedMerchant(String saved) {
+    try {
+      return Merchant.fromJson(jsonDecode(saved) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Signs in with the dashboard's mobile number and password, then registers this phone. Throws
   /// [ApiError] with the API's message. The app stays on the sign-in screen (to show the success
   /// sheet) until [enter] is called.
   Future<void> signIn(String phone, String password) async {
     // The API signs in by mobile (loginReq.phone); it normalizes +20 / Arabic digits itself.
+    final previousAuth = await _storage.read(key: _authKey);
     final res = await api.post('/auth/login', {'phone': phone.trim(), 'password': password});
     api.authorization = 'Bearer ${res['token']}';
-    _pending = await _me();
-    await _dropOtherStore();
+    try {
+      _pending = await _me();
+    } catch (_) {
+      api.authorization = previousAuth;
+      rethrow;
+    }
     try {
       await _registerPhone();
     } on ApiError catch (e) {
       // An API without phone keys yet keeps the sign-in token; anything else stops the
       // sign-in, so the merchant retries instead of silently keeping a token that expires
       // in a day and stops confirming transfers.
-      if (e.code != 'not_found') rethrow;
+      if (e.code != 'not_found') {
+        // Nothing was saved yet: the phone keeps its previous session exactly as it was.
+        _pending = null;
+        api.authorization = previousAuth;
+        rethrow;
+      }
     } on MissingPluginException {
       // Not Android (tests, iPhone for now): keep the sign-in token.
     }
+    // Only once the phone is registered does another store's setup leave this phone, so a
+    // failed sign-in never drops the setup of the store still signed in.
+    await _dropOtherStore();
     await _storage.write(key: _authKey, value: api.authorization);
     await _storage.write(key: _merchantKey, value: jsonEncode(_pending!.toJson()));
   }
@@ -141,11 +170,13 @@ class Session extends ChangeNotifier {
     final previousAuth = await _storage.read(key: _authKey);
     if (previousAuth == null) return;
     final saved = await _storage.read(key: _merchantKey);
-    final previous = saved == null ? null : Merchant.fromJson(jsonDecode(saved) as Map);
+    final previous = saved == null ? null : _savedMerchant(saved);
     if (previous != null && previous.tenantId.isNotEmpty && previous.tenantId == _pending!.tenantId) return;
-    if (previous != null && previous.phone.isNotEmpty && previous.phone == _pending!.phone) return;
+    // The same mobile in a different store is still another store: the phone fallback only
+    // counts when the saved merchant carries no store id (saved before it was kept).
+    if (previous != null && previous.tenantId.isEmpty && previous.phone.isNotEmpty && previous.phone == _pending!.phone) return;
     setup.api = null;
-    _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await _ch.invokeMethod<void>('stopService').catchError((_) {});
     await ReceiptLog.clear();
     await setup.clear();
   }
@@ -176,12 +207,15 @@ class Session extends ChangeNotifier {
     return Merchant.fromJson(user);
   }
 
-  void _startService() => _ch.invokeMethod<void>('startService').catchError((_) {});
+  void _startService() {
+    setup.syncSendersToPhone().ignore();
+    _ch.invokeMethod<void>('startService').catchError((_) {});
+  }
 
   Future<void> _clear() async {
     setup.api = null;
     // Stop reading first, so no pass writes the log back after it is cleared.
-    _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await _ch.invokeMethod<void>('stopService').catchError((_) {});
     await ReceiptLog.clear();
     await setup.clear();
     merchant = null;

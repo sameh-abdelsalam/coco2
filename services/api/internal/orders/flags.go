@@ -56,9 +56,13 @@ func loadFlags(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string) (map
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := tx.Query(ctx, `SELECT o.id::text, array_agg(o2.order_number ORDER BY o2.created_at)
-		FROM orders o JOIN orders o2 ON `+duplicateJoin+`
-		WHERE o.tenant_id = $1 AND o.id = ANY(coco_uuids($2)) GROUP BY o.id`, tid, ids)
+	// The first duplicates are the warning; a flood of orders from one number must not build an
+	// unbounded array for every listed order.
+	rows, err := tx.Query(ctx, `SELECT o.id::text, d.numbers FROM orders o
+		CROSS JOIN LATERAL (SELECT array_agg(n.order_number ORDER BY n.created_at) AS numbers FROM (
+			SELECT o2.order_number, o2.created_at FROM orders o2 WHERE `+duplicateJoin+`
+			ORDER BY o2.created_at LIMIT 20) n) d
+		WHERE o.tenant_id = $1 AND o.id = ANY(coco_uuids($2)) AND d.numbers IS NOT NULL`, tid, ids)
 	if err != nil {
 		return nil, err
 	}

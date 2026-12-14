@@ -103,3 +103,48 @@ func TestGet(t *testing.T) {
 		t.Fatalf("a missing row must be ErrNotFound, got %v", err)
 	}
 }
+
+// An update cannot set the maximum below the uses already counted, even when the use was
+// counted after the handler read the row: the store checks in the update itself.
+func TestUpdateRefusesMaxUsesBelowUsed(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := newDiscountTenant(t, pool)
+	store := NewPGStore(pool)
+	d, err := store.Create(ctx, tid, Discount{Code: "EID", Type: "percent", Value: 1000, Active: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, blocked, err := UseInTx(ctx, tx, tid, "EID", money.FromEGP(100), "2026-12-02")
+		if blocked != "" {
+			t.Fatalf("use refused: %s", blocked)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	one := 1
+	d.MaxUses = &one
+	if _, err := store.Update(ctx, tid, d.ID, d); err != nil {
+		t.Fatalf("maximum equal to the uses refused: %v", err)
+	}
+	// A second use is blocked by the maximum, so count one directly, as a use racing the
+	// update would.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE discounts SET used = 2, max_uses = NULL WHERE tenant_id = $1 AND id = $2`, tid, d.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Update(ctx, tid, d.ID, d); !errors.Is(err, ErrMaxUsesBelowUsed) {
+		t.Fatalf("maximum below the uses: err = %v, want ErrMaxUsesBelowUsed", err)
+	}
+	got, err := store.Get(ctx, tid, d.ID)
+	if err != nil || got.MaxUses != nil || got.Used != 2 {
+		t.Fatalf("refused update changed the row: %+v %v", got, err)
+	}
+	if _, err := store.Update(ctx, tid, uuid.NewString(), d); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing row: err = %v, want ErrNotFound", err)
+	}
+}

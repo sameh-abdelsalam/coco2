@@ -43,7 +43,11 @@ type sentPoll struct {
 
 const pollMemoryTTL = 7 * 24 * time.Hour
 
-func (p *pollMemory) remember(id string, options []string, chat types.JID) {
+// Polls are remembered per store: a message id is only unique inside one number, so two
+// stores' polls must never share an entry (options, chat, answered).
+func pollKey(tenant, id string) string { return tenant + "|" + id }
+
+func (p *pollMemory) remember(tenant, id string, options []string, chat types.JID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.polls == nil {
@@ -55,15 +59,15 @@ func (p *pollMemory) remember(id string, options []string, chat types.JID) {
 			delete(p.polls, k)
 		}
 	}
-	p.polls[id] = sentPoll{options: options, chat: chat, at: now}
+	p.polls[pollKey(tenant, id)] = sentPoll{options: options, chat: chat, at: now}
 }
 
 // answer marks the poll answered. It returns false when it already was (a second vote, or a
 // changed vote that arrived before the poll was deleted), so only the first vote counts.
-func (p *pollMemory) answer(id string) (chat types.JID, first bool) {
+func (p *pollMemory) answer(tenant, id string) (chat types.JID, first bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	sp, ok := p.polls[id]
+	sp, ok := p.polls[pollKey(tenant, id)]
 	if !ok {
 		return types.EmptyJID, true // sent before a restart: the API still ignores a second answer
 	}
@@ -71,14 +75,14 @@ func (p *pollMemory) answer(id string) (chat types.JID, first bool) {
 		return sp.chat, false
 	}
 	sp.answered = true
-	p.polls[id] = sp
+	p.polls[pollKey(tenant, id)] = sp
 	return sp.chat, true
 }
 
-func (p *pollMemory) optionsOf(id string) []string {
+func (p *pollMemory) optionsOf(tenant, id string) []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if sp, ok := p.polls[id]; ok {
+	if sp, ok := p.polls[pollKey(tenant, id)]; ok {
 		return sp.options
 	}
 	return defaultPollOptions
@@ -111,12 +115,12 @@ func (m *manager) onPollVote(s *session, e *events.Message) {
 		return
 	}
 	pollID := e.Message.GetPollUpdateMessage().GetPollCreationMessageKey().GetID()
-	choice := choiceOf(m.polls.optionsOf(pollID), vote.GetSelectedOptions())
+	choice := choiceOf(m.polls.optionsOf(s.tenant, pollID), vote.GetSelectedOptions())
 	if choice == 0 {
 		return
 	}
 	info := e.Info
-	chat, first := m.polls.answer(pollID)
+	chat, first := m.polls.answer(s.tenant, pollID)
 	if !first {
 		return
 	}

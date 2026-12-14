@@ -61,7 +61,13 @@ class _LoginScreenState extends State<LoginScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       nav.pop();
       widget.session.enter();
-    } on ApiError catch (e) {
+    } catch (e) {
+      // A phone-side failure (secure storage, the device channel) is not an API answer: it
+      // still ends the progress sheet with a message instead of leaving it spinning.
+      if (e is! ApiError) {
+        sheet.value = const CocoSheet(tone: SheetTone.error, title: 'تعذّر تسجيل الدخول', message: 'حدث خطأ غير متوقع. حاول مرة أخرى.', action: 'حسنًا');
+        return;
+      }
       if (!mounted) return;
       final fieldError = e.code == 'invalid_credentials' || e.fields.isNotEmpty;
       setState(() {
@@ -139,6 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   errorText: _passwordError,
                   prefixIcon: const Icon(LucideIcons.lock, size: 18, color: CocoColors.muted),
                   suffixIcon: IconButton(
+                    tooltip: _hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
                     onPressed: () => setState(() => _hidden = !_hidden),
                     icon: Icon(_hidden ? LucideIcons.eye : LucideIcons.eyeOff, size: 18, color: CocoColors.muted),
                   ),

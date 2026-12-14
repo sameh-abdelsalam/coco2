@@ -52,8 +52,9 @@ import { errorMessage } from '@/lib/api/client';
 import { leavingProps } from '@/lib/collection';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
-const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
-const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? id;
+const statusOf = (id: DamageStatus) =>
+  DAMAGE_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
+const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? 'مصدر غير معروف';
 const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const DAMAGED_LIST: ServerList<DamagedItem, DamagedPage> = {
@@ -174,10 +175,10 @@ export const DamagedManagementPage: React.FC = () => {
 
       <Card icon={PackageX} title="ملخص التوالف" description="قيمة ما تلف من المخزون، وعدد القطع، وما ينتظر قرارًا منك." bodyClassName="p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
-          <Stat label="القطع التالفة" value={pieces} />
-          <Stat label="بانتظار القرار" value={sums?.pending ?? 0} tone="text-amber-600" />
-          <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[var(--c-brand)]" />
+          <Stat label="إجمالي الخسارة" value={sums ? money(totalLoss) : '-'} tone="text-rose-600" />
+          <Stat label="القطع التالفة" value={sums ? pieces : '-'} />
+          <Stat label="بانتظار القرار" value={sums ? sums.pending : '-'} tone="text-amber-600" />
+          <Stat label="أُصلحت أو عُوّضت" value={sums ? sums.recovered : '-'} tone="text-[var(--c-brand)]" />
         </div>
       </Card>
 

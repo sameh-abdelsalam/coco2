@@ -111,6 +111,9 @@ export function NoticesList({
                   onClick={() => {
                     if (openingRef.current === n.id) return;
                     openingRef.current = n.id;
+                    // The same notice can be opened again once this press settles (the bell
+                    // keeps the list mounted); the guard only stops a double press.
+                    window.setTimeout(() => (openingRef.current = null), 600);
                     if (!n.readAt) void markRead([n.id]);
                     onOpen?.();
                     if (n.link) openPage(n.link);
@@ -142,7 +145,9 @@ export function NoticesList({
             disabled={loadingMore}
             onClick={() => {
               setLoadingMore(true);
-              void onMore().finally(() => setLoadingMore(false));
+              void onMore()
+                .catch((e) => notify.error('تعذّر تحميل المزيد من الإشعارات', { description: errorMessage(e) }))
+                .finally(() => setLoadingMore(false));
             }}
             className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer disabled:opacity-50"
           >

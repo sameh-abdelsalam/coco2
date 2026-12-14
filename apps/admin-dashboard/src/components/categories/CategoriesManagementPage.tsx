@@ -46,7 +46,12 @@ export const CategoriesManagementPage: React.FC = () => {
   const [deleting, setDeleting] = useState<Category | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-  const productsOf = (c: Category) => products.filter((p) => p.category === c.name);
+  const byCategory = useMemo(() => {
+    const map = new Map<string, typeof products>();
+    for (const p of products) map.set(p.category, [...(map.get(p.category) ?? []), p]);
+    return map;
+  }, [products]);
+  const productsOf = (c: Category) => byCategory.get(c.name) ?? [];
 
   const { activeCount: activeFilterCount, hasActive: hasActiveFilters } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },

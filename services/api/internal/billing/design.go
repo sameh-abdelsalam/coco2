@@ -105,8 +105,8 @@ func (s *Store) AllDesignRequests(ctx context.Context, tab, q string, page int) 
 		rows, err := tx.Query(ctx, `SELECT d.id, d.tenant_id, t.name, t.slug::text, d.link, d.images, d.notes, d.status, d.reply,
 				d.created_at, d.updated_at, COUNT(*) OVER ()
 			FROM design_requests d JOIN tenants t ON t.id = d.tenant_id
-			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%')
-			ORDER BY d.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
+			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE $4 ESCAPE '\' OR t.slug::text ILIKE $4 ESCAPE '\')
+			ORDER BY d.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize, likePattern(q))
 		if err != nil {
 			return err
 		}
@@ -140,6 +140,18 @@ var ErrNoRequest = errors.New("billing: no such design request")
 // AnswerDesignRequest sets a request's status and the reply the store sees.
 func (s *Store) AnswerDesignRequest(ctx context.Context, tid, id uuid.UUID, status, reply string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('design:' || $1::text))`, tid); err != nil {
+			return err
+		}
+		if status == "new" || status == "in_progress" {
+			var other bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM design_requests WHERE tenant_id = $1 AND id <> $2 AND status IN ('new', 'in_progress'))`, tid, id).Scan(&other); err != nil {
+				return err
+			}
+			if other {
+				return errOpenRequest
+			}
+		}
 		tag, err := tx.Exec(ctx, `UPDATE design_requests SET status = $3, reply = $4, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
 			tid, id, status, reply)
 		if err == nil && tag.RowsAffected() == 0 {
@@ -186,7 +198,8 @@ func (h *Handler) createDesignRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, img := range req.Images {
 		// Only images uploaded to CoCo Orders' own storage (POST /admin/uploads/images).
-		if h.imagesURL == "" || !strings.HasPrefix(img, h.imagesURL+"/") || len(img) > 500 {
+		if h.imagesURL == "" || !strings.HasPrefix(img, h.imagesURL+"/") || len(img) > 500 ||
+			strings.Contains(img, "..") || strings.ContainsAny(img, "?#\\") {
 			fields["images"] = "ارفع الصور من هذه الصفحة."
 		}
 	}
@@ -218,6 +231,8 @@ func (h *Handler) createDesignRequest(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	h.notify.Notify("طلب تصميم متجر جديد", "المتجر: "+d.StoreName+" ("+d.StoreSlug+")", "المتجر المطلوب تقليده: "+d.Link)
+	if h.notify != nil {
+		h.notify.Notify("طلب تصميم متجر جديد", "المتجر: "+d.StoreName+" ("+d.StoreSlug+")", "المتجر المطلوب تقليده: "+d.Link)
+	}
 	httpx.JSON(w, http.StatusCreated, d)
 }

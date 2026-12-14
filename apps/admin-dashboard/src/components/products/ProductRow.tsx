@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { SelectionCheckbox, selectedRowClass, VariantTag, AccordionRow, DetailsTable } from '@/components/data-table';
 import { STOCK_TEXT_COLOR, productStock, stockStatusOf, type Product } from '@/lib/products-data';
 import { formatMoney as money } from '@/lib/money';
+import { leavingProps } from '@/lib/collection';
 import { PriceCell, ProductThumb } from './ProductCells';
 
 type Props = {
@@ -24,6 +25,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
   return (
     <React.Fragment>
       <tr
+        {...leavingProps(p.id)}
         aria-selected={selected}
         className={cn(
           'motion-micro group cursor-default',

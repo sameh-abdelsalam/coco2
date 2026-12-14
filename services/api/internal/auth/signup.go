@@ -41,6 +41,7 @@ type PendingSignup struct {
 	PasswordHash string `json:"passwordHash"`
 	CodeHash     string `json:"codeHash"`
 	Attempts     int    `json:"attempts"`
+	Claimed      bool   `json:"claimed,omitempty"`
 }
 
 // SignupStore keeps pending sign-ups by mobile. Put with ttl 0 keeps the time already left.
@@ -48,24 +49,52 @@ type SignupStore interface {
 	Put(ctx context.Context, key string, p PendingSignup, ttl time.Duration) error
 	Get(ctx context.Context, key string) (PendingSignup, bool, error)
 	Delete(ctx context.Context, key string) error
-	// CheckCode compares the code hash and counts a wrong guess in one atomic step, deleting
-	// the pending entry at max wrong guesses, so parallel guesses cannot share one count.
-	CheckCode(ctx context.Context, key, codeHash string, max int) (matched bool, attempts int, found bool, err error)
+	// ClaimCode compares the code hash and counts a wrong guess in one atomic step, deleting
+	// the pending entry at max wrong guesses. A match claims the entry for this caller alone:
+	// a second use of the same code cannot run beside the first. ReleaseCode gives a claim
+	// back after a passing failure; DeleteCode spends only the claimed entry, never a newer
+	// code that replaced it meanwhile.
+	ClaimCode(ctx context.Context, key, codeHash string, max int) (p PendingSignup, matched, claimed, found bool, attempts int, err error)
+	ReleaseCode(ctx context.Context, key, codeHash string) error
+	DeleteCode(ctx context.Context, key, codeHash string) error
 }
 
-// checkCodeScript is CheckCode for Redis: compare, count, and delete at the limit, atomically.
-const checkCodeScript = `
+// claimCodeScript is ClaimCode for Redis: compare, count, claim a match, and delete at the
+// limit, atomically. It answers {matched, attempts, found, claimed, raw}.
+const claimCodeScript = `
 local raw = redis.call('GET', KEYS[1])
-if not raw then return {0, 0, 0} end
+if not raw then return {0, 0, 0, 0, ''} end
 local p = cjson.decode(raw)
-if p.codeHash == ARGV[1] then return {1, p.attempts or 0, 1} end
+if p.codeHash == ARGV[1] then
+  if p.claimed then return {1, p.attempts or 0, 1, 0, raw} end
+  p.claimed = true
+  local claimedRaw = cjson.encode(p)
+  redis.call('SET', KEYS[1], claimedRaw, 'KEEPTTL')
+  return {1, p.attempts or 0, 1, 1, claimedRaw}
+end
 p.attempts = (p.attempts or 0) + 1
 if p.attempts >= tonumber(ARGV[2]) then
   redis.call('DEL', KEYS[1])
 else
   redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
 end
-return {0, p.attempts, 1}`
+return {0, p.attempts, 1, 0, ''}`
+
+const releaseCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local p = cjson.decode(raw)
+if p.codeHash ~= ARGV[1] then return 0 end
+p.claimed = false
+redis.call('SET', KEYS[1], cjson.encode(p), 'KEEPTTL')
+return 1`
+
+const deleteCodeScript = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local p = cjson.decode(raw)
+if p.codeHash ~= ARGV[1] then return 0 end
+return redis.call('DEL', KEYS[1])`
 
 // CodeSender delivers a 6-digit code to a mobile by WhatsApp (platformwa.Sender).
 type CodeSender interface {
@@ -106,19 +135,34 @@ func (s *RedisSignupStore) Delete(ctx context.Context, key string) error {
 	return s.rdb.Del(ctx, signupKey(key)).Err()
 }
 
-func (s *RedisSignupStore) CheckCode(ctx context.Context, key, codeHash string, max int) (bool, int, bool, error) {
-	res, err := s.rdb.Eval(ctx, checkCodeScript, []string{signupKey(key)}, codeHash, max).Result()
+func (s *RedisSignupStore) ClaimCode(ctx context.Context, key, codeHash string, max int) (PendingSignup, bool, bool, bool, int, error) {
+	res, err := s.rdb.Eval(ctx, claimCodeScript, []string{signupKey(key)}, codeHash, max).Result()
 	if err != nil {
-		return false, 0, false, err
+		return PendingSignup{}, false, false, false, 0, err
 	}
 	vals, ok := res.([]any)
-	if !ok || len(vals) != 3 {
-		return false, 0, false, errors.New("auth: bad code check answer")
+	if !ok || len(vals) != 5 {
+		return PendingSignup{}, false, false, false, 0, errors.New("auth: bad code check answer")
 	}
 	matched, _ := vals[0].(int64)
 	attempts, _ := vals[1].(int64)
 	found, _ := vals[2].(int64)
-	return matched == 1, int(attempts), found == 1, nil
+	claimed, _ := vals[3].(int64)
+	var p PendingSignup
+	if raw, _ := vals[4].(string); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &p); err != nil {
+			return PendingSignup{}, false, false, false, 0, err
+		}
+	}
+	return p, matched == 1, claimed == 1, found == 1, int(attempts), nil
+}
+
+func (s *RedisSignupStore) ReleaseCode(ctx context.Context, key, codeHash string) error {
+	return s.rdb.Eval(ctx, releaseCodeScript, []string{signupKey(key)}, codeHash).Err()
+}
+
+func (s *RedisSignupStore) DeleteCode(ctx context.Context, key, codeHash string) error {
+	return s.rdb.Eval(ctx, deleteCodeScript, []string{signupKey(key)}, codeHash).Err()
 }
 
 // EnableSignup turns on sign-up and password reset by code: on WhatsApp through sender, or by
@@ -181,7 +225,10 @@ func (m *memoryLimit) allow(key string, limit int, window time.Duration, now tim
 			}
 		}
 	}
-	h := m.hits[key]
+	h, known := m.hits[key]
+	if !known && len(m.hits) >= 10000 {
+		return false // full of live keys: refuse a new one rather than grow without bound
+	}
 	if now.After(h.until) {
 		h = memoryHits{until: now.Add(window)}
 	}
@@ -197,16 +244,16 @@ func validateSignup(req *registerReq) map[string]string {
 	req.Phone = egypt.SignInPhone(req.Phone)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	fields := map[string]string{}
-	if req.StoreName == "" {
-		fields["storeName"] = "اكتب اسم المتجر."
+	if req.StoreName == "" || len([]rune(req.StoreName)) > 100 {
+		fields["storeName"] = "اكتب اسم المتجر، 100 حرف على الأكثر."
 	}
 	if !slugRe.MatchString(req.StoreSlug) {
 		fields["storeSlug"] = "رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط."
 	} else if reservedSlugs[req.StoreSlug] {
 		fields["storeSlug"] = "هذا الرابط محجوز، اختر رابطًا آخر."
 	}
-	if req.Name == "" {
-		fields["name"] = "اكتب اسم المالك."
+	if req.Name == "" || len([]rune(req.Name)) > 100 {
+		fields["name"] = "اكتب اسم المالك، 100 حرف على الأكثر."
 	}
 	if !egypt.IsMobile(req.Phone) {
 		fields["phone"] = PhoneError
@@ -315,16 +362,8 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	p, ok, err := h.signups.Get(ctx, phone)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	if !ok {
-		httpx.Error(w, http.StatusGone, "code_expired", "انتهت صلاحية الكود. اطلب كودًا جديدًا.", map[string]string{"code": "انتهت صلاحية الكود. اطلب كودًا جديدًا."})
-		return
-	}
-	matched, attempts, found, err := h.signups.CheckCode(ctx, phone, h.codeHash(phone, code), codeMaxAttempts)
+	codeHash := h.codeHash(phone, code)
+	p, matched, claimed, found, attempts, err := h.signups.ClaimCode(ctx, phone, codeHash, codeMaxAttempts)
 	if err != nil {
 		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
 		return
@@ -342,14 +381,19 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}
-
+	if !claimed {
+		httpx.Error(w, http.StatusConflict, "code_in_use", "هذا الكود قيد الاستخدام الآن. انتظر لحظة.", map[string]string{"code": "هذا الكود قيد الاستخدام الآن. انتظر لحظة."})
+		return
+	}
+	release := func() { _ = h.signups.ReleaseCode(context.WithoutCancel(ctx), phone, codeHash) }
 	// Banned since the code was sent (the store was blocked in between): no new store.
 	if bs, ok := h.store.(banStore); ok {
 		if banned, err := bs.Banned(ctx, p.Phone, p.Email, devicesOf(r)); err != nil {
+			release()
 			httpx.Internal(w)
 			return
 		} else if banned {
-			_ = h.signups.Delete(ctx, phone)
+			_ = h.signups.DeleteCode(ctx, phone, codeHash)
 			httpx.Error(w, http.StatusForbidden, "signup_banned", BannedMsg, nil)
 			return
 		}
@@ -358,7 +402,9 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 	// A passing failure (database hiccup) keeps the code, so the same code can finish the
 	// sign-up; success and a real conflict spend it.
 	if err == nil || errors.Is(err, ErrPhoneExists) || errors.Is(err, ErrEmailExists) || errors.Is(err, ErrSlugExists) {
-		_ = h.signups.Delete(ctx, phone)
+		_ = h.signups.DeleteCode(ctx, phone, codeHash)
+	} else {
+		release()
 	}
 
 	switch {

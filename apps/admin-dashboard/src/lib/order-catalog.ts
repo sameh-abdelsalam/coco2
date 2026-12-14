@@ -55,7 +55,7 @@ export const toCatalog = (products: Product[]): CatalogProduct[] =>
     id: p.id,
     name: p.name,
     variants: p.variants.map((x) => x.name),
-    price: Math.min(...p.variants.map((x) => x.price)),
+    price: p.variants.length ? Math.min(...p.variants.map((x) => x.price)) : 0,
     prices: Object.fromEntries(p.variants.map((x) => [x.name, x.price])),
     image: p.image,
     code: p.code,

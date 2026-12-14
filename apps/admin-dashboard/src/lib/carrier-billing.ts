@@ -120,6 +120,7 @@ export interface AccountAction {
  * error when the action does not fit the mode (same rules as RecordAccount in the API).
  */
 export function applyAccountAction(b: ShippingBilling, a: AccountAction): { billing: ShippingBilling; change: number; after: number } | string {
+  if (!Number.isFinite(a.amount)) return 'اكتب مبلغًا صحيحًا.';
   const balance = usesBalance(b);
   if (a.kind === 'topup' && balance && a.amount > 0) {
     const after = (b.balance ?? 0) + a.amount;

@@ -142,6 +142,8 @@ func stepRefund(s *step, in ActionInput) error {
 		return refuse("رسوم الرد لا تكون بالسالب.")
 	}
 	s.addMoney(MoneyEntry{Kind: "refund", Amount: amount, Fee: fee, Channel: in.Channel, Reference: ref, By: s.actor.Name, Note: "إلى " + to})
+	// The amount is capped at what the customer paid, so nothing more can ever be refunded: the
+	// cases close now, or they would wait for a refund no step can make.
 	if err := markCasesRefunded(s.ctx, s.tx, s.tid, o.ID); err != nil {
 		return err
 	}

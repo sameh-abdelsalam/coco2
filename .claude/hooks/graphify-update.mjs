@@ -33,7 +33,7 @@ const changedSince = (dir) =>
 
 if (!srcs.some(changedSince)) process.exit(0);
 
-execFile(python, [graphify, 'update', '.'], { cwd: root, timeout: 300000 }, (err) => {
+execFile(python, [graphify, 'update', '.'], { cwd: root, timeout: 120000 }, (err) => {
   // Stamp only a successful refresh, so a failed one is retried next turn instead of hidden.
   if (err) process.exit(0);
   try {

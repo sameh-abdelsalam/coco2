@@ -139,7 +139,9 @@ func (s *Store) balances(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Mon
 		return err
 	}
 	// Balances and amounts owed kept on each installed shipping company (carrier billing, pounds in JSON).
-	rows, err = tx.Query(ctx, `SELECT name, COALESCE((settings->'billing'->>'owed')::numeric, 0), COALESCE((settings->'billing'->>'balance')::numeric, 0)
+	rows, err = tx.Query(ctx, `SELECT name,
+			CASE WHEN settings->'billing'->>'owed' ~ '^-?[0-9]+(\.[0-9]+)?$' THEN (settings->'billing'->>'owed')::numeric ELSE 0 END,
+			CASE WHEN settings->'billing'->>'balance' ~ '^-?[0-9]+(\.[0-9]+)?$' THEN (settings->'billing'->>'balance')::numeric ELSE 0 END
 		FROM integrations WHERE tenant_id = $1 AND kind = 'shipping' AND installed ORDER BY number, name`, tid)
 	if err != nil {
 		return err
@@ -155,7 +157,7 @@ func (s *Store) balances(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Mon
 			continue
 		}
 		b := get(name)
-		b.Owed, b.Balance = money.FromEGP(owed), money.FromEGP(balance)
+		b.Owed, b.Balance = b.Owed+money.FromEGP(owed), b.Balance+money.FromEGP(balance) // two companies with one name add up, never overwrite
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -191,7 +193,10 @@ func (s *Store) entries(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, en
 }
 
 func (h *Handler) money(w http.ResponseWriter, r *http.Request) {
-	start, end := h.store.Period(r.URL.Query().Get("from"), r.URL.Query().Get("to"), time.Now())
+	start, end, ok := h.periodOf(w, r)
+	if !ok {
+		return
+	}
 	m, err := h.store.Money(r.Context(), auth.TenantID(r), start, end)
 	if err != nil {
 		httpx.Internal(w)

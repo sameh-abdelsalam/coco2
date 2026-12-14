@@ -11,6 +11,7 @@ import { loadSettings } from '@/lib/api/settings-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { formatCairoTime } from '@/lib/order-dates';
 
 export const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[var(--c-brand)] px-4 py-2.5 text-sm font-bold text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-60';
@@ -138,7 +139,7 @@ export function MetaAutoConnect() {
                 tone="info"
                 text={
                   data.spendSyncedAt
-                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })}.`
+                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${formatCairoTime(data.spendSyncedAt)}.`
                     : 'يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات، وتظهر أول قراءة خلال ساعات.'
                 }
               />

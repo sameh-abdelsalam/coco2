@@ -8,6 +8,7 @@ import { formatDateRange } from '@/components/ui/floating-range-calendar';
 import { useActiveFilters } from '@/components/data-table';
 import type { FilterDef } from '@/components/common/ModulePage';
 import { OrderPeriodPanel } from './OrderPeriodPanel';
+import { ORDER_STATUS_DEFINITIONS } from './order-statuses';
 import {
   CUSTOMER_STATUS_BUTTON_LABELS,
   CUSTOMER_STATUS_FILTER_OPTIONS,
@@ -25,7 +26,10 @@ import {
  */
 export function useOrderFilters() {
   // The sidebar counter opens the list on a tab with ?tab=.
-  const [statusId, setStatusId] = useState(() => new URLSearchParams(window.location.search).get('tab') ?? 'all');
+  const [statusId, setStatusId] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab') ?? 'all';
+    return ORDER_STATUS_DEFINITIONS.some((s) => s.id === tab) ? tab : 'all';
+  });
   const [period, setPeriod] = useState('all');
   const [range, setRange] = useState<DateRange | undefined>();
   const [paymentStatus, setPaymentStatus] = useState('all');

@@ -39,7 +39,7 @@ func scanOrder(row pgx.Row) (FullOrder, error) {
 }
 
 // loadChildren fills items, ledger and history for the given orders (one query each).
-func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
+func loadChildren(ctx context.Context, tx pgx.Tx, tid uuid.UUID, list []FullOrder) error {
 	if len(list) == 0 {
 		return nil
 	}
@@ -50,7 +50,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 		byID[list[i].ID] = &list[i]
 	}
 	rows, err := tx.Query(ctx, `SELECT order_id::text, name, variant, quantity, unit_price_piasters, image, COALESCE(variant_id::text, '')
-		FROM order_items WHERE order_id = ANY(coco_uuids($1)) ORDER BY order_id, position`, ids)
+		FROM order_items WHERE tenant_id = $1 AND order_id = ANY(coco_uuids($2)) ORDER BY order_id, position`, tid, ids)
 	if err != nil {
 		return err
 	}
@@ -61,12 +61,14 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 			rows.Close()
 			return err
 		}
-		byID[oid].Items = append(byID[oid].Items, it)
+		if o := byID[oid]; o != nil {
+			o.Items = append(o.Items, it)
+		}
 	}
 	rows.Close()
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, id::text, at, kind, amount_piasters, fee_piasters, channel,
-		reference, actor_by, note FROM order_money_ledger WHERE order_id = ANY(coco_uuids($1)) ORDER BY at, id`, ids)
+		reference, actor_by, note FROM order_money_ledger WHERE tenant_id = $1 AND order_id = ANY(coco_uuids($2)) ORDER BY at, id`, tid, ids)
 	if err != nil {
 		return err
 	}
@@ -79,12 +81,14 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 			return err
 		}
 		e.At = at.UTC().Format(time.RFC3339Nano)
-		byID[oid].Ledger = append(byID[oid].Ledger, e)
+		if o := byID[oid]; o != nil {
+			o.Ledger = append(o.Ledger, e)
+		}
 	}
 	rows.Close()
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, at, kind, text FROM order_history
-		WHERE order_id = ANY(coco_uuids($1)) ORDER BY at, id`, ids)
+		WHERE tenant_id = $1 AND order_id = ANY(coco_uuids($2)) ORDER BY at, id`, tid, ids)
 	if err != nil {
 		return err
 	}
@@ -97,7 +101,9 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 			return err
 		}
 		ev.At = at.UTC().Format(time.RFC3339Nano)
-		byID[oid].History = append(byID[oid].History, ev)
+		if o := byID[oid]; o != nil {
+			o.History = append(o.History, ev)
+		}
 	}
 	return rows.Err()
 }
@@ -113,7 +119,7 @@ func loadOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, lock bo
 		return FullOrder{}, mapErr(err)
 	}
 	list := []FullOrder{o}
-	if err := loadChildren(ctx, tx, list); err != nil {
+	if err := loadChildren(ctx, tx, tid, list); err != nil {
 		return FullOrder{}, err
 	}
 	return list[0], nil

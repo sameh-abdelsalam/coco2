@@ -19,9 +19,15 @@ import { scrollToTarget } from './smooth-scroll';
 // A tab opened before a deploy asks for page files that are gone: reload once for the new version. A second failure in
 // the same minute is shown as an error, never a reload loop.
 function reloadOnce(error: unknown): Promise<never> {
-  const last = Number(sessionStorage.getItem('page-reload') ?? 0);
-  if (Date.now() - last < 60_000) throw error;
-  sessionStorage.setItem('page-reload', String(Date.now()));
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem('page-reload') ?? 0);
+    if (Date.now() - last < 60_000) throw error;
+    sessionStorage.setItem('page-reload', String(Date.now()));
+  } catch (e) {
+    if (e === error) throw error;
+    // Blocked storage: reload once anyway; the new page either loads or shows its error.
+  }
   window.location.reload();
   return new Promise(() => {});
 }

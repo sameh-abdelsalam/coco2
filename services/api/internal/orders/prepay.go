@@ -71,17 +71,24 @@ func PrepayOf(p *PrepaySettings) PrepaySettings {
 	if out.ReminderMinutes <= 0 {
 		out.ReminderMinutes = d.ReminderMinutes
 	}
+	// The reminder may come after the waiting time (an hour or two), never unbounded: the sweep
+	// casts it to a database int.
+	out.ReminderMinutes = min(out.ReminderMinutes, 7*24*60)
 	return out
 }
 
 // Deposit is the deposit for an order total and its shipping price, never more than the total.
 func (p PrepaySettings) Deposit(total, shipping money.Piasters) money.Piasters {
+	if total <= 0 {
+		return 0
+	}
 	var raw money.Piasters
 	switch p.DepositRule {
 	case "fixed":
 		raw = p.DepositValue
 	case "percent":
-		raw = money.Piasters(math.Round(float64(total) * p.DepositPercent / 100))
+		percent := min(max(p.DepositPercent, 0), 100)
+		raw = money.Piasters(math.Round(float64(total) * percent / 100))
 	default:
 		raw = shipping
 	}
@@ -136,8 +143,8 @@ func (p PrepaySettings) Validate() map[string]string {
 		errs["timeoutMinutes"] = "مهلة التحويل من دقيقة إلى 60 دقيقة."
 	}
 	// The reminder may come after the waiting time ends: it then starts a new one (owner, 2026-12-04).
-	if p.ReminderAuto && p.ReminderMinutes < 1 {
-		errs["reminderMinutes"] = "التذكير يكون بعد دقيقة على الأقل."
+	if p.ReminderAuto && (p.ReminderMinutes < 1 || p.ReminderMinutes > 7*24*60) {
+		errs["reminderMinutes"] = "التذكير يكون بعد دقيقة على الأقل، وحتى أسبوع."
 	}
 	return errs
 }

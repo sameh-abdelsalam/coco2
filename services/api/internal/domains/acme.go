@@ -248,6 +248,9 @@ func finish(ctx context.Context, c *acme.Client, orderURL string, names []string
 	if err != nil {
 		return nil, nil, time.Time{}, fmt.Errorf("acme certificate: %w", err)
 	}
+	if len(ders) == 0 {
+		return nil, nil, time.Time{}, errors.New("domains: certificate answer was empty")
+	}
 	leaf, err := x509.ParseCertificate(ders[0])
 	if err != nil {
 		return nil, nil, time.Time{}, err

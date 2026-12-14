@@ -140,7 +140,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () => _go(_index - 1),
-                              child: const SizedBox.square(dimension: 56, child: Icon(LucideIcons.arrowLeft, color: CocoColors.text)),
+                              child: const SizedBox.square(dimension: 56, child: Icon(LucideIcons.arrowRight, color: CocoColors.text)),
                             ),
                           ),
                         ),

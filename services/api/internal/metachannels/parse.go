@@ -321,7 +321,7 @@ func failText(errs []waError) string {
 func unixString(s string) time.Time {
 	var n int64
 	for _, r := range s {
-		if r < '0' || r > '9' {
+		if r < '0' || r > '9' || n > 1<<62 {
 			return time.Now()
 		}
 		n = n*10 + int64(r-'0')
@@ -329,7 +329,13 @@ func unixString(s string) time.Time {
 	if n == 0 {
 		return time.Now()
 	}
-	return time.Unix(n, 0)
+	at := time.Unix(n, 0)
+	// A timestamp ahead of now would hold the reply window open into the future; Meta's clock
+	// and ours differ by seconds, not hours.
+	if at.After(time.Now().Add(5 * time.Minute)) {
+		return time.Now()
+	}
+	return at
 }
 
 // appContact is one name the merchant saved on the WhatsApp Business app (smb_app_state_sync).
@@ -358,7 +364,9 @@ func parseAppData(raw []byte) (contacts []appContact, removed []string, err erro
 				if waba == "" {
 					waba = e.ID
 				}
-				removed = append(removed, waba)
+				if waba != "" { // an unnamed account must never match every channel with no WABA
+					removed = append(removed, waba)
+				}
 			}
 		}
 	}

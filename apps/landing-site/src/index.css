@@ -274,7 +274,8 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-float {
+  .hero-float,
+  .logo-marquee-track {
     animation: none;
   }
 }

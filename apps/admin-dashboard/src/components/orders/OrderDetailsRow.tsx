@@ -1,6 +1,7 @@
 import type { FullOrder } from '@/types';
 import { AccordionFields, StatusNote } from '@/components/data-table';
 import { deliveryStatusNote } from './order-status-notes';
+import { deliveryRateText } from './orders-list-config';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
@@ -69,7 +70,7 @@ export function OrderDetailsRow({
               fields={[
                 { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
                 { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
-                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+                { label: 'نسبة الاستلام', value: deliveryRateText(order) },
                 { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },

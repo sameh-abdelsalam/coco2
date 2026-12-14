@@ -1,6 +1,7 @@
 package carriers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -45,12 +46,27 @@ func (h *Handler) ShipRoutes(r chi.Router) {
 	r.Get("/carrier-shipments", h.shipments)
 }
 
+// envsFor is the environments a call may use, in order. Creating a shipment is a live act, so it
+// only ever uses the prod account: falling back to a test account would ship a real order under
+// it (or fake the shipment) without the merchant choosing that. Reading a label, cancelling and
+// polling keep the fallback, so a shipment made before this rule can still be followed.
+func envsFor(c Carrier, create bool) []string {
+	if create || !SupportsTestEnv(c) {
+		return []string{"prod"}
+	}
+	return []string{"prod", "test"}
+}
+
 func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier, Credentials, string, error) {
+	return h.credsFor(ctx, tid, id, false)
+}
+
+func (h *Handler) credsFor(ctx context.Context, tid uuid.UUID, id string, create bool) (Carrier, Credentials, string, error) {
 	c, ok := h.reg.Get(id)
 	if !ok {
 		return nil, nil, "", errors.New("unknown carrier")
 	}
-	for _, env := range []string{"prod", "test"} {
+	for _, env := range envsFor(c, create) {
 		cr, err := h.store.Load(ctx, tid, id, env)
 		if err == nil {
 			return c, cr, env, nil
@@ -61,6 +77,11 @@ func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier,
 			return c, nil, "", err
 		}
 	}
+	if create && SupportsTestEnv(c) {
+		if _, err := h.store.Load(ctx, tid, id, "test"); err == nil {
+			return c, nil, "", ErrTestOnly
+		}
+	}
 	return c, nil, "", ErrReconnect
 }
 
@@ -69,6 +90,8 @@ func failure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrReconnect):
 		httpx.Error(w, http.StatusConflict, "reconnect_required", "اربط حسابك لدى الشركة من صفحة طرق الشحن أولًا.", nil)
+	case errors.Is(err, ErrTestOnly):
+		httpx.Error(w, http.StatusConflict, "test_account_only", "المربوط حساب تجربة، ولا تُنشأ منه شحنات حقيقية. اربط حساب التشغيل من صفحة طرق الشحن.", nil)
 	case errors.Is(err, ErrRejected):
 		msg := strings.TrimSpace(strings.TrimPrefix(err.Error(), ErrRejected.Error()+":"))
 		httpx.Error(w, http.StatusUnprocessableEntity, "courier_rejected", "رفضت الشركة الطلب: "+msg, nil)
@@ -111,7 +134,7 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	tid := auth.TenantID(r)
-	c, cr, env, err := h.creds(ctx, tid, chi.URLParam(r, "id"))
+	c, cr, env, err := h.credsFor(ctx, tid, chi.URLParam(r, "id"), true)
 	if c == nil {
 		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير متاحة.", nil)
 		return
@@ -250,7 +273,21 @@ func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "no_label_file", "الشركة لا تصدر ملف بوليصة. اطبع بوليصة CoCo Orders، وصفحة تتبع الشحنة: "+string(pdf), nil)
 		return
 	}
-	w.Header().Set("Content-Type", "application/pdf")
+	if format == "pdf" && !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		httpx.Error(w, http.StatusBadGateway, "courier_unavailable", "لم ترجع الشركة بوليصة صحيحة لهذه الشحنة.", nil)
+		return
+	}
+	// The file comes from the company: it is served as a download of its own kind, never sniffed
+	// into a page on this origin.
+	contentType := map[string]string{"pdf": "application/pdf", "html": "text/html; charset=utf-8", "zpl": "text/plain; charset=utf-8"}[format]
+	ext := format
+	if contentType == "" {
+		contentType, ext = "application/octet-stream", "bin"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Disposition", "attachment; filename=label."+ext)
+	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(pdf)
 }
 
