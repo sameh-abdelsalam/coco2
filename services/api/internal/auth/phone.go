@@ -21,6 +21,12 @@ func validEmail(e string) bool {
 		strings.Contains(local, "..") {
 		return false
 	}
+	for _, r := range local {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' ||
+			strings.ContainsRune("!#$%&'*+-/=?^_`{|}~.", r)) {
+			return false
+		}
+	}
 	labels := strings.Split(domain, ".")
 	if len(labels) < 2 {
 		return false

@@ -207,16 +207,11 @@ const EndedMsg = "انتهى اشتراك المتجر. ادفع الاشترا�
 
 // openWhileEnded are the routes a store whose subscription ended still uses: paying, the account,
 // the live stream (it reopens everything at once after the payment).
-var openWhileEnded = []string{"/admin/subscription", "/admin/subscription/pay", "/admin/subscription/payments",
-	"/auth/me", "/auth/profile", "/auth/password/change", "/auth/email/change", "/events"}
+var openWhileEnded = []string{"/api/v1/admin/subscription", "/api/v1/admin/subscription/pay", "/api/v1/admin/subscription/payments",
+	"/api/v1/auth/me", "/api/v1/auth/profile", "/api/v1/auth/password/change", "/api/v1/auth/email/change", "/api/v1/events"}
 
 func openRoute(path string) bool {
-	for _, p := range openWhileEnded {
-		if strings.HasSuffix(path, p) {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(openWhileEnded, strings.TrimSuffix(path, "/"))
 }
 
 // SuspendedMsg is shown to a stopped store's team.
@@ -276,7 +271,7 @@ func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore)
 	uid, _ := uuid.Parse(c.UserID)
 	perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
 	switch {
-	case errors.Is(err, ErrStoreSuspended) && strings.HasSuffix(req.URL.Path, "/auth/me"):
+	case errors.Is(err, ErrStoreSuspended) && strings.TrimSuffix(req.URL.Path, "/") == "/api/v1/auth/me":
 		return nil, true // the dashboard reads why it is stopped and shows the stop screen
 	case errors.Is(err, ErrStoreSuspended):
 		httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
@@ -324,7 +319,7 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 			}
 			ctx := context.WithValue(req.Context(), permsKey{}, perms)
 			// A CoCo Pay phone always sends what it read, whoever registered it.
-			if c.DeviceID != "" && req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/transfers/incoming") {
+			if c.DeviceID != "" && req.Method == http.MethodPost && strings.TrimSuffix(req.URL.Path, "/") == "/api/v1/admin/transfers/incoming" {
 				next.ServeHTTP(w, req.WithContext(ctx))
 				return
 			}

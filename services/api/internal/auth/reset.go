@@ -27,7 +27,10 @@ func resetKey(phone string) string { return "reset|" + phone }
 // before it stops working (SignedInBefore).
 func (s *PGStore) SetPassword(ctx context.Context, tenantID, userID uuid.UUID, hash string) error {
 	return db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, password_changed_at = NOW() WHERE id = $1`, userID, hash)
+		tag, err := tx.Exec(ctx, `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = $2`, tenantID, userID, hash)
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
 		return err
 	})
 }
@@ -114,17 +117,9 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	key := resetKey(phone)
-	_, ok, err := h.signups.Get(ctx, key)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
 	expired := "انتهت صلاحية الكود. اطلب كودًا جديدًا."
-	if !ok {
-		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
-		return
-	}
-	matched, attempts, found, err := h.signups.CheckCode(ctx, key, h.codeHash(key, egypt.NormalizePhone(req.Code)), codeMaxAttempts)
+	codeHash := h.codeHash(key, egypt.NormalizePhone(req.Code))
+	_, matched, claimed, found, attempts, err := h.signups.ClaimCode(ctx, key, codeHash, codeMaxAttempts)
 	if err != nil {
 		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
 		return
@@ -142,12 +137,19 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}
+	if !claimed {
+		httpx.Error(w, http.StatusConflict, "code_in_use", "هذا الكود قيد الاستخدام الآن. انتظر لحظة.", map[string]string{"code": "هذا الكود قيد الاستخدام الآن. انتظر لحظة."})
+		return
+	}
+	release := func() { _ = h.signups.ReleaseCode(context.WithoutCancel(ctx), key, codeHash) }
 	u, err := h.store.FindUserByPhone(ctx, phone)
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
+			release()
 			httpx.Internal(w) // a broken lookup is not an expired code
 			return
 		}
+		_ = h.signups.DeleteCode(ctx, key, codeHash)
 		// The account was removed since the code was sent; the answer stays the same so
 		// nobody learns which numbers have an account.
 		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
@@ -155,10 +157,11 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := HashSecret(req.Password)
 	if err != nil || setter.SetPassword(ctx, u.TenantID, u.ID, hash) != nil {
+		release()
 		httpx.Internal(w)
 		return
 	}
-	_ = h.signups.Delete(ctx, key)
+	_ = h.signups.DeleteCode(ctx, key, codeHash)
 	h.loginClear(r, phone)
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم تغيير كلمة المرور. سجّل الدخول بها الآن."})
 }

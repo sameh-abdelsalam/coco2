@@ -44,3 +44,18 @@ func TestRolesUseKnownPermissions(t *testing.T) {
 		t.Errorf("defaults have unknown permissions")
 	}
 }
+
+// Only the exact routes named stay open after the subscription ends: a nested route that
+// merely ends with the same words does not.
+func TestOpenRouteExact(t *testing.T) {
+	for _, p := range []string{"/api/v1/admin/subscription", "/api/v1/admin/subscription/pay", "/api/v1/auth/me", "/api/v1/events"} {
+		if !openRoute(p) {
+			t.Errorf("%s should stay open", p)
+		}
+	}
+	for _, p := range []string{"/api/v1/admin/orders/1/events", "/api/v1/admin/x/admin/subscription", "/api/v1/admin/subscription/payments/1", "/other/auth/me"} {
+		if openRoute(p) {
+			t.Errorf("%s should not stay open", p)
+		}
+	}
+}
