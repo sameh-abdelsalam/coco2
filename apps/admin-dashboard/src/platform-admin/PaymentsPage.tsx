@@ -14,7 +14,7 @@ import { platformApi } from './api';
 import { ONE_LINE_ROW, shortStoreName } from './cells';
 import { useList } from './use-list';
 
-type Tab = 'all' | 'paid' | 'pending' | 'abandoned';
+type Tab = 'all' | 'paid' | 'pending' | 'abandoned' | 'manual';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'all', label: 'الكل' },
   { id: 'paid', label: 'مدفوعة' },
