@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../api/api_client.dart';
+import '../auth/session.dart' show cocoSecureStorage;
 import '../setup/setup_store.dart';
 import '../templates/receipt_template.dart';
 import 'receipts.dart';
@@ -43,7 +43,7 @@ List<String> openReceiptIds(ReceiptLog log, DateTime now) {
 class Reader {
   Reader({ApiClient? api, Future<String?> Function()? readAuth})
       : _api = api,
-        _readAuth = readAuth ?? (() => const FlutterSecureStorage().read(key: 'coco_auth'));
+        _readAuth = readAuth ?? (() => cocoSecureStorage.read(key: 'coco_auth'));
   final ApiClient? _api;
   final Future<String?> Function() _readAuth;
   bool _busy = false;
@@ -88,7 +88,7 @@ class Reader {
         source: '${m['source'] ?? 'sms'}',
         subId: subId,
       );
-      if (!takeReceipt(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
+      if (!takeReceipt(setup, log, known, u, (viaSim ?? setup.sim)?.appId) && !log.unread.any((x) => x.key == u.key)) log.unread.add(u);
     }
 
     // Messages waiting for marking that a new template now reads or skips.
@@ -137,8 +137,10 @@ class Reader {
       log.receipts.add(r);
     } else if (!r.suspect) {
       // The same receipt twice (SMS and notification) counts once, but a trusted copy of a suspect
-      // one is sent again: the API then clears it and may confirm the order.
-      final i = log.receipts.indexWhere((x) => x.key == r.key && x.suspect && x.state != ReceiptState.matched);
+      // one is sent again: the API then clears it and may confirm the order. A receipt the API
+      // refused is also read again once its template is fixed, instead of staying failed for good.
+      final i = log.receipts.indexWhere(
+          (x) => x.key == r.key && x.state != ReceiptState.matched && (x.suspect || x.state == ReceiptState.failed));
       if (i >= 0) log.receipts[i] = r;
     }
     return true;
@@ -167,13 +169,13 @@ class Reader {
           'suspect': r.suspect,
           'receivedAt': r.receivedAt.toUtc().toIso8601String(),
         });
-        final data = res['data'] as Map?;
-        final orderId = data?['orderId'] as String?;
+        final data = res['data'] is Map ? res['data'] as Map : null;
+        final orderId = data?['orderId'] is String ? data!['orderId'] as String : null;
         log.receipts[i] = r.copyWith(
           state: orderId == null ? ReceiptState.sent : ReceiptState.matched,
           orderId: orderId,
-          number: data?['number'] as String?,
-          transferId: data?['id'] as String?,
+          number: data?['number'] is String ? data!['number'] as String : null,
+          transferId: data?['id'] is String ? data!['id'] as String : null,
           error: '',
         );
       } on ApiError catch (e) {
@@ -188,8 +190,9 @@ class Reader {
         }
       }
     }
-    if (!online) return;
-    await _follow(api, log);
+    if (online) await _follow(api, log);
+    // The health report goes even when a send stopped the pass (a revoked phone, a stopped
+    // subscription): that is exactly when the dashboard needs to see the waiting count.
     await _report(api, log);
   }
 
@@ -201,9 +204,10 @@ class Reader {
     if (open.isEmpty) return;
     try {
       final res = await api.get('/admin/pay-devices/me/receipts?ids=${open.join(',')}');
-      for (final raw in (res['data'] as List? ?? const [])) {
-        final m = raw as Map;
-        final orderId = m['orderId'] as String?;
+      for (final raw in (res['data'] is List ? res['data'] as List : const [])) {
+        if (raw is! Map) continue;
+        final m = raw;
+        final orderId = m['orderId'] is String ? m['orderId'] as String : null;
         if (orderId == null) continue;
         final i = log.receipts.indexWhere((r) => r.transferId == m['id']);
         if (i >= 0) log.receipts[i] = log.receipts[i].copyWith(state: ReceiptState.matched, orderId: orderId, orderNumber: '${m['orderNumber'] ?? ''}');

@@ -224,7 +224,10 @@ class ReceiptTemplate {
         if (from != null) used.add(i);
       }
     }
-    return value == null || ref == null ? null : ReadReceipt(value, ref, from ?? '');
+    // A wallet template that marked the sender's mobile must find it: a receipt without it
+    // waits for marking instead of being sent as if the wallet carried no number.
+    if (value == null || ref == null || (phone != null && from == null)) return null;
+    return ReadReceipt(value, ref, from ?? '');
   }
 
   Map<String, Object> toJson() => {

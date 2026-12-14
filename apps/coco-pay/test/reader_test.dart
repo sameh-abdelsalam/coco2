@@ -50,6 +50,8 @@ void main() {
     expect(formatAmount(45050), '450.50');
     expect(formatAmount(45005), '450.05');
     expect(formatAmount(45000), '450');
+    expect(formatAmount(125050), '1,250.50');
+    expect(formatAmount(-50), '-0.50');
     // A receipt saved before piasters (pounds as a double) still loads exact.
     final legacy = Receipt.fromJson({...r.toJson(), 'amount': 450.5}..remove('amountPiasters'));
     expect(legacy.amountPiasters, 45050);
@@ -97,6 +99,30 @@ void main() {
     );
     expect(log.receipts.last.channel, 'instapay');
     expect(log.receipts.last.suspect, isFalse);
+  });
+
+  test('a refused receipt is read again after its template is fixed', () {
+    const body = 'تم استلام مبلغ 450.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه';
+    final t = tokenize(body);
+    final setup = SetupStore()
+      ..senders = const ['VF-Cash']
+      ..templates = [ReceiptTemplate.fromTaps('VF-Cash', body, t.indexOf('450.00'), t.indexOf('012345678901'), t.indexOf('01012345678'))!];
+    final log = ReceiptLog()
+      ..receipts = [
+        Receipt(
+            sender: 'VF-Cash',
+            channel: 'vodafone_cash',
+            amountPiasters: 45000,
+            reference: '012345678901',
+            receivedAt: DateTime.utc(2026),
+            state: ReceiptState.failed,
+            error: 'refused'),
+      ];
+    final known = {for (final r in log.receipts) r.key};
+    final reader = Reader(readAuth: () async => null);
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026)), 'vodafone_cash'), isTrue);
+    expect(log.receipts.single.state, ReceiptState.waiting);
+    expect(log.receipts.single.error, '');
   });
 
   test('one damaged saved entry does not stop the log loading', () async {
