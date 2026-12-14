@@ -9,9 +9,19 @@ const KEY = 'coco-lang';
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'ar', setLang: () => {} });
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'));
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar';
+    } catch {
+      return 'ar'; // blocked storage never stops the page
+    }
+  });
   useEffect(() => {
-    localStorage.setItem(KEY, lang);
+    try {
+      localStorage.setItem(KEY, lang);
+    } catch {
+      // The choice still applies to this visit.
+    }
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);

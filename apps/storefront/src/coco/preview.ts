@@ -8,12 +8,21 @@ function keepToken(param: string, key: string): string {
   // The address keeps ?<param>=on so the merchant sees it is a preview; the secret itself is not kept there.
   const t = raw === 'on' ? '' : raw;
   if (t) {
-    sessionStorage.setItem(key, t);
+    try {
+      sessionStorage.setItem(key, t);
+    } catch {
+      // Blocked storage: the token still works for this page load from the variable below.
+    }
     const u = new URL(window.location.href);
     u.searchParams.set(param, 'on');
     window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
   }
-  return t || sessionStorage.getItem(key) || '';
+  if (t) return t;
+  try {
+    return sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
 }
 
 // Scoped to this store: on a shared domain one store's preview token is never sent to another.
