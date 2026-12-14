@@ -20,7 +20,7 @@ export const HowItWorksCard: React.FC = () => (
       ].map((s, i) => (
         <div key={s.title} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-3">
           <div className="flex items-center gap-2 pb-1.5 border-b border-[var(--c-brand)]/30">
-            <span className="w-6 h-6 rounded-full bg-[var(--c-brand)] text-[var(--c-on-brand)] text-xs font-bold flex items-center justify-center">{i + 1}</span>
+            <span className="w-6 h-6 rounded-badge bg-[var(--c-brand)] text-[var(--c-on-brand)] text-xs font-bold flex items-center justify-center">{i + 1}</span>
             <span className="text-xs font-bold text-[var(--c-text)]">{s.title}</span>
           </div>
           <div className="space-y-2 rounded-container bg-[var(--c-wa-bg)] p-2.5">

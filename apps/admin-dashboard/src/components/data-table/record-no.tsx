@@ -1,6 +1,10 @@
 import { openPage } from '@/lib/notify';
 import { orderPageOf, pageOfNumber, parseNumber } from '@/lib/record-numbers';
 
+/** A number that opens its record looks like a small button (owner, 2026-12-14), not underlined text. */
+export const recordChip =
+  'motion-micro motion-press rounded-badge border border-[var(--c-brand)]/30 bg-[var(--c-brand-soft)] px-1.5 py-0.5 font-mono text-[var(--c-brand)] hover:bg-[var(--c-brand)] hover:text-[var(--c-on-brand)] cursor-pointer';
+
 /**
  * A record's number in the unified numbering (CU-1001, PR-1001, ...), shown small under its name
  * in tables and previews. Numbers are data, read left to right.
@@ -24,7 +28,7 @@ export function RecordNo({ number }: { number?: string }) {
         e.stopPropagation();
         openPage(page);
       }}
-      className="motion-micro block mx-auto font-mono font-normal text-[10px] text-[var(--c-brand)] underline underline-offset-2 leading-tight cursor-pointer"
+      className={`${recordChip} block mx-auto mt-0.5 font-normal text-[10px] leading-tight`}
     >
       {number}
     </button>
@@ -42,14 +46,13 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
   return (
     <button
       type="button"
-
       dir="ltr"
       onClick={(e) => {
         e.stopPropagation();
         openPage(page);
       }}
       title={`فتح الطلب ${orderNumber}`}
-      className={`motion-micro font-mono font-bold text-[var(--c-brand)] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
+      className={`${recordChip} inline-block font-bold ${className ?? ''}`}
     >
       {orderNumber}
     </button>

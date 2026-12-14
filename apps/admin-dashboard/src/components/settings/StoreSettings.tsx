@@ -266,7 +266,7 @@ export const StoreSettings: React.FC<{
                 type="button"
                 onClick={() => set({ logo: undefined })}
                 aria-label="حذف الشعار"
-                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-rose-600 flex items-center justify-center cursor-pointer"
+                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-rose-600 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

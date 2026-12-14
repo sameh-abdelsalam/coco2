@@ -54,7 +54,7 @@ import { leavingProps } from '@/lib/collection';
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
 const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? id;
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const DAMAGED_LIST: ServerList<DamagedItem, DamagedPage> = {
   store: damagedStore,

@@ -52,12 +52,21 @@ export function formatCairoTime(iso: string, options: Intl.DateTimeFormatOptions
   return Number.isNaN(d.getTime()) ? iso : cairoFormat(options).format(d);
 }
 
+/** A date is digits, never a month name (owner, 2026-12-14): dateStyle and month names become dd/mm/yyyy. */
+function numericDate({ dateStyle, timeStyle, ...o }: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions {
+  if (dateStyle) Object.assign(o, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (timeStyle) Object.assign(o, { hour: 'numeric', minute: '2-digit' });
+  if (o.month && o.month !== 'numeric') o.month = '2-digit';
+  if (o.month) o.day = o.day && '2-digit';
+  return o;
+}
+
 /**
  * Arabic date and time on the Cairo clock, the time in 12 hours with AM / PM (owner, 2026-12-13), never ص / م.
  * Every date with a time in the dashboard goes through this.
  */
 export function cairoFormat(options: Intl.DateTimeFormatOptions) {
-  const fmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...options, timeZone: 'Africa/Cairo', hour12: true });
+  const fmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...numericDate(options), timeZone: 'Africa/Cairo', hour12: true });
   const hour = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hourCycle: 'h23', hour: 'numeric' });
   return {
     format: (d: Date) =>

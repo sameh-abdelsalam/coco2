@@ -449,7 +449,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings`: confirmation on/off and auto send, the
   rules (reply time, auto cancel, call amount, trusted rate), the confirm reminder, the prepaid payment
   (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»
-  `/confirmation/templates` (`WATemplatesCards.tsx`, owner 2026-12-10): four cards, قوالب تأكيد الطلب,
+  `/confirmation/templates` (`WATemplatesCards.tsx`, owner 2026-12-10): first «ملخص القوالب» (`TemplatesSummary.tsx`, owner 2026-12-14: totals approved / waiting / refused or paused, a table per type) and «قوالب تحتاج انتباهك» (each unapproved one with Meta's reason and what to do); then four cards, قوالب تأكيد الطلب,
   الدفع المقدم, حالة الطلب, السلات المتروكة, each with one line on Meta's review of its messages; every
   message a same-size tile: review and reason on top, «يُرسل للعميل الآن» (base, custom or nothing yet),
   the text as a WhatsApp bubble with its buttons (no bold stars), then outside it the green send

@@ -278,10 +278,10 @@ class _MarkScreenState extends State<MarkScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
                 color: CocoColors.surface,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface - 6), side: const BorderSide(color: CocoColors.border)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface), side: const BorderSide(color: CocoColors.border)),
                 child: InkWell(
                   onTap: () => _pick(m),
-                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface - 6)),
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.surface)),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Text(m.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.6)),
@@ -315,7 +315,7 @@ class _MarkScreenState extends State<MarkScreen> {
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: CocoColors.surface, borderRadius: BorderRadius.circular(CocoRadius.surface - 6), border: Border.all(color: CocoColors.border)),
+        decoration: BoxDecoration(color: CocoColors.surface, borderRadius: BorderRadius.circular(CocoRadius.surface), border: Border.all(color: CocoColors.border)),
         child: Wrap(spacing: 6, runSpacing: 8, children: [
           for (var i = 0; i < tokens.length; i++)
             _Word(token: tokens[i], kind: i == _amountAt ? _Kind.amount : (i == _refAt ? _Kind.ref : (i == _phoneAt ? _Kind.phone : _Kind.none)), onTap: () => _tap(i, tokens[i])),

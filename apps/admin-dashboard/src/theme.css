@@ -175,9 +175,9 @@ html:not(.light) .border-emerald-300 {
     animation: none;
   }
 }
-/* Sign-in and sign-up keep the intro site's 30px corners; inside the dashboard the tokens are 7px (owner, 2026-12-14). */
+/* Sign-in and sign-up: 7px like the rest (owner, 2026-12-14). */
 .auth-dark * {
-  border-radius: 30px !important;
+  border-radius: 7px !important;
 }
 .auth-dark svg,
 .auth-dark svg * {

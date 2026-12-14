@@ -1,5 +1,15 @@
 @import 'tailwindcss';
 
+/* Every corner 7px like the dashboard (owner, 2026-12-14); rounded-full stays for circles. */
+@theme {
+  --radius-sm: 7px;
+  --radius-md: 7px;
+  --radius-lg: 7px;
+  --radius-xl: 7px;
+  --radius-2xl: 7px;
+  --radius-3xl: 7px;
+}
+
 /* The order form's colors (product choices, delivery, payment): the store's look by default; a
    full theme or landing page sets these in its CSS (:root or [data-coco-part="order-form"]) so
    the form, the cart and checkout match its design (owner 2026-12-10). */
@@ -19,7 +29,7 @@
   --coco-soft: rgb(255 255 255 / 0.05);
   --coco-soft-2: rgb(255 255 255 / 0.1);
   --coco-soft-3: rgb(255 255 255 / 0.2);
-  --coco-radius: 0.75rem;
+  --coco-radius: 7px;
 }
 
 /* Thmanyah Sans, the one font of coco (owner, 2026-12-04), from the owner's files in src/fonts.css.

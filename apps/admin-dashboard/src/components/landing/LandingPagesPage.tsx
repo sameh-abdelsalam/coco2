@@ -14,7 +14,7 @@ import { notify } from '@/lib/notify';
 import { cairoFormat } from '@/lib/order-dates';
 import { DateLines } from '@/components/common/DateLines';
 
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 const btn =
   'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 

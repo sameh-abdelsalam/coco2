@@ -1,4 +1,4 @@
-const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 /** A report's day (YYYY-MM-DD) as weekday, day and month; noon keeps it on the same day in every zone. */
 export const reportDay = (date: string) => dayFmt.format(new Date(date + 'T12:00:00'));

@@ -66,7 +66,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                 </span>
                 <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ?? '-'}</span>
                 <span className="text-[var(--c-text-2)]">
-                  {cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
+                  {cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
                 </span>
                 {e.status === 'pending' ? (
                   <span className="inline-flex items-center gap-1 font-bold text-amber-700">

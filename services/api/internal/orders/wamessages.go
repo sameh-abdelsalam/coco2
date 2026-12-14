@@ -228,12 +228,9 @@ func (s *step) withCoupon(key, discountID string, values map[string]string) (str
 	return key + "_code", nil
 }
 
-var (
-	arDays   = []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
-	arMonths = []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"}
-)
+var arDays = []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
 
-// waTime writes a time with its day as the customer reads it: "الخميس 10 ديسمبر، 8:05 م".
+// waTime writes a time with its day as the customer reads it: "الخميس 10/12، 8:05 م" (a date is digits, owner 2026-12-14).
 func waTime(t time.Time, loc *time.Location) string {
 	t = t.In(loc)
 	h, part := t.Hour()%12, "ص"
@@ -243,7 +240,7 @@ func waTime(t time.Time, loc *time.Location) string {
 	if h == 0 {
 		h = 12
 	}
-	return fmt.Sprintf("%s %d %s، %d:%02d %s", arDays[t.Weekday()], t.Day(), arMonths[t.Month()-1], h, t.Minute(), part)
+	return fmt.Sprintf("%s %d/%d، %d:%02d %s", arDays[t.Weekday()], t.Day(), int(t.Month()), h, t.Minute(), part)
 }
 
 // waDeadline is the transfer's deadline.

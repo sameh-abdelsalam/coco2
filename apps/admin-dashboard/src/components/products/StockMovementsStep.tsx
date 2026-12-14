@@ -26,7 +26,7 @@ const REASONS: Record<Movement['reason'], string> = {
   edit: 'تعديل المخزون',
   initial: 'مخزون أول',
 };
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 
 /**
  * The product's stock movement log (owner, 2026-11-29): every piece that left or came back, why,

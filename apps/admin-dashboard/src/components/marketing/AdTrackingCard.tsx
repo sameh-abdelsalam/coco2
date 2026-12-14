@@ -9,7 +9,7 @@ import { settingsStore, type AdPlatform } from '@/lib/settings-store';
 import { cairoFormat } from '@/lib/order-dates';
 
 const NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' };
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 
 function Result({ status, error }: { status: string; error?: string }) {
   if (status === 'sent')

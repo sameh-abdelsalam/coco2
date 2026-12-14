@@ -72,7 +72,7 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
                   bottom: 0,
                   width: slot - 4,
                   child: Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(CocoRadius.surface - 5)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(CocoRadius.surface)),
                   ),
                 ),
                 Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

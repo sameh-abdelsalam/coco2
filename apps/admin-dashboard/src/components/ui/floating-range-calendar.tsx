@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 /** date-fns' short Arabic month names end in a tatweel (U+0640); CoCo Orders never shows one. */
 const formatDay = (d: Date, pattern: string) => format(d, pattern, { locale: arSA }).replace(/\u0640/g, '');
 
-export function formatDateRange(r: DateRange | undefined, pattern = 'd MMM') {
+export function formatDateRange(r: DateRange | undefined, pattern = 'dd/MM') {
   if (!r?.from) return '';
   const from = formatDay(r.from, pattern);
   if (!r.to || r.to.getTime() === r.from.getTime()) return from;
@@ -46,7 +46,7 @@ export function FloatingRangeCalendar(props: FloatingRangeCalendarProps) {
   );
 }
 
-function DayPicker({ side, children, value, onApply, pattern = 'd MMM', align = 'start', allowFuture = false }: FloatingRangeCalendarProps & { side: RangeSide }) {
+function DayPicker({ side, children, value, onApply, pattern = 'dd/MM', align = 'start', allowFuture = false }: FloatingRangeCalendarProps & { side: RangeSide }) {
   const [open, setOpen] = React.useState(false);
   const day = side === 'from' ? value?.from : (value?.to ?? value?.from);
   const disabled: Matcher[] = [];

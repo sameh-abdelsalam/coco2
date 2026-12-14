@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SectionActions } from '@/components/common/form';
+import { TemplatesSummary } from './TemplatesSummary';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
 import { useMetaPrices } from '@/lib/meta-prices';
@@ -94,11 +95,11 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
       </div>
       <div className="flex flex-wrap gap-1.5 px-3 pb-3 text-[11px]">
-        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5', PILL[review.tone])}>
+        <span className={cn('inline-flex items-center gap-1 rounded-badge px-2 py-0.5', PILL[review.tone])}>
           <BadgeCheck className="w-3 h-3" />
           {review.text}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">
+        <span className="inline-flex items-center gap-1 rounded-badge bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">
           <Send className="w-3 h-3" />
           يُرسل الآن: {sendingNow(t, off.has(t.key))}
         </span>
@@ -108,14 +109,14 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           <StatusNote tone="danger" text={`السبب: ${t.reason}`} />
         </div>
       )}
-      {/* The message as the customer sees it in WhatsApp: a white bubble on the chat background, its reply buttons under it. */}
+      {/* The message as the customer sees it in WhatsApp: a bubble on the chat background, its reply buttons under it; a border shows their corners on the dark look. */}
       <div className="flex-1 bg-[var(--c-wa-bg)] p-3">
         <div className="max-w-[92%] space-y-1">
-          <div className="rounded-container bg-[var(--c-surface)] px-2.5 py-2 text-xs leading-relaxed text-[var(--c-text)]">
+          <div className="rounded-container border border-[var(--c-line-strong)] bg-[var(--c-surface)] px-2.5 py-2 text-xs leading-relaxed text-[var(--c-text)]">
             <p className="whitespace-pre-line">{plain(t.preview)}</p>
           </div>
           {t.buttons.map((b) => (
-            <span key={b} className="block rounded-container bg-[var(--c-surface)] px-2 py-1.5 text-center text-xs text-[var(--c-wa-link)]">
+            <span key={b} className="block rounded-container border border-[var(--c-line-strong)] bg-[var(--c-surface)] px-2 py-1.5 text-center text-xs text-[var(--c-wa-link)]">
               {b}
             </span>
           ))}
@@ -132,8 +133,8 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         <div className="flex items-center justify-between gap-2 border-t border-[var(--c-line)] p-3 text-[11px]">
           <span className="text-[var(--c-text-2)]">سعر الرسالة لدى Meta</span>
           <span className="flex flex-wrap gap-1.5">
-            {price.egp > 0 && <span className="rounded-full bg-[var(--c-brand)] px-2 py-0.5 text-[var(--c-on-brand)]">{formatMoney(price.egp)}</span>}
-            <span className="rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">{price.usd} دولار</span>
+            {price.egp > 0 && <span className="rounded-badge bg-[var(--c-brand)] px-2 py-0.5 text-[var(--c-on-brand)]">{formatMoney(price.egp)}</span>}
+            <span className="rounded-badge bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">{price.usd} دولار</span>
           </span>
         </div>
       )}
@@ -181,6 +182,9 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     );
   return (
     <>
+      {state.connected && (
+        <TemplatesSummary groups={GROUPS.map((g) => ({ title: g.title, list: state.templates.filter((t) => groupOf(t.key) === g.id) })).filter((g) => g.list.length)} />
+      )}
       {GROUPS.map((g) => {
         const list = state.templates.filter((t) => groupOf(t.key) === g.id);
         if (!list.length) return null;

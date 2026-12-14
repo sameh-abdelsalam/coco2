@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/money';
 import { DateLines } from '@/components/common/DateLines';
 import { ReportTable } from './ReportTable';
 import { ReportEmpty } from './ReportEmpty';
+import { recordChip } from '@/components/data-table/record-no';
 
 interface LiveOrdersFeedProps {
   orders: LiveOrder[];
@@ -29,7 +30,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, onConfir
         <ReportTable
           headers={['رقم الطلب', 'العميل', 'القطع', 'الإجمالي', 'الدفع', 'حالة الطلب', 'التوقيت', '']}
           rows={orders.map((order) => [
-            <button type="button" onClick={() => open(order)} className="motion-micro font-mono text-[var(--c-brand)] cursor-pointer">
+            <button type="button" onClick={() => open(order)} className={`${recordChip} font-bold text-xs`}>
               {order.orderNumber}
             </button>,
             <div>

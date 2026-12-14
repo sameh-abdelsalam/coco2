@@ -104,7 +104,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             />
             {c.orderNumber && (
               <p className="mt-2 text-[var(--c-text-2)]">
-                تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} className="font-bold font-mono text-[var(--c-text)]" />
+                تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} />
                 {!!c.recoveredTotal && (
                   <>
                     {' '}
