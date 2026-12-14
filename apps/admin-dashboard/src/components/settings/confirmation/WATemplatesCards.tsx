@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SectionActions } from '@/components/common/form';
+import { TemplatesSummary } from './TemplatesSummary';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
 import { useMetaPrices } from '@/lib/meta-prices';
@@ -94,11 +95,11 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
       </div>
       <div className="flex flex-wrap gap-1.5 px-3 pb-3 text-[11px]">
-        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5', PILL[review.tone])}>
+        <span className={cn('inline-flex items-center gap-1 rounded-badge px-2 py-0.5', PILL[review.tone])}>
           <BadgeCheck className="w-3 h-3" />
           {review.text}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">
+        <span className="inline-flex items-center gap-1 rounded-badge bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">
           <Send className="w-3 h-3" />
           يُرسل الآن: {sendingNow(t, off.has(t.key))}
         </span>
@@ -132,8 +133,8 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
         <div className="flex items-center justify-between gap-2 border-t border-[var(--c-line)] p-3 text-[11px]">
           <span className="text-[var(--c-text-2)]">سعر الرسالة لدى Meta</span>
           <span className="flex flex-wrap gap-1.5">
-            {price.egp > 0 && <span className="rounded-full bg-[var(--c-brand)] px-2 py-0.5 text-[var(--c-on-brand)]">{formatMoney(price.egp)}</span>}
-            <span className="rounded-full bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">{price.usd} دولار</span>
+            {price.egp > 0 && <span className="rounded-badge bg-[var(--c-brand)] px-2 py-0.5 text-[var(--c-on-brand)]">{formatMoney(price.egp)}</span>}
+            <span className="rounded-badge bg-[var(--c-brand-soft)] px-2 py-0.5 text-[var(--c-brand)]">{price.usd} دولار</span>
           </span>
         </div>
       )}
@@ -181,6 +182,9 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
     );
   return (
     <>
+      {state.connected && (
+        <TemplatesSummary groups={GROUPS.map((g) => ({ title: g.title, list: state.templates.filter((t) => groupOf(t.key) === g.id) })).filter((g) => g.list.length)} />
+      )}
       {GROUPS.map((g) => {
         const list = state.templates.filter((t) => groupOf(t.key) === g.id);
         if (!list.length) return null;

@@ -36,7 +36,7 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
             >
               <span
                 className={cn(
-                  'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
+                  'motion-micro w-7 h-7 rounded-icon flex items-center justify-center text-xs font-bold border',
                   current
                     ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent'
                     : done

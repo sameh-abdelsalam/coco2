@@ -219,7 +219,7 @@ h6 {
   --radius-control: 7px; /* buttons, filter chips, compact controls */
   --radius-icon: 7px; /* small icon containers, icon buttons */
   --radius-badge: 7px; /* badges, counters */
-  --radius-bar: 24px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-12-04: rounder) */
+  --radius-bar: 7px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-12-14: 7px like the rest) */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
   --radius-xs: 7px;
   --radius-sm: var(--radius-badge);

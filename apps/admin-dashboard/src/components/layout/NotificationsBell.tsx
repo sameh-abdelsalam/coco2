@@ -29,7 +29,7 @@ export function NotificationsBell() {
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center">
+          <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-badge bg-rose-600 text-white text-[10px] leading-[18px] text-center">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
