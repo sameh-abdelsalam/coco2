@@ -118,7 +118,7 @@ Record numbers come from the database trigger `assign_number`.
 | `components/ui` | 19 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
 | `components/layout` | 8 | Header, sidebar, `PageContent`, `BottomBars` |
 | `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `messages` (customer chats, comment and post replies), `payments`, `team` |
-| `platform-admin` | 11 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings |
+| `platform-admin` | 12 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings |
 | `lib/api` | 31 | API client, sync after sign-in (`sync.ts`), one file per area |
 | `lib/order-flow` | 7 | Order steps sent to the server, labels and checks only (the server decides) |
 | `lib/print` | 5 | Waybills and courier sheet, every paper size |

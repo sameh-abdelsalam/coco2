@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { CalendarPlus, CirclePause, ExternalLink, Play, ShieldBan, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { CalendarPlus, CirclePause, Play, ShieldBan, ShieldCheck } from 'lucide-react';
 import { cn } from 'cn';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
@@ -11,9 +11,11 @@ import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
+import { formatTwoPartName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { platformApi, type StoreRow } from './api';
 import { useList, usePlatformLive } from './use-list';
+import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
 
 type Tab = 'all' | 'paid' | 'unpaid' | 'suspended';
@@ -35,8 +37,6 @@ const PLANS: { id: PlanId; label: string }[] = [
 ];
 
 const day = (iso: string) => formatCairoTime(iso, { dateStyle: 'medium' });
-/** A name on one line: a long one is cut, and shown whole on hover and in the row's details. */
-const ONE_LINE = 'inline-block max-w-32 2xl:max-w-52 truncate align-middle';
 
 /** The store's state in one word. Not paid: stopped for 3 days, then closed until a payment (owner 2026-12-11). */
 export function storeState(s: Pick<StoreRow, 'status' | 'subscribed' | 'paidUntil'>, now = Date.now()): string {
@@ -44,27 +44,6 @@ export function storeState(s: Pick<StoreRow, 'status' | 'subscribed' | 'paidUnti
   if (s.status === 'suspended') return 'متوقف';
   if (!s.subscribed) return s.paidUntil && now - new Date(s.paidUntil).getTime() >= 3 * 86_400_000 ? 'مغلق' : 'متوقف';
   return s.status === 'maintenance' ? 'صيانة' : 'يعمل';
-}
-
-const ACTION_TONES = {
-  brand: 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)] text-[var(--c-brand)]',
-  plain: 'border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)]',
-  danger: 'border-rose-300 bg-[var(--c-surface)] text-rose-700',
-};
-
-/** A row action as an icon, like every table; its name shows on hover and the action always confirms. */
-function RowAction({ icon: Icon, label, store, tone, onClick }: { icon: LucideIcon; label: string; store: string; tone: keyof typeof ACTION_TONES; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={`${label}: ${store}`}
-      className={cn('motion-micro p-1.5 rounded-icon border cursor-pointer shrink-0', ACTION_TONES[tone])}
-    >
-      <Icon className="w-3.5 h-3.5" />
-    </button>
-  );
 }
 
 /** Every store: its owner, subscription and last payment; turn a plan on, or stop it (ends the subscription). */
@@ -108,9 +87,9 @@ export function StoresPage() {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
+            <tr className={cn(ONE_LINE_ROW, 'bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium')}>
               {['المتجر', 'المالك', 'تاريخ الإنشاء', 'الاشتراك', 'آخر دفعة', 'الحالة', 'إجراءات'].map((h) => (
-                <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight xl:whitespace-nowrap">
+                <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
                   {h}
                 </th>
               ))}
@@ -122,29 +101,16 @@ export function StoresPage() {
             ) : (
               rows.map((s) => (
                 <Fragment key={s.id}>
-                  <tr className={cn(rowClass(false, acc.isOpen(s.id), ''), 'xl:whitespace-nowrap')}>
+                  <tr className={cn(rowClass(false, acc.isOpen(s.id), ''), ONE_LINE_ROW)}>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'store')} onClick={() => acc.toggle(s.id, 'store')} title="بيانات المتجر">
-                        <span className={cn(ONE_LINE, 'font-medium text-[var(--c-text)]')} title={s.name}>
-                          {s.name}
-                        </span>
+                        <span className="font-medium text-[var(--c-text)]">{shortStoreName(s.name)}</span>
                       </AccordionCell>
-                      <a
-                        href={`https://${s.slug}.${window.location.host.replace(/^dashboard\./, '')}/`}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={`فتح المتجر: ${s.slug}`}
-                        aria-label={`فتح متجر ${s.name}`}
-                        className="motion-micro inline-flex p-1 align-middle text-[var(--c-brand)]"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <OpenLink href={storeUrl(s.slug)} label={`فتح متجر ${s.name}`} />
                     </td>
                     <td className="py-2.5 px-1.5">
                       <AccordionCell open={acc.isOpen(s.id, 'team')} onClick={() => acc.toggle(s.id, 'team')} title="الفريق والأجهزة">
-                        <span className={ONE_LINE} title={`${s.ownerName} - ${s.ownerEmail}`}>
-                          {s.ownerName}
-                        </span>
+                        {formatTwoPartName(s.ownerName)}
                       </AccordionCell>
                     </td>
                     <td className="py-2.5 px-1.5 tabular-nums">{day(s.createdAt)}</td>
@@ -163,9 +129,9 @@ export function StoresPage() {
                     </td>
                     <td className="py-2.5 px-1.5">
                       {s.lastPaidAt ? (
-                        <span className="tabular-nums" title={[day(s.lastPaidAt), s.lastMethod].filter(Boolean).join(' - ')}>
-                          {formatMoney(s.lastAmount ?? 0)}
-                        </span>
+                        <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
+                          <span className="tabular-nums">{formatMoney(s.lastAmount ?? 0)}</span>
+                        </AccordionCell>
                       ) : (
                         <span className="text-[var(--c-muted)]">لا يوجد</span>
                       )}

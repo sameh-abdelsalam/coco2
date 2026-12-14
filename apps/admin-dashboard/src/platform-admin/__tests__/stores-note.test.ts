@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shortStoreName } from '../cells';
 import { storeState, subscribeNote } from '../StoresPage';
 
 describe('subscribeNote', () => {
@@ -18,5 +19,12 @@ describe('storeState', () => {
     expect(state('active', false, '2026-12-11T12:00:00Z')).toBe('مغلق');
     expect(state('active', false, null)).toBe('متوقف');
     expect(state('blocked', true, '2027-01-01T00:00:00Z')).toBe('محظور');
+  });
+});
+
+describe('shortStoreName', () => {
+  it('keeps the first two words, with no dots', () => {
+    expect(shortStoreName(' متجر  الهدى للملابس الجاهزة ')).toBe('متجر الهدى');
+    expect(shortStoreName('كوكو')).toBe('كوكو');
   });
 });
