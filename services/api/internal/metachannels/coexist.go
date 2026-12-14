@@ -74,7 +74,7 @@ func markWabaRemoved(ctx context.Context, pool *pgxpool.Pool, waba string) error
 	}
 	for _, tid := range tids {
 		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-			tag, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE waba_id = $1 AND status <> 'needs_reconnect'`, waba)
+			tag, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE tenant_id = $2 AND kind = 'whatsapp' AND waba_id = $1 AND waba_id <> '' AND status <> 'needs_reconnect'`, waba, tid)
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}

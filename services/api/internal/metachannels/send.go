@@ -43,8 +43,9 @@ func NewSender(pool *pgxpool.Pool, appSecret, systemToken string) (*Sender, erro
 }
 
 // sendLease: a claimed reply is not picked again for this long, so a worker that stops mid-send
-// leaves it for another worker later (far longer than one Graph call).
-const sendLease = 5 * time.Minute
+// leaves it for another worker later. It must outlast the whole batch: SendBatch replies sent one
+// by one, each up to the 20s Graph timeout, is over 16 minutes.
+const sendLease = 20 * time.Minute
 
 // SendDue sends the replies that are due. Claiming is one short transaction (SKIP LOCKED), and each
 // send is recorded on its own right after it, so no lock or open transaction waits on Meta.
@@ -76,12 +77,16 @@ func (s *Sender) SendDue(ctx context.Context) (int, error) {
 	}
 	for _, j := range jobs {
 		sendErr := s.sendOne(ctx, j.tid, j.id)
-		if sendErr == nil || j.attempts >= maxAttempts || tokenRevoked(sendErr) || errors.Is(sendErr, errGone) {
-			if _, err := s.pool.Exec(ctx, `DELETE FROM meta_outbox WHERE message_id = $1`, j.id); err != nil {
-				return 0, err
-			}
+		var se *sendError
+		if sendErr == nil || j.attempts >= maxAttempts || tokenRevoked(sendErr) || errors.Is(sendErr, errGone) ||
+			(errors.As(sendErr, &se) && !se.Temporary()) {
+			// The failure is recorded before the outbox row goes: deleting first and then
+			// failing to record left the reply queued for ever with nothing to send it.
 			if sendErr != nil {
 				s.fail(ctx, j.tid, j.id, sendErr)
+			}
+			if _, err := s.pool.Exec(ctx, `DELETE FROM meta_outbox WHERE message_id = $1`, j.id); err != nil {
+				return 0, err
 			}
 			continue
 		}
@@ -116,6 +121,11 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	}
 	if err != nil {
 		return err
+	}
+	if !canReply(o.kind, o.lastCustomer, time.Now()) {
+		// The window closed while the reply waited (queueing checked it, sending may be minutes
+		// later): Meta would refuse it, and a HUMAN_AGENT tag past 7 days is not allowed either.
+		return &sendError{reason: "انتهت مدة الرد على آخر رسالة من العميل، ولم تُرسل الرسالة."}
 	}
 	if o.kind == "whatsapp" {
 		if s.systemToken == "" {
@@ -154,11 +164,11 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 // markSent records Meta's id for a sent reply.
 func (s *Sender) markSent(ctx context.Context, tid, msgID uuid.UUID, o outgoing, externalID string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE messages SET external_id = $2, status = 'sent', error = '' WHERE id = $1
+		tag, err := tx.Exec(ctx, `UPDATE messages SET external_id = $2, status = 'sent', error = '' WHERE id = $1 AND status = 'queued'
 			AND NOT EXISTS (SELECT 1 FROM messages WHERE channel_id = $3 AND external_id = $2)`, msgID, externalID, o.channelID)
 		if err == nil && tag.RowsAffected() == 0 {
 			// Meta's echo of this reply arrived first and is already stored: keep that one.
-			_, err = tx.Exec(ctx, `DELETE FROM messages WHERE id = $1`, msgID)
+			_, err = tx.Exec(ctx, `DELETE FROM messages WHERE id = $1 AND status = 'queued'`, msgID)
 		}
 		if err != nil {
 			return err
@@ -203,6 +213,9 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if res.MessageID == "" {
+		return "", errors.New("metachannels: no message id")
+	}
 	return res.MessageID, nil
 }
 
@@ -211,9 +224,15 @@ func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
 	if tokenRevoked(cause) {
 		reason = "انتهى ربط القناة، أعد ربطها من صفحة الرسائل، تبويب القنوات."
 	}
+	var se *sendError
+	if errors.As(cause, &se) && se.reason != "" {
+		reason = se.reason
+	}
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var convID uuid.UUID
-		if err := tx.QueryRow(ctx, `UPDATE messages SET status = 'failed', error = $2 WHERE id = $1 RETURNING conversation_id`, msgID, reason).Scan(&convID); err != nil {
+		// Only a still-queued reply fails: a retry after markSent (the outbox row not yet
+		// deleted when the worker stopped) must not turn a sent reply into a failed one.
+		if err := tx.QueryRow(ctx, `UPDATE messages SET status = 'failed', error = $2 WHERE id = $1 AND status = 'queued' RETURNING conversation_id`, msgID, reason).Scan(&convID); err != nil {
 			return err
 		}
 		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
