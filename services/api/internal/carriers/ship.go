@@ -1,6 +1,7 @@
 package carriers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -265,7 +266,21 @@ func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "no_label_file", "الشركة لا تصدر ملف بوليصة. اطبع بوليصة CoCo Orders، وصفحة تتبع الشحنة: "+string(pdf), nil)
 		return
 	}
-	w.Header().Set("Content-Type", "application/pdf")
+	if format == "pdf" && !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		httpx.Error(w, http.StatusBadGateway, "courier_unavailable", "لم ترجع الشركة بوليصة صحيحة لهذه الشحنة.", nil)
+		return
+	}
+	// The file comes from the company: it is served as a download of its own kind, never sniffed
+	// into a page on this origin.
+	contentType := map[string]string{"pdf": "application/pdf", "html": "text/html; charset=utf-8", "zpl": "text/plain; charset=utf-8"}[format]
+	ext := format
+	if contentType == "" {
+		contentType, ext = "application/octet-stream", "bin"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Disposition", "attachment; filename=label."+ext)
+	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(pdf)
 }
 

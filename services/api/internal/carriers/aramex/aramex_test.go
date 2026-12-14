@@ -37,6 +37,7 @@ func TestAdapterAgainstLocalAramex(t *testing.T) {
 	defer srv.Close()
 	a := New()
 	a.Base = map[string]string{"prod": srv.URL, "test": srv.URL}
+	a.labels = nil // the local server is plain http on loopback; the public-only client is for production
 	ctx := context.Background()
 	c := carriers.Credentials{"username": "u", "password": "p", "accountNumber": "1", "accountPin": "2", "accountEntity": "CAI"}
 	if err := a.Check(ctx, carriers.Credentials{"password": "x"}, "prod"); !errors.Is(err, carriers.ErrReconnect) {
@@ -65,5 +66,13 @@ func TestAdapterAgainstLocalAramex(t *testing.T) {
 	}
 	if statusOf("Not Delivered - Consignee not available") != carriers.FailedAttempt || statusOf("Returned to Shipper") != carriers.Returned {
 		t.Fatal("status words")
+	}
+}
+
+// The label link comes from Aramex's answer: a plain-http or private link is never fetched.
+func TestLabelLinkMustBeHTTPS(t *testing.T) {
+	a := New()
+	if _, err := a.download(context.Background(), "http://127.0.0.1:8090/label.pdf"); err == nil {
+		t.Fatal("a non-https label link was fetched")
 	}
 }
