@@ -24,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
         tone: SheetTone.error,
         icon: LucideIcons.logOut,
         title: 'تسجيل الخروج؟',
-        message: 'يتوقف هذا الهاتف عن تأكيد التحويلات حتى تسجل الدخول مرة أخرى.',
+        message: 'يتوقف هذا الهاتف عن تأكيد التحويلات حتى تسجل الدخول مرة أخرى، وتُحذف التحويلات التي لم تُرسل بعد من هذا الهاتف.',
         action: 'تسجيل الخروج',
         secondary: 'إلغاء',
       ),

@@ -44,7 +44,7 @@ class ContactLinks extends StatelessWidget {
                 shape: const CircleBorder(side: BorderSide(color: CocoColors.border)),
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                  onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
                   child: SizedBox.square(dimension: 50, child: Icon(icon, size: 22, color: color)),
                 ),
               ),

@@ -37,7 +37,23 @@ Future<void> openMarkScreen(BuildContext context, SetupStore setup, {Unread? pre
     return;
   }
   final nav = Navigator.of(context);
-  if (!await Permission.sms.request().isGranted) return;
+  // A waiting notification needs no SMS permission; an SMS list does, and a refusal says why
+  // instead of silently doing nothing.
+  if (preset?.source != 'notification' && !await Permission.sms.request().isGranted) {
+    if (context.mounted) {
+      await showCocoSheet<void>(
+        context,
+        const CocoSheet(
+          tone: SheetTone.error,
+          icon: LucideIcons.shieldAlert,
+          title: 'إذن الرسائل مطلوب',
+          message: 'يحتاج التطبيق هذا الإذن ليعرض رسائل الجهات التي اخترتها، لتحديد المبلغ ورقم العملية عليها.',
+          action: 'حسنًا',
+        ),
+      );
+    }
+    return;
+  }
   await nav.push(CocoRoute<void>(MarkScreen(setup: setup, preset: preset, replace: replace)));
 }
 
@@ -169,7 +185,7 @@ class _MarkScreenState extends State<MarkScreen> {
     if (old != null) await widget.setup.removeTemplate(old);
     await widget.setup.addTemplate(t);
     if (!mounted) return;
-    showCocoSheet<void>(context, CocoSheet(tone: SheetTone.success, title: title, message: message));
+    showCocoSheet<void>(context, CocoSheet(tone: SheetTone.success, title: title, message: message), dismissible: false);
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (nav.canPop()) nav.pop();
     if (nav.canPop()) nav.pop();

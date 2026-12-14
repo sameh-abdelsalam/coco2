@@ -97,7 +97,7 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
 
   await setup.chooseSim(ChosenSim(subId: sim.subId, slot: sim.slot, carrier: sim.carrier, number: wallet.number, app: wallet.app, appId: wallet.appId));
   if (!context.mounted) return;
-  showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.success, title: 'تم اختيار شريحة الاستلام', message: 'تُقرأ رسائل التحويلات التي تصل على هذه الشريحة.'));
+  showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.success, title: 'تم اختيار شريحة الاستلام', message: 'تُقرأ رسائل التحويلات التي تصل على هذه الشريحة.'), dismissible: false);
   await Future<void>.delayed(const Duration(milliseconds: 1200));
   if (nav.canPop()) nav.pop();
 }

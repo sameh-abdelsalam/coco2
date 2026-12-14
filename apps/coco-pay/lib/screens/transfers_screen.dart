@@ -198,5 +198,7 @@ class _ReceiptCard extends StatelessWidget {
 String _time(DateTime t) {
   final l = t.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(l.day)}/${two(l.month)} ${two(l.hour)}:${two(l.minute)}';
+  // 12 hours with AM/PM, like everywhere else in the platform.
+  final hour = l.hour % 12 == 0 ? 12 : l.hour % 12;
+  return '${two(l.day)}/${two(l.month)} $hour:${two(l.minute)} ${l.hour < 12 ? 'ص' : 'م'}';
 }
