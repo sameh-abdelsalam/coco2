@@ -35,15 +35,19 @@ const cookie = (name: string) => {
 /** True when the visit came from an ad or a tagged link (it replaces an earlier source). */
 const fromAd = (a: Attribution) => !!(a.source || a.campaign || a.fbclid || a.ttclid || a.gclid || a.sccid);
 
+// When storage refuses the write (private mode), this visit's source lives here instead,
+// so it is still sent with the cart as the comment in captureAttribution promises.
+let memory: { at: number; value: Attribution } | null = null;
+
 function read(): { at: number; value: Attribution } | null {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
+    if (!raw) return memory;
     const saved = JSON.parse(raw) as { at: number; value: Attribution };
     if (Date.now() - saved.at > KEEP_DAYS * 86400000) return null;
     return saved;
   } catch {
-    return null;
+    return memory;
   }
 }
 
@@ -65,6 +69,7 @@ export function captureAttribution(): void {
     localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), value: now }));
   } catch {
     // Private mode: the source is still sent with this visit's cart.
+    memory = { at: Date.now(), value: now };
   }
 }
 
