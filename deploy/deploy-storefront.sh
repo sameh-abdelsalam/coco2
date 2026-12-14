@@ -41,10 +41,18 @@ cp "$SRC/apps/landing-site/dist/index.html" .build/web/data-deletion.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"
-"${SSH[@]}" 'cat > /tmp/coco-web.tgz' < .build/web.tgz
+RUN="hand-web-$SHA-$(date +%s)"
+"${SSH[@]}" "mkdir -p /tmp/coco-deploy-$RUN"
+"${SSH[@]}" "cat > /tmp/coco-deploy-$RUN/web.tgz" < .build/web.tgz
+SUM="$(sha256sum .build/web.tgz | awk '{print $1}')"
+REMOTE="$("${SSH[@]}" "sha256sum /tmp/coco-deploy-$RUN/web.tgz" | awk '{print $1}')"
+[ "$SUM" = "$REMOTE" ] || { echo "Upload does not match the build, nothing was switched"; exit 1; }
 "${SSH[@]}" "set -e
+exec 9>/tmp/coco-deploy.lock
+flock -w 900 9
+trap 'rm -rf /tmp/coco-deploy-$RUN' EXIT
 rm -rf /var/www/coco/web.new && mkdir -p /var/www/coco/web.new
-tar -C /var/www/coco/web.new -xzf /tmp/coco-web.tgz && rm -f /tmp/coco-web.tgz
+tar -C /var/www/coco/web.new -xzf /tmp/coco-deploy-$RUN/web.tgz
 rm -rf /var/www/coco/web.old
 if [ -d /var/www/coco/web ]; then mv /var/www/coco/web /var/www/coco/web.old; fi
 mv /var/www/coco/web.new /var/www/coco/web

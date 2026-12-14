@@ -7,6 +7,7 @@
 #   bash tools/test-quiet.sh services/api go test -count=1 -p 1 ./...
 #   bash tools/test-quiet.sh apps/admin-dashboard npx tsc --noEmit -p tsconfig.app.json
 set -uo pipefail
+[ $# -ge 2 ] || { echo "usage: bash tools/test-quiet.sh <dir> <command...>" >&2; exit 2; }
 DIR="$1"; shift
 LOG="$(mktemp)"
 START=$(date +%s)

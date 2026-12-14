@@ -60,9 +60,9 @@ for b in coco-api coco-worker; do install -m 755 \$U/\$b \$b.new; [ -f \$b ] && 
 rm -rf /var/www/coco/dashboard.new && mkdir -p /var/www/coco/dashboard.new
 tar -C /var/www/coco/dashboard.new -xzf \$U/dashboard.tgz
 rm -rf /var/www/coco/dashboard.old
-mv /var/www/coco/dashboard /var/www/coco/dashboard.old && mv /var/www/coco/dashboard.new /var/www/coco/dashboard
+{ [ -d /var/www/coco/dashboard ] && mv /var/www/coco/dashboard /var/www/coco/dashboard.old || true; } && mv /var/www/coco/dashboard.new /var/www/coco/dashboard
 echo $SHA > /opt/coco/RELEASE
-sudo -n systemctl enable coco-api coco-api-b coco-worker coco-worker-b >/dev/null 2>&1
+for u in coco-api coco-api-b coco-worker coco-worker-b; do systemctl cat $u >/dev/null 2>&1 && sudo -n systemctl enable $u >/dev/null 2>&1 || true; done
 # One API at a time: nginx sends every request to the one still up, so a deploy never takes the site down.
 for unit in coco-api:8080 coco-api-b:8081; do
   name=\${unit%%:*}; port=\${unit##*:}
