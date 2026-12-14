@@ -1,0 +1,3 @@
+ALTER TABLE notification_reads DROP CONSTRAINT IF EXISTS fk_notification_reads_user_id_tenant;
+ALTER TABLE notification_reads DROP CONSTRAINT IF EXISTS fk_notification_reads_notification_id_tenant;
+DROP INDEX IF EXISTS uq_notifications_tenant_id;
