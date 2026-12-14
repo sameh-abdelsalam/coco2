@@ -15,7 +15,7 @@ export function matchesDiscount(d: Discount, tab: 'all' | DiscountState, type: '
   const q = search.trim().toUpperCase();
   if (tab !== 'all' && discountStateOf(d) !== tab) return false;
   if (type !== 'all' && d.type !== type) return false;
-  if (q && !numberMatches(d.number, q) && !d.code.includes(q)) return false;
+  if (q && !numberMatches(d.number, q) && !d.code.toUpperCase().includes(q)) return false;
   return true;
 }
 
