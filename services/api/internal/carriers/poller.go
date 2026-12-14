@@ -2,6 +2,7 @@ package carriers
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -40,12 +41,21 @@ func (p *Poller) RunOnce(ctx context.Context) error {
 		tenants = append(tenants, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// One store's failure never stops the others, and it is reported, not swallowed: the worker
+	// logs it, so a store whose shipments stopped updating is visible.
+	var errs []error
 	for _, tid := range tenants {
-		if err := p.pollTenant(ctx, tid); err != nil && ctx.Err() != nil {
-			return err
+		if err := p.pollTenant(ctx, tid); err != nil {
+			if ctx.Err() != nil {
+				return err
+			}
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 type openShipment struct {
@@ -79,8 +89,22 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	// The company's credentials are read once per store and company, not once per shipment.
+	type account struct {
+		c   Carrier
+		cr  Credentials
+		env string
+		err error
+	}
+	accounts := map[string]account{}
+	var errs []error
 	for _, s := range due {
-		c, cr, env, err := p.h.creds(ctx, tid, s.carrier)
+		a, ok := accounts[s.carrier]
+		if !ok {
+			a.c, a.cr, a.env, a.err = p.h.creds(ctx, tid, s.carrier)
+			accounts[s.carrier] = a
+		}
+		c, cr, env, err := a.c, a.cr, a.env, a.err
 		if c == nil || err != nil {
 			continue
 		}
@@ -104,7 +128,9 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		if sh.Status != Delivered || sh.COD == 0 {
 			collected = nil
 		}
-		_ = p.h.recordEvent(ctx, tid, s.carrier, s.tracking, ev, collected, false)
+		if err := p.h.recordEvent(ctx, tid, s.carrier, s.tracking, ev, collected, false); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
