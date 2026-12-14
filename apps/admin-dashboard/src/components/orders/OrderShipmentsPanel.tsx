@@ -74,7 +74,7 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
             {s.trackingNumber}
           </span>,
           <span>
-            {STATUS_LABELS[s.status] ?? s.status}
+            {STATUS_LABELS[s.status] ?? 'حالة غير معروفة'}
             {s.attempts > 0 && <span className="block text-[11px] text-amber-700">محاولات التوصيل: {s.attempts}</span>}
             {s.exceptionReason && <span className="block text-[11px] text-amber-700">{s.exceptionReason}</span>}
           </span>,

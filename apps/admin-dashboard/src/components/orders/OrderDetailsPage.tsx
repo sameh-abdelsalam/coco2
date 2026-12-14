@@ -16,6 +16,7 @@ import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { getPaymentStatus } from '@/lib/payment-status';
 import { getStatusTextColor } from './order-statuses';
+import { deliveryRateText } from './orders-list-config';
 import { OrderProductsPanel } from './OrderProductsPanel';
 import { OrderCarrierPanel } from './OrderCarrierPanel';
 import { OrderHistoryCard } from './OrderHistoryCard';
@@ -209,7 +210,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             fields={[
               { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
               { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
-              { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+              { label: 'نسبة الاستلام', value: deliveryRateText(order) },
               { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
               { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
               { label: 'رفض', value: order.customerRefusedOrders?.toString() },
