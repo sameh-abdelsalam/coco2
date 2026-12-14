@@ -1,0 +1,72 @@
+# The slow Go checks, apart from CI so a pull request never waits on them: data races (the whole
+# suite under -race) and gosec. Weekly, by hand, and on a pull request that changes this file.
+name: Deep checks
+
+on:
+  pull_request:
+    paths: [".github/workflows/deep-checks.yml"]
+  schedule:
+    - cron: "0 3 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  race:
+    name: Go tests with the race detector
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: coco
+          POSTGRES_PASSWORD: coco
+          POSTGRES_DB: coco_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U coco -d coco_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://coco:coco@localhost:5432/coco_test?sslmode=disable
+      TEST_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - run: go test -race -count=1 -p 1 -timeout 50m ./...
+        working-directory: services/api
+      - run: go test -race -count=1 ./...
+        working-directory: services/coco-done
+
+  gosec:
+    name: Security scan (gosec, high severity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [services/api, services/coco-done]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: ${{ matrix.dir }}/go.mod
+          cache-dependency-path: ${{ matrix.dir }}/go.sum
+      - run: go run github.com/securego/gosec/v2/cmd/gosec@latest -quiet -severity high -confidence medium -exclude-dir=.git ./...

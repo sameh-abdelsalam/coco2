@@ -29,6 +29,9 @@ amounts exact, store isolation, wrong input and double submit never a server err
   live site.
 - CoCo Pay: `flutter analyze`, `flutter test` and a debug APK build in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml` only when the app or that workflow changes (no iOS build).
 
+- `deep-checks.yml` (weekly, by hand, and when that file changes): the Go suites under the race
+  detector, and `gosec` (high severity) on both services.
+
 ## 3. Locally
 
 The owner's rule is GitHub-only testing (above). In a sandbox or CI-like machine the same checks
