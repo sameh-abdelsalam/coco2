@@ -49,6 +49,11 @@ func AddInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, title, body, l
 	// or a title carrying a long customer or product name): over it, the whole transaction
 	// that wrote the notification fails with it.
 	title, body = clip(title, 200), clip(body, 300)
+	// The bell opens the link in the dashboard: only a local path, never an outside address
+	// a caller might one day pass by mistake.
+	if len(link) > 300 || !strings.HasPrefix(link, "/") || strings.HasPrefix(link, "//") {
+		link = "/"
+	}
 	var n Notification
 	err := tx.QueryRow(ctx, `INSERT INTO notifications (tenant_id, kind, title, body, link, ref) VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (tenant_id, ref) WHERE ref <> '' DO NOTHING RETURNING id, created_at`,

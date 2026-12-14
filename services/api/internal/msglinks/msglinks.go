@@ -43,14 +43,23 @@ func New(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, ref string) (strin
 		for i, v := range b {
 			b[i] = alphabet[int(v)%len(alphabet)]
 		}
-		// A link made at the same moment by another message wins; its token is read back.
+		// DO NOTHING on either unique key: a token clash must not abort the caller's
+		// transaction (a unique violation inside it makes every later statement fail, so
+		// drawing again could never work). No row back means a clash: read the link a
+		// concurrent message made for this thing, or draw again on a token clash.
 		err := tx.QueryRow(ctx, `INSERT INTO message_links (token, tenant_id, kind, ref) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (tenant_id, kind, ref) DO UPDATE SET kind = EXCLUDED.kind RETURNING token`, string(b), tid, kind, ref).Scan(&token)
+			ON CONFLICT DO NOTHING RETURNING token`, string(b), tid, kind, ref).Scan(&token)
 		if err == nil {
 			return token, nil
 		}
-		var pgErr interface{ SQLState() string }
-		if !errors.As(err, &pgErr) || pgErr.SQLState() != "23505" { // a token clash draws again
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+		err = tx.QueryRow(ctx, `SELECT token FROM message_links WHERE tenant_id = $1 AND kind = $2 AND ref = $3`, tid, kind, ref).Scan(&token)
+		if err == nil {
+			return token, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
 			return "", err
 		}
 	}

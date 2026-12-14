@@ -158,9 +158,11 @@ func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		// Signing up again keeps the first date; a phone given later is kept.
+		// Signing up again keeps the first date. The phone is only filled when none is saved:
+		// this form is public and unauthenticated, so it must not replace the number stored
+		// for someone else's email.
 		_, err := tx.Exec(r.Context(), `INSERT INTO newsletter_subscribers (tenant_id, email, phone, source) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (tenant_id, email) DO UPDATE SET phone = CASE WHEN EXCLUDED.phone <> '' THEN EXCLUDED.phone ELSE newsletter_subscribers.phone END`,
+			ON CONFLICT (tenant_id, email) DO UPDATE SET phone = CASE WHEN newsletter_subscribers.phone = '' THEN EXCLUDED.phone ELSE newsletter_subscribers.phone END`,
 			tid, in.Email, in.Phone, in.Source)
 		return err
 	})
