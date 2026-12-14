@@ -104,7 +104,7 @@ export function SearchSelect({
             setQuery(e.target.value);
             setOpen(true);
           }}
-          onFocus={(e) => {
+          onFocus={() => {
             window.clearTimeout(blurTimer.current);
             setOpen(true);
           }}
