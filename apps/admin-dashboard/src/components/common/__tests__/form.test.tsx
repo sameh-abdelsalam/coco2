@@ -57,9 +57,19 @@ describe('each container saves only its own fields', () => {
 
   const setup = (send: (p: S) => Promise<string | undefined>) =>
     renderHook(() => {
-      const saved: S = { name: 'a', phone: '1' };
+      const [saved, setSaved] = useState<S>({ name: 'a', phone: '1' });
       const [draft, setDraft] = useState<S>({ name: 'b', phone: '2' });
-      const section = useSectionSaves({ saved, draft, setDraft, send });
+      // The page keeps the server answer as the new saved copy, as the real settings pages do.
+      const section = useSectionSaves({
+        saved,
+        draft,
+        setDraft,
+        send: async (payload) => {
+          const error = await send(payload);
+          if (!error) setSaved(payload);
+          return error;
+        },
+      });
       return { draft, s: section('name', nameOnly) };
     });
 
