@@ -372,6 +372,9 @@ func (s *Store) Audit(ctx context.Context, tid uuid.UUID, page, pageSize int) (A
 	if page < 1 {
 		page = 1
 	}
+	if page > 100000 {
+		page = 100000
+	}
 	if pageSize < 1 {
 		pageSize = AuditPageSize
 	}

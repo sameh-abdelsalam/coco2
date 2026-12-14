@@ -109,8 +109,8 @@ type memberReq struct {
 
 func (req *memberReq) check(withPassword bool) map[string]string {
 	f := map[string]string{}
-	if strings.TrimSpace(req.Name) == "" {
-		f["name"] = "اكتب اسم عضو الفريق."
+	if strings.TrimSpace(req.Name) == "" || len([]rune(strings.TrimSpace(req.Name))) > 100 {
+		f["name"] = "اكتب اسم عضو الفريق، 100 حرف على الأكثر."
 	}
 	req.Phone = egypt.SignInPhone(req.Phone)
 	if !egypt.IsMobile(req.Phone) {
@@ -181,9 +181,10 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	}
 	tid := auth.TenantID(r)
 	id := chi.URLParam(r, "id")
-	active := true
+	// No active field means "leave it", like permissions below.
+	var active *bool
 	if req.Active != nil {
-		active = *req.Active
+		active = req.Active
 	}
 	// No permissions field means "leave them", not "take them all away".
 	var perms []string
@@ -194,7 +195,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		// The owner's own row keeps the owner's rights and sign-in mobile: only the name changes.
 		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, phone = CASE WHEN role = 'owner' THEN phone ELSE $4 END,
-			active = CASE WHEN role = 'owner' THEN true ELSE $5 END,
+			active = CASE WHEN role = 'owner' THEN true WHEN $5::boolean IS NULL THEN active ELSE $5 END,
 			permissions = CASE WHEN role = 'owner' OR $6::text[] IS NULL THEN permissions ELSE $6 END
 			WHERE tenant_id = $1 AND id = coco_uuid($2) AND removed_at IS NULL RETURNING role`,
 			tid, id, strings.TrimSpace(req.Name), req.Phone, active, perms).Scan(&role)
@@ -268,13 +269,28 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) performance(w http.ResponseWriter, r *http.Request) {
 	loc := egypt.Cairo
 	now := time.Now().In(loc)
-	from := now.AddDate(0, 0, -30)
-	to := now
-	if t, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("from"), loc); err == nil {
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	from := day.AddDate(0, 0, -30)
+	to := day.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	if v := r.URL.Query().Get("from"); v != "" {
+		t, err := time.ParseInLocation("2006-01-02", v, loc)
+		if err != nil {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "تاريخ البداية غير صحيح.", nil)
+			return
+		}
 		from = t
 	}
-	if t, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("to"), loc); err == nil {
-		to = t.Add(24*time.Hour - time.Nanosecond)
+	if v := r.URL.Query().Get("to"); v != "" {
+		t, err := time.ParseInLocation("2006-01-02", v, loc)
+		if err != nil {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "تاريخ النهاية غير صحيح.", nil)
+			return
+		}
+		to = t.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	}
+	if to.Before(from) || to.Sub(from) > 366*24*time.Hour {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اختر فترة صحيحة لا تزيد عن سنة.", nil)
+		return
 	}
 	tid := auth.TenantID(r)
 	byUser := map[string]*Performance{}

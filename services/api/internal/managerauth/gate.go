@@ -78,7 +78,7 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 		}
 		c, _ := auth.ClaimsFromContext(r.Context())
 		if IsManagerRole(c.Role) && !route.EvenOwner {
-			next.ServeHTTP(w, r)
+			next.ServeHTTP(w, r.WithContext(auth.WithApproval(r.Context(), auth.Approval{ManagerName: c.Name, Method: "owner"})))
 			return
 		}
 		tid, _ := uuid.Parse(c.TenantID)

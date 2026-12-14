@@ -2,6 +2,8 @@ package storekeys
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/url"
@@ -43,7 +45,11 @@ type cachedVerifier struct {
 }
 
 func (c *cachedVerifier) Verify(ctx context.Context, key string) (Caller, error) {
-	return c.cache.Get(key, func() (Caller, error) { return c.v.Verify(context.WithoutCancel(ctx), key) })
+	// The cache is keyed by the key's hash, so secret keys themselves are not kept in memory.
+	sum := sha256.Sum256([]byte(key))
+	return c.cache.Get(hex.EncodeToString(sum[:]), func() (Caller, error) {
+		return c.v.Verify(context.WithoutCancel(ctx), key)
+	})
 }
 
 type ctxKey struct{}
@@ -69,10 +75,15 @@ func TenantID(r *http.Request) uuid.UUID {
 // addresses. Both the bare and the www form of an address are allowed.
 func Allowed(origin string, hosts []string) bool {
 	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" {
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
 		return false
 	}
-	h := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+	h := strings.TrimSuffix(strings.ToLower(u.Host), ".")
+	h = strings.TrimPrefix(h, "www.")
+	if (u.Scheme == "https" && strings.HasSuffix(h, ":443")) || (u.Scheme == "http" && strings.HasSuffix(h, ":80")) {
+		h = h[:strings.LastIndex(h, ":")]
+	}
 	for _, allowed := range hosts {
 		if h == allowed {
 			return true
