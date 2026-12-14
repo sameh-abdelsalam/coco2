@@ -12,6 +12,7 @@ import (
 
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/numbers"
 	"coco/services/api/internal/platform/money"
 )
@@ -75,7 +76,18 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 			return err
 		}
 		// The phone shows at once whether this receipt paid an order.
-		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, in.ID).Scan(&in.OrderID)
+		if err := tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, in.ID).Scan(&in.OrderID); err != nil {
+			return err
+		}
+		if in.OrderID != nil {
+			return nil
+		}
+		// An amount that paid no order is told once (owner, 2026-12-14), so it is never forgotten.
+		body := "رقم العملية " + in.Reference
+		if in.SenderPhone != "" {
+			body += " من " + in.SenderPhone
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", "/payments", "transfer:"+in.ID)
 	})
 	return in, err
 }

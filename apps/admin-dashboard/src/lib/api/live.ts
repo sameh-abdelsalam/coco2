@@ -42,6 +42,8 @@ function apply(event: string, data: unknown) {
   announceArea(areaOfEvent(event));
   // One source for what the merchant is told: the server's notifications (bell and the pages' tabs).
   if (event === 'notification.created') return showNotice(data as Notice);
+  // Notifications marked read on another tab or device: the bell and counters read again.
+  if (event === 'notifications.changed') return noticesChanged.emit();
   // A chat message arrived or changed: only the chat screens read again.
   if (event.startsWith('inbox.')) return announceInboxChange((data as { conversationId?: string }).conversationId);
   if (!event.startsWith('order.')) return;

@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -35,6 +37,8 @@ const (
 	KindMessage        = "message" // a customer's chat starts waiting for an answer
 	KindChannel        = "channel" // a Meta channel or message template needs the merchant
 	KindBilling        = "billing" // plan or message balance running out
+	// A transfer CoCo Pay read that paid no order (owner, 2026-12-14).
+	KindTransferUnmatched = "transfer_unmatched"
 )
 
 // AddInTx writes a notification inside the caller's tenant transaction and, on commit, sends it to the
@@ -79,7 +83,7 @@ type Notification struct {
 
 // pageOf is the dashboard page a notification belongs to: the first part of its link ("/orders/x?y" is
 // orders; no link is home).
-const pageOf = `COALESCE(NULLIF(split_part(split_part(link, '?', 1), '/', 2), ''), 'home')`
+const pageOf = `COALESCE(NULLIF(split_part(split_part(n.link, '?', 1), '/', 2), ''), 'home')`
 
 // Handler serves GET /admin/notifications and POST /admin/notifications/read.
 type Handler struct{ pool *pgxpool.Pool }
@@ -91,36 +95,49 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/notifications/read", h.read)
 }
 
+// unreadBy is true when user $U has not read notification n (notification_reads).
+const unreadBy = `NOT EXISTS (SELECT 1 FROM notification_reads nr WHERE nr.notification_id = n.id AND nr.user_id = $U)`
+
+// pageSize is how many notifications one read returns; ?before=<id> reads the next older ones.
+const pageSize = 50
+
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
+	uid, ok := userID(r)
+	if !ok {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "سجّل الدخول مرة أخرى.", nil)
+		return
+	}
 	kinds := visibleKinds(r)
 	page := r.URL.Query().Get("page")
+	before, _ := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
 	out := []Notification{}
 	var unread int
 	byPage := map[string]int{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		// Unread per page, for the side menu and each page's «الإشعارات» tab.
-		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications WHERE tenant_id = $1 AND read_at IS NULL
-			AND ($2::text[] IS NULL OR kind = ANY($2)) GROUP BY 1`, tid, kinds)
+		// Unread per page for this user, for the side menu and each page's «الإشعارات» tab.
+		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications n WHERE n.tenant_id = $1
+			AND ($2::text[] IS NULL OR n.kind = ANY($2)) AND `+strings.ReplaceAll(unreadBy, "$U", "$3")+` GROUP BY 1`, tid, kinds, uid)
 		if err != nil {
 			return err
 		}
 		for counts.Next() {
 			var p string
-			var n int
-			if err := counts.Scan(&p, &n); err != nil {
+			var c int
+			if err := counts.Scan(&p, &c); err != nil {
 				counts.Close()
 				return err
 			}
-			byPage[p] = n
-			unread += n
+			byPage[p] = c
+			unread += c
 		}
 		if err := counts.Err(); err != nil {
 			return err
 		}
-		rows, err := tx.Query(r.Context(), `SELECT id, kind, title, body, link, created_at, read_at FROM notifications
-			WHERE tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR kind = ANY($3))
-			ORDER BY created_at DESC, id DESC LIMIT 50`, tid, page, kinds)
+		rows, err := tx.Query(r.Context(), `SELECT n.id, n.kind, n.title, n.body, n.link, n.created_at, nr.read_at FROM notifications n
+			LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $4
+			WHERE n.tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR n.kind = ANY($3)) AND ($5 = 0 OR n.id < $5)
+			ORDER BY n.id DESC LIMIT `+strconv.Itoa(pageSize+1), tid, page, kinds, uid, before)
 		if err != nil {
 			return err
 		}
@@ -138,10 +155,15 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread, "byPage": byPage})
+	more := len(out) > pageSize
+	if more {
+		out = out[:pageSize]
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread, "byPage": byPage, "more": more})
 }
 
-// read marks the given notifications as read, or all of them when ids is empty.
+// read marks the given notifications as read for the signed-in user, or all of them (of one page)
+// when ids is empty. Other members keep their own unread ones.
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		IDs []int64 `json:"ids"`
@@ -152,16 +174,19 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات غير صالحة.", nil)
 		return
 	}
+	uid, ok := userID(r)
+	if !ok {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "سجّل الدخول مرة أخرى.", nil)
+		return
+	}
 	tid := auth.TenantID(r)
 	kinds := visibleKinds(r)
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		if len(req.IDs) == 0 {
-			_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND read_at IS NULL AND ($2 = '' OR `+pageOf+` = $2)
-				AND ($3::text[] IS NULL OR kind = ANY($3))`, tid, req.Page, kinds)
-			return err
-		}
-		_, err := tx.Exec(r.Context(), `UPDATE notifications SET read_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND read_at IS NULL
-			AND ($3::text[] IS NULL OR kind = ANY($3))`, tid, req.IDs, kinds)
+		_, err := tx.Exec(r.Context(), `INSERT INTO notification_reads (notification_id, user_id, tenant_id)
+			SELECT n.id, $4, n.tenant_id FROM notifications n WHERE n.tenant_id = $1 AND ($3::text[] IS NULL OR n.kind = ANY($3))
+			AND (CASE WHEN cardinality($5::bigint[]) > 0 THEN n.id = ANY($5) ELSE ($2 = '' OR `+pageOf+` = $2) END)
+			AND `+strings.ReplaceAll(unreadBy, "$U", "$4")+`
+			ON CONFLICT DO NOTHING`, tid, req.Page, kinds, uid, req.IDs)
 		return err
 	})
 	if err != nil {
@@ -169,6 +194,16 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// userID is the signed-in user; each one reads the notifications for themself.
+func userID(r *http.Request) (uuid.UUID, bool) {
+	c, ok := auth.ClaimsFromContext(r.Context())
+	if !ok {
+		return uuid.Nil, false
+	}
+	id, err := uuid.Parse(c.UserID)
+	return id, err == nil
 }
 
 // visibleKinds is nil for the owner (every notification) and otherwise the kinds the member's

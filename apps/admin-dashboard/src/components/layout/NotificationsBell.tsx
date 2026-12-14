@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { NoticesList } from '@/components/common/NoticesList';
 import { usePresence } from '@/hooks/use-presence';
 import { useNotices } from '@/lib/notices';
+import { setTitleUnread } from '@/hooks/use-document-title';
 
 /**
  * The bell (owner, 2026-11-29; every event 2026-12-08; a large window 2026-12-10): every notification
@@ -12,7 +13,8 @@ import { useNotices } from '@/lib/notices';
  */
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
-  const { data, unread, reload, failed, loading } = useNotices('');
+  const { data, unread, reload, failed, loading, more, loadMore } = useNotices('');
+  useEffect(() => setTitleUnread(unread), [unread]);
   const presence = usePresence(open || null);
   const close = () => setOpen(false);
 
@@ -76,6 +78,7 @@ export function NotificationsBell() {
                   failed={failed}
                   loading={loading}
                   onRetry={() => void reload()}
+                  onMore={more ? loadMore : undefined}
                   empty="لا توجد إشعارات بعد. تظهر هنا الطلبات وردود العملاء والشحن والمخزون والرسائل والاشتراك."
                 />
               </div>

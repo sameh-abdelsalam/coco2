@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0107` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0108` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -59,7 +59,7 @@ erDiagram
 - **`discounts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `code TEXT NOT NULL`, `type TEXT NOT NULL CHECK (type IN ('percent', 'fixed'))`, `value BIGINT NOT NULL` (percent 1..100 or piasters), `min_subtotal_piasters BIGINT`, `max_uses INT`, `used INT NOT NULL DEFAULT 0`, `active BOOLEAN NOT NULL DEFAULT true`, `starts_at DATE`, `ends_at DATE`, `created_at TIMESTAMPTZ`, `UNIQUE (tenant_id, code)`.
 
 ### 3.4 Customers
-- **`stock_movements`** (migration 0035): every change of a variant's stock with `change`, `stock_after`, `reason` (order, release, return, edit, initial), `reference` (order number) and `created_by`. **`notifications`**: the bell (`kind`, `title`, `body`, `link`, `read_at`).
+- **`stock_movements`** (migration 0035): every change of a variant's stock with `change`, `stock_after`, `reason` (order, release, return, edit, initial), `reference` (order number) and `created_by`. **`notifications`**: the bell (`kind`, `title`, `body`, `link`); who read which is in `notification_reads` (0108).
 - **`customers`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `phone TEXT NOT NULL`, `alt_phone TEXT`, `has_whatsapp BOOLEAN NOT NULL DEFAULT true`, `governorate TEXT NOT NULL`, `address TEXT NOT NULL DEFAULT ''`, `delivered_orders INT NOT NULL DEFAULT 0`, `refused_orders INT NOT NULL DEFAULT 0`, `returned_orders INT NOT NULL DEFAULT 0`, `open_orders INT NOT NULL DEFAULT 0`, `notes TEXT`, `blocked BOOLEAN NOT NULL DEFAULT false` and `blocked_reason TEXT NOT NULL DEFAULT ''` (migration 0030: the store refuses orders from a blocked number), `created_at TIMESTAMPTZ`, `UNIQUE (tenant_id, phone)`. The delivery rating is never stored: `customer_rating(tenant, phone digits, blocked)` (migration 0034) computes it from the orders; `orders.customer_tier` keeps the tier decided when the order's confirmation started.
 
 ### 3.5 Orders, Ledger, Transfers & History
@@ -150,6 +150,7 @@ erDiagram
 - `0101_platform_actions`: **`platform_actions`** (`tenant_id` without a link, `action` paid, activated, stopped, blocked, unblocked, status_*, deleted; `detail`; `by_who` the platform email, EasyKash or system): the platform log of each store.
 - `0102_refunds_services`: `subscription_payments.refunded_piasters`, `refunded_at` (a refund made in EasyKash, recorded by the platform; a full one takes the plan's months off); **`store_services_off`** (`tenant_id`, `service` whatsapp, payments, ai, shipping): services the platform turned off for a store, no row = on.
 - `0103` to `0106` (full review): backfill repairs store by store under row security, composite `(tenant_id, parent)` foreign keys (`NOT VALID`), tenant-leading indexes, and subscription money checks (`NOT VALID`).
+- `0108_notification_reads`: **`notification_reads`** (`notification_id`, `user_id`, `tenant_id`, `read_at`, row security): each member reads the notifications for themself (owner, 2026-12-14); `notifications.read_at` dropped. Old ones are deleted hourly by the worker (`notify.Cleanup`: read by someone after 90 days, any after 180).
 - `0099_trial_notices`: `subscription_notices.kind` adds `trial_started` and `trial3` (free-week WhatsApp messages).
 - `0098_store_purge`: `subscription_notices.kind` adds `closing` (a day before a stopped store closes) and `deleting` (a week before a closed store is deleted, 30 days after closing or 90 if it ever paid; `billing/purge.go` deletes the tenant, every table cascades, plus its `phone_outcomes`, `phone_blocks` and images).
 - `0075_uploaded_images`: **`uploaded_images`** (`tenant_id`, `key`, `thumb_key`, `created_at`, `used_at`; row security): every uploaded image; the worker deletes once a day an upload no record used after 48 hours, and marks a used one so it is kept for ever (`internal/uploads/sweep.go`).
