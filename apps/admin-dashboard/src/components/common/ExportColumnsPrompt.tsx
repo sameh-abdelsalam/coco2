@@ -33,7 +33,14 @@ async function loadShape(file: string, headers: string[]): Promise<ExportColumn[
       .map(([header, v]) => ({ header, order: Number(v.split('|')[0]), name: v.split('|').slice(1).join('|') }))
       .filter((s) => headers.includes(s.header))
       .sort((a, b) => a.order - b.order);
-    const kept = saved.map((s) => ({ index: headers.indexOf(s.header), header: s.header, name: s.name || s.header, keep: true }));
+    // Duplicate headers each take their own occurrence, so no column is dropped or doubled.
+    const taken = new Set<number>();
+    const kept = saved.flatMap((s) => {
+      const index = headers.findIndex((h, i) => h === s.header && !taken.has(i));
+      if (index < 0) return [];
+      taken.add(index);
+      return [{ index, header: s.header, name: s.name || s.header, keep: true }];
+    });
     const used = new Set(kept.map((c) => c.index));
     return [...kept, ...headers.map((h, index) => ({ index, header: h, name: h, keep: false })).filter((c) => !used.has(c.index))];
   } catch {
