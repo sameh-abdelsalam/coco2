@@ -113,7 +113,7 @@ func (snd *sender) gap() time.Duration {
 	if hi <= lo {
 		return lo
 	}
-	return lo + time.Duration(rand.Int64N(int64(hi-lo)))
+	return lo + time.Duration(rand.Int64N(int64(hi-lo))) // #nosec G404 -- a sending gap, not a secret
 }
 
 func (snd *sender) send(j sendJob) (string, error) {
@@ -149,7 +149,7 @@ func (snd *sender) send(j sendJob) (string, error) {
 	// The answers as a poll. The text no longer lists the numbers, so if the poll fails a short line
 	// asking for 1, 2 or 3 goes instead (typed numbers are always read); the send still counts.
 	if j.Poll != nil && j.Poll.Question != "" && len(j.Poll.Options) >= 2 {
-		time.Sleep(time.Second + time.Duration(rand.Int64N(int64(time.Second))))
+		time.Sleep(time.Second + time.Duration(rand.Int64N(int64(time.Second)))) // #nosec G404 -- a sending gap, not a secret
 		poll := cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)
 		if pr, err := cli.SendMessage(ctx, to, poll); err == nil {
 			if snd.poll != nil {

@@ -240,7 +240,7 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 	c := &client{ch: make(chan message, 64), can: can}
 	if ok, server := h.add(tid, user, c); !ok {
 		// Spread the retries so a full server is not hit again by everyone at once.
-		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25)))
+		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25))) // #nosec G404 -- spreads retries, not a secret
 		if server {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 		} else {
