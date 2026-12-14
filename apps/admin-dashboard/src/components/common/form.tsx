@@ -90,14 +90,10 @@ export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBa
 );
 
 /**
- * The floating save and cancel buttons of every form (create and edit pages, settings tabs, settings
- * cards), floating on their own with no bar behind them (owner, 2026-11-29; look in `floating-bar.ts`).
+ * The save and cancel buttons of every form (create and edit pages, settings tabs, settings cards).
  *
- * Place it as the last child of the form's container (the page's root `div`, or the card).
- * The buttons are drawn by `BottomBar` at the very bottom of the screen, inside the content area
- * (never over the sidebar), on the left (RTL end). Where it is placed it leaves a spacer as tall as
- * the buttons, so at the end of the page the last field stays above them.
- * Next to a table `FloatingActionBar` the two stack, never overlap.
+ * Place it as the last child of the form's container (the page's root `div`, or the card): the row
+ * sits at the end of that container, on the left (RTL end), inside it (owner, 2026-12-04).
  * `disabled` (nothing changed) disables both buttons; `saving` shows `DotsSpinner` while the save runs.
  */
 const actionBtnBase =
