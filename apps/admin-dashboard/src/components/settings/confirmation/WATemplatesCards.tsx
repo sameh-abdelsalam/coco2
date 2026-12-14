@@ -108,14 +108,14 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           <StatusNote tone="danger" text={`السبب: ${t.reason}`} />
         </div>
       )}
-      {/* The message as the customer sees it in WhatsApp: a white bubble on the chat background, its reply buttons under it. */}
+      {/* The message as the customer sees it in WhatsApp: a bubble on the chat background, its reply buttons under it; a border shows their corners on the dark look. */}
       <div className="flex-1 bg-[var(--c-wa-bg)] p-3">
         <div className="max-w-[92%] space-y-1">
-          <div className="rounded-container bg-[var(--c-surface)] px-2.5 py-2 text-xs leading-relaxed text-[var(--c-text)]">
+          <div className="rounded-container border border-[var(--c-line-strong)] bg-[var(--c-surface)] px-2.5 py-2 text-xs leading-relaxed text-[var(--c-text)]">
             <p className="whitespace-pre-line">{plain(t.preview)}</p>
           </div>
           {t.buttons.map((b) => (
-            <span key={b} className="block rounded-container bg-[var(--c-surface)] px-2 py-1.5 text-center text-xs text-[var(--c-wa-link)]">
+            <span key={b} className="block rounded-container border border-[var(--c-line-strong)] bg-[var(--c-surface)] px-2 py-1.5 text-center text-xs text-[var(--c-wa-link)]">
               {b}
             </span>
           ))}
