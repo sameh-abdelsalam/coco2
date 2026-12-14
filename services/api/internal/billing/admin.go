@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +20,13 @@ import (
 
 // PageSize is the panel's list page.
 const PageSize = 30
+
+// likePattern is a contains-search pattern with the search text taken literally: a typed
+// % or _ must not turn into a wildcard that matches every store.
+func likePattern(q string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return "%" + r.Replace(q) + "%"
+}
 
 // platformTx reads across every store: it turns on the platform_read policies (migration 0071)
 // for its own transaction only.
@@ -78,8 +86,8 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
 			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method, plan FROM subscription_payments
 				WHERE tenant_id = t.id AND status = 'paid' ORDER BY paid_at DESC LIMIT 1) p ON TRUE
-			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%' OR o.email::text ILIKE '%' || $1 || '%')
-			ORDER BY t.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
+			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE $4 ESCAPE '\' OR t.slug::text ILIKE $4 ESCAPE '\' OR o.email::text ILIKE $4 ESCAPE '\')
+			ORDER BY t.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize, likePattern(q))
 		if err != nil {
 			return err
 		}
@@ -117,6 +125,9 @@ var ErrStoreBlocked = errors.New("billing: store is blocked")
 // not touched by a stop (owner, 2026-12-14); one that ended meanwhile counts from the restart, so the
 // store asks for the payment and is never closed or deleted at once.
 func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string) error {
+	if status != "active" && status != "suspended" {
+		return ErrNoStore
+	}
 	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2::text,
 		paid_until = CASE WHEN $2::text = 'active' AND status = 'suspended' THEN GREATEST(paid_until, NOW()) ELSE paid_until END
 		WHERE id = $1 AND status <> 'blocked'`, tid, status)
@@ -145,6 +156,16 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1 FOR UPDATE`, tid).Scan(&status); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNoStore
+			}
+			return err
+		}
+		if status == "blocked" {
+			return ErrStoreBlocked
+		}
 		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'manual'
 			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -206,8 +227,8 @@ func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]Paymen
 				CASE WHEN p.method = 'platform' THEN 'manual' WHEN p.status = 'paid' THEN 'paid' WHEN `+openSQL("p.")+` THEN 'pending' ELSE 'abandoned' END,
 				p.method, p.easykash_ref, p.created_at, p.paid_at, COUNT(*) OVER ()
 			FROM subscription_payments p JOIN tenants t ON t.id = p.tenant_id
-			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%')
-			ORDER BY p.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
+			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE $4 ESCAPE '\' OR t.slug::text ILIKE $4 ESCAPE '\')
+			ORDER BY p.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize, likePattern(q))
 		if err != nil {
 			return err
 		}
@@ -331,6 +352,9 @@ var ErrPlanRunning = errors.New("billing: a plan is still running")
 // minutes to try it): its end moves there and every screen shows the free trial. Refused while a
 // paid or hand-activated period runs (it would cut it) and for a blocked store.
 func (s *Store) GiveTrial(ctx context.Context, tid uuid.UUID, length time.Duration) (*time.Time, error) {
+	if length <= 0 || length > 90*24*time.Hour {
+		return nil, ErrPlanRunning
+	}
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var kind, status string
