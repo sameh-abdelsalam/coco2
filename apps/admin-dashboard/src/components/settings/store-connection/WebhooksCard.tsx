@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Send, Trash2, Webhook } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
@@ -8,7 +8,7 @@ import { CopyField } from '@/components/common/CopyField';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
-import { lastSeen, remember } from '@/lib/last-seen';
+import { useRead } from '@/lib/last-seen';
 import { cairoFormat } from '@/lib/order-dates';
 import { DateLines } from '@/components/common/DateLines';
 
@@ -54,8 +54,6 @@ const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '
  * Each call is signed with the address's secret (shown once) and retried; the log shows each one.
  */
 export function WebhooksCard() {
-  const [list, setList] = useState<Endpoint[] | null>(() => lastSeen<Endpoint[]>('webhooks') ?? null);
-  const [log, setLog] = useState<Delivery[]>(() => lastSeen<Delivery[]>('webhook-deliveries') ?? []);
   const [url, setUrl] = useState('');
   const [events, setEvents] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -63,17 +61,21 @@ export function WebhooksCard() {
   const [created, setCreated] = useState<Endpoint | null>(null);
   const [deleting, setDeleting] = useState<Endpoint | null>(null);
 
-  const reload = useCallback(async () => {
-    try {
-      const [a, b] = await Promise.all([api<{ data: Endpoint[] }>('GET', '/admin/webhooks'), api<{ data: Delivery[] }>('GET', '/admin/webhooks/deliveries')]);
-      setList(remember('webhooks', a.data));
-      setLog(remember('webhook-deliveries', b.data));
-    } catch (e) {
-      setList((l) => l ?? []);
-      notify.error('تعذّر تحميل عناوين الإشعارات', { description: errorMessage(e) });
-    }
-  }, []);
-  useEffect(() => void reload(), [reload]);
+  const seen = useRead(
+    'webhooks',
+    () =>
+      Promise.all([api<{ data: Endpoint[] }>('GET', '/admin/webhooks'), api<{ data: Delivery[] }>('GET', '/admin/webhooks/deliveries')]).then(([a, b]) => ({
+        list: a.data,
+        log: b.data,
+      })),
+    { areas: ['webhooks'], maxAge: 60_000 },
+  );
+  const list = seen.data?.list ?? (seen.error ? [] : null);
+  const log = seen.data?.log ?? [];
+  const reload = seen.reload;
+  useEffect(() => {
+    if (seen.error) notify.error('تعذّر تحميل عناوين الإشعارات', { description: seen.error });
+  }, [seen.error]);
 
   const add = async () => {
     setError('');

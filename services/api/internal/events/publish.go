@@ -36,12 +36,43 @@ const (
 // key is the store's stream and its publish channel; the braces keep both on one Redis Cluster slot.
 func key(tid string) string { return "ev:{" + tid + "}" }
 
-// addScript appends to the stream and publishes "<id> <json>" in one atomic step.
+// versionKey counts the store's changes (StoreVersion); same slot as its stream.
+func versionKey(tid string) string { return "sfv:{" + tid + "}" }
+
+// addScript appends to the stream, publishes "<id> <json>" and grows the store's version, in one
+// atomic step.
 var addScript = redis.NewScript(`
 local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[1], '*', 'd', ARGV[2])
 redis.call('PEXPIRE', KEYS[1], ARGV[3])
 redis.call('PUBLISH', KEYS[1], id .. ' ' .. ARGV[2])
+redis.call('INCR', KEYS[2])
+redis.call('PEXPIRE', KEYS[2], ARGV[4])
 return id`)
+
+// versionTTL outlives any copy kept by the store's servers (storefront keepMax).
+const versionTTL = 7 * 24 * time.Hour
+
+// StoreVersion is how many changes the store had (any event: a dashboard write, an order step,
+// the worker): the storefront keeps its public catalog while it is unchanged (live cache,
+// 2026-12-14). ok is false when Redis cannot say; the caller then keeps its copy for a short time.
+func StoreVersion(ctx context.Context, tid string) (version string, ok bool) {
+	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
+		return "", false
+	}
+	ctx, cancel := context.WithTimeout(ctx, versionWait)
+	defer cancel()
+	v, err := rdb.Get(ctx, versionKey(tid)).Result()
+	if err == redis.Nil {
+		return "0", true
+	}
+	if err != nil {
+		return "", false
+	}
+	return v, true
+}
+
+// versionWait bounds the version read of a store page; past it the page uses its short-time copy.
+const versionWait = 100 * time.Millisecond
 
 var rdb *redis.Client
 
@@ -86,7 +117,7 @@ func publish(tid string, b []byte) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
 	defer cancel()
-	if err := addScript.Run(ctx, rdb, []string{key(tid)}, keep, string(b), ttl.Milliseconds()).Err(); err != nil {
+	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds()).Err(); err != nil {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())

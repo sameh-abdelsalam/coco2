@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRead } from '@/lib/last-seen';
 import { FileUp, Link2, Truck, Unlink } from 'lucide-react';
 import { ImportDialog } from '@/components/common/ImportDialog';
 import { statementImportSpec } from './statement-import';
@@ -35,7 +36,6 @@ const ENVS = [
  * Credentials are sent once and never read back.
  */
 export function CarrierConnectionsCard() {
-  const [list, setList] = useState<Carrier[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [env, setEnv] = useState<'prod' | 'test'>('prod');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -45,15 +45,21 @@ export function CarrierConnectionsCard() {
   // The company whose statement is being imported; kept while the window closes so it never changes.
   const [statementFor, setStatementFor] = useState<{ id: string; name: string; open: boolean } | null>(null);
 
-  const reload = useCallback(async () => {
-    try {
-      setList((await api<{ data: Carrier[] }>('GET', '/admin/carriers')).data ?? []);
-    } catch (e) {
-      // A failed load is said, never shown as "no companies" in silence (a member without access sees nothing).
-      if (!(e instanceof ApiError && e.status === 403)) notify.error('تعذّر تحميل شركات الشحن المربوطة', { description: errorMessage(e) });
-    }
-  }, []);
-  useEffect(() => void reload(), [reload]);
+  // Carrier links change only from this dashboard, except a link the company itself ends: read again after a while.
+  // A member without access sees no card (an empty list); any other failure is said, never shown as "no companies".
+  const seen = useRead(
+    'carriers',
+    () =>
+      api<{ data: Carrier[] }>('GET', '/admin/carriers')
+        .then((r) => r.data ?? [])
+        .catch((e) => (e instanceof ApiError && e.status === 403 ? [] : Promise.reject(e))),
+    { areas: ['carriers'], maxAge: 5 * 60_000 },
+  );
+  const list = seen.data;
+  const reload = seen.reload;
+  useEffect(() => {
+    if (seen.error) notify.error('تعذّر تحميل شركات الشحن المربوطة', { description: seen.error });
+  }, [seen.error]);
 
   if (!list || list.length === 0) return null;
 

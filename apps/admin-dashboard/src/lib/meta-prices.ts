@@ -31,7 +31,7 @@ const fetchMetaPrices = () => {
   return shared.p;
 };
 
-export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).data;
+export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices, { areas: ['meta'], maxAge: 6 * 60 * 60_000 }).data;
 
 /** The founder's note at the top of the official WhatsApp pages, two lines (owner's own words, 2026-12-10). */
 export const NO_MARKUP = [

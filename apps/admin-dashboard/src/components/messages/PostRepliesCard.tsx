@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { Newspaper, Undo2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
@@ -11,7 +12,6 @@ import { ChannelIcon } from '@/components/messages/ChannelIcon';
 import { fetchChannelPosts, fetchChannels, removePostRule, savePostRule, type ChannelPost, type CommentRule } from '@/lib/api/inbox-api';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 const NEW_RULE: CommentRule = { enabled: true, words: '', publicText: '', privateText: '' };
@@ -21,15 +21,16 @@ const NEW_RULE: CommentRule = { enabled: true, words: '', publicText: '', privat
  * a post without one follows the general rule in the card above.
  */
 export function PostRepliesCard() {
-  const { data: channels } = useLastSeen('meta-channels', fetchChannels, useLiveTick('meta'));
+  const { data: channels } = useLastSeen('meta-channels', fetchChannels, { areas: ['meta'], maxAge: META_AGE });
   const social = (channels ?? []).filter((c) => c.kind !== 'whatsapp');
   const [channelId, setChannelId] = useState('');
   const current = channelId || social[0]?.id || '';
   const [reload, setReload] = useState(0);
-  const { data: loaded, error } = useLastSeen(current ? `meta-posts:${current}:${reload}` : '', async () => ({
-    channel: current,
-    list: current ? await fetchChannelPosts(current) : [],
-  }));
+  const { data: loaded, error } = useLastSeen(current ? `meta-posts:${current}` : '', async () => ({ channel: current, list: current ? await fetchChannelPosts(current) : [] }), {
+    areas: ['meta'],
+    again: reload,
+    maxAge: META_AGE,
+  });
   // The hook keeps the last list while another channel loads; only this channel's list is shown.
   const posts = loaded?.channel === current ? loaded.list : null;
   const [open, setOpen] = useState('');

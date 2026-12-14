@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BadgeCheck, Ban, CalendarClock, Clock, CreditCard, Store, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type Overview } from './api';
-import { usePlatformLive } from './use-list';
+import { usePlatformRead } from './use-list';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -27,13 +27,8 @@ const Tile: React.FC<{ icon: LucideIcon; label: string; value: string; onClick?:
 
 /** The panel's first page: stores and subscription money at a glance. */
 export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments') => void }) {
-  const [o, setO] = useState<Overview | null>(null);
-  const [failed, setFailed] = useState(false);
   const [again, setAgain] = useState(0);
-  const live = usePlatformLive();
-  useEffect(() => {
-    platformApi.overview().then(setO, () => setFailed(true));
-  }, [live, again]);
+  const { data: o, failed } = usePlatformRead<Overview>('overview', platformApi.overview, again);
 
   if (!o)
     return (
@@ -41,7 +36,7 @@ export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments')
         {failed ? (
           <>
             <span>تعذر تحميل البيانات.</span>
-            <button type="button" onClick={() => (setFailed(false), setAgain((n) => n + 1))} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
+            <button type="button" onClick={() => setAgain((n) => n + 1)} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
               حاول مرة أخرى
             </button>
           </>

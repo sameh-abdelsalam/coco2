@@ -14,7 +14,7 @@ import { formatCairoTime } from '@/lib/order-dates';
 import { formatTwoPartName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { platformApi, type StoreRow } from './api';
-import { useList, usePlatformLive } from './use-list';
+import { useList } from './use-list';
 import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
 
@@ -55,7 +55,6 @@ export function StoresPage() {
   const [action, setAction] = useState<Action | null>(null);
   const [plan, setPlan] = useState<PlanId>('9m');
   const acc = useRowAccordion<StorePanel>();
-  const live = usePlatformLive();
 
   const run = async () => {
     if (!action) return;
@@ -173,7 +172,7 @@ export function StoresPage() {
                     </td>
                   </tr>
                   <AccordionRow open={acc.isOpen(s.id)} colSpan={7} className={DETAILS_ROW}>
-                    <div className="w-0 min-w-full">{acc.open?.id === s.id && <StoreDetailsPanel id={s.id} panel={acc.open.panel} tick={live} />}</div>
+                    <div className="w-0 min-w-full">{acc.open?.id === s.id && <StoreDetailsPanel id={s.id} panel={acc.open.panel} />}</div>
                   </AccordionRow>
                 </Fragment>
               ))

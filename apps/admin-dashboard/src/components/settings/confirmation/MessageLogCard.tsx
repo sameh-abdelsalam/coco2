@@ -1,10 +1,10 @@
 import { History } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useLastSeen } from '@/lib/last-seen';
+import React, { useState } from 'react';
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card, CardTable } from '@/components/ui/card';
 import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
-import { errorMessage } from '@/lib/api/client';
 import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
 import { DateLines } from '@/components/common/DateLines';
 
@@ -18,20 +18,14 @@ const EMPTY_COUNTS = { all: 0, waiting: 0, sent: 0, failed: 0 };
 export const MessageLogCard: React.FC = () => {
   const [tab, setTab] = useState<WaLogTab>('all');
   const [page, setPage] = useState(1);
-  const [res, setRes] = useState<WaLogPage | null>(null);
-  const [failed, setFailed] = useState('');
   const [again, setAgain] = useState(0);
   const acc = useRowAccordion<'text'>();
 
-  useEffect(() => {
-    let live = true;
-    fetchWaLog(tab, page)
-      .then((r) => live && (setRes(r), setFailed('')))
-      .catch((e) => live && setFailed(errorMessage(e)));
-    return () => {
-      live = false;
-    };
-  }, [tab, page, again]);
+  // The worker sends the messages and says nothing to open screens: a page older than a minute, or
+  // read again when opened. shortcut: no wa-log signal from the worker, add one if a minute is too slow.
+  const seen = useLastSeen(`wa-log:${tab}:${page}`, () => fetchWaLog(tab, page), { areas: ['wa-log'], again, maxAge: 60_000 });
+  const res: WaLogPage | null = seen.data;
+  const failed = seen.data ? '' : seen.error;
 
   const counts = res?.counts ?? EMPTY_COUNTS;
   const rows = res?.data ?? [];

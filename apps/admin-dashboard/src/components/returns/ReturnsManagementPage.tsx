@@ -49,6 +49,7 @@ const RETURNS_LIST: ServerList<ReturnCase, ReturnsPage> = {
   fetchPage: fetchReturnsPage,
   cached: cachedReturnsPage,
   changed: returnsChanged,
+  areas: ['returns'],
   errorTitle: 'تعذّر تحميل المرتجعات',
 };
 

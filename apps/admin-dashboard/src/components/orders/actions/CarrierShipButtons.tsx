@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useLastSeen } from '@/lib/last-seen';
 import { PackagePlus, Printer } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { api, errorMessage } from '@/lib/api/client';
@@ -17,16 +18,11 @@ interface Connected {
  * Shown only for companies with a working connection.
  */
 export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId: string; tracking: string; onTracking: (t: string) => void }) {
-  const [companies, setCompanies] = useState<Connected[]>([]);
-  const [failed, setFailed] = useState(false);
+  const seen = useLastSeen('carriers', () => api<{ data: Connected[] }>('GET', '/admin/carriers').then((r) => r.data ?? []), { areas: ['carriers'], maxAge: 5 * 60_000 });
+  const companies = (seen.data ?? []).filter((c) => c.connections.some((x) => x.status === 'ok'));
+  const failed = !!seen.error && !seen.data;
   const [busy, setBusy] = useState<string | null>(null);
   const [made, setMade] = useState<{ id: string; tracking: string } | null>(null);
-
-  useEffect(() => {
-    api<{ data: Connected[] }>('GET', '/admin/carriers')
-      .then((r) => setCompanies((r.data ?? []).filter((c) => c.connections.some((x) => x.status === 'ok'))))
-      .catch(() => setFailed(true));
-  }, []);
 
   // A failed read is said as one: silently hiding the buttons reads as "no company connected".
   if (failed) return <p className="text-[11px] text-rose-700">تعذّر تحميل شركات الشحن المربوطة، فلا يظهر إنشاء الشحنة لدى الشركة. أعد فتح النافذة للمحاولة مرة أخرى.</p>;

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
-import { lastSeen, remember } from '@/lib/last-seen';
+import { isFresh, lastSeen, remember, rememberAt } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
-import { useLiveTick } from '@/lib/live-areas';
+import { areasVersion, useLiveTick } from '@/lib/live-areas';
 
 /**
  * The store's own domain (`/admin/domain`, owner only, custom domains 2026-11-28). The server checks
@@ -47,11 +47,12 @@ export function useStoreDomain() {
   }, []);
   const reload = useCallback(async () => {
     const mine = ++version.current;
+    const at = areasVersion(['domain']);
     try {
       const res = await api<{ data: StoreDomain | null }>('GET', '/admin/domain');
       if (mine !== version.current) return;
       loaded.current = true;
-      setDomainState(remember(DOMAIN_KEY, res.data));
+      setDomainState(rememberAt(DOMAIN_KEY, res.data, at));
     } catch (e) {
       // A failed later read keeps the last answer on screen.
       if (mine !== version.current || loaded.current) return;
@@ -61,8 +62,9 @@ export function useStoreDomain() {
       setDomainState(null);
     }
   }, []);
+  // Opened again with no domain.changed since: what is on screen is the server's, no read.
   useEffect(() => {
-    void reload();
+    if (!isFresh(DOMAIN_KEY, ['domain'])) void reload();
   }, [reload]);
   // The worker's DNS and certificate checks announce domain.changed: the state follows them live.
   const tick = useLiveTick('domain');

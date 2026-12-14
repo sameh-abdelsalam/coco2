@@ -24,7 +24,6 @@ import { PlanCards } from './PlanCards';
 import { fetchSubscription, fetchSubscriptionPayments, startSubscriptionPayment, type PayMethod, type Subscription, type SubscriptionPayment } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 import { isEgyptMobile } from '@/lib/phone';
@@ -51,7 +50,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
   // back to the page, so a payment shows here as soon as EasyKash confirms it (owner 2026-12-07:
   // never a manual refresh).
   const [again, setAgain] = useState(0);
-  const { data, error } = useLastSeen('subscription', fetchSubscription, again + useLiveTick('subscription'));
+  const { data, error } = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'], again });
   const waiting = data?.waiting ?? null;
   useEffect(() => {
     const look = () => document.visibilityState === 'visible' && setAgain((n) => n + 1);
@@ -289,7 +288,7 @@ const printInvoice = async (p: SubscriptionPayment) => {
 
 /** The store's own payments to CoCo: every attempt, its amount, way and result. */
 const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
-  const { data } = useLastSeen('subscription-payments', fetchSubscriptionPayments, again + useLiveTick('subscription'));
+  const { data } = useLastSeen('subscription-payments', fetchSubscriptionPayments, { areas: ['subscription'], again });
   const rows = data?.data ?? [];
   if (!rows.length) return null;
   return (

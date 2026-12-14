@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { forgetSeen } from '@/lib/last-seen';
 import { api, ApiError, setPaymentRequiredHandler, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
 import { normalizePhone } from '@/lib/phone';
 
@@ -60,6 +61,7 @@ export const currentUser = () => (state.status === 'signedIn' ? state.user : und
 export function signOut() {
   const hadSession = state.status !== 'signedOut';
   tokenStore.set(null);
+  forgetSeen();
   setState({ status: 'signedOut' });
   // The API clears its session cookie, so a reload does not sign back in.
   if (hadSession) void api('POST', '/auth/logout').catch(() => undefined);

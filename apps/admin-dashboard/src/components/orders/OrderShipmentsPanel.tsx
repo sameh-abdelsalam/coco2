@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRead } from '@/lib/last-seen';
 import { formatCairoTime } from '@/lib/order-dates';
 import { Printer, XCircle } from 'lucide-react';
 import { DetailsTable } from '@/components/data-table';
@@ -6,7 +7,6 @@ import { ConfirmDialog } from '@/components/data-table';
 import { api, errorMessage } from '@/lib/api/client';
 import { printCarrierLabel } from '@/lib/api/carriers-api';
 import { notify } from '@/lib/notify';
-import { useLiveTick } from '@/lib/live-areas';
 import { DateLines } from '@/components/common/DateLines';
 
 interface Shipment {
@@ -44,36 +44,21 @@ const when = (s: string) => formatCairoTime(s, { dateStyle: 'short', timeStyle: 
  * waybill, and cancel where the company allows it. Hidden when the order has none.
  */
 export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
-  const [list, setList] = useState<Shipment[]>([]);
   const [cancelling, setCancelling] = useState<Shipment | null>(null);
-
-  // Answers that arrive after the panel closed or moved to another order are dropped.
-  const alive = useRef(true);
-  const reload = useCallback(
-    async (quiet = false) => {
-      try {
-        const data = (await api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`)).data ?? [];
-        if (alive.current) setList(data);
-      } catch (e) {
-        // A failed read is said, never shown as "no shipments"; a live re-read that fails keeps the list quietly.
-        if (alive.current && !quiet) notify.error('تعذّر تحميل شحنات الطلب', { description: errorMessage(e) });
-      }
+  // A carrier update or a shipping step on this order reads its shipments again, quietly.
+  const seen = useRead(
+    `shipments:${orderId}`,
+    () => api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`).then((r) => r.data ?? []),
+    {
+      areas: [`order:${orderId}`],
     },
-    [orderId],
   );
+  const list = seen.data ?? [];
+  const reload = seen.reload;
+  // A failed read is said, never shown as "no shipments"; a later failure keeps the list quietly.
   useEffect(() => {
-    alive.current = true;
-    setList([]);
-    void reload();
-    return () => {
-      alive.current = false;
-    };
-  }, [reload]);
-  // A carrier update or a shipping step on any order: this order's shipments are read again, quietly.
-  const tick = useLiveTick('orders');
-  useEffect(() => {
-    if (tick) void reload(true);
-  }, [tick, reload]);
+    if (seen.error && !seen.data) notify.error('تعذّر تحميل شحنات الطلب', { description: seen.error });
+  }, [seen.error, seen.data]);
 
   if (list.length === 0) return null;
 

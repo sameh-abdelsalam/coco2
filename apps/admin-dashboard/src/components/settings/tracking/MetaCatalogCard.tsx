@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { Check, PackageSearch, Unlink } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -6,7 +7,6 @@ import { StatusNote } from '@/components/data-table/status-note';
 import { chooseCatalog, fetchAdsLink, fetchCatalogLink, unlinkCatalog } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 import { OptionList, primaryBtn } from './MetaAutoConnect';
 
@@ -18,10 +18,10 @@ const NEW = 'new';
  */
 export function MetaCatalogCard() {
   const [reload, setReload] = useState(0);
-  const { data, error } = useLastSeen(`meta-catalog:${reload}`, fetchCatalogLink, useLiveTick('meta'));
+  const { data, error } = useLastSeen('meta-catalog', fetchCatalogLink, { areas: ['meta'], again: reload, maxAge: META_AGE });
   const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data: link } = useLastSeen('meta-ads:0', fetchAdsLink, useLiveTick('meta'));
+  const { data: link } = useLastSeen('meta-ads', fetchAdsLink, { areas: ['meta'], maxAge: META_AGE });
 
   if (link?.status !== 'connected' || !link.adAccountId) return null;
 

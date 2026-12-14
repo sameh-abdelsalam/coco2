@@ -50,7 +50,7 @@ type catalogSnapshot struct {
 func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps *integrations.PGStore, disc *discounts.PGStore, ord *orders.Store) *Service {
 	loc := egypt.Cairo
 	return &Service{pool: pool, catalog: cat, settings: set, integrations: apps, discounts: disc, orders: ord, loc: loc,
-		browse: newTTLCache[catalogSnapshot](), configs: newTTLCache[Config]()}
+		browse: newVersionedCache[catalogSnapshot](), configs: newVersionedCache[Config]()}
 }
 
 func (s *Service) today() string { return time.Now().In(s.loc).Format("2006-01-02") }

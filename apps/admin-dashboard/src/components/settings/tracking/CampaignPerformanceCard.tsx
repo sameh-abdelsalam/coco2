@@ -1,5 +1,5 @@
 import { isoDay, todayISO } from '@/lib/order-dates';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, ChartColumn, Plus, Wallet } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
@@ -7,12 +7,10 @@ import { Card, CardTable } from '@/components/ui/card';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { loadPerformance, saveSpend, type CampaignRow } from '@/lib/api/ads-api';
-import { errorMessage } from '@/lib/api/client';
 import { formatMoney } from '@/lib/money';
 import { notify } from '@/lib/notify';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
-import { lastSeen, remember } from '@/lib/last-seen';
-import { useLiveTickEvery } from '@/lib/live-areas';
+import { useLastSeen } from '@/lib/last-seen';
 
 const RANGES = [
   { days: 7, label: 'آخر 7 أيام' },
@@ -33,39 +31,20 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
   const [days, setDays] = useState(30);
   // A chosen «من» and «إلى» replaces the preset (days 0).
   const [range, setRange] = useState<DateRange>();
-  // undefined while loading, null when the read failed (never shown as a period without orders).
-  const [rows, setRows] = useState<CampaignRow[] | null | undefined>(() => lastSeen<CampaignRow[]>('campaigns|30'));
-  // Only the latest request may answer: a slower answer for an older range is dropped.
-  const ticket = useRef(0);
-
   // Orders and ad spend move the figures: read again at most every 10 s (a heavy read).
-  const tick = useLiveTickEvery(10_000, ['orders', 'ads']);
-  const reload = useCallback(() => {
-    const mine = ++ticket.current;
-    // A range read before shows at once while it is read again.
-    const custom = days === 0 && range?.from ? range : undefined;
-    const from = custom?.from ?? new Date(Date.now() - (days - 1) * 86400000);
-    const to = custom ? (custom.to ?? from) : new Date();
-    const key = `campaigns|${custom ? `${day(from)}_${day(to)}` : days}`;
-    const known = lastSeen<CampaignRow[]>(key);
-    if (known) setRows(known);
-    loadPerformance(day(from), day(to)).then(
-      (list) => mine === ticket.current && setRows(remember(key, list)),
-      (e) => {
-        if (mine !== ticket.current) return;
-        setRows(null);
-        notify.error('تعذّر تحميل أداء الحملات', { description: errorMessage(e) });
-      },
-    );
-  }, [days, range]);
-  // `reloadKey` changes when the spend card saves, so the figures here follow it at once.
+  const custom = days === 0 && range?.from ? range : undefined;
+  const from = custom?.from ?? new Date(Date.now() - (days - 1) * 86400000);
+  const to = custom ? (custom.to ?? from) : new Date();
+  const seen = useLastSeen(`campaigns|${custom ? `${day(from)}_${day(to)}` : days}`, () => loadPerformance(day(from), day(to)), {
+    areas: ['orders', 'ads'],
+    again: reloadKey,
+    wait: 10_000,
+  });
+  // undefined while loading, null when the read failed (never shown as a period without orders).
+  const rows: CampaignRow[] | null | undefined = seen.data ?? (seen.error ? null : undefined);
   useEffect(() => {
-    reload();
-    return () => {
-      ticket.current++;
-    };
-  }, [reload, reloadKey, tick]);
-
+    if (seen.error) notify.error('تعذّر تحميل أداء الحملات', { description: seen.error });
+  }, [seen.error]);
   const head = ['المنصة والحملة', 'الطلبات', 'المؤكد', 'المُسلَّم', 'المرفوض', 'إيراد المُسلَّم', 'الإنفاق', 'تكلفة المُسلَّم', 'العائد'];
   return (
     <Card icon={ChartColumn} title="أداء الحملات" description="الطلب المُسلَّم هو النتيجة الحقيقية للدفع عند الاستلام، لذلك تُحسب التكلفة والعائد عليه وليس على كل طلب جديد.">

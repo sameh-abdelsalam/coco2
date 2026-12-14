@@ -6,14 +6,11 @@ import { loadRecords } from '@/lib/api/records';
 import { loadIntegrations } from '@/lib/api/integrations-api';
 import { loadSettings } from '@/lib/api/settings-api';
 import { refreshWhatsApp } from '@/lib/api/whatsapp-api';
+import { announceArea } from '@/lib/live-areas';
 import { remoteCategories } from '@/lib/categories-store';
 import { remoteProducts } from '@/lib/products-store';
-import { customersChanged, fetchCustomersPage, FIRST_CUSTOMERS_PAGE_QUERY } from '@/lib/customers-store';
+import { fetchCustomersPage, FIRST_CUSTOMERS_PAGE_QUERY } from '@/lib/customers-store';
 import { remoteDiscounts } from '@/lib/discounts-store';
-import { damagedChanged } from '@/lib/damaged-store';
-import { returnsChanged } from '@/lib/returns-store';
-import { collectionsChanged } from '@/lib/collections-store';
-import { cartsChanged } from '@/lib/abandoned-carts-store';
 
 /**
  * Loading the store's data from the API after sign-in, and reading it again after a change.
@@ -35,6 +32,8 @@ const allowed = (p: Promise<unknown>) =>
   });
 
 const sideData = () => Promise.all([allowed(loadRecords(remoteProducts)), allowed(loadRecords(remoteDiscounts)), allowed(loadIntegrations())]);
+
+const SIDE_AREAS = ['products', 'discounts', 'integrations', 'customers', 'returns', 'collections', 'damaged', 'carts', 'stock'];
 
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). The first
  * page of the orders list is read too, so the list opens full instead of empty (owner, 2026-11-29). */
@@ -65,15 +64,10 @@ export function refreshSideData(fromOthers = false) {
   const wait = fromOthers ? Math.max(500, lastRun + 15000 - Date.now()) : 500;
   timer = window.setTimeout(() => {
     lastRun = Date.now();
-    void sideData().catch(() => undefined);
-    // Customers are read page by page: an open customers list reads its page again.
-    customersChanged.emit();
-    // Return cases too: an open returns list reads its page again.
-    returnsChanged.emit();
-    collectionsChanged.emit();
-    damagedChanged.emit();
-    cartsChanged.emit();
-    void loadAttention();
+    // An order step moves stock, customers, returns, collections and lost pieces: their areas are
+    // told, so open screens read again (lib/api/live-stores.ts) and kept answers count as old.
+    // shortcut: the server does not yet name the records an order step touched, so whole areas.
+    for (const area of SIDE_AREAS) announceArea(area);
   }, wait);
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { META_AGE } from '@/lib/api/inbox-api';
 import { Bot, MessagesSquare } from 'lucide-react';
 import { CommentReplyCard } from '@/components/messages/CommentReplyCard';
 import { PostRepliesCard } from '@/components/messages/PostRepliesCard';
@@ -8,7 +9,6 @@ import { ConnectFirst } from '@/components/common/NeedsConnection';
 import { fetchChannels } from '@/lib/api/inbox-api';
 import { currentUser } from '@/lib/api/session';
 import { useLastSeen } from '@/lib/last-seen';
-import { useLiveTick } from '@/lib/live-areas';
 
 const TABS = [
   { id: 'messages', to: '/messages', label: 'المحادثات', icon: MessagesSquare },
@@ -23,7 +23,7 @@ export const MessagesPage: React.FC<{ page: string }> = ({ page }) => {
   const isOwner = currentUser()?.role === 'owner';
   const active = isOwner && page === 'messages/auto-reply' ? page : 'messages';
   // With nothing connected the owner is sent to «ربط القنوات» (the list stays for chats already kept).
-  const channels = useLastSeen('meta-channels', () => (isOwner ? fetchChannels() : Promise.resolve(null)), useLiveTick('meta')).data;
+  const channels = useLastSeen('meta-channels', () => (isOwner ? fetchChannels() : Promise.resolve(null)), { areas: ['meta'], maxAge: META_AGE }).data;
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">

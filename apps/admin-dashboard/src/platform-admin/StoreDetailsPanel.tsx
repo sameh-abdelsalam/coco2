@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Undo2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { Switch } from '@/components/ui/switch';
@@ -8,16 +8,13 @@ import { AccordionFields, DetailsTable } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
-import { platformApi, type StoreDetails, type StoreService } from './api';
+import { platformApi, type StoreService } from './api';
+import { usePlatformRead } from './use-list';
 import { integerDigits } from '@/components/common/form';
 
 export type StorePanel = 'store' | 'team' | 'payments' | 'log';
 
 const at = (iso: string | null) => (iso ? formatCairoTime(iso) : '');
-const cache = new Map<string, StoreDetails>();
-
-/** Signing out must not leave one admin's store details for the next sign-in on this page. */
-export const clearStoreDetailsCache = () => cache.clear();
 
 /** The refund amount as typed: whole pounds within what is left, never silently rounded. */
 export function refundAmount(amount: string, left: number): number | null {
@@ -50,11 +47,10 @@ const SERVICES: { id: StoreService; label: string; note: string }[] = [
 const SERVICE_NAME = Object.fromEntries(SERVICES.map((x) => [x.id, x.label])) as Record<string, string>;
 const STATE = { open: 'يعمل', paused: 'منتهي الاشتراك', closed: 'مغلق' };
 
-/** The details of one store under its row; read once, then refreshed in the background (tick). */
-export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: StorePanel; tick: number }) {
-  const [d, setD] = useState(() => cache.get(id));
-  const [failed, setFailed] = useState(false);
+/** The details of one store under its row: from the panel's memory, read again when the platform changes. */
+export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel }) {
   const [again, setAgain] = useState(0);
+  const { data: d, failed } = usePlatformRead(`store:${id}`, () => platformApi.store(id), again);
   const [svc, setSvc] = useState<{ id: StoreService; on: boolean } | null>(null);
   const [refund, setRefund] = useState<{ pid: string; left: number } | null>(null);
   const [amount, setAmount] = useState('');
@@ -67,17 +63,6 @@ export function StoreDetailsPanel({ id, panel, tick }: { id: string; panel: Stor
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
     }
   };
-  useEffect(() => {
-    let live = true;
-    platformApi
-      .store(id)
-      .then((x) => (cache.set(id, x), live && setD(x)))
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [id, tick, again]);
-
   if (!d) return failed ? <p className="text-center text-xs text-rose-700 py-2">تعذر تحميل بيانات المتجر.</p> : <DotsSpinner />;
 
   if (panel === 'store')

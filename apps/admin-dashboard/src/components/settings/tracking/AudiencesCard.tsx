@@ -1,4 +1,5 @@
 import { todayISO } from '@/lib/order-dates';
+import { useLastSeen } from '@/lib/last-seen';
 import { useEffect, useState } from 'react';
 import { Download, Users } from 'lucide-react';
 import { exportToCsv } from '@/components/data-table';
@@ -35,21 +36,12 @@ const AUDIENCES = [
  */
 export function AudiencesCard() {
   // undefined while loading, null when the counters failed: the download still works, without a count.
-  const [counts, setCounts] = useState<Record<string, number> | null | undefined>(undefined);
+  const seen = useLastSeen('customer-counts', () => fetchCustomersPage('limit=1').then((r) => r.tabCounts), { areas: ['customers'] });
+  const counts: Record<string, number> | null | undefined = seen.data ?? (seen.error ? null : undefined);
   const [busy, setBusy] = useState('');
   useEffect(() => {
-    let alive = true;
-    fetchCustomersPage('limit=1')
-      .then((res) => alive && setCounts(res.tabCounts))
-      .catch((e) => {
-        if (!alive) return;
-        setCounts(null);
-        notify.error('تعذّر تحميل عدد العملاء', { description: errorMessage(e) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (seen.error) notify.error('تعذّر تحميل عدد العملاء', { description: seen.error });
+  }, [seen.error]);
 
   const download = async (a: (typeof AUDIENCES)[number]) => {
     setBusy(a.file);

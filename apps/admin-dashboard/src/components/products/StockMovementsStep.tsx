@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { PackageSearch } from 'lucide-react';
+import { useLastSeen } from '@/lib/last-seen';
 import { Card } from '@/components/ui/card';
 import { DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
@@ -34,16 +34,15 @@ const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '
  */
 export function StockMovementsStep({ productId }: { productId: string }) {
   // 'failed': a load error is said as one, never shown as an empty log.
-  const [list, setList] = useState<Movement[] | 'failed' | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api<{ data: Movement[] }>('GET', `/admin/stock/movements?product=${encodeURIComponent(productId)}`)
-      .then((res) => alive && setList(res.data ?? []))
-      .catch(() => alive && setList('failed'));
-    return () => {
-      alive = false;
-    };
-  }, [productId]);
+  // Every order step that moves stock changes this log (areas orders and products).
+  const seen = useLastSeen(
+    `stock:${productId}`,
+    () => api<{ data: Movement[] }>('GET', `/admin/stock/movements?product=${encodeURIComponent(productId)}`).then((r) => r.data ?? []),
+    {
+      areas: ['orders', 'products', 'stock'],
+    },
+  );
+  const list: Movement[] | 'failed' | null = seen.data ?? (seen.error ? 'failed' : null);
   return (
     <Card icon={PackageSearch} title="حركة المخزون" description="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
       {list === null ? (

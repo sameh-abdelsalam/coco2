@@ -8,7 +8,7 @@ import { StatusNote } from '@/components/data-table/status-note';
 import { TablePagination } from '@/components/common/table-pagination';
 import { textareaCls } from '@/components/common/form';
 import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
-import { fetchConversations, fetchThread, inboxChanged, lastInboxChange, markRead, sendReply, type ChatMessage, type Conversation } from '@/lib/api/inbox-api';
+import { fetchConversations, fetchThread, markRead, sendReply, type ChatMessage, type Conversation } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -19,20 +19,6 @@ import { DateLines } from '@/components/common/DateLines';
 const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 const MAX_REPLY = 1000;
 
-/** Counts the live inbox events about one chat (or any chat when no id is given). */
-function useInboxTick(conversationId?: string) {
-  const [tick, setTick] = useState(0);
-  useEffect(
-    () =>
-      inboxChanged.subscribe(() => {
-        const changed = lastInboxChange.conversationId;
-        if (!conversationId || !changed || changed === conversationId) setTick((n) => n + 1);
-      }),
-    [conversationId],
-  );
-  return tick;
-}
-
 const contactLabel = (c: Conversation) => c.contactName || c.phone || `عميل ${CHANNEL_LABEL[c.kind]}`;
 
 const STATUS_TEXT: Record<ChatMessage['status'], string> = { received: '', queued: 'جارٍ الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', failed: 'لم تصل' };
@@ -42,8 +28,7 @@ export const ConversationsView: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const openId = params.get('c') ?? '';
   const [page, setPage] = useState(1);
-  const tick = useInboxTick();
-  const list = useLastSeen(`inbox:${page}`, () => fetchConversations(page), tick);
+  const list = useLastSeen(`inbox:${page}`, () => fetchConversations(page), { areas: ['conversations'] });
   // The open chat stays open when new chats push it off the page shown.
   const [kept, setKept] = useState<Conversation>();
   const found = list.data?.data.find((c) => c.id === openId);
@@ -124,8 +109,7 @@ export const ConversationsView: React.FC = () => {
 
 const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) => {
   // Only this chat's own events read the thread again; the server announces every change.
-  const tick = useInboxTick(c.id);
-  const thread = useLastSeen(`thread:${c.id}`, () => fetchThread(c.id), tick);
+  const thread = useLastSeen(`thread:${c.id}`, () => fetchThread(c.id), { areas: [`thread:${c.id}`] });
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
