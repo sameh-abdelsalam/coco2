@@ -54,7 +54,7 @@ func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams
 		Page:           atoiOr(q.Get("page"), 1),
 		Limit:          atoiOr(q.Get("limit"), defaultPageSize),
 	}
-	p.Page = max(p.Page, 1)
+	p.Page = min(max(p.Page, 1), 100000) // a page past the end is empty, never an overflowed offset
 	p.Limit = min(max(p.Limit, 1), maxPageSize)
 	p.From, p.To = periodRange(p.Period, q.Get("from"), q.Get("to"), now, loc)
 	return p
@@ -121,11 +121,11 @@ func (p ListParams) whereClause() (string, []any) {
 	}
 	switch p.CustomerStatus {
 	case "high_delivery":
-		conds = append(conds, "delivery_success_rate >= 90 AND customer_delivered_orders + customer_refused_orders > 0") // a new customer defaults to 100
+		conds = append(conds, "delivery_success_rate >= 90 AND COALESCE(customer_delivered_orders, 0) + COALESCE(customer_refused_orders, 0) > 0") // a new customer defaults to 100
 	case "risky":
 		conds = append(conds, "delivery_success_rate < 75")
 	case "new":
-		conds = append(conds, "customer_delivered_orders + customer_refused_orders = 0")
+		conds = append(conds, "COALESCE(customer_delivered_orders, 0) + COALESCE(customer_refused_orders, 0) = 0")
 	case "duplicate":
 		conds = append(conds, isDuplicateSQL)
 	case "blocked":
