@@ -136,7 +136,12 @@ class Session extends ChangeNotifier {
     final previousAuth = await _storage.read(key: _authKey);
     final res = await api.post('/auth/login', {'phone': phone.trim(), 'password': password});
     api.authorization = 'Bearer ${res['token']}';
-    _pending = await _me();
+    try {
+      _pending = await _me();
+    } catch (_) {
+      api.authorization = previousAuth;
+      rethrow;
+    }
     try {
       await _registerPhone();
     } on ApiError catch (e) {
