@@ -139,7 +139,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
         />
         <Field label="مدة الكود (اختياري)" hint="يبدأ من اليوم الأول وينتهي في آخر يوم. اتركها فارغة ليعمل الكود دائمًا.">
           <div className="flex items-center gap-2">
-            <FloatingRangeCalendar value={period} onApply={setPeriod} pattern="d MMM yyyy" allowFuture>
+            <FloatingRangeCalendar value={period} onApply={setPeriod} pattern="dd/MM/yyyy" allowFuture>
               {(side, day) => (
                 <button
                   type="button"

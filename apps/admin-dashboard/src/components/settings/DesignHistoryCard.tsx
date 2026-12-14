@@ -33,7 +33,7 @@ const LABELS: Record<Entry['label'], string> = {
   save: 'تغيير التصميم',
 };
 
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const iconBtn =
   'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer disabled:opacity-50';

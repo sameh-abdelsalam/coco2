@@ -12,7 +12,7 @@ import { CarrierAccountDialog } from '@/components/shipping/CarrierAccountDialog
 import { cairoFormat } from '@/lib/order-dates';
 import { DateLines } from '@/components/common/DateLines';
 
-const dateFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dateFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 
 /**
  * The store's account with a shipping company, from the saved company (not the page's draft): the

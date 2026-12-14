@@ -23,10 +23,10 @@ func TestMessagePieces(t *testing.T) {
 
 func TestWATimeAndQuiet(t *testing.T) {
 	cairo := time.FixedZone("EET", 2*60*60)
-	if got := waTime(time.Date(2026, 12, 10, 18, 5, 0, 0, time.UTC), cairo); got != "الخميس 10 ديسمبر، 8:05 م" {
+	if got := waTime(time.Date(2026, 12, 10, 18, 5, 0, 0, time.UTC), cairo); got != "الخميس 10/12، 8:05 م" {
 		t.Errorf("waTime: %q", got)
 	}
-	if got := waTime(time.Date(2026, 12, 10, 22, 0, 0, 0, time.UTC), cairo); got != "الجمعة 11 ديسمبر، 12:00 ص" {
+	if got := waTime(time.Date(2026, 12, 10, 22, 0, 0, 0, time.UTC), cairo); got != "الجمعة 11/12، 12:00 ص" {
 		t.Errorf("midnight: %q", got)
 	}
 	q := &QuietHours{From: 23, To: 9}

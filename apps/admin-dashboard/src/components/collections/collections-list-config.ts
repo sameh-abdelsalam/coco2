@@ -12,7 +12,7 @@ export const actionBtn = (primary: boolean) =>
     'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
     primary ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-transparent' : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)]',
   );
-export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '');
+export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit' }) : '');
 
 /** The accordion panels of a collection row. */
 export type CollectionPanel = 'amount' | 'status';

@@ -13,7 +13,7 @@ import { reportFailure } from '@/lib/api/records';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
-const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50';

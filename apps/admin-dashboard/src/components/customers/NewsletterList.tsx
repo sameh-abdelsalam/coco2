@@ -9,7 +9,7 @@ import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
-const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' });
 const btn =
   'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer';
 const COLUMNS = [

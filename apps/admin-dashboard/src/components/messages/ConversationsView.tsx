@@ -16,7 +16,7 @@ import type { OrderFromChat } from '@/components/orders/use-order-customer';
 import { cairoFormat } from '@/lib/order-dates';
 import { DateLines } from '@/components/common/DateLines';
 
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 const MAX_REPLY = 1000;
 
 /** Counts the live inbox events about one chat (or any chat when no id is given). */

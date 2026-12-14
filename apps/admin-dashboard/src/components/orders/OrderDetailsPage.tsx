@@ -192,11 +192,8 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           {/* The customer's file, by their number (unified numbering). */}
           {customer && (
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => openPage(`/customers/${customer.id}`)}
-                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[var(--c-brand)] underline underline-offset-2 cursor-pointer"
-              >
+              <button type="button" onClick={() => openPage(`/customers/${customer.id}`)} className={detailsSecondaryBtn}>
+                <UserRound className="w-3.5 h-3.5" />
                 فتح ملف العميل{' '}
                 <span dir="ltr" className="font-mono">
                   {customer.number}

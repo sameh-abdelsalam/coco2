@@ -7,7 +7,7 @@ import { notify, openPage } from '@/lib/notify';
 import { markNoticesRead, NOTICE_KINDS, type Notice } from '@/lib/notices';
 import { cairoFormat } from '@/lib/order-dates';
 
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 /** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
 const noticeTime = (iso: string) => {
   const d = new Date(iso);

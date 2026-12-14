@@ -46,7 +46,7 @@ const STATUS: Record<Delivery['status'], { label: string; tone: string }> = {
   pending: { label: 'إعادة المحاولة لاحقًا', tone: 'text-amber-700' },
   failed: { label: 'فشل', tone: 'text-rose-700' },
 };
-const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 
 /**
  * Webhooks out (storefront plan S6, owner 2026-11-29): addresses on the store's own systems that

@@ -23,7 +23,7 @@ export const MONEY_KINDS: Record<MoneyLine['kind'], string> = {
   charge: 'مبلغ على العميل من حالة مرتجع',
 };
 
-const timeFmt = cairoFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const timeFmt = cairoFormat({ day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
  * The financial report (owner, 2026-11-29), from the orders' money ledger: what came in and went
