@@ -75,12 +75,14 @@ func (h *Handler) image(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusRequestEntityTooLarge, "too_large", "حجم الصورة كبير جدًا.", map[string]string{"image": "حجم الصورة كبير جدًا."})
 		return
 	}
+	// Parts past the memory limit spill to temp files; remove them when the answer is sent.
+	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	large, err1 := readImage(r, "large", maxLargeSide)
 	small, err2 := readImage(r, "small", maxSmallSide)
 	// One format for both sizes: lists derive the thumb address from the large one
 	// (-l.webp -> -s.webp), so a mixed pair would point at a file that was never stored.
 	if err1 != nil || err2 != nil || large.ext != small.ext {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "الصورة غير صالحة.", map[string]string{"image": "اختر صورة JPG أو PNG أو WebP سليمة."})
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "الصورة غير صالحة.", map[string]string{"image": "اختر صورة JPG أو WebP سليمة."})
 		return
 	}
 	base := auth.TenantID(r).String() + "/" + time.Now().UTC().Format("2006/01") + "/" + uuid.NewString()
