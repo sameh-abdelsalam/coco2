@@ -52,7 +52,7 @@ export const clearPlatformMemory = () => {
  */
 export function usePlatformRead<T>(key: string, load: () => Promise<T>, again = 0, delay = 0) {
   const tick = usePlatformLive();
-  const [state, setState] = useState(() => ({ data: (seen.get(key)?.value as T | undefined) ?? null, failed: false }));
+  const [state, setState] = useState<{ data: T | null; failed: boolean }>(() => ({ data: (seen.get(key)?.value as T | undefined) ?? null, failed: false }));
   const last = useRef<{ key: string; again: number; tick: number } | null>(null);
   useEffect(() => {
     const prev = last.current;

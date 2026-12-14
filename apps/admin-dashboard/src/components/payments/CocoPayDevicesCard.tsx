@@ -22,14 +22,14 @@ export function CocoPayDevicesCard() {
   const isOwner = currentUser()?.role === 'owner';
   // Read again when a phone reports or a device is added or stopped (live area pay-devices); each
   // minute the card is drawn again so a silent phone shows offline without a read.
-  const seen = useRead('pay-devices', loadPayDevices, { areas: ['pay-devices'] });
-  const list = seen.data;
+  const devices = useRead('pay-devices', loadPayDevices, { areas: ['pay-devices'] });
+  const list = devices.data;
   /** The first read failed: never shown as "no devices". */
-  const failed = !!seen.error && !seen.data;
-  const reload = seen.reload;
+  const failed = !!devices.error && !devices.data;
+  const reload = devices.reload;
   useEffect(() => {
-    if (seen.error) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: seen.error });
-  }, [seen.error]);
+    if (devices.error) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: devices.error });
+  }, [devices.error]);
   const [, setAged] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setAged(Date.now()), 60_000);
