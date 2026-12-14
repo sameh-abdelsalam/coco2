@@ -30,7 +30,9 @@ func TestStorePages(t *testing.T) {
 		if _, err := tx.Exec(ctx, `UPDATE categories SET status = 'hidden' WHERE tenant_id = $1 AND slug = 'hidden'`, u.TenantID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO products (tenant_id, name, code, status) VALUES ($1, 'ساعة', 'W1', 'published'), ($1, 'مسودة', 'W2', 'draft')`, u.TenantID); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO products (tenant_id, name, code, status, category_name) VALUES
+			($1, 'ساعة', 'W1', 'published', 'ساعات'), ($1, 'مسودة', 'W2', 'draft', 'ساعات'),
+			($1, 'خاص', 'W3', 'published', 'مخفي')`, u.TenantID); err != nil {
 			return err
 		}
 		pages, err = StorePages(ctx, tx, u.TenantID, "https://hala.com")
