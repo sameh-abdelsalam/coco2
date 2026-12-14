@@ -63,6 +63,11 @@ func cssProblem(css string) string {
 }
 
 func cssURLAllowed(raw string) bool {
+	// Browsers read a backslash as a slash in an address and drop tabs and newlines, so
+	// "/\evil.example" and "/<tab>/evil.example" open as protocol-relative outside addresses.
+	if strings.ContainsAny(raw, "\\\t\r\n") {
+		return false
+	}
 	low := strings.ToLower(raw)
 	switch {
 	case raw == "" || strings.HasPrefix(raw, "#"):
