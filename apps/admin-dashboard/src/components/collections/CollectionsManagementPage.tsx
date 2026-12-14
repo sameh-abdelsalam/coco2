@@ -167,9 +167,9 @@ export const CollectionsManagementPage: React.FC = () => {
         bodyClassName="p-4 sm:p-5 space-y-3"
       >
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-3 gap-2">
-          <Stat label="لدى شركات الشحن والمندوبين" value={money(held.amount)} sub={`${held.count} طلب`} tone="text-amber-600" />
-          <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[var(--c-brand)]" />
+          <Stat label="لدى شركات الشحن والمندوبين" value={tiles ? money(held.amount) : '-'} sub={tiles ? `${held.count} طلب` : undefined} tone="text-amber-600" />
+          <Stat label="لم يُحصَّل بعد" value={tiles ? money(notCollected.amount) : '-'} sub={tiles ? `${notCollected.count} طلب في الطريق` : undefined} />
+          <Stat label="وُرِّد هذا الشهر" value={tiles ? money(remittedThisMonth.amount) : '-'} sub={tiles ? `${remittedThisMonth.count} طلب` : undefined} tone="text-[var(--c-brand)]" />
         </div>
       </Card>
 

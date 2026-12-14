@@ -160,10 +160,14 @@ export const ReturnsManagementPage: React.FC = () => {
 
       <Card icon={Undo2} title="ملخص المرتجعات" description="تكلفة شحن المرتجعات في الفترة، ومن يتحملها، والمبالغ المستحقة لك وعليك." bodyClassName="p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <Stat label="تكلفة شحن المرتجعات" value={money(shippingTotal)} />
-          <Stat label="يتحملها العملاء" value={money(customerShareTotal)} sub={`ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}`} />
-          <Stat label="مستحق للعملاء" value={money(owedToCustomers)} tone="text-amber-600" />
-          <Stat label="مستحق على العملاء" value={money(owedByCustomers)} tone="text-rose-600" />
+          <Stat label="تكلفة شحن المرتجعات" value={sums ? money(shippingTotal) : '-'} />
+          <Stat
+            label="يتحملها العملاء"
+            value={sums ? money(customerShareTotal) : '-'}
+            sub={sums ? `ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}` : undefined}
+          />
+          <Stat label="مستحق للعملاء" value={sums ? money(owedToCustomers) : '-'} tone="text-amber-600" />
+          <Stat label="مستحق على العملاء" value={sums ? money(owedByCustomers) : '-'} tone="text-rose-600" />
         </div>
       </Card>
 

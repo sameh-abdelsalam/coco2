@@ -4,7 +4,7 @@ import type { CsvColumn } from '@/components/data-table';
 import { COLLECTION_STATUSES, netAmount, type CollectionItem, type CollectionStatus } from '@/lib/collections-store';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
-export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) => s.id === id)!;
+export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) => s.id === id) ?? { id, label: 'حالة غير معروفة', color: 'text-[var(--c-text-2)]', solid: 'bg-[var(--c-line-strong)]' };
 
 /** A small action button inside the status accordion; the primary one is green. */
 export const actionBtn = (primary: boolean) =>
