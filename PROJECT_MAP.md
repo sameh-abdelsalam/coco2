@@ -44,7 +44,7 @@ Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
 Worker (`cmd/worker/main.go`, two copies `coco-worker` and `coco-worker-b`): every job runs under
 `db.Exclusive`, so one copy runs it and the other takes over if it stops (C8). Jobs: `orders-sweep`
 (every `orders.SweepEvery`, 15 s: order timers), `ads`, `webhooks`, `wa-deliver`, `carriers`, `carts`,
-`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`,
+`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`, `notifications-cleanup`,
 `meta-inbound`, `meta-send`, `meta-spend`, `meta-audiences`, `meta-cleanup`. Stores whose
 subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also reads CoCo Done's events.
 
@@ -88,7 +88,7 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `uploads` | 423 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
 | `attention` | 77 | "تحتاج تدخّلك" counters for every list and the sidebar |
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
-| `notify` | 175 | Notifications: `AddInTx` inside each event's transaction, list and mark-read routes by page (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
+| `notify` | 280 | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by page, hourly `Cleanup` (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
 | `paypage` | 127 | Customer payment page |
 | `billing` | 1871 | Subscription to CoCo through EasyKash: plans 3m/6m/9m with gift months and a 7-day free week (`plans.go`), pay link, HMAC-signed callback adds the plan months to `tenants.paid_until`; lock, close and purge of unpaid stores (`purge.go`, worker `store-purge`); refunds (`refund.go`); store details for the panel (`details.go`); `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | 130 | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |
@@ -98,7 +98,7 @@ subscription stopped are skipped (`db.StoreOpen`). With `COCO_DONE=on` it also r
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0107` (embedded, one server migrates at a time).
+Migrations: `services/api/migrations/0001` to `0108` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -31,10 +32,14 @@ func TestNotificationsByPage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tok, err := auth.SignJWT("s", auth.Claims{UserID: uuid.NewString(), TenantID: tid.String(), Role: "owner"}, time.Hour, time.Now())
-	if err != nil {
-		t.Fatal(err)
+	sign := func() string {
+		tok, err := auth.SignJWT("s", auth.Claims{UserID: uuid.NewString(), TenantID: tid.String(), Role: "owner"}, time.Hour, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok
 	}
+	tok := sign()
 	h := NewHandler(pool)
 	call := func(f http.HandlerFunc, method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -47,6 +52,7 @@ func TestNotificationsByPage(t *testing.T) {
 		Data   []Notification
 		Unread int
 		ByPage map[string]int
+		More   bool
 	}
 	list := func(page string) answer {
 		var a answer
@@ -64,5 +70,73 @@ func TestNotificationsByPage(t *testing.T) {
 	}
 	if a := list(""); len(a.Data) != 4 || a.Unread != 2 || a.ByPage["orders"] != 0 {
 		t.Fatalf("after read: %+v", a)
+	}
+	// Each member reads for themself: another one still has all 4 unread (owner, 2026-12-14).
+	mine := tok
+	tok = sign()
+	if a := list(""); a.Unread != 4 || a.Data[0].ReadAt != nil {
+		t.Fatalf("another member: %+v", a)
+	}
+	// One by id, then the older page: before=<id> returns only older ones.
+	first := list("").Data
+	if rec := call(h.read, http.MethodPost, "/notifications/read", `{"ids":[`+strconv.FormatInt(first[0].ID, 10)+`]}`); rec.Code != http.StatusNoContent {
+		t.Fatalf("read one: %d", rec.Code)
+	}
+	if a := list(""); a.Unread != 3 || a.More {
+		t.Fatalf("after reading one: %+v", a)
+	}
+	var older answer
+	if err := json.NewDecoder(call(h.list, http.MethodGet, "/notifications?before="+strconv.FormatInt(first[1].ID, 10), "").Body).Decode(&older); err != nil {
+		t.Fatal(err)
+	}
+	if len(older.Data) != 2 || older.Data[0].ID != first[2].ID {
+		t.Fatalf("older page: %+v", older)
+	}
+	tok = mine
+	if a := list(""); a.Unread != 2 {
+		t.Fatalf("first member unchanged: %+v", a)
+	}
+}
+
+// Cleanup deletes a notification read by someone after 90 days and any one after 180, and keeps the rest.
+func TestCleanup(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "nc-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	add := func(daysAgo int, read bool) {
+		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			var id int64
+			if err := tx.QueryRow(ctx, `INSERT INTO notifications (tenant_id, kind, title, created_at) VALUES ($1, 'channel', 't', NOW() - make_interval(days => $2)) RETURNING id`,
+				tid, daysAgo).Scan(&id); err != nil {
+				return err
+			}
+			if !read {
+				return nil
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO notification_reads (notification_id, user_id, tenant_id) VALUES ($1, $2, $3)`, id, uuid.New(), tid)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(100, true)  // read, older than 90 days: deleted
+	add(100, false) // unread, younger than 180: kept
+	add(200, false) // older than 180: deleted
+	add(10, true)   // recent: kept
+	if err := Cleanup(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1`, tid).Scan(&left)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if left != 2 {
+		t.Fatalf("left %d, want 2", left)
 	}
 }

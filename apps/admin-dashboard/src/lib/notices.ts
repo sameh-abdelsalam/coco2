@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   CircleDollarSign,
+  HandCoins,
   MessageCircle,
   PackageCheck,
   PackageMinus,
@@ -42,6 +43,7 @@ export const NOTICE_KINDS: Record<string, { icon: typeof Bell; tone: string }> =
   message: { icon: MessageCircle, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
   channel: { icon: PlugZap, tone: 'text-rose-700 bg-rose-50' },
   billing: { icon: CalendarClock, tone: 'text-amber-700 bg-amber-50' },
+  transfer_unmatched: { icon: HandCoins, tone: 'text-amber-700 bg-amber-50' },
 };
 
 /** Tells the bell to read again (a live notification, or the live stream came back). */
@@ -63,6 +65,8 @@ export interface NoticesAnswer {
   unread: number;
   /** Unread notifications per page (noticePage). */
   byPage: Record<string, number>;
+  /** Older ones are left: read them with before (the last id). */
+  more?: boolean;
 }
 
 const EMPTY: NoticesAnswer = { data: [], unread: 0, byPage: {} };
@@ -71,11 +75,14 @@ const inFlight = new Map<string, Promise<NoticesAnswer>>();
 
 /** A page's notifications (all of them for '' or home), and every page's unread count.
  * The bell, the menu and the page tab ask together: one request answers all of them. */
-export const fetchNotices = (page: string) => {
-  const key = page === 'home' ? '' : page;
+export const fetchNotices = (page: string, before = 0) => {
+  const q = new URLSearchParams();
+  if (page && page !== 'home') q.set('page', page);
+  if (before) q.set('before', String(before));
+  const key = q.toString();
   const running = inFlight.get(key);
   if (running) return running;
-  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?page=${encodeURIComponent(key)}` : ''}`).finally(() => inFlight.delete(key));
+  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?${key}` : ''}`).finally(() => inFlight.delete(key));
   inFlight.set(key, request);
   return request;
 };
@@ -112,5 +119,18 @@ export function useNotices(page: string) {
       off();
     };
   }, [load]);
-  return { ...answer, failed, loading, reload: load };
+  // «عرض المزيد»: the next older ones are added under the list; a live change reads the first page again.
+  const loadMore = useCallback(async () => {
+    const last = answer.data[answer.data.length - 1];
+    if (!last) return;
+    const mine = ticket.current;
+    try {
+      const next = await fetchNotices(page, last.id);
+      if (mine !== ticket.current) return;
+      setAnswer((a) => ({ ...next, data: [...a.data, ...next.data.filter((n) => !a.data.some((m) => m.id === n.id))] }));
+    } catch {
+      if (mine === ticket.current) setFailed(true);
+    }
+  }, [answer.data, page]);
+  return { ...answer, failed, loading, reload: load, loadMore };
 }

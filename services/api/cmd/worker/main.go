@@ -25,6 +25,7 @@ import (
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/mail"
 	"coco/services/api/internal/metachannels"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/idempotency"
 	"coco/services/api/internal/platform/logger"
@@ -342,6 +343,9 @@ func main() {
 				}
 				if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 					log.Error("idempotency cleanup failed", "error", err)
+				}
+				if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
+					log.Error("notifications cleanup failed", "error", err)
 				}
 			}
 			if time.Since(lastCartSweep) >= time.Minute {

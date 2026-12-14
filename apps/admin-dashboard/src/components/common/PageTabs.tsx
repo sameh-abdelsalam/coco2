@@ -78,6 +78,7 @@ export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonl
             failed={notices.failed}
             loading={notices.loading}
             onRetry={() => void notices.reload()}
+            onMore={notices.more ? notices.loadMore : undefined}
             empty="لا توجد إشعارات لهذه الصفحة. تظهر هنا أحداثها ومشكلاتها فور حدوثها."
           />
         </div>
