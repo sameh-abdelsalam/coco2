@@ -92,8 +92,8 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		return Status{}, err
 	}
 	st := Status{Price: prices["9m"]}
-	var inFreeWeek bool // no plan turned on from the platform panel either
-	if err = s.pool.QueryRow(ctx, `SELECT t.paid_until, `+db.FreeWeek+` FROM tenants t WHERE t.id = $1`, tid).Scan(&st.PaidUntil, &inFreeWeek); err != nil {
+	var onTrial bool
+	if err = s.pool.QueryRow(ctx, `SELECT t.paid_until, `+db.OnTrial+` FROM tenants t WHERE t.id = $1`, tid).Scan(&st.PaidUntil, &onTrial); err != nil {
 		return st, err
 	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
@@ -102,11 +102,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		if st.Plans, err = planViews(ctx, tx, tid, prices); err != nil {
 			return err
 		}
-		var paid bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM subscription_payments WHERE tenant_id = $1 AND status = 'paid')`, tid).Scan(&paid); err != nil {
-			return err
-		}
-		st.Trial = st.Active && !paid && inFreeWeek
+		st.Trial = st.Active && onTrial
 		var w Waiting
 		var status string
 		// The newest payment still open in its own window, opened after the last paid one.
@@ -231,7 +227,7 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 			WHERE tenant_id = $1 AND id = $2`, tid, pid, ref, method); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2) WHERE id = $1
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'paid' WHERE id = $1
 			RETURNING name, paid_until`, tid, months).Scan(&name, &until); err != nil {
 			return err
 		}

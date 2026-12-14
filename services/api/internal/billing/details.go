@@ -28,9 +28,10 @@ type StoreDetails struct {
 	CreatedAt time.Time  `json:"createdAt"`
 	PaidUntil *time.Time `json:"paidUntil"`
 	BlockedAt *time.Time `json:"blockedAt"`
-	Trial     bool       `json:"trial"`
-	Domains   []string   `json:"domains"`
-	Counts    struct {
+	// PeriodKind is what the current period is: trial, paid or manual (tenants.period_kind).
+	PeriodKind string   `json:"periodKind"`
+	Domains    []string `json:"domains"`
+	Counts     struct {
 		Orders    int `json:"orders"`
 		Products  int `json:"products"`
 		Customers int `json:"customers"`
@@ -82,9 +83,8 @@ func (s *Store) Details(ctx context.Context, tid uuid.UUID) (StoreDetails, error
 	d := StoreDetails{Domains: []string{}, Team: []TeamMember{}, Devices: []Device{}, Payments: []StorePayment{}, Log: []ActionEntry{}}
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `SELECT t.id, t.name, t.slug::text, t.status, `+db.StoreState+`, t.created_at, t.paid_until, t.blocked_at,
-				NOT EXISTS (SELECT 1 FROM subscription_payments p WHERE p.tenant_id = t.id AND p.status = 'paid')
-				AND `+db.FreeWeek+`
-			FROM tenants t WHERE t.id = $1`, tid).Scan(&d.ID, &d.Name, &d.Slug, &d.Status, &d.State, &d.CreatedAt, &d.PaidUntil, &d.BlockedAt, &d.Trial)
+				t.period_kind
+			FROM tenants t WHERE t.id = $1`, tid).Scan(&d.ID, &d.Name, &d.Slug, &d.Status, &d.State, &d.CreatedAt, &d.PaidUntil, &d.BlockedAt, &d.PeriodKind)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoStore
 		}

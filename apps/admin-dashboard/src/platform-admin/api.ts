@@ -68,7 +68,8 @@ export interface StoreRow {
   lastAmount: number | null;
   lastMethod: string;
   lastPlan: '' | '3m' | '6m' | '9m';
-  trial: boolean;
+  /** What the current period is (tenants.period_kind): free trial, paid, or turned on by hand. */
+  periodKind: PeriodKind;
 }
 
 /** The services the platform can turn off for one store. */
@@ -83,7 +84,8 @@ export interface StoreDetails {
   createdAt: string;
   paidUntil: string | null;
   blockedAt: string | null;
-  trial: boolean;
+  /** What the current period is (tenants.period_kind): free trial, paid, or turned on by hand. */
+  periodKind: PeriodKind;
   domains: string[];
   counts: { orders: number; products: number; customers: number };
   team: { name: string; phone: string; email: string; role: string; active: boolean; createdAt: string; signedInAt: string | null }[];
@@ -103,6 +105,15 @@ export interface PaymentRow {
   createdAt: string;
   paidAt: string | null;
 }
+
+export type PeriodKind = 'trial' | 'paid' | 'manual';
+
+/** The period's name on every panel screen, running or ended (owner 2026-12-14). */
+export const PERIOD_NAME: Record<PeriodKind, { running: string; ended: string }> = {
+  trial: { running: 'تجربة مجانية', ended: 'انتهت التجربة المجانية' },
+  paid: { running: 'اشتراك مدفوع', ended: 'انتهى الاشتراك المدفوع' },
+  manual: { running: 'تفعيل يدوي', ended: 'انتهى التفعيل اليدوي' },
+};
 
 export interface Page<T, Tab extends string> {
   data: T[];

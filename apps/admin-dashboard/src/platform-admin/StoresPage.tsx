@@ -15,7 +15,7 @@ import { chipCls, integerDigits } from '@/components/common/form';
 import { formatCairoTime } from '@/lib/order-dates';
 import { formatTwoPartName } from '@/lib/names';
 import { notify } from '@/lib/notify';
-import { platformApi, type StoreRow } from './api';
+import { PERIOD_NAME, platformApi, type StoreRow } from './api';
 import { useList } from './use-list';
 import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
@@ -134,10 +134,12 @@ export function StoresPage() {
                       <AccordionCell open={acc.isOpen(s.id, 'payments')} onClick={() => acc.toggle(s.id, 'payments')} title="سجل الدفعات">
                         {s.subscribed ? (
                           <span className="text-[var(--c-brand)]">
-                            {s.trial ? 'مجاني حتى' : 'حتى'} {day(s.paidUntil!)}
+                            {PERIOD_NAME[s.periodKind].running} حتى {day(s.paidUntil!)}
                           </span>
                         ) : s.paidUntil ? (
-                          <span className="text-amber-800">انتهى {day(s.paidUntil)}</span>
+                          <span className="text-amber-800">
+                            {PERIOD_NAME[s.periodKind].ended} {day(s.paidUntil)}
+                          </span>
                         ) : (
                           <span className="text-[var(--c-muted)]">لا يوجد</span>
                         )}
@@ -265,7 +267,10 @@ export function StoresPage() {
             </div>
           ) : action?.kind === 'trial' ? (
             <div className="space-y-2">
-              <p>يبدأ المتجر تجربة مجانية من الآن للمدة المكتوبة، وتظهر لصاحبه شريط التجربة، ثم صفحة الاشتراك عند نهايتها.</p>
+              <p>
+                {action.store.status === 'suspended' ? 'تبدأ التجربة من الآن، ويبقى المتجر متوقفًا حتى يُشغَّل. ' : 'يبدأ المتجر تجربة مجانية من الآن للمدة المكتوبة، '}
+                ويرى صاحبه أنه في تجربة مجانية، ثم صفحة الاشتراك عند نهايتها. لا تُفعَّل فوق اشتراك ما زال ساريًا.
+              </p>
               <div className="flex items-center gap-2">
                 <Input
                   value={trial.amount}

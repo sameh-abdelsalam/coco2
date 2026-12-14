@@ -8,7 +8,7 @@ import { AccordionFields, DetailsTable } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
-import { platformApi } from './api';
+import { PERIOD_NAME, platformApi } from './api';
 import { usePlatformRead } from './use-list';
 import { integerDigits } from '@/components/common/form';
 
@@ -94,7 +94,8 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
             { label: 'الرابط', value: d.slug, ltr: true },
             { label: 'النطاقات', value: d.domains.join('، ') },
             { label: 'الحالة الآن', value: d.status === 'blocked' ? `محظور منذ ${text(d.blockedAt)}` : d.status === 'suspended' ? 'موقوف من الإدارة' : STATE[d.state] },
-            { label: d.trial ? 'التجربة المجانية حتى' : 'الاشتراك حتى', value: at(d.paidUntil) },
+            { label: 'المدة الحالية', value: d.paidUntil && new Date(d.paidUntil).getTime() > Date.now() ? PERIOD_NAME[d.periodKind].running : PERIOD_NAME[d.periodKind].ended },
+            { label: 'تنتهي في', value: at(d.paidUntil) },
             { label: 'أُنشئ', value: at(d.createdAt) },
             { label: 'الطلبات', value: String(d.counts.orders) },
             { label: 'المنتجات', value: String(d.counts.products) },

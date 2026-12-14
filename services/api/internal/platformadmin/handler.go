@@ -93,6 +93,10 @@ func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
 		httpx.Error(w, http.StatusConflict, "store_blocked", "المتجر محظور، وفك الحظر هو الطريق لفتحه.", nil)
 		return
 	}
+	if errors.Is(err, billing.ErrPlanRunning) {
+		httpx.Error(w, http.StatusConflict, "plan_running", "المتجر في اشتراك ما زال ساريًا؛ التجربة المجانية تُفعّل بعد انتهائه أو بعد إيقافه.", nil)
+		return
+	}
 	h.log.Error("platform admin "+what, "err", err)
 	httpx.Internal(w)
 }
