@@ -113,11 +113,11 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'أرجع', value: String(c.rating?.returned ?? c.returnedOrders ?? 0) },
               { label: 'نسبة الاستلام', value: c.rating?.rate == null ? 'عميل جديد' : `${c.rating.rate}%` },
               { label: 'نسبة الإرجاع', value: `${c.rating?.returnRate ?? 0}%` },
-              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] },
+              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] ?? TIER_ACTIONS.new },
             ]}
           />
           <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[var(--c-text-2)]'}>
-            {TIER_ADVICE[tier]} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
+            {TIER_ADVICE[tier] ?? TIER_ADVICE.new} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
         </Card>
 

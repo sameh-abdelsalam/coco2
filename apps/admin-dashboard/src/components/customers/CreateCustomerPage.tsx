@@ -34,6 +34,9 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   const handleSave = async () => {
     if (savingRef.current) return;
+    // Held from the first press: the duplicate-number checks below await the server, and a
+    // second press during them would save the customer twice.
+    savingRef.current = true;
     const list: FieldErrors = {};
     if (!name.trim()) list.name ??= 'اكتب اسم العميل.';
     // Only new or changed numbers are checked, so an old record with an unusual number can still be saved.
@@ -51,6 +54,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
     if (!governorate) list.governorate ??= 'اختر المحافظة.';
     setErrors(list);
     if (Object.keys(list).length) {
+      savingRef.current = false;
       scrollToFirstError();
       return;
     }
@@ -65,7 +69,6 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       blocked,
       blockedReason: blocked ? blockedReason.trim() : '',
     };
-    savingRef.current = true;
     setSaving(true);
     try {
       const error = await saveCustomer(existing?.id, data);

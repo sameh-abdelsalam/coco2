@@ -9,13 +9,17 @@ import { notify } from '@/lib/notify';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' });
+const subscribedOn = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d);
+};
 const btn =
   'motion-micro motion-press inline-flex items-center justify-center w-8 h-8 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-text)] cursor-pointer';
 const COLUMNS = [
   { header: 'البريد الإلكتروني', value: (s: Subscriber) => s.email },
   { header: 'الموبايل', value: (s: Subscriber) => s.phone },
   { header: 'مكان الاشتراك', value: (s: Subscriber) => s.source },
-  { header: 'تاريخ الاشتراك', value: (s: Subscriber) => dateFmt.format(new Date(s.createdAt)) },
+  { header: 'تاريخ الاشتراك', value: (s: Subscriber) => subscribedOn(s.createdAt) },
 ];
 
 /**
@@ -30,7 +34,7 @@ export function NewsletterList() {
   const [deleting, setDeleting] = useState<Subscriber | null>(null);
 
   const q = search.trim().toLowerCase();
-  const all = (subscribers.data ?? []).filter((s) => !q || s.email.includes(q) || s.phone.includes(q));
+  const all = (subscribers.data ?? []).filter((s) => !q || s.email.toLowerCase().includes(q) || s.phone.includes(q));
   const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const rows = all.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -77,7 +81,7 @@ export function NewsletterList() {
                   <td className="py-2 px-1.5" dir="ltr">
                     {s.source || '-'}
                   </td>
-                  <td className="py-2 px-1.5">{dateFmt.format(new Date(s.createdAt))}</td>
+                  <td className="py-2 px-1.5">{subscribedOn(s.createdAt)}</td>
                   <td className="py-2 px-1.5">
                     <button type="button" className={btn} title="حذف" aria-label={`حذف ${s.email}`} onClick={() => setDeleting(s)}>
                       <Trash2 className="w-3.5 h-3.5 text-rose-700" />
