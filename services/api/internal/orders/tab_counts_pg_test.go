@@ -21,7 +21,7 @@ func TestKeptTabCountsMatchRealCounts(t *testing.T) {
 
 	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		steps := []string{
-			`UPDATE orders SET status_view = 'cancelled' WHERE tenant_id = $1 AND id IN (SELECT id FROM orders WHERE tenant_id = $1 ORDER BY id LIMIT 5)`,
+			`UPDATE orders SET status_view = 'cancelled_manual' WHERE tenant_id = $1 AND id IN (SELECT id FROM orders WHERE tenant_id = $1 ORDER BY id LIMIT 5)`,
 			`UPDATE orders SET waits_for_transfer = NOT waits_for_transfer WHERE tenant_id = $1 AND id IN (SELECT id FROM orders WHERE tenant_id = $1 ORDER BY id DESC LIMIT 4)`,
 			`UPDATE orders SET needs_action_reason = CASE WHEN needs_action_reason = '' THEN 'x' ELSE '' END WHERE tenant_id = $1 AND id IN (SELECT id FROM orders WHERE tenant_id = $1 ORDER BY order_number LIMIT 6)`,
 			`UPDATE orders SET customer_name = customer_name || ' ' WHERE tenant_id = $1`,
