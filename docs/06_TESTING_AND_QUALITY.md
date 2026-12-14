@@ -1,18 +1,20 @@
 # 06. Testing and quality
 
-What is checked, where, and when (checked against `.github/workflows/` 2026-12-07). A red check blocks
-the merge; merging into `main` deploys.
+What is checked, where, and when (checked against `.github/workflows/` 2026-12-14). Tests run on
+GitHub, never on the owner's computer (owner, 2026-12-09): push the branch, open a draft pull
+request, and CI runs the jobs below. Whether a red check blocks the merge is a GitHub branch
+setting, not something in this repo; merging into `main` deploys.
 
 ## 1. On every pull request (`ci.yml`, only the parts a change touches)
 
 | Part | Checks |
 | --- | --- |
-| `services/api` | `go build`, `go vet`, `staticcheck` (v0.8.2; `staticcheck.conf`), `gofmt`, `go test -count=1 -p 1 ./...` on real PostgreSQL 18 and Redis 8, `govulncheck` |
+| `services/api` | `go build`, `go vet`, `staticcheck` (v0.8.2; `staticcheck.conf`), `gofmt`, `go test -count=1 -p 1 ./...` on real PostgreSQL 18 and Redis 8 (no `-race` job), `govulncheck` (unpinned, `@latest`) |
 | `services/coco-done` | `go build`, `go vet`, `staticcheck`, `gofmt`, `go test`, `govulncheck` |
 | `apps/admin-dashboard` | Prettier, `npm audit` (high, shipped packages), `tsc --noEmit -p tsconfig.app.json`, unit tests (Vitest), copy rules (`tools/copy-rules.mjs`: forbidden words, digits, emoji, name, tatweel), `npm run build` |
 | `apps/storefront` | Prettier, `npm audit`, `tsc --noEmit`, unit tests (Vitest), copy rules, `npm run build` |
 | `apps/landing-site` | Prettier, `npm audit`, `tsc --noEmit`, copy rules, `npm run build` (no unit tests) |
-| docs (every pull request) | `node tools/docs-check.mjs` |
+| docs (every pull request) | `node tools/docs-check.mjs` only; copy rules run in the three web jobs, not on docs |
 | `deploy/`, `tools/`, hooks, `apps/coco-js`, `e2e/` | shell scripts parse (`bash -n`), node scripts parse (`node --check`, including `apps/coco-js/coco.js`) |
 
 `e2e.yml` (every pull request): Playwright on the real API, worker, PostgreSQL, Redis and dashboard:
@@ -29,7 +31,8 @@ amounts exact, store isolation, wrong input and double submit never a server err
 
 ## 3. Locally
 
-Every check runs through `bash tools/test-quiet.sh <dir> <command>` (failures and one `DONE` line).
+The owner's rule is GitHub-only testing (above). In a sandbox or CI-like machine the same checks
+run through `bash tools/test-quiet.sh <dir> <command>` (failures and one `DONE` line).
 Database tests need `TEST_DATABASE_URL=postgres://coco@localhost:5433/coco_test?sslmode=disable`
 after `bash tools/testdb.sh start`; without it they are skipped.
 
@@ -37,3 +40,5 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 
 - The dashboard has an `oxlint` script (`npm run lint`) but CI does not run it; the store and intro site have no linter. No coverage report; Go has `staticcheck` since 2026-12-07. `/code-review` reviews a change only when run (before every merge); a linter in CI would check every change by itself.
 - `apps/coco-js` has no test or build job; CI only parses `coco.js` (`node --check`) in the infra job.
+- No Dependabot, CodeQL or secret-scanning workflow in the repo; actions and `govulncheck` are
+  not pinned to a commit. An API-only change does not run the CoCo Pay workflow.
