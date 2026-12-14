@@ -73,7 +73,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-brand-soft)] text-[#25D366] border border-[var(--c-brand)]/30"
+              className="motion-micro p-1.5 rounded-icon bg-[var(--c-brand-soft)] border border-[var(--c-brand)]/30"
             >
               <WhatsAppIcon className="w-3.5 h-3.5" />
             </a>

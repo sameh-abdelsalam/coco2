@@ -67,7 +67,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[var(--c-text)]">{refund ? 'رد المبلغ للعميل' : 'تسجيل مبلغ محصّل من العميل'}</h3>
+          <h3 id="case-money-title" className="text-sm font-bold text-[var(--c-text)]">{refund ? 'رد المبلغ للعميل' : 'تسجيل مبلغ محصّل من العميل'}</h3>
           <p className="text-[11px] text-[var(--c-text-2)] font-mono">{c.orderNumber}</p>
         </div>
         <button
@@ -129,11 +129,12 @@ export function CaseMoneyDialog({ request, onClose }: { request: CaseMoneyReques
   const presence = usePresence(request);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="case-money-title"
           dir="rtl"
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"

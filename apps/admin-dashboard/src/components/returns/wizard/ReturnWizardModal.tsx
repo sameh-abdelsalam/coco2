@@ -102,11 +102,11 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
   return (
     <>
       <header className="p-4 sm:p-5 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-[var(--c-text)]">{title}</h3>
+        <h3 id="return-wizard-title" className="text-sm font-bold text-[var(--c-text)]">{title}</h3>
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || w.saving}
           aria-label="إغلاق"
           className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
         >
@@ -132,12 +132,12 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
           </div>
           <footer className="px-4 sm:px-5 py-3 border-t border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-2">
             {w.stepIndex > 0 ? (
-              <button type="button" onClick={w.back} disabled={closing} className={secondaryBtn}>
+              <button type="button" onClick={w.back} disabled={closing || w.saving} className={secondaryBtn}>
                 <ArrowRight className="w-4 h-4" />
                 السابق
               </button>
             ) : (
-              <button type="button" onClick={onClose} disabled={closing} className={secondaryBtn}>
+              <button type="button" onClick={onClose} disabled={closing || w.saving} className={secondaryBtn}>
                 إلغاء
               </button>
             )}
@@ -173,6 +173,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="return-wizard-title"
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
           data-state={presence.state}

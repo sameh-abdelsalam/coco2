@@ -149,7 +149,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
                 rel="noreferrer"
                 className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[var(--c-brand)]/30 bg-[var(--c-brand-soft)] text-[var(--c-brand)] font-bold hover:bg-[var(--c-brand-soft)]"
               >
-                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                <WhatsAppIcon className="w-3.5 h-3.5" />
                 تأكيد عبر واتساب
               </a>
             </div>
