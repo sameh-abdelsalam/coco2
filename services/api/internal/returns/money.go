@@ -68,6 +68,11 @@ type moneyInput struct {
 	Items        []ReturnItem // priced from the order
 	Replacements []orders.ReplacementItem
 	OrderNet     money.Piasters // what the customer paid on the order (transfers and collections less refunds)
+	// Promised is what earlier open cases of the same order already owe the customer: two cases
+	// each claiming against the whole amount paid would promise more than the order ever took,
+	// and the refund (capped at what was paid) would silently close the rest.
+	Promised money.Piasters
+	HasOrder bool
 	// Carrier is the shipping method that carried the order (its prices are the return trip's).
 	Carrier string
 	Apps    []integrations.Integration
@@ -177,13 +182,17 @@ func computeMoney(in moneyInput) CaseMoney {
 			}
 		}
 	}
+	available := max(in.OrderNet-in.Promised, 0)
 	switch in.Type {
 	case "refusal":
-		m.PaidDefault = max(in.OrderNet, 0)
+		m.PaidDefault = available
 	case "return":
-		m.PaidDefault = max(min(m.ItemsValue, in.OrderNet), 0)
+		m.PaidDefault = max(min(m.ItemsValue, available), 0)
 	default:
 		m.PaidDefault = max(-m.Difference, 0)
+		if in.HasOrder {
+			m.PaidDefault = min(m.PaidDefault, available)
+		}
 	}
 	m.Paid = m.PaidDefault
 	if in.Choices.PaidOverride != nil {
@@ -244,7 +253,7 @@ func computeMoney(in moneyInput) CaseMoney {
 // caseMoneyInTx computes a case's money inside the caller's transaction: the order's ledger, the
 // store's shipping methods and the merchant's choices. Errors use the return window's fields.
 func caseMoneyInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase, original *orders.OrderView,
-	replacements []orders.ReplacementItem, choices MoneyChoices) (CaseMoney, FieldErrors, error) {
+	replacements []orders.ReplacementItem, choices MoneyChoices, excludeCaseID string) (CaseMoney, FieldErrors, error) {
 	apps, err := integrations.ListInTx(ctx, tx, tid)
 	if err != nil {
 		return CaseMoney{}, nil, err
@@ -253,8 +262,17 @@ func caseMoneyInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase, 
 		Replacements: replacements, Apps: apps, Choices: choices}
 	if original != nil {
 		in.OrderNet = original.MoneySummary.Net
+		in.HasOrder = true
 		in.Area = original.CustomerArea
 		in.Carrier = original.Carrier
+		// What earlier open cases of this order already promise the customer (the case being
+		// edited is not counted against itself).
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(GREATEST(paid_by_customer_piasters
+			- customer_share_piasters - surcharge_piasters, 0)), 0)::bigint FROM return_cases
+			WHERE tenant_id = $1 AND order_id = coco_uuid($2) AND money_status = 'refund_pending'
+			AND ($3 = '' OR id <> coco_uuid($3))`, tid, original.ID, excludeCaseID).Scan(&in.Promised); err != nil {
+			return CaseMoney{}, nil, err
+		}
 	}
 	m := computeMoney(in)
 	errs := FieldErrors{}
@@ -302,7 +320,7 @@ func (s *Store) Quote(ctx context.Context, tid uuid.UUID, req QuoteRequest) (Cas
 			PricesFromOrder(c.Items, o.Items)
 		}
 		var err error
-		m, errs, err = caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money)
+		m, errs, err = caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money, req.EditID)
 		if err != nil || prev == nil {
 			return err
 		}

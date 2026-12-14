@@ -240,3 +240,18 @@ func TestCaseMoneyNeverNegativeShare(t *testing.T) {
 		t.Fatal("a closed case owing the customer must stay in attention")
 	}
 }
+
+// Two cases of one order never promise more than the customer paid: what an earlier open case
+// already owes comes off what the next case can claim.
+func TestComputeMoneyPromised(t *testing.T) {
+	shirt := []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 60000, Condition: "good"}}
+	in := moneyInput{Type: "return", FaultBy: "store", Governorate: "القاهرة", Items: shirt,
+		Apps: couriers(nil), OrderNet: 100000, Promised: 60000, HasOrder: true}
+	if m := computeMoney(in); m.PaidDefault != 40000 || m.Paid != 40000 {
+		t.Fatalf("second case claims only the rest: %+v", m)
+	}
+	in.Promised = 100000
+	if m := computeMoney(in); m.Paid != 0 || m.Balance > 0 {
+		t.Fatalf("nothing left to promise: %+v", m)
+	}
+}

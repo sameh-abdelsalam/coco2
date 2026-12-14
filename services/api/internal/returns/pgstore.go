@@ -32,7 +32,7 @@ func scanCase(row pgx.Row) (ReturnCase, error) {
 	return c, err
 }
 
-func loadItems(ctx context.Context, tx pgx.Tx, list []ReturnCase) error {
+func loadItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, list []ReturnCase) error {
 	if len(list) == 0 {
 		return nil
 	}
@@ -44,7 +44,7 @@ func loadItems(ctx context.Context, tx pgx.Tx, list []ReturnCase) error {
 		list[i].Items = []ReturnItem{}
 	}
 	rows, err := tx.Query(ctx, `SELECT return_case_id::text, name, variant, quantity, unit_price_piasters, condition
-		FROM return_items WHERE return_case_id = ANY(coco_uuids($1)) ORDER BY return_case_id, position`, ids)
+		FROM return_items WHERE tenant_id = $1 AND return_case_id = ANY(coco_uuids($2)) ORDER BY return_case_id, position`, tid, ids)
 	if err != nil {
 		return err
 	}
@@ -60,12 +60,12 @@ func loadItems(ctx context.Context, tx pgx.Tx, list []ReturnCase) error {
 	return rows.Err()
 }
 
-func queryCases(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]ReturnCase, error) {
-	return queryCasesTail(ctx, tx, where+" ORDER BY created_at DESC", args...)
+func queryCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, where string, args ...any) ([]ReturnCase, error) {
+	return queryCasesTail(ctx, tx, tid, where+" ORDER BY created_at DESC", args...)
 }
 
 // queryCasesTail reads cases matching a condition followed by its own order and limit.
-func queryCasesTail(ctx context.Context, tx pgx.Tx, whereAndTail string, args ...any) ([]ReturnCase, error) {
+func queryCasesTail(ctx context.Context, tx pgx.Tx, tid uuid.UUID, whereAndTail string, args ...any) ([]ReturnCase, error) {
 	rows, err := tx.Query(ctx, `SELECT `+caseColumns+` FROM return_cases WHERE `+whereAndTail, args...)
 	if err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func queryCasesTail(ctx context.Context, tx pgx.Tx, whereAndTail string, args ..
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return list, loadItems(ctx, tx, list)
+	return list, loadItems(ctx, tx, tid, list)
 }
 
 func loadCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (ReturnCase, error) {
@@ -92,7 +92,7 @@ func loadCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (ReturnC
 		return c, err
 	}
 	list := []ReturnCase{c}
-	err = loadItems(ctx, tx, list)
+	err = loadItems(ctx, tx, tid, list)
 	return list[0], err
 }
 
