@@ -39,7 +39,7 @@ const app = document.getElementById('app');
 // The page is plain HTML: every value written by the store (its name, the wallet app and numbers)
 // or by the customer (the reference) goes in as text, never markup.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
+const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
 let timer;
 
 function left(deadline) {

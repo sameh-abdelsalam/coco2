@@ -9,13 +9,13 @@ import (
 )
 
 // A cart answer is private (no-store) even when it is an error, and cart writes stop at
-// 120 in 10 minutes from one address, so coupon guessing through cart patches is bounded.
+// 600 in 10 minutes from one address, so coupon guessing through cart patches is bounded.
 func TestCartRoutesPrivateAndLimited(t *testing.T) {
 	h := &Handler{limiter: countLimiter{}}
 	r := chi.NewRouter()
 	h.Routes(r)
 	var last *httptest.ResponseRecorder
-	for i := 0; i < 121; i++ {
+	for i := 0; i < 601; i++ {
 		req := httptest.NewRequest(http.MethodPatch, "/carts/not-a-uuid", nil)
 		req.RemoteAddr = "41.1.1.1:5000"
 		last = httptest.NewRecorder()
@@ -25,7 +25,7 @@ func TestCartRoutesPrivateAndLimited(t *testing.T) {
 		}
 	}
 	if last.Code != http.StatusTooManyRequests {
-		t.Fatalf("cart write 121 answered %d, want 429", last.Code)
+		t.Fatalf("cart write 601 answered %d, want 429", last.Code)
 	}
 	req := httptest.NewRequest(http.MethodGet, "/carts/not-a-uuid", nil)
 	rec := httptest.NewRecorder()

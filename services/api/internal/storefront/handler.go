@@ -36,11 +36,12 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.limit("events", 600, 10*time.Minute)).Post("/events", h.event)
 	// Cart writes answer with the customer's details and price a typed coupon, so they are
 	// private (no-store) and counted tighter than the store-wide visitor limit: a script
-	// guessing coupon codes or opening carts in bulk stops here, a buyer never reaches it.
-	r.With(h.limit("cart", 120, 10*time.Minute), private).Post("/carts", h.createCart)
+	// guessing coupon codes or opening carts in bulk stops here. 600, like events: many buyers
+	// share one mobile carrier address.
+	r.With(h.limit("cart", 600, 10*time.Minute), private).Post("/carts", h.createCart)
 	r.With(h.limit("restore", 60, 10*time.Minute), private).Get("/carts/restore/{token}", h.restoreCart)
 	r.With(private).Get("/carts/{id}", h.getCart)
-	r.With(h.limit("cart", 120, 10*time.Minute), private).Patch("/carts/{id}", h.updateCart)
+	r.With(h.limit("cart", 600, 10*time.Minute), private).Patch("/carts/{id}", h.updateCart)
 	r.With(h.limit("checkout", 20, time.Hour), private).Post("/carts/{id}/checkout", h.checkout)
 	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.

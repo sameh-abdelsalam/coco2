@@ -156,16 +156,6 @@ func (s *Store) Activate(ctx context.Context, tid uuid.UUID, planID string) (*ti
 	// granted, the panel would show an error and a retry would grant the months twice.
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var status string
-		if err := tx.QueryRow(ctx, `SELECT status FROM tenants WHERE id = $1 FOR UPDATE`, tid).Scan(&status); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNoStore
-			}
-			return err
-		}
-		if status == "blocked" {
-			return ErrStoreBlocked
-		}
 		err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'manual'
 			WHERE id = $1 RETURNING paid_until`, tid, p.Paid+p.Gift).Scan(&until)
 		if errors.Is(err, pgx.ErrNoRows) {

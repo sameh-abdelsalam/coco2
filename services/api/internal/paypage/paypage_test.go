@@ -28,7 +28,7 @@ func TestPageCSPAndSubmitTimeout(t *testing.T) {
 			t.Fatalf("CSP %q misses %q", csp, want)
 		}
 	}
-	if !strings.Contains(string(page), "AbortController") || !strings.Contains(string(page), "minimumFractionDigits: 2") {
+	if !strings.Contains(string(page), "AbortController") || !strings.Contains(string(page), "maximumFractionDigits: 2") {
 		t.Fatal("page submit timeout or money format missing")
 	}
 }
