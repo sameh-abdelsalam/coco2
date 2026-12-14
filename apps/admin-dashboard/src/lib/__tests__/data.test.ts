@@ -48,6 +48,11 @@ describe('order dates on the Cairo clock', () => {
   });
   it('is Cairo time, not the device time', () => expect(parseOrderDate('2026/01/15 02:00')!.toISOString()).toBe('2026-01-15T00:00:00.000Z'));
   it('rejects text that is not a date', () => expect(parseOrderDate('yesterday')).toBeUndefined());
+  it('rejects a day or time that does not exist', () => {
+    expect(parseOrderDate('2026/13/40 10:00')).toBeUndefined();
+    expect(parseOrderDate('2026/02/31 10:00')).toBeUndefined();
+    expect(parseOrderDate('2026/12/10 25:00')).toBeUndefined();
+  });
 });
 
 describe('names and payment', () => {

@@ -54,6 +54,8 @@ describe('carrier billing', () => {
     expect(typeof applyAccountAction(invoice, { kind: 'adjust', amount: 10 })).toBe('string');
     expect(typeof applyAccountAction(invoice, { kind: 'adjust', amount: -1, note: 'x' })).toBe('string');
     expect(applyAccountAction(prepaid, { kind: 'adjust', amount: 40, note: 'جرد' })).toMatchObject({ change: -60, after: 40 });
+    expect(typeof applyAccountAction(prepaid, { kind: 'adjust', amount: Number.NaN, note: 'جرد' })).toBe('string');
+    expect(typeof applyAccountAction(prepaid, { kind: 'topup', amount: Number.POSITIVE_INFINITY })).toBe('string');
   });
 });
 

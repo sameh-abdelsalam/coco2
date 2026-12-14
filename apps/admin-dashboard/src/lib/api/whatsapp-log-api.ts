@@ -43,14 +43,14 @@ export const WA_STATUS: Record<WaLogStatus, { label: string; cls: string }> = {
 
 export const fetchWaLog = (tab: WaLogTab, page: number) => api<WaLogPage>('GET', `/admin/whatsapp/messages?page=${page}${tab === 'all' ? '' : `&status=${tab}`}`);
 
-/** "2026/11/30 2:05 PM" with English digits, 12 hours (owner, 2026-12-13). */
-export const formatWaTime = (iso?: string) =>
-  iso
-    ? new Date(iso)
-        .toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true })
-        .replace(',', '')
-        .replace(/am|pm/, (p) => p.toUpperCase())
-    : '';
+/** "30/11/2026 2:05 PM" with English digits, 12 hours (owner, 2026-12-13); empty for no date. */
+export const formatWaTime = (iso?: string) => {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return '';
+  return new Date(iso)
+    .toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true })
+    .replace(',', '')
+    .replace(/am|pm/, (p) => p.toUpperCase());
+};
 
-/** Shows a stored international number (2010...) as the local one (010...). */
-export const localPhone = (p: string) => (p.startsWith('20') ? `0${p.slice(2)}` : p);
+/** Shows a stored international number (2010...) as the local one (010...); anything else as it is. */
+export const localPhone = (p: string) => (/^20\d{10}$/.test(p) ? `0${p.slice(2)}` : p);
