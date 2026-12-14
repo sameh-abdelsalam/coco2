@@ -9,6 +9,7 @@ import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import { formatMoney } from '@/lib/money';
 import { periodLabel, stateOf, typeLabel } from './discounts-list-config';
+import { leavingProps } from '@/lib/collection';
 
 type Props = {
   d: Discount;
@@ -29,7 +30,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
   const [asking, setAsking] = React.useState(false);
   return (
     <React.Fragment>
-      <tr
+      <tr {...leavingProps(d.id)}
         aria-selected={selected}
         className={cn(
           'motion-micro group cursor-default',
