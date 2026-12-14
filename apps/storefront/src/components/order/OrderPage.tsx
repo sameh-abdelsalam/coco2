@@ -62,7 +62,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   // (a hidden tab costs no reads), and at once when the customer comes back to it.
   useEffect(() => {
     if (!order?.awaitingTransfer) return;
-    const look = () => document.visibilityState === 'visible' && load(order.orderNumber, phone, true);
+    const look = () => document.visibilityState === 'visible' && load(order.orderNumber, normalizeEgyptianPhone(phone), true);
     const timer = setInterval(look, REFRESH_MS);
     document.addEventListener('visibilitychange', look);
     return () => {
