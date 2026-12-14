@@ -118,8 +118,8 @@ func TestInsights(t *testing.T) {
 	if c := got.Customers; c.Buyers != 2 || c.Returning != 1 || c.New != 1 || len(c.Top) != 2 || c.Top[0].Received != 60000 || c.Top[0].Phone != "01022222222" || c.Top[0].Orders != 2 {
 		t.Fatalf("customers: %+v", c)
 	}
-	// "SALE10" and "sale10" are one code.
-	if len(got.Discounts) != 1 || got.Discounts[0].Orders != 2 || got.Discounts[0].Discount != 10000 || got.Discounts[0].Sales != 100000 {
+	// "SALE10" and "sale10" are one code; sales count only what was kept (b sent both pieces back).
+	if len(got.Discounts) != 1 || got.Discounts[0].Orders != 2 || got.Discounts[0].Discount != 10000 || got.Discounts[0].Sales != 40000 {
 		t.Fatalf("discounts: %+v", got.Discounts)
 	}
 	// Stock: 12 pieces; cost of the costed ones 10*20000; M has no cost; L is out; M is low (limit 3).

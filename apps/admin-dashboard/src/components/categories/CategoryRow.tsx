@@ -39,7 +39,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       aria-selected={selected}
       className={cn(
         'motion-micro group cursor-default',
-        selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : '',
+        selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '',
       )}
     >
       <td className="py-3 px-1 text-center align-middle">
@@ -102,7 +102,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       </td>
     </tr>
 
-    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]">
+    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_var(--c-brand)]">
       {/* w-0 + min-w-full: the details never widen the table columns */}
       <div className="w-0 min-w-full">
         <div className="motion-enter w-full text-xs text-center">

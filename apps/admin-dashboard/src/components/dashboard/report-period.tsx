@@ -5,6 +5,7 @@ import { chipCls } from '@/components/common/form';
 import { FloatingRangeCalendar, formatDateRange, sideLabel } from '@/components/ui/floating-range-calendar';
 import { isoDay } from '@/lib/api/reports-api';
 import { todayISO } from '@/lib/order-dates';
+import { previousRange } from './report-day';
 
 type Preset = 'today' | 'last_7_days' | 'last_30_days' | 'this_month' | 'custom';
 
@@ -56,5 +57,6 @@ export function useReportPeriod(initial: Exclude<Preset, 'custom'> = 'last_30_da
       </FloatingRangeCalendar>
     </div>
   );
-  return { ...range, label, picker };
+  const prev = previousRange(range.from, range.to);
+  return { ...range, prevFrom: prev.from, prevTo: prev.to, label, picker };
 }

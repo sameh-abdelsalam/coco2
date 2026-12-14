@@ -36,7 +36,10 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('motion-micro group cursor-default', selected ? selectedRowClass : open ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : '')}
+        className={cn(
+          'motion-micro group cursor-default',
+          selected ? selectedRowClass : open ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '',
+        )}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
@@ -152,7 +155,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
         </td>
       </tr>
 
-      <AccordionRow open={open} colSpan={9} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]">
+      <AccordionRow open={open} colSpan={9} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_var(--c-brand)]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           {openPanel === 'contact' && (

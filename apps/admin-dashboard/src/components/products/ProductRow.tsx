@@ -27,7 +27,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         aria-selected={selected}
         className={cn(
           'motion-micro group cursor-default',
-          selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : '',
+          selected ? selectedRowClass : expanded ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : '',
         )}
       >
         <td className="py-3 px-1 text-center align-middle">
@@ -96,7 +96,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         </td>
       </tr>
 
-      <AccordionRow open={expanded} colSpan={9} id={'variants-' + p.id} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_#C6F432]">
+      <AccordionRow open={expanded} colSpan={9} id={'variants-' + p.id} className="bg-[var(--c-surface-2)] [&>td]:shadow-[inset_-3px_0_0_var(--c-brand)]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <DetailsTable

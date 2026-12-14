@@ -7,8 +7,8 @@
   --c-surface-2: #1b1b1b;
   --c-sidebar: #121212;
   --c-text: #f2f2f2;
-  --c-text-2: #bdbdbd;
-  --c-muted: #8a8a8a;
+  --c-text-2: #d9d9d9;
+  --c-muted: #b3b3b3; /* grey text leans to white, readable on dark (owner, 2026-12-14) */
   --c-line: #2e2e2e;
   --c-line-strong: #444444;
   --c-brand: #c6f432;
@@ -31,20 +31,17 @@
   --c-muted: #737373;
   --c-line: #c8c8c8;
   --c-line-strong: #a8a8a8;
-  --c-brand: #4d6b00; /* lime is hard to read as text on white: text and lines olive, fills stay lime (owner, 2026-12-13) */
-  --c-brand-hover: #a8d41f;
-  --c-brand-soft: #f3fbd6;
-  --c-on-brand: #0c0c0c;
-  --primary: #c6f432;
-  --sidebar-primary: #c6f432;
+  /* The light look is the dashboard's first palette, brand green and white (owner, 2026-12-14). */
+  --c-brand: #0f9d58;
+  --c-brand-hover: #0b5e3b;
+  --c-brand-soft: #eaf7f0;
+  --c-on-brand: #ffffff;
+  --primary: #0f9d58;
+  --sidebar-primary: #0f9d58;
   --c-wa-bg: #ece5dd;
   --c-wa-out: #dcf8c6;
   --c-wa-link: #0b84c4;
   color-scheme: light;
-}
-
-:root.light .bg-\[var\(--c-brand\)\] {
-  background-color: #c6f432;
 }
 
 html,
@@ -143,8 +140,8 @@ html:not(.light) .border-emerald-300 {
   --c-surface-2: #1b1b1b;
   --c-sidebar: #121212;
   --c-text: #f2f2f2;
-  --c-text-2: #bdbdbd;
-  --c-muted: #8a8a8a;
+  --c-text-2: #d9d9d9;
+  --c-muted: #b3b3b3; /* grey text leans to white, readable on dark (owner, 2026-12-14) */
   --c-line: #2e2e2e;
   --c-line-strong: #444444;
   --c-brand: #c6f432;
@@ -178,7 +175,7 @@ html:not(.light) .border-emerald-300 {
     animation: none;
   }
 }
-/* Sign-in and sign-up keep the intro site's 30px corners; inside the dashboard the tokens are 15px (owner, 2026-12-13). */
+/* Sign-in and sign-up keep the intro site's 30px corners; inside the dashboard the tokens are 7px (owner, 2026-12-14). */
 .auth-dark * {
   border-radius: 30px !important;
 }

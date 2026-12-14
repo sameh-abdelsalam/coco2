@@ -1,12 +1,13 @@
-import { DetailsTable } from '@/components/data-table';
+import { ReportTable } from './ReportTable';
 import type { CarrierReport } from '@/lib/api/reports-api';
+import { ReportEmpty } from './ReportEmpty';
 import { formatMoney } from '@/lib/money';
 
 /** Every shipping company and courier of the period: shipments, on the way, received, refused and the cash it holds. */
 export function CarriersReport({ carriers }: { carriers: CarrierReport[] }) {
-  if (carriers.length === 0) return <p className="text-xs text-[var(--c-muted)] text-center py-6">لم تُشحن طلبات في هذه الفترة بعد.</p>;
+  if (carriers.length === 0) return <ReportEmpty text="لم تُشحن طلبات في هذه الفترة بعد." />;
   return (
-    <DetailsTable
+    <ReportTable
       headers={['جهة الشحن', 'الشحنات', 'في الطريق', 'استلمها العملاء', 'رفض', 'نسبة الاستلام', 'معها للمتجر']}
       rows={carriers.map((c) => {
         const done = c.delivered + c.refused;

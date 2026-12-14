@@ -4,8 +4,9 @@ import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react'
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import type { Overview } from '@/lib/api/reports-api';
 import { formatMoney } from '@/lib/money';
-
-const pill = 'bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3.5 rounded-container';
+import { Stat } from '@/components/common/ModulePage';
+import { ReportTable } from './ReportTable';
+import { ReportEmpty } from './ReportEmpty';
 
 /**
  * The two cards at the top of the home page: confirmation and shipping now (orders waiting for
@@ -18,31 +19,14 @@ export function HomeHero({ o }: { o: Overview }) {
   const top = o.carriers.slice(0, 3);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <Card
-        icon={ClipboardCheck}
-        title="التأكيد والشحن"
-        description="يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم."
-        className="lg:col-span-2"
-        bodyClassName="p-5 sm:p-6 space-y-4"
-      >
-        <div>
-          <h3 className="text-xl text-[var(--c-text)]">طلبات اليوم: {o.todayOrders}</h3>
-          {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)] mt-1 leading-relaxed">{o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
+      <Card icon={ClipboardCheck} title="التأكيد والشحن" description="يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم." className="lg:col-span-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <Stat label="طلبات اليوم" value={o.todayOrders} />
+          <Stat label="بانتظار التأكيد" value={o.new} tone={o.new > 0 ? 'text-amber-700' : undefined} />
+          <Stat label="تأكيد عبر واتساب" value={waRate === null ? 'لا يوجد' : `${waRate}%`} tone="text-[var(--c-brand)]" />
+          <Stat label="شُحن اليوم" value={o.todayShipped} />
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className={pill}>
-            <span className="text-[11px] text-[var(--c-text-2)] block">بانتظار التأكيد</span>
-            <span className="text-xl text-[var(--c-text)] mt-1 block">{o.new} طلب</span>
-          </div>
-          <div className={pill}>
-            <span className="text-[11px] text-[var(--c-text-2)] block">تأكيد عبر واتساب</span>
-            <span className="text-xl text-[var(--c-brand)] mt-1 block">{waRate === null ? 'لم يُرسل بعد' : `${waRate}%`}</span>
-          </div>
-          <div className={pill}>
-            <span className="text-[11px] text-[var(--c-text-2)] block">شُحن اليوم</span>
-            <span className="text-xl text-[var(--c-text)] mt-1 block">{o.todayShipped} شحنة</span>
-          </div>
-        </div>
+        {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)]">{o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -63,29 +47,16 @@ export function HomeHero({ o }: { o: Overview }) {
         </div>
       </Card>
 
-      <Card icon={Truck} title="جهات الشحن" description="أكثر ثلاث جهات شحنت لك في الفترة، وما معها من مبالغ." bodyClassName="p-5 sm:p-6 space-y-3">
+      <Card icon={Truck} title="جهات الشحن" description="أكثر ثلاث جهات شحنت لك في الفترة، وما معها من مبالغ.">
+        <div className="grid grid-cols-2 gap-2">
+          <Stat label="عند جهات الشحن" value={formatMoney(o.heldByCarriers)} tone="text-amber-700" />
+          <Stat label="في الطريق للتحصيل" value={formatMoney(o.toCollect)} />
+        </div>
         {top.length === 0 ? (
-          <p className="text-xs text-[var(--c-muted)]">لم تُشحن طلبات في هذه الفترة بعد.</p>
+          <ReportEmpty text="لم تُشحن طلبات في هذه الفترة بعد." />
         ) : (
-          <div className="space-y-2">
-            {top.map((c) => (
-              <div key={c.carrier} className="flex items-center justify-between gap-2 p-2.5 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]">
-                <div className="min-w-0">
-                  <span className="block text-xs text-[var(--c-text)] truncate">{c.label}</span>
-                  <span className="block text-[10px] text-[var(--c-text-2)]">
-                    وصل {c.delivered}، رفض {c.refused}، في الطريق {c.onTheWay}
-                  </span>
-                </div>
-                <span className="text-xs text-[var(--c-brand)] bg-[var(--c-surface)] px-2 py-0.5 rounded-badge border border-[var(--c-line)] whitespace-nowrap">
-                  {c.shipments} شحنة
-                </span>
-              </div>
-            ))}
-          </div>
+          <ReportTable headers={['الجهة', 'الشحنات', 'وصل', 'رفض']} rows={top.map((c) => [c.label, c.shipments, c.delivered, c.refused])} />
         )}
-        <p className="text-[11px] text-[var(--c-text-2)]">
-          لدى جهات الشحن والمندوبين الآن قبل خصم الرسوم: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.
-        </p>
         <button
           type="button"
           onClick={() => navigate('/shipping')}

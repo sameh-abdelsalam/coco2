@@ -23,6 +23,18 @@ import (
 // Statuses of a finished order the customer received (returns and exchanges included).
 const receivedSQL = `('delivered', 'partial_return', 'full_return', 'exchanged')`
 
+// keptSalesSQL gives each received order of the period what the customer kept (owner, 2026-12-14):
+// its total less the price of the pieces sent back on a return or exchange (an exchange's new piece
+// is the sale of its own order). A full return keeps nothing, so it adds nothing to the sales.
+const keptSalesSQL = `WITH o AS (SELECT id, created_at, total_piasters FROM orders
+		WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND delivery_status IN ` + receivedSQL + `),
+	r AS (SELECT rc.order_id, SUM(ri.quantity * ri.unit_price_piasters) AS value
+		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
+		WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o))
+		GROUP BY rc.order_id),
+	k AS (SELECT o.id, o.created_at, GREATEST(o.total_piasters - COALESCE(r.value, 0), 0) AS kept FROM o LEFT JOIN r ON r.order_id = o.id)
+	`
+
 // Overview is the store's figures for a period (orders created in it).
 type Overview struct {
 	From string `json:"from"`
@@ -41,7 +53,7 @@ type Overview struct {
 	// Percent of finished orders the customer received; nil when none finished.
 	DeliveryRate *int `json:"deliveryRate"`
 
-	// Sales: the totals of the orders the customers received.
+	// Sales: what the customers kept of the orders they received (returned pieces taken out).
 	Sales money.Piasters `json:"sales"`
 	// Money that came in for the period's orders (transfers, cash collected, compensation) less refunds.
 	Received money.Piasters `json:"received"`
@@ -146,13 +158,15 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 			COUNT(*) FILTER (WHERE delivery_status = 'cancelled_before_ship'),
 			COUNT(*) FILTER (WHERE delivery_status = 'lost'),
 			COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+` OR delivery_status = 'delivery_refused'),
-			COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint,
 			COUNT(*) FILTER (WHERE COALESCE(confirmation->>'sentAt', '') <> ''),
 			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND COALESCE(confirmed_by, '') <> ''),
 			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'trusted')
 			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`, tid, start, end).Scan(
 			&out.Orders, &out.New, &out.Confirmed, &out.Processing, &out.Shipped, &out.Delivered, &out.Refused,
-			&out.Returned, &out.Cancelled, &out.Lost, &finished, &out.Sales, &out.WhatsAppSent, &out.WhatsAppConfirmed, &out.AutoConfirmed); err != nil {
+			&out.Returned, &out.Cancelled, &out.Lost, &finished, &out.WhatsAppSent, &out.WhatsAppConfirmed, &out.AutoConfirmed); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, keptSalesSQL+`SELECT COALESCE(SUM(kept), 0)::bigint FROM k`, tid, start, end).Scan(&out.Sales); err != nil {
 			return err
 		}
 		if finished > 0 {
@@ -246,10 +260,10 @@ func (s *Store) heldByHolder(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map
 }
 
 func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
-	rows, err := tx.Query(ctx, `SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS d, COUNT(*),
-		COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+`),
-		COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint
-		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 GROUP BY d ORDER BY d`, tid, start, end)
+	rows, err := tx.Query(ctx, keptSalesSQL+`SELECT to_char(a.created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS d, COUNT(*),
+		COUNT(*) FILTER (WHERE a.delivery_status IN `+receivedSQL+`), COALESCE(SUM(k.kept), 0)::bigint
+		FROM orders a LEFT JOIN k ON k.id = a.id
+		WHERE a.tenant_id = $1 AND a.created_at >= $2 AND a.created_at < $3 GROUP BY d ORDER BY d`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -278,10 +292,16 @@ func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end t
 }
 
 func (s *Store) products(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
-	rows, err := tx.Query(ctx, `SELECT i.name, SUM(i.quantity)::int, SUM(i.quantity * i.unit_price_piasters)::bigint
-		FROM order_items i JOIN orders o ON o.id = i.order_id
-		WHERE i.tenant_id = $1 AND o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.delivery_status IN `+receivedSQL+`
-		GROUP BY i.name ORDER BY SUM(i.quantity) DESC, i.name LIMIT 10`, tid, start, end)
+	// Pieces the customers kept: sold less sent back on a return or exchange, by product name.
+	rows, err := tx.Query(ctx, `WITH o AS (SELECT id FROM orders
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND delivery_status IN `+receivedSQL+`),
+		moves AS (SELECT i.name, i.quantity AS q, i.quantity * i.unit_price_piasters AS v FROM order_items i
+				WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o))
+			UNION ALL SELECT ri.name, -ri.quantity, -(ri.quantity * ri.unit_price_piasters)
+				FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
+				WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o)))
+		SELECT name, SUM(q)::int, SUM(v)::bigint FROM moves GROUP BY name HAVING SUM(q) > 0
+		ORDER BY SUM(q) DESC, name LIMIT 10`, tid, start, end)
 	if err != nil {
 		return err
 	}

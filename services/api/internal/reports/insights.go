@@ -89,7 +89,7 @@ type DiscountRow struct {
 	Code     string         `json:"code"`
 	Orders   int            `json:"orders"`
 	Discount money.Piasters `json:"discount"`
-	Sales    money.Piasters `json:"sales"` // totals of its received orders
+	Sales    money.Piasters `json:"sales"` // what the customers kept of its received orders
 }
 
 // StockReport is the stock now (not the period): its value at cost and at price, and what runs out.
@@ -242,9 +242,11 @@ func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 }
 
 func (s *Store) discounts(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
-	rows, err := tx.Query(ctx, `SELECT UPPER(TRIM(discount_code)), COUNT(*), COALESCE(SUM(code_discount_piasters), 0)::bigint,
-		COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint
-		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND COALESCE(TRIM(discount_code), '') <> ''
+	// Sales: what the customers kept of the code's received orders, the same as Overview.
+	rows, err := tx.Query(ctx, keptSalesSQL+`SELECT UPPER(TRIM(a.discount_code)), COUNT(*), COALESCE(SUM(a.code_discount_piasters), 0)::bigint,
+		COALESCE(SUM(k.kept), 0)::bigint
+		FROM orders a LEFT JOIN k ON k.id = a.id
+		WHERE a.tenant_id = $1 AND a.created_at >= $2 AND a.created_at < $3 AND COALESCE(TRIM(a.discount_code), '') <> ''
 		GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
 	if err != nil {
 		return err

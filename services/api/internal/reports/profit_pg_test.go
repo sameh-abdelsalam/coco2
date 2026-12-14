@@ -100,7 +100,7 @@ func TestProfit(t *testing.T) {
 		today := time.Now().Add(-24 * time.Hour).Format("2006-01-02")
 		if _, err := tx.Exec(ctx, `INSERT INTO damaged_items (tenant_id, product_name, quantity, unit_cost_piasters, source, item_date, status)
 			VALUES ($1, 'ساعة', 1, 30000, 'warehouse', $2, 'written_off'), ($1, 'ساعة', 1, 30000, 'warehouse', $2, 'pending'),
-			($1, 'ساعة', 1, 30000, 'return', $2, 'written_off')`, tid, today); err != nil {
+			($1, 'ساعة', 1, 30000, 'return', $2, 'written_off'), ($1, 'ساعة', 1, 30000, 'shipping', $2, 'written_off')`, tid, today); err != nil {
 			return err
 		}
 		return nil
@@ -132,7 +132,8 @@ func TestProfit(t *testing.T) {
 	if got.Fees != 2000 {
 		t.Fatalf("fees: %v", got.Fees)
 	}
-	// Damaged: only the written-off warehouse piece; the pending one is shown apart; the return one is in goods.
+	// Damaged: only the written-off warehouse piece; the pending one is shown apart; the return one is in goods,
+	// and a piece lost in shipping is the goods of its lost order (never twice).
 	if got.Damaged != 30000 || got.DamagedPending != 30000 {
 		t.Fatalf("damaged: %v pending %v", got.Damaged, got.DamagedPending)
 	}

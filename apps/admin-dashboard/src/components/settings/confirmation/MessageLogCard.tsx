@@ -82,7 +82,7 @@ export const MessageLogCard: React.FC = () => {
               const st = WA_STATUS[m.status] ?? WA_STATUS.waiting;
               return (
                 <React.Fragment key={m.id}>
-                  <tr className={open ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_#C6F432]' : undefined}>
+                  <tr className={open ? 'bg-[var(--c-brand-soft)] [&>td:first-child]:shadow-[inset_-3px_0_0_var(--c-brand)]' : undefined}>
                     <td className="px-2 py-2.5">
                       <DateLines text={formatWaTime(m.createdAt)} />
                     </td>
