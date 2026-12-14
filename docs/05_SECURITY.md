@@ -1,7 +1,7 @@
 # 05. Security
 
 > How CoCo Orders protects accounts, stores' data and secrets, as the code does it today (checked against
-> the code 2026-12-07). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
+> the code 2026-12-14). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)
 
@@ -38,7 +38,7 @@ sequenceDiagram
     A-->>D: answer
 ```
 
-- Sign-up and password reset use a 6-digit email code kept hashed in Redis for 10 minutes, 5 tries; when a wrong try cannot be counted, the request is refused.
+- Sign-up and password reset use a 6-digit code (email, or WhatsApp from the platform number with `PLATFORM_WA_CODES=on`) kept hashed in Redis for 10 minutes, 5 tries; when a wrong try cannot be counted, the request is refused. The last dashboard sign-in is recorded (`users.signed_in_at`) and a newer sign-in ends the older dashboard session.
 
 ## 2. Who may do what
 
@@ -95,7 +95,7 @@ sequenceDiagram
 limited because stores load ad pixels and themes), and a `Permissions-Policy` that turns off camera,
 microphone, location, payment and USB.
 
-## 7. Checks that run on every pull request
+## 7. Checks in CI (path-filtered, not every job on every pull request)
 
 CI (`.github/workflows/ci.yml`) runs `govulncheck` on the Go services and `npm audit` (high and above,
 shipped packages) on the dashboard, the store and the intro site, each only when its part changed
@@ -105,3 +105,40 @@ request are deployed (`.github/workflows/deploy.yml`).
 ## 8. Platform admin panel (`internal/platformadmin`)
 
 CoCo's own admins sign in apart from every store: `platform_admins` (email, bcrypt hash), the password is set with a 6-digit email code (5 tries), sessions (12 hours) sit in an `HttpOnly`, `SameSite=Strict`, `Secure` cookie limited to `/api/v1/platform`, and a password change ends older sessions. A missing admin costs the same bcrypt work as a wrong password.
+
+## 9. Threat model (STRIDE, short)
+
+Assets: each store's orders, customers and amounts; sign-in and device keys; saved third-party
+secrets (Meta, carrier, domain, webhook); the platform admin panel; subscription state.
+Trust boundaries: browser/store visitor -> nginx -> API; store key and AI token holders -> API;
+Meta, carriers and EasyKash webhooks -> API; API/worker -> PostgreSQL, Redis, R2 and vendors;
+the single server itself (API, worker, PostgreSQL, Redis, nginx and Postfix share it, so a server
+compromise is a platform compromise; Cloudflare is DNS-only, not a shield in front).
+
+| Threat | Main answers in the code |
+| --- | --- |
+| Spoofing | Mobile + bcrypt password, sign-in guard (10 wrong in 15 minutes per account and address), code sign-up/reset, manager TOTP for protected actions, platform panel apart with its own code-set password, signed webhooks (Meta, EasyKash, carrier secret), store/AI/device keys hashed at rest |
+| Tampering | Order engine as the only writer of status and amounts, ledger append-only, idempotency keys, composite tenant references, CHECK constraints, sealed secrets bound to store and purpose, public-address-only fetching (`webhooks.PublicTransport`) |
+| Repudiation | Audit coverage below; request ids in logs; order history and ledger lines carry the actor where the engine records it |
+| Information disclosure | Forced row security per store, permissions per route, live events filtered by permission, masked secrets on read, no customer details on the pay page, security headers, `X-Coco-Client` on cookie writes |
+| Denial of service | nginx and Redis rate limits, `BusyGuard` 503 with `Retry-After`, per-store fair-share caps on heavy routes, bounded bodies, webhook body cap and worker-side processing, stream caps per user and server |
+| Elevation of privilege | Owner-only groups, permission list with unlisted routes owner-only, manager approval that a stolen member session cannot skip, subscription lock, platform admins listed by email in the environment |
+
+Known limits, stated plainly: one server is a single point of failure; card data never touches
+the platform (EasyKash hosts payment); personal-data ledgers (`phone_outcomes`, `phone_blocks`)
+have no retention bound yet; several `NOT VALID` constraints are not yet validated against old
+rows (docs/03 section 1).
+
+## 10. Audit coverage (what is actually recorded)
+
+- `manager_auth_audit`: every manager code attempt and link/unlink, in the same transaction,
+  never the code or secret.
+- `platform_actions`: platform actions on a store (paid, activated, stopped, blocked, unblocked,
+  status changes, refunded, deleted) with who did it (platform email, EasyKash or system).
+- `order_history` and `order_money_ledger`: every engine step and amount movement of an order.
+- `team_activity`: order actions by team members (feeds the performance report); it is not a
+  general audit log of settings, catalog or team changes.
+- `webhook_deliveries`, `whatsapp_outbox`, `meta_inbound` (7 days) and `tracking_events`: delivery
+  and sending records with errors.
+- Not recorded as audit: ordinary dashboard reads, most settings/catalog edits (only the live
+  area event, which is not kept as an audit trail), and platform panel reads.
