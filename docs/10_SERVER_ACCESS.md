@@ -162,7 +162,7 @@ in 30 s?"}
 
 After renaming or changing a script, install it again (the rename of 2026-12-09 left the units pointing at missing scripts until the production review installed them).
 
-- `coco-backup.sh`, every hour at :30 in the code since 2026-12-15 (every 6 hours on the server until `install-ops.sh` runs again), and before every deploy: `pg_dump` of the `coco` database (everything, WhatsApp
+- `coco-backup.sh`, every hour at :30 (installed 2026-12-15) and before every deploy: `pg_dump` of the `coco` database (everything, WhatsApp
   sessions included) and the nginx and systemd setup into `/var/backups/coco`, 14 days kept (hourly for 2 days, then eight a day). With the
   rclone remote `coco-offsite` set up (encrypted by rclone crypt, stored in Cloudflare R2 since 2026-12-03) each
   backup is also copied off the server and copies older than 30 days are removed. Product images

@@ -115,7 +115,7 @@ place and `systemctl restart coco-api coco-worker`. Migrations are never undone 
 
 ## 4. Restoring the database
 
-- Backup every hour into `/var/backups/coco` (2 days hourly, then eight a day to 14 days; `install-ops.sh` puts the new timer on the server), and an encrypted copy in Cloudflare R2
+- Backup every hour into `/var/backups/coco` (2 days hourly, then eight a day to 14 days; installed 2026-12-15), and an encrypted copy in Cloudflare R2
   (rclone remote `coco-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
 - Restore, with the owner's yes: stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done`, then
   `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`,

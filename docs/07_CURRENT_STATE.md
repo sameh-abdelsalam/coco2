@@ -1,8 +1,8 @@
 # 07. Current state
 
-State refreshed against the code: 2026-12-15 (the full review, #213, live as main `4e9d8318` with
-migrations to `0119`, checked on the server and by the live smoke; the review decisions, #214, add
-`0120`-`0121`).
+State refreshed against the code: 2026-12-15: the full review (#213) and its decisions (#214) are
+live as main `9ddb00e2` with migrations to `0121`, checked on the server and by the live smoke; the
+hourly backup is installed (the first upload to R2 fails once with 501 and succeeds on rclone's retry, as before).
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
