@@ -37,11 +37,11 @@ read -r total errs < <(tail -n 5000 /var/log/nginx/access.log | awk '{n++; if($9
 [ "$errs" -le 50 ] || [ $(( errs * 100 / (total > 0 ? total : 1) )) -le 5 ] || problems+=("أخطاء من السيرفر: $errs من آخر $total طلب")
 disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 [ "$disk" -lt 85 ] || problems+=("مساحة القرص ممتلئة بنسبة $disk%")
-[ "$(age /var/backups/coco/LAST_OK)" -lt 93600 ] || problems+=("لم تنجح نسخة احتياطية منذ أكثر من 26 ساعة")
+[ "$(age /var/backups/coco/LAST_OK)" -lt 10800 ] || problems+=("لم تنجح نسخة احتياطية منذ أكثر من 3 ساعات")
 [ "$(age /var/backups/coco/LAST_RESTORE_OK)" -lt 691200 ] || problems+=("لم تنجح تجربة استرجاع النسخة منذ أكثر من 8 أيام")
 # Only once the off-server copy is set up (rclone remote coco-offsite).
 if [ -f /root/.config/rclone/rclone.conf ]; then
-  [ "$(age /var/backups/coco/LAST_OFFSITE)" -lt 93600 ] || problems+=("لم تُرفع نسخة إلى التخزين الخارجي (Cloudflare R2) منذ أكثر من 26 ساعة")
+  [ "$(age /var/backups/coco/LAST_OFFSITE)" -lt 10800 ] || problems+=("لم تُرفع نسخة إلى التخزين الخارجي (Cloudflare R2) منذ أكثر من 3 ساعات")
 fi
 
 send() {

@@ -196,7 +196,8 @@ class Session extends ChangeNotifier {
   /// Leaves at once; the server is told in the background (it was waiting up to 20 s for the
   /// answer before, owner 2026-11-26).
   Future<void> signOut() async {
-    api.post('/auth/logout', {}).ignore();
+    // The phone's own key stops on the server too; without internet it stops by itself once idle.
+    api.delete('/admin/pay-devices/me').ignore();
     await _clear();
     notifyListeners();
   }

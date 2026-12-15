@@ -146,6 +146,26 @@ jobs:
           # they are kept 7 days next to the new ones, so it never reloads to a white screen.
           keep_assets() { [ -d "$1" ] || return 0; (cd "$1" && find . -type d -name assets) | while read -r d; do
             mkdir -p "$2/$d"; cp -rnp "$1/$d/." "$2/$d/" || true; find "$2/$d" -type f -mtime +7 -delete || true; done; }
+          # A fresh database backup first: a migration that damages data can be undone from it. Asked
+          # for, not required: a server whose deploy user may not start it still gets the release.
+          sudo -n systemctl start coco-backup.service || echo '::warning::No backup was taken before this release.'
+          OLD_SHA=$(cat /opt/coco/RELEASE 2>/dev/null || true); OLD_WEB=$(cat $W/web.RELEASE 2>/dev/null || true)
+          up() { for i in $(seq 1 30); do curl -fs "http://127.0.0.1:$1/healthz" >/dev/null && return 0; sleep 1; done; return 1; }
+          has() { systemctl cat "$1" >/dev/null 2>&1; }
+          # Everything goes back together (binaries, dashboard, panel, store, release name), so a failed
+          # release never leaves new pages on an old API. Migrations stay: they only add.
+          put_back() {
+            set +e
+            echo "$1"; sudo -n journalctl -u "$2" -n 40 --no-pager
+            cd /opt/coco/bin
+            for b in coco-api coco-worker; do [ -f $b.old ] && mv -f $b.old $b; done
+            for d in platform dashboard web; do [ -d $W/$d.old ] && [ ! -d $W/$d.new ] && rm -rf $W/$d && mv $W/$d.old $W/$d; done
+            [ -n "$OLD_SHA" ] && echo "$OLD_SHA" > /opt/coco/RELEASE; [ -n "$OLD_WEB" ] && echo "$OLD_WEB" > $W/web.RELEASE
+            for u in coco-api:8080 coco-api-b:8081; do has ${u%%:*} && sudo -n systemctl restart ${u%%:*} && up ${u##*:}; done
+            for u in coco-worker coco-worker-b; do has $u && sudo -n systemctl restart $u; done
+            echo 'The previous release was put back.'
+            exit 1
+          }
           # API and worker; the previous binaries stay as .old.
           cd /opt/coco/bin
           for b in coco-api coco-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
@@ -169,31 +189,15 @@ jobs:
           echo $SHA > /opt/coco/RELEASE && echo $SHA > $W/web.RELEASE
           # Restart and check health; a failed start fails the run with the service log. The second API
           # (coco-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
-          sudo -n systemctl restart coco-api
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
-          if ! curl -fs http://127.0.0.1:8080/healthz >/dev/null; then
-            echo 'coco-api did not start'; sudo -n journalctl -u coco-api -n 40 --no-pager
-            # Put the previous binaries back so the store keeps working (audit A68).
-            cd /opt/coco/bin
-            for b in coco-api coco-worker; do [ -f $b.old ] && mv -f $b.old $b; done
-            sudo -n systemctl restart coco-api; sudo -n systemctl restart coco-worker
-            echo 'The previous release was put back.'
-            exit 1
+          sudo -n systemctl restart coco-api && up 8080 || put_back 'coco-api did not start' coco-api
+          if has coco-api-b; then
+            sudo -n systemctl restart coco-api-b && up 8081 || put_back 'coco-api-b did not start' coco-api-b
           fi
-          if systemctl cat coco-api-b >/dev/null 2>&1; then
-            sudo -n systemctl restart coco-api-b
-            for i in $(seq 1 30); do curl -fs http://127.0.0.1:8081/healthz >/dev/null && break; sleep 1; done
-            curl -fs http://127.0.0.1:8081/healthz >/dev/null || { echo 'coco-api-b did not start'; sudo -n journalctl -u coco-api-b -n 40 --no-pager; exit 1; }
-          fi
-          sudo -n systemctl restart coco-worker
-          sleep 2
-          systemctl is-active --quiet coco-worker || { echo 'coco-worker did not start'; sudo -n journalctl -u coco-worker -n 40 --no-pager; exit 1; }
           # The second worker (C8) after the first is up, so one copy always runs the jobs.
-          if systemctl cat coco-worker-b >/dev/null 2>&1; then
-            sudo -n systemctl restart coco-worker-b
-            sleep 2
-            systemctl is-active --quiet coco-worker-b || { echo 'coco-worker-b did not start'; sudo -n journalctl -u coco-worker-b -n 40 --no-pager; exit 1; }
-          fi
+          for u in coco-worker coco-worker-b; do
+            has $u || continue
+            sudo -n systemctl restart $u && sleep 2 && systemctl is-active --quiet $u || put_back "$u did not start" $u
+          done
           echo "Release $SHA is live"
           REMOTE
 

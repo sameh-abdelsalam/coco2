@@ -227,8 +227,15 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 			WHERE tenant_id = $1 AND id = $2`, tid, pid, ref, method); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(months => $2), period_kind = 'paid' WHERE id = $1
-			RETURNING name, paid_until`, tid, months).Scan(&name, &until); err != nil {
+		from, err := periodStart(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = $3::timestamptz + make_interval(months => $2), period_kind = 'paid' WHERE id = $1
+			RETURNING name, paid_until`, tid, months, from).Scan(&name, &until); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE subscription_payments SET period_from = $3, period_to = $4 WHERE tenant_id = $1 AND id = $2`, tid, pid, from, until); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO platform_actions (tenant_id, action, detail, by_who) VALUES ($1, 'paid', $2, 'EasyKash')`,

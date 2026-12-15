@@ -1,8 +1,8 @@
 # 07. Current state
 
-State refreshed against the code: 2026-12-14 (base `9e7136dc` plus the integrated full-review
-fixes; migrations to `0119` in the code). What is live on the server was last checked 2026-12-12
-(main `ad5f460e`, #193); the review fixes are not live until they are merged and deployed.
+State refreshed against the code: 2026-12-15 (the full review, #213, live as main `4e9d8318` with
+migrations to `0119`, checked on the server and by the live smoke; the review decisions, #214, add
+`0120`-`0121`).
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -24,7 +24,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`coco-api` and `coco-api-b`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `coco-worker` and `coco-worker-b` (two copies, one runs each job; timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations to `0119` in the code; the live server was at `0102` when checked 2026-12-12), Redis 8, Postfix with DKIM
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations to `0121` in the code; the live server was at `0102` when checked 2026-12-12), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health every 15 minutes (and on every receipt), shown per phone on the dashboard (أجهزة CoCo Pay).
 
@@ -136,7 +136,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Everything still to do: "Open work" at the end of this section.
 
-Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «ربط القنوات» (since 2026-12-10; Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with CoCo Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
+Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «ربط القنوات» (since 2026-12-10; Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with CoCo Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA (id in `.access/IDS.md`)) is registered, its plan templates in review; the platform still sends from 01554640730.
 
 Official Meta only (owner, 2026-12-08): CoCo Done parked, Meta pixel and channels automatic only. What is left: "Open work".
 
@@ -292,8 +292,8 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
 `10_SERVER_ACCESS.md` "Domain move"):
 
 1. CoCo Pay: built on 2026-12-03 for `https://dashboard.cocoorders.com/api/v1` and installed on the
-   owner's phone (debug-signed). Other phones need the new build. Keep the Android package id
-   `online.kokoorders.coco_pay`.
+   owner's phone (debug-signed). Other phones need the new build. The Android package id is
+   `com.cocoorders.coco_pay` (decided 2026-12-15, before any merchant installed it).
 2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
    and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
 3. Zoho Mail: done (checked 2026-12-05: verification TXT and the three Zoho MX records are live, SPF
@@ -317,7 +317,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Meta App Review, WhatsApp first: test store and reviewer account, 3 videos, usage text in `docs/16`; then submit. The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
 - Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
-- Meta support case 30329781999958189.
+- Meta support case (id in `.access/IDS.md`).
 - Template `cocoorders_theme_fallback` sent to Meta 2026-12-09 (not in code yet): once approved, build one WhatsApp note to the merchant when a live AI theme fails.
 - Cloudflare token and the `*` record: store subdomains go live.
 - Each merchant: a payment method in Meta for the messages the store starts.

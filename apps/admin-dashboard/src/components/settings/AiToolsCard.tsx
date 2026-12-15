@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useRead } from '@/lib/last-seen';
 import { ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { Field, inputCls } from '@/components/common/form';
+import { Chips, Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
 import { ConfirmDialog, DetailsTable } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -18,7 +18,14 @@ interface AiTool {
   token?: string;
   createdAt: string;
   lastUsedAt?: string;
+  /** false: the tool prepares drafts only; the merchant publishes from the dashboard. */
+  canPublish: boolean;
 }
+
+const ACCESS = [
+  { id: 'publish', label: 'التعديل والنشر' },
+  { id: 'draft', label: 'مسودات للمعاينة فقط' },
+];
 
 const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
 
@@ -39,6 +46,7 @@ const guideTextUrl = () => new URL(`${API_URL}/ai/llms.txt`, window.location.ori
  */
 export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
   const [name, setName] = useState('');
+  const [access, setAccess] = useState('publish');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<AiTool | null>(null);
@@ -56,7 +64,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
     setSaving(true);
     setError('');
     try {
-      const res = await api<{ data: AiTool }>('POST', '/admin/ai-tools', { name: name.trim() });
+      const res = await api<{ data: AiTool }>('POST', '/admin/ai-tools', { name: name.trim(), canPublish: access === 'publish' });
       setCreated(res.data);
       setName('');
       notify.success(`تم إنشاء رمز ربط ${res.data.name}`, { description: 'انسخه الآن، فلن يظهر مرة أخرى.' });
@@ -111,6 +119,11 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
           </button>
         </div>
       )}
+      <Chips label="صلاحية الأداة" options={ACCESS} value={access} onChange={setAccess} />
+      <p className="text-xs text-[var(--c-muted)]">
+        {access === 'publish' ? 'تعدّل الأداة وتنشر بعد موافقتك في المحادثة.' : 'تجهّز الأداة التعديلات كمسودة، والنشر أو الحذف منك فقط من لوحة التحكم.'} الرمز الذي لا يُستخدم 90 يومًا
+        يتوقف تلقائيًا.
+      </p>
       <div className="flex flex-wrap items-end gap-2">
         <Field label="اسم الأداة" error={error} className="max-w-xs flex-1">
           <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="مثل: ChatGPT" disabled={!subscribed} className={inputCls} />
@@ -138,9 +151,10 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         </div>
       ) : list.length > 0 ? (
         <DetailsTable
-          headers={['الأداة', 'الرمز', 'آخر استخدام', 'إلغاء الربط']}
+          headers={['الأداة', 'الصلاحية', 'الرمز', 'آخر استخدام', 'إلغاء الربط']}
           rows={list.map((t) => [
             t.name,
+            t.canPublish ? 'التعديل والنشر' : 'مسودات فقط',
             <span dir="ltr" className="font-mono">
               ...{t.tokenEnd}
             </span>,

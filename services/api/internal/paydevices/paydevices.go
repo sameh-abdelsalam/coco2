@@ -58,9 +58,12 @@ func hash(secret string) []byte {
 	return h[:]
 }
 
-// maxDevices bounds the live phones of one store: each key acts as its user, so keys are not
-// minted without end.
-const maxDevices = 20
+// maxDevices bounds the live phones of one store, so keys are not minted without end. idleAfter: a
+// phone that said nothing for this long has to sign in again (a working one reports every 15 minutes).
+const (
+	maxDevices = 20
+	idleAfter  = "60 days"
+)
 
 var ErrTooManyDevices = errors.New("too many pay devices")
 
@@ -74,7 +77,8 @@ func (s *Store) Register(ctx context.Context, tid, uid uuid.UUID, name string) (
 	var d Device
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var live int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM pay_devices WHERE tenant_id = $1 AND revoked_at IS NULL`, tid).Scan(&live); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM pay_devices WHERE tenant_id = $1 AND revoked_at IS NULL
+			AND COALESCE(last_seen_at, created_at) > NOW() - $2::interval`, tid, idleAfter).Scan(&live); err != nil {
 			return err
 		}
 		if live >= maxDevices {
@@ -109,7 +113,7 @@ func (s *Store) VerifyDevice(ctx context.Context, key string) (auth.Claims, erro
 		var active bool
 		err := tx.QueryRow(ctx, `SELECT d.secret_hash, d.revoked_at, u.id::text, u.role, u.name, u.active
 			FROM pay_devices d JOIN users u ON u.id = d.user_id AND u.tenant_id = d.tenant_id
-			WHERE d.tenant_id = $1 AND d.id = $2`, tid, did).Scan(&stored, &revoked, &c.UserID, &c.Role, &c.Name, &active)
+			WHERE d.tenant_id = $1 AND d.id = $2 AND COALESCE(d.last_seen_at, d.created_at) > NOW() - $3::interval`, tid, did, idleAfter).Scan(&stored, &revoked, &c.UserID, &c.Role, &c.Name, &active)
 		if err != nil {
 			return err
 		}
@@ -135,8 +139,8 @@ func (s *Store) VerifyDevice(ctx context.Context, key string) (auth.Claims, erro
 func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Device, error) {
 	out := []Device{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT d.id, d.user_id, u.name, d.name, d.created_at, d.last_seen_at, d.revoked_at IS NOT NULL, d.number, d.health, d.health_at, d.setup_at
-			FROM pay_devices d JOIN users u ON u.id = d.user_id WHERE d.tenant_id = $1 ORDER BY d.created_at DESC LIMIT 100`, tid)
+		rows, err := tx.Query(ctx, `SELECT d.id, d.user_id, u.name, d.name, d.created_at, d.last_seen_at, d.revoked_at IS NOT NULL OR COALESCE(d.last_seen_at, d.created_at) <= NOW() - $2::interval, d.number, d.health, d.health_at, d.setup_at
+			FROM pay_devices d JOIN users u ON u.id = d.user_id WHERE d.tenant_id = $1 ORDER BY d.created_at DESC LIMIT 100`, tid, idleAfter)
 		if err != nil {
 			return err
 		}

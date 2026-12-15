@@ -3,7 +3,7 @@
 State 2026-12-10 (main #144): live. Migrations 0059-0069, 0079-0081, 0085, 0090, 0093; package `internal/metachannels`, platform number `internal/platformwa`; dashboard «ربط القنوات» (`components/channels/`), «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: images and other media (a non-text message is kept with its kind only), filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
 
 Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
-994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
+(id in `.access/IDS.md`), business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
 
 ## What the merchant gets
 - Page «ربط القنوات» (`/channels`, side menu under الإعدادات, owner only; owner 2026-12-10: every connection in one place, each with only its own permissions): a summary of what is connected (WhatsApp, confirmations, Facebook and Instagram, each ad platform), the WhatsApp card (Embedded Signup; every number reaches the inbox, and one can send the confirmations: «استخدامه للتأكيد» / «إيقاف»), the Facebook and Instagram card (one Facebook login brings each chosen page and its Instagram account), and the ad platforms, one card each (`PlatformsCard`, owner 2026-12-10: Meta by its connect, TikTok, Google, Snapchat, Google offline conversions). Any number of channels per store. Pages that need a connection show `ConnectFirst` (`components/common/NeedsConnection.tsx`): a notice in the middle with a button to «ربط القنوات».
@@ -98,7 +98,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Limit: text messages (replies) fail outside Meta's 24h window (code 131047, shown with the reason). A payment problem on the account (131042) is shown as such. A failure on CoCo's own platform number (no store owns it) is logged with Meta's reason (`platform whatsapp message failed`); Meta's raw answers stay in `meta_inbound`.
 
 ## Platform WhatsApp number (owner 2026-12-08, built)
-CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API. A second account, display name only (no visible number, 2026-12-09): WABA 29279970438362663, phone id 1441013915766829, registered (PIN in `/etc/coco/wa-display-name.pin`), the three plan templates copied and in review; not used until the owner switches `PLATFORM_WA_PHONE_ID`.
+CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA (id in `.access/IDS.md`) in business (id in `.access/IDS.md`), number +20 1554640730, phone id (id in `.access/IDS.md`) (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API. A second account, display name only (no visible number, 2026-12-09): WABA (id in `.access/IDS.md`), phone id (id in `.access/IDS.md`), registered (PIN in `/etc/coco/wa-display-name.pin`), the three plan templates copied and in review; not used until the owner switches `PLATFORM_WA_PHONE_ID`.
 
 | Template | Category | Values | Sent |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Server file `/etc/coco/coco.env` (never in git; before each change a copy `coco.
 | `META_APP_SECRET` | yes | Meta app > Settings > Basic > App secret | shown again there any time (Facebook password); put it back with `tools/set-meta-secret.ps1` |
 | `META_VERIFY_TOKEN` | yes | made by `tools/set-meta-secret.ps1` | `set-meta-secret.ps1 -ShowToken` reads it from the server; or make a new one and paste it again in the 3 webhook settings of the Meta app |
 | `META_SYSTEM_TOKEN` | yes | System user `cocoplatform` > إنشاء رمز (never expires; whatsapp_business_messaging, whatsapp_business_management, business_management) | Meta never shows it again: make a new one the same way and run `tools/set-meta-system-token.ps1` (set 2026-12-05, checked: Graph `/me` = cocoplatform, 3 permissions granted) |
-| `PLATFORM_WA_PHONE_ID` 1575173262340062 | no | CoCo's own number (section Platform WhatsApp number) | in this file |
+| `PLATFORM_WA_PHONE_ID` (id in `.access/IDS.md`) | no | CoCo's own number (section Platform WhatsApp number) | in this file |
 | `PLATFORM_WA_CODES` | no | `on` sends sign-up codes on WhatsApp once the auth template is approved; unset = email | in this file |
 | `PLATFORM_WA_GRAPH_URL` | no | tests only (fake Graph address); unset in production | - |
 | `APP_SECRET` (CoCo Orders' own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |

@@ -2,6 +2,8 @@ package carriers
 
 import (
 	"context"
+	"errors"
+	"net"
 	"testing"
 	"time"
 
@@ -72,5 +74,56 @@ func TestSaveShipmentKeepsExpectedCOD(t *testing.T) {
 	h := NewHandler(pool, NewRegistry(), nil)
 	if !h.ownsShipment(ctx, tid, "bosta", "T9", string(Created)) || h.ownsShipment(ctx, tid, "bosta", "T9", string(Delivered)) || h.ownsShipment(ctx, uuid.New(), "bosta", "T9", "") {
 		t.Fatal("ownsShipment must match tenant, carrier, tracking and status")
+	}
+}
+
+// One shipment attempt per order: a second request waits, a lost answer asks the merchant to check
+// before another one is sent, and a refused call leaves the order free.
+func TestShipAttempts(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid, oid := uuid.New(), uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "try-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(pool, NewRegistry(), nil)
+	claim := func(checked bool, want error) {
+		t.Helper()
+		if _, err := h.claim(ctx, tid, oid.String(), "pushy", checked); !errors.Is(err, want) {
+			t.Fatalf("claim(checked=%v) = %v, want %v", checked, err, want)
+		}
+	}
+	release := func(unsure bool) {
+		t.Helper()
+		if err := h.release(ctx, tid, oid.String(), unsure); err != nil {
+			t.Fatal(err)
+		}
+	}
+	claim(false, nil)
+	claim(true, errShipping) // a running one is never skipped, even when the merchant says checked
+	release(false)           // the company refused
+	claim(false, nil)
+	release(true) // the answer was lost
+	claim(false, errUnsure)
+	if have, _ := h.claim(ctx, tid, oid.String(), "another", false); have.carrier != "pushy" {
+		t.Fatalf("the company of the lost answer is not named: %+v", have)
+	}
+	claim(true, nil)
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if err := saveShipment(ctx, tx, tid, "pushy", oid.String(), Shipment{TrackingNumber: "T9", Status: Created}, 0); err != nil {
+			return err
+		}
+		return endAttempt(ctx, tx, tid, oid.String())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if have, err := h.claim(ctx, tid, oid.String(), "pushy", false); err != nil || have.tracking != "T9" {
+		t.Fatalf("the saved shipment was not found: %+v %v", have, err)
+	}
+	if answerLost(errors.Join(errNotSent, context.DeadlineExceeded)) || !answerLost(errNoNumber) {
+		t.Fatal("answerLost: not sent, or no number")
+	}
+	if answerLost(ErrRejected) || answerLost(&net.OpError{Op: "dial", Err: errors.New("refused")}) || !answerLost(context.DeadlineExceeded) {
+		t.Fatal("answerLost")
 	}
 }

@@ -172,6 +172,7 @@ func (s *Store) receipts(ctx context.Context, tid uuid.UUID, ids []string) ([]Re
 func (h *Handler) MeRoutes(r chi.Router) {
 	r.Get("/pay-devices/me/setup", h.getSetup)
 	r.Put("/pay-devices/me/setup", h.putSetup)
+	r.Delete("/pay-devices/me", h.signOut)
 	r.Put("/pay-devices/me/health", h.putHealth)
 	r.Get("/pay-devices/me/receipts", h.getReceipts)
 }
@@ -185,6 +186,19 @@ func device(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 		return uuid.Nil, false
 	}
 	return did, true
+}
+
+// signOut stops this phone's own key, so signing out on the phone ends it on the server too.
+func (h *Handler) signOut(w http.ResponseWriter, r *http.Request) {
+	did, ok := device(w, r)
+	if !ok {
+		return
+	}
+	if _, err := h.store.Revoke(r.Context(), auth.TenantID(r), did); err != nil {
+		httpx.Internal(w)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) getSetup(w http.ResponseWriter, r *http.Request) {

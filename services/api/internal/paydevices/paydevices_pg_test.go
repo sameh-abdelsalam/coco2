@@ -8,13 +8,15 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 
-// A phone's key acts as the user who registered it, keeps working (no expiry), and stops at once
-// when the owner revokes it; a tampered key or another store's id never passes.
+// A phone's key names the user who registered it, keeps working while the phone is in use, and
+// stops when the owner revokes it or after 60 silent days; a tampered key or another store's id never passes.
 func TestDeviceKeyLifecycle(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -43,6 +45,23 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 	list, err := s.List(ctx, u.TenantID)
 	if err != nil || len(list) != 1 || list[0].Name != "Pixel 8" || list[0].LastSeenAt == nil {
 		t.Fatalf("list: %+v %v", list, err)
+	}
+	silent := func(days int) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE pay_devices SET last_seen_at = NOW() - make_interval(days => $2) WHERE id = $1`, d.ID, days)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	silent(61)
+	if _, err := s.VerifyDevice(ctx, key); !errors.Is(err, auth.ErrDeviceRevoked) {
+		t.Fatalf("a phone silent for 61 days still passes: %v", err)
+	}
+	silent(1)
+	if _, err := s.VerifyDevice(ctx, key); err != nil {
+		t.Fatalf("a phone in use was stopped: %v", err)
 	}
 	if ok, err := s.Revoke(ctx, u.TenantID, d.ID); !ok || err != nil {
 		t.Fatalf("revoke: %v %v", ok, err)

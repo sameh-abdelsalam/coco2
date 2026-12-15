@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,11 +42,20 @@ type IncomingTransfer struct {
 	Suspect bool `json:"suspect,omitempty"`
 }
 
+// walletChannels are the mobile wallets a store's phone may receive on. Wallets pay each other, so
+// the customer sees one wallet method and a receipt from any of them may pay its order.
+var walletChannels = map[string]bool{"vodafone_cash": true, "etisalat_cash": true, "orange_money": true}
+
+// sameMethod says whether a receipt on one channel may pay an order waiting on another.
+func sameMethod(order, receipt string) bool {
+	return order == "" || order == receipt || (walletChannels[order] && walletChannels[receipt])
+}
+
 // AddIncomingTransfer saves a message from the phone and matches waiting orders at once. The same
 // transaction number on the same wallet is saved once.
 func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in IncomingTransfer) (IncomingTransfer, error) {
 	in.Reference = strings.TrimSpace(in.Reference)
-	if in.Channel != "vodafone_cash" && in.Channel != "instapay" {
+	if in.Channel != "instapay" && !walletChannels[in.Channel] {
 		return in, &ValidationError{Fields: FieldErrors{"transfer": "طريقة التحويل غير معروفة في المنصة."}}
 	}
 	if in.Reference == "" || in.Amount <= 0 {
@@ -256,12 +267,16 @@ type matchReceipt struct {
 // own mobile. A receipt that names no number or phone skips those searches.
 func (r matchReceipt) candidates(tid uuid.UUID) []matchCandidate {
 	openTransfer := `delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('awaiting', 'checking', 'failed')`
+	channels := []string{"", r.channel}
+	if walletChannels[r.channel] {
+		channels = slices.AppendSeq(channels, maps.Keys(walletChannels))
+	}
 	out := []matchCandidate{{
 		kind: matchByReference,
 		query: `SELECT id::text FROM orders WHERE tenant_id = $1
 			AND delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('checking', 'failed')
-			AND transfer->>'reference' = $2 AND COALESCE(transfer->>'channel', '') IN ('', $3) ORDER BY created_at`,
-		args: []any{tid, r.reference, r.channel},
+			AND transfer->>'reference' = $2 AND COALESCE(transfer->>'channel', '') = ANY($3::text[]) ORDER BY created_at`,
+		args: []any{tid, r.reference, channels},
 	}}
 	if r.sender != "" {
 		// The order's numbers are stored as typed, so the search reads them the way LocalPhone does:
@@ -325,7 +340,7 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 	switch kind {
 	case matchByReference:
 		if (t.State != "checking" && t.State != "failed") || t.Reference != r.reference ||
-			(t.Channel != "" && t.Channel != r.channel) {
+			!sameMethod(t.Channel, r.channel) {
 			return false, nil
 		}
 	default:

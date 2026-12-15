@@ -22,7 +22,7 @@
 | The API does not start, log says `APP_SECRET is required` or `... is not a whole number` | A missing or mistyped value in `/etc/coco/coco.env` | Fix the value (`09_ENVIRONMENT.md`), `systemctl restart coco-api coco-worker` |
 | `503 db_down` | PostgreSQL stopped or full disk | `systemctl status postgresql`, `df -h`; start it or free space |
 | `503 redis_down` | Redis stopped or at its 1 GB limit (`noeviction`) | `systemctl status redis-server`; `redis-cli info memory` |
-| A deploy run failed at "Switch to the new release" | The new API did not answer `/healthz` within 30 s | If `coco-api` itself failed, the deploy already put the `.old` binaries back. If `coco-api-b` or a worker failed, or the web files are the problem, nothing is put back automatically: the new dashboard/store files and `RELEASE` stay. Read the printed journal lines, fix in a new pull request |
+| A deploy run failed at "Switch to the new release" | The new API did not answer `/healthz` within 30 s | The deploy already put the whole previous release back (binaries, dashboard, panel, store, `RELEASE`). Read the printed journal lines, fix in a new pull request |
 | A deploy failed at "Only ship merged pull requests" | The commit on `main` did not come from a merged pull request | Merge through a pull request; never push to `main` |
 | Messages are not sent on WhatsApp | The store's official number needs reconnecting, Meta refuses, or the outbox is stuck (runbook 2.3) | The channels page shows the number's state; `whatsapp_outbox` rows carry the error; CoCo Done matters only with `COCO_DONE=on` |
 | Image upload says not set up | One of the five `R2_*` values is missing | Set them (`09_ENVIRONMENT.md`) |
@@ -71,10 +71,10 @@
 - Check: which step failed. "Only ship merged pull requests" means the commit did not come from a
   merged pull request. "Switch to the new release" prints the journal of the service that did not
   answer `/healthz` in 30 s.
-- Action: automatic rollback covers only a `coco-api` health failure (the `.old` binaries go
-  back). If `coco-api-b`, a worker or the web files failed, nothing is put back automatically:
-  the new dashboard/store files and `RELEASE` stay, so fix forward with a new pull request, or
-  put the `.old` files back by hand (section 3) with the owner's yes. Migrations are never
+- Action: when an API copy or a worker does not start, the GitHub deploy puts everything back
+  together (binaries, dashboard, panel, store, `RELEASE`); fix forward with a new pull request. A
+  database backup is taken before every switch (a warning in the run when it could not). The hand
+  script `deploy-api.sh` puts nothing back by itself (section 3). Migrations are never
   undone automatically; a migration that already applied stays, so the fix must work with it.
 
 ### 2.5 A webhook flood
@@ -115,7 +115,7 @@ place and `systemctl restart coco-api coco-worker`. Migrations are never undone 
 
 ## 4. Restoring the database
 
-- Backup every 6 hours into `/var/backups/coco` (14 days), and an encrypted copy in Cloudflare R2
+- Backup every hour into `/var/backups/coco` (2 days hourly, then eight a day to 14 days; `install-ops.sh` puts the new timer on the server), and an encrypted copy in Cloudflare R2
   (rclone remote `coco-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
 - Restore, with the owner's yes: stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done`, then
   `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`,

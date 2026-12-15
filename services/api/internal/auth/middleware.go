@@ -31,6 +31,16 @@ type DeviceVerifier interface {
 	VerifyDevice(ctx context.Context, key string) (Claims, error)
 }
 
+// deviceRoute says whether a phone key may call a route: only what CoCo Pay itself uses, so a lost
+// phone never opens the store's orders, customers or settings.
+func deviceRoute(method, path string) bool {
+	switch method + " " + path {
+	case "GET /api/v1/auth/me", "GET /api/v1/admin/integrations", "POST /api/v1/admin/transfers/incoming", "DELETE /api/v1/admin/pay-devices/me":
+		return true
+	}
+	return strings.HasPrefix(path, "/api/v1/admin/pay-devices/me/")
+}
+
 // RequireAuth validates the Bearer JWT and attaches Claims to the request context.
 func RequireAuth(secret string) func(http.Handler) http.Handler { return RequireAuthWith(secret, nil) }
 
@@ -40,6 +50,10 @@ func RequireAuthWith(secret string, devices DeviceVerifier) func(http.Handler) h
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			hdr := r.Header.Get("Authorization")
 			if devices != nil && strings.HasPrefix(hdr, "Device ") {
+				if !deviceRoute(r.Method, strings.TrimSuffix(r.URL.Path, "/")) {
+					httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الإجراء متاح من لوحة التحكم فقط.", nil)
+					return
+				}
 				claims, err := devices.VerifyDevice(r.Context(), strings.TrimSpace(strings.TrimPrefix(hdr, "Device ")))
 				if errors.Is(err, ErrDeviceRevoked) {
 					httpx.Error(w, http.StatusUnauthorized, "device_revoked", "تم إيقاف هذا الهاتف، يرجى تسجيل الدخول مجددًا.", nil)

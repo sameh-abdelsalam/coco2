@@ -7,7 +7,10 @@ import { servingMethodId } from '@/lib/shipping-coverage';
  * and the deposit rule from the order-flow settings.
  */
 
-export const getIntegrationName = (id?: string) => integrationsStore.getAll().find((a) => a.id === id)?.name ?? id ?? 'غير محدد';
+/** Wallets a transfer may come from that are not payment apps of their own. */
+const WALLET_NAMES: Record<string, string> = { etisalat_cash: 'اتصالات كاش', orange_money: 'أورانج موني' };
+
+export const getIntegrationName = (id?: string) => integrationsStore.getAll().find((a) => a.id === id)?.name ?? WALLET_NAMES[id ?? ''] ?? id ?? 'غير محدد';
 
 /** Installed and enabled payment methods (cash on delivery first). */
 export const activePaymentApps = (all: Integration[] = integrationsStore.getAll()) => all.filter((a) => a.kind === 'payment' && a.installed && a.enabled);
