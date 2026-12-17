@@ -123,8 +123,11 @@ export interface StoreSettings {
     sendResultHours?: number;
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
     autoCancelHours: number;
-    /** Orders at or above this value need a phone call too (EGP, empty = never). */
+    /** Orders at or above this value need a phone call too (EGP, empty = 1000, 0 = never). */
     callAbove?: number;
+    /** What orders at or above callAbove, and customers rated risky or critical, go through (server `callRule`): the message then a call (default), a call only, or the message only. */
+    bigOrders?: CallRule;
+    riskyCustomers?: CallRule;
     /** Confirm automatically for customers with a delivery rate at or above this percent (empty = never). */
     trustedRate?: number;
   };
@@ -133,6 +136,8 @@ export interface StoreSettings {
   /** The customer's WhatsApp messages from the official number (orders.WAMessages on the API). */
   waMessages: WAMessages;
 }
+
+export type CallRule = 'whatsapp_call' | 'call' | 'whatsapp';
 
 /** Every WhatsApp message the store sends from its official number, as the merchant chose. */
 export interface WAMessages {

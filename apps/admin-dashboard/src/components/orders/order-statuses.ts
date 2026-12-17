@@ -11,8 +11,7 @@ export interface OrderStatusDef {
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   new: 'جديد',
   awaiting_confirmation: 'قيد التأكيد',
-  confirmation_failed: 'فشل التأكيد',
-  payment_failed: 'فشل التحويل',
+  action_needed: 'يحتاج إجراء',
   confirmed_manual: 'تم التأكيد يدويًا',
   confirmed_auto: 'تم التأكيد تلقائيًا',
   cancelled_manual: 'ملغي يدويًا',
@@ -28,16 +27,14 @@ export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
 };
 
 /**
- * The status shown for an order. Confirmed and cancelled are one stored status each, split here
- * by who did it; a new order whose WhatsApp confirmation got no reply, or whose wallet transfer
- * did not arrive in time, shows its own failure status, and one whose message went out and waits
- * for the customer's answer shows "قيد التأكيد" (its own tab: who has not answered yet).
+ * The status shown for an order when the server sent none. Confirmed and cancelled are one stored
+ * status each, split here by who did it; a new order whose message went out and waits for the
+ * customer's answer shows "قيد التأكيد". «يحتاج إجراء» comes only from the server (its problem).
  */
 export function orderStatusView(o: FullOrder): OrderStatusViewId {
+  if (o.statusView) return o.statusView;
   switch (o.deliveryStatus) {
     case 'new':
-      if (o.transfer?.state === 'failed') return 'payment_failed';
-      if (o.confirmation?.state === 'no_reply') return 'confirmation_failed';
       if (o.confirmation?.state === 'waiting_reply') return 'awaiting_confirmation';
       return 'new';
     case 'confirmed':
@@ -52,13 +49,12 @@ export function orderStatusView(o: FullOrder): OrderStatusViewId {
 const VIEW_IDS = Object.keys(STATUS_VIEW_LABELS) as OrderStatusViewId[];
 
 /**
- * The order status tabs, in display order. 'all', 'needs_action' and 'waiting_payment' are
- * computed tabs (the `tab` filter of GET /admin/orders); the rest are the shown statuses. Tab
- * counters are counted by the server (`tabCounts`), never stored here.
+ * The order status tabs, in display order. 'all' and 'waiting_payment' are computed tabs (the
+ * `tab` filter of GET /admin/orders); the rest are the shown statuses, «يحتاج إجراء» among them.
+ * Tab counters are counted by the server (`tabCounts`), never stored here.
  */
 export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
   { id: 'all', label: 'الكل' },
-  { id: 'needs_action', label: 'تحتاج تدخّلك' },
   { id: 'waiting_payment', label: 'انتظار التحويل' },
   ...VIEW_IDS.map((id) => ({ id, label: STATUS_VIEW_LABELS[id] })),
 ];
@@ -67,8 +63,7 @@ export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
 export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
   new: 'bg-sky-600',
   awaiting_confirmation: 'bg-cyan-600',
-  confirmation_failed: 'bg-amber-600',
-  payment_failed: 'bg-orange-600',
+  action_needed: 'bg-rose-600',
   confirmed_manual: 'bg-emerald-600',
   confirmed_auto: 'bg-teal-600',
   cancelled_manual: 'bg-slate-500',

@@ -13,17 +13,16 @@ import (
 // without a team member (the customer on WhatsApp, the carrier, a matched transfer, the system)
 // become notifications: a member already knows what they did.
 var noticeKinds = map[string]string{
-	"confirmed_manual":    notify.KindOrderConfirmed, // the customer's WhatsApp reply
-	"confirmed_auto":      notify.KindOrderConfirmed,
-	"cancelled_manual":    notify.KindOrderCancelled,
-	"cancelled_auto":      notify.KindOrderCancelled,
-	"confirmation_failed": notify.KindOrderFailed,
-	"payment_failed":      notify.KindOrderFailed,
-	"delivered":           notify.KindOrderDelivered,
-	"delivery_refused":    notify.KindOrderReturned,
-	"full_return":         notify.KindOrderReturned,
-	"partial_return":      notify.KindOrderReturned,
-	"lost":                notify.KindOrderFailed,
+	"confirmed_manual": notify.KindOrderConfirmed, // the customer's WhatsApp reply
+	"confirmed_auto":   notify.KindOrderConfirmed,
+	"cancelled_manual": notify.KindOrderCancelled,
+	"cancelled_auto":   notify.KindOrderCancelled,
+	"action_needed":    notify.KindOrderFailed,
+	"delivered":        notify.KindOrderDelivered,
+	"delivery_refused": notify.KindOrderReturned,
+	"full_return":      notify.KindOrderReturned,
+	"partial_return":   notify.KindOrderReturned,
+	"lost":             notify.KindOrderFailed,
 }
 
 // orderNotices adds the bell notifications for one saved step. Only a real change makes one (a carrier

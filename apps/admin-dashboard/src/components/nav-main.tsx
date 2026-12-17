@@ -67,8 +67,8 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                     <button
                       type="button"
                       onClick={() => {
-                        // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
-                        // under each order). No hover window (owner, 2026-11-28).
+                        // The counter opens what waits for the merchant (orders: the «يحتاج إجراء» tab, each problem
+                        // open under its order). No hover window (owner, 2026-11-28).
                         navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
                       }}
                       aria-label={`${item.title}: ${pending} تحتاج انتباهك`}

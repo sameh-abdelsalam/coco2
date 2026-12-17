@@ -55,7 +55,7 @@ func TestSendTemplateUsesApprovedOwnWording(t *testing.T) {
 	send := func() string {
 		t.Helper()
 		sent = ""
-		if err := s.sendTemplate(ctx, tid, "201000000000", data); err != nil {
+		if _, err := s.sendTemplate(ctx, tid, "201000000000", data); err != nil {
 			t.Fatal(err)
 		}
 		return sent

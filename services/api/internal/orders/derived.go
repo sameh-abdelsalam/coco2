@@ -13,8 +13,19 @@ type derivedRow struct {
 }
 
 // derive fills the order's derived fields and returns what is stored for it.
-func derive(o FullOrder, ctx RuleContext) (FullOrder, derivedRow) {
+// withAction is WithDerived plus the merchant's part: an order with a problem shows «يحتاج إجراء»
+// in place of its status (owner 2026-12-17), whatever the problem (ActionNeedOf).
+func withAction(o FullOrder, ctx RuleContext) FullOrder {
 	o = WithDerived(o)
+	if NeedsActionReason(o, ctx) != "" {
+		o.StatusView = "action_needed"
+		o.DeliveryStatusLabel = StatusViewLabels["action_needed"]
+	}
+	return o
+}
+
+func derive(o FullOrder, ctx RuleContext) (FullOrder, derivedRow) {
+	o = withAction(o, ctx)
 	return o, derivedRow{
 		StatusView:        o.StatusView,
 		PaymentStatus:     o.PaymentStatus,
@@ -29,6 +40,7 @@ func derive(o FullOrder, ctx RuleContext) (FullOrder, derivedRow) {
 type OrderView struct {
 	FullOrder
 	NeedsActionReason string             `json:"needsActionReason,omitempty"`
+	ActionNeed        *ActionNeed        `json:"actionNeed,omitempty"`
 	RefundDue         money.Piasters     `json:"refundDue"`
 	MoneySummary      MoneySummaryResult `json:"moneySummary"`
 	Actions           []AvailableAction  `json:"actions"`
@@ -37,7 +49,7 @@ type OrderView struct {
 }
 
 func viewOf(o FullOrder, ctx RuleContext) OrderView {
-	o = WithDerived(o)
+	o = withAction(o, ctx)
 	actions := AvailableActions(o, ctx)
 	if actions == nil {
 		actions = []AvailableAction{}
@@ -45,6 +57,7 @@ func viewOf(o FullOrder, ctx RuleContext) OrderView {
 	return OrderView{
 		FullOrder:         o,
 		NeedsActionReason: NeedsActionReason(o, ctx),
+		ActionNeed:        ActionNeedOf(o, ctx),
 		RefundDue:         RefundDue(o, ctx),
 		MoneySummary:      MoneySummary(o),
 		Actions:           actions,

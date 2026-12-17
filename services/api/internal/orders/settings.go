@@ -16,8 +16,13 @@ import (
 // decided inside customer_rating() (migration 0034) and numberAge and sendResultHours are read by
 // the WhatsApp worker, each from the same saved JSON, never through this struct.
 type flowSettings struct {
-	StoreName       string
-	CallAbove       *money.Piasters // orders at or above this need a phone call
+	StoreName string
+	CallAbove *money.Piasters // orders at or above this need a phone call
+	// BigOrders and RiskyCustomers: what an order at or above CallAbove, and a customer rated risky
+	// or critical, go through: "whatsapp_call" (the message, then a call), "call" (a call only, no
+	// message) or "whatsapp" (the customer's confirm is enough).
+	BigOrders       string
+	RiskyCustomers  string
 	WhatsAppEnabled bool
 	AutoSend        bool
 	ReplyHours      int
@@ -30,6 +35,8 @@ type flowSettings struct {
 // (migration 0034) reads trustedRate and the WhatsApp worker reads numberAge and sendResultHours.
 type rawConfirmation struct {
 	CallAbove       *float64 `json:"callAbove"`
+	BigOrders       string   `json:"bigOrders"`
+	RiskyCustomers  string   `json:"riskyCustomers"`
 	WhatsAppEnabled *bool    `json:"whatsappEnabled"`
 	AutoSend        *bool    `json:"autoSend"`
 	ReplyHours      *int     `json:"replyHours"`
@@ -75,6 +82,7 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 		p := money.FromEGP(callAbove)
 		s.CallAbove = &p
 	}
+	s.BigOrders, s.RiskyCustomers = callRule(c.BigOrders), callRule(c.RiskyCustomers)
 	setBool(&s.WhatsAppEnabled, c.WhatsAppEnabled)
 	setBool(&s.AutoSend, c.AutoSend)
 	setInt(&s.ReplyHours, c.ReplyHours)
@@ -87,6 +95,14 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	s.ReplyHours = min(s.ReplyHours, 24*30)
 	s.AutoCancelHours = min(max(s.AutoCancelHours, 0), 24*30)
 	return s, nil
+}
+
+// callRule reads a saved call choice; anything else is the default, the message then a call.
+func callRule(v string) string {
+	if v == "call" || v == "whatsapp" {
+		return v
+	}
+	return "whatsapp_call"
 }
 
 func setBool(dst *bool, v *bool) {

@@ -135,13 +135,10 @@ func TestListTabsCountsAndPages(t *testing.T) {
 	// An order waiting for a transfer counts only in waiting_payment, so the status tabs and
 	// waiting_payment add up to all (third live review, H-5).
 	for _, fo := range f.Orders {
-		if fo.Expected.WaitsForTransfer {
+		if fo.Expected.WaitsForTransfer && fo.Expected.StatusView != "action_needed" {
 			want["waiting_payment"]++
 		} else {
 			want[fo.Expected.StatusView]++
-		}
-		if fo.Expected.NeedsActionReason != nil {
-			want["needs_action"]++
 		}
 	}
 	list := func(q string) Page {
@@ -162,7 +159,7 @@ func TestListTabsCountsAndPages(t *testing.T) {
 	}
 	sum := 0
 	for tab, n := range first.TabCounts {
-		if tab != "all" && tab != "needs_action" {
+		if tab != "all" {
 			sum += n
 		}
 	}
@@ -228,7 +225,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	if c, err := s.Create(ctx, tid, req, "المالك"); err != nil || c.OrderNumber != "OR-10403" {
 		t.Errorf("after a delete: %s %v", c.OrderNumber, err)
 	}
-	if a.StatusView != "new" || a.NeedsActionReason != "بانتظار تأكيدك" || a.MoneySummary.DueOnDelivery != 45000 {
+	if a.StatusView != "new" || a.NeedsActionReason != "" || a.MoneySummary.DueOnDelivery != 45000 {
 		t.Errorf("new order: %s %q due %v", a.StatusView, a.NeedsActionReason, a.MoneySummary.DueOnDelivery)
 	}
 	// The creation line is drawn by the dashboard; the stored log starts with the customer's tier, then

@@ -6,7 +6,7 @@ import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS } from '@/lib/customer-tier';
-import { needsActionReason } from '@/lib/order-flow/rules';
+import { ActionNeedNote, AutoConfirmTip } from './ActionNeedNote';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
 import { OrderProductsPanel } from './OrderProductsPanel';
@@ -40,8 +40,9 @@ export function OrderDetailsRow({
       <div className="w-0 min-w-full">
         {panel === 'shipping' ? (
           <div className="space-y-3">
-            <StatusNote {...deliveryStatusNote(order)} />
-            <OrderActionsBar inline order={order} group="delivery" title={needsActionReason(order) ? `يحتاج إجراء: ${needsActionReason(order)}` : 'الخطوة التالية'} />
+            {order.actionNeed ? <ActionNeedNote need={order.actionNeed} /> : <StatusNote {...deliveryStatusNote(order)} />}
+            {order.deliveryStatus === 'new' && order.confirmation?.state === 'manual' && order.confirmation.autoOff && <AutoConfirmTip />}
+            <OrderActionsBar inline order={order} group="delivery" title={order.actionNeed ? 'يحتاج إجراء' : 'الخطوة التالية'} />
           </div>
         ) : panel === 'payment' ? (
           <OrderMoneyPanel order={order} compact />

@@ -214,7 +214,8 @@ func startConfirmation(s *step) error {
 		return err
 	}
 	cs := s.settings
-	callNeeded := cs.CallAbove != nil && o.Total >= *cs.CallAbove
+	big := cs.CallAbove != nil && o.Total >= *cs.CallAbove
+	callNeeded := big && cs.BigOrders != "whatsapp"
 	if o.CustomerTier == customers.TierTrusted && !callNeeded {
 		saved := s.actor
 		s.actor = Actor{Name: fmt.Sprintf("تأكيد تلقائي، عميل موثوق نسبة استلامه %d%%", o.DeliverySuccessRate)}
@@ -229,6 +230,15 @@ func startConfirmation(s *step) error {
 		}
 		// Not enough stock: the trusted confirmation does not happen; the merchant decides.
 	}
+	// The merchant chose a call only for these: no message, the order waits for the call.
+	if big && cs.BigOrders == "call" {
+		s.setConfirmation("call_needed", fmt.Sprintf("قيمة الطلب %s، والطلبات من %s فأكثر تحتاج مكالمة قبل التأكيد.", o.Total.Format(), cs.CallAbove.Format()), nil)
+		return nil
+	}
+	if needsCall(o.CustomerTier) && cs.RiskyCustomers == "call" {
+		s.setConfirmation("call_needed", "تقييم العميل «"+customers.TierLabels[o.CustomerTier]+"»، والطلب يحتاج مكالمة قبل التأكيد.", nil)
+		return nil
+	}
 	canWA := s.rules.ConfirmReady && hasWhatsApp(*o)
 	if canWA && cs.AutoSend {
 		return stepSendConfirmation(s, ActionInput{})
@@ -242,6 +252,7 @@ func startConfirmation(s *step) error {
 		conf = *o.Confirmation
 	}
 	conf.State, conf.Channel = "manual", "manual"
+	conf.AutoOff = !cs.AutoSend // the order shows a tip to turn it on (owner 2026-12-17)
 	o.Confirmation = &conf
 	s.note("message", text)
 	return nil

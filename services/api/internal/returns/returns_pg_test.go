@@ -141,7 +141,7 @@ func TestReturnRefundAndNoPieceTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
-	if c.MoneyStatus != "refund_pending" || got.DeliveryStatus != "partial_return" || got.RefundDue != 26200 || got.NeedsActionReason != "مبلغ مستحق للعميل" {
+	if c.MoneyStatus != "refund_pending" || got.DeliveryStatus != "partial_return" || got.RefundDue != 26200 || got.NeedsActionReason != "مبلغ 262 ج.م مستحق للعميل." {
 		t.Fatalf("return: %s %s due %v %q", c.MoneyStatus, got.DeliveryStatus, got.RefundDue, got.NeedsActionReason)
 	}
 	// Two more shirts than are left in the order are refused.
