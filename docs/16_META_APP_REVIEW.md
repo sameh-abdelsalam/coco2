@@ -32,10 +32,11 @@ as templates. Customers who reach the store with a WhatsApp username (no phone n
 their business-scoped user id.
 
 whatsapp_business_management: Stores connect their number with WhatsApp Embedded Signup from the CoCo
-dashboard (Messages > Channels > Connect WhatsApp), including numbers that stay on the WhatsApp Business
-app (coexistence; contacts and chat history are synced once). CoCo reads the account's numbers, creates
-the store's message templates (Order confirmation > Customer WhatsApp messages), shows their
-review status, and subscribes the account to webhooks.
+dashboard (Channels > WhatsApp > Connect WhatsApp number), including numbers that stay on the WhatsApp
+Business app (coexistence; contacts and chat history are synced once). CoCo reads the account's numbers,
+creates CoCo's fixed order message templates on the store's account (merchants cannot write their own),
+shows their review status (Order confirmation > Templates), and subscribes the account
+to webhooks.
 
 whatsapp_business_manage_events (later submission): When an order comes from a chat opened by a Click-to-WhatsApp ad, CoCo
 sends a Purchase event for that chat (ctwa_clid) to the store's dataset, so the store sees which ads
@@ -52,8 +53,9 @@ store's assets.
 1. Messaging: dashboard > «الرسائل» (Messages): open a chat, type a reply, press «إرسال» (Send); the phone
    (WhatsApp app or web) shows the message arriving. Then place a test order on the store: the
    confirmation template arrives on the phone, tap a button, the order status changes in the dashboard.
-2. Templates: «تأكيد الطلبات» (Order confirmation, Meta link on) > «رسائل العميل على واتساب» (Customer WhatsApp messages): write a custom
-   message and submit; it appears in WhatsApp Manager > Message templates as pending/approved.
+2. Templates: «تأكيد الطلبات» (Order confirmation, Meta link on) > «القوالب» (Templates):
+   each fixed message with its Meta review state; then WhatsApp Manager > Message templates
+   shows the same templates approved. No custom templates (owner 2026-12-17: next update).
 3. Connect: «ربط القنوات» > «واتساب» > «ربط رقم واتساب»: Embedded Signup, choose number, back in CoCo the number is listed.
 4. Events (later submission, needs a live Click-to-WhatsApp ad): an order from a Click-to-WhatsApp ad chat, then Events Manager > the dataset shows the Purchase.
 
