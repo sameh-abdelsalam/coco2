@@ -14,7 +14,7 @@ export function homeMetrics(o: Overview, period: string): MetricCard[] {
       timeframe: period,
     },
     { title: 'عدد الطلبات', value: `${o.orders} طلب`, change: `${o.delivered} استلمها العملاء`, isPositive: true, timeframe: period },
-    { title: 'تحتاج تدخّلك', value: `${o.needsAction} طلب`, change: 'الآن، من تبويب الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
+    { title: 'يحتاج إجراء', value: `${o.needsAction} طلب`, change: 'الآن، من تبويب الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
     {
       title: 'نسبة الاستلام',
       value: o.deliveryRate === null ? 'لا يوجد' : `${o.deliveryRate}%`,

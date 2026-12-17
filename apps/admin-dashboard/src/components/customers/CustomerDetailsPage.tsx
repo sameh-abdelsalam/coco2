@@ -8,7 +8,7 @@ import { OrderLink } from '@/components/data-table/record-no';
 import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
 import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
+import { useTierTexts } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
@@ -27,6 +27,7 @@ import { DateLines } from '@/components/common/DateLines';
  * customer's orders, each number opening its order.
  */
 export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
+  const tierTexts = useTierTexts();
   const navigate = useNavigate();
   const [customers] = useCollection(customersStore);
   const customer = customers.find((c) => c.id === customerId);
@@ -113,11 +114,11 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'أرجع', value: String(c.rating?.returned ?? c.returnedOrders ?? 0) },
               { label: 'نسبة الاستلام', value: c.rating?.rate == null ? 'عميل جديد' : `${c.rating.rate}%` },
               { label: 'نسبة الإرجاع', value: `${c.rating?.returnRate ?? 0}%` },
-              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] ?? TIER_ACTIONS.new },
+              { label: 'المطلوب قبل الشحن', value: tierTexts.action(tier) },
             ]}
           />
           <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[var(--c-text-2)]'}>
-            {TIER_ADVICE[tier] ?? TIER_ADVICE.new} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
+            {tierTexts.advice(tier)} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
         </Card>
 

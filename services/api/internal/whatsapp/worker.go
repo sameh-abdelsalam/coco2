@@ -34,8 +34,9 @@ type Sender interface {
 
 // Official sends one outbox message through the store's official WhatsApp number (metachannels).
 type Official interface {
-	// data is the template's values written when the message was queued (empty: text only).
-	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) error
+	// data is the template's values written when the message was queued (empty: text only). It
+	// answers Meta's id of the message, which Meta's later "failed" webhook names.
+	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) (string, error)
 }
 
 // Worker delivers the outbox and applies CoCo Done's events.
@@ -323,7 +324,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		return err
 	}
 	for _, orderID := range lost {
-		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "confirmation", "لم تصل نتيجة الإرسال من خدمة واتساب"); err != nil {
+		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "confirmation", "لم تصل نتيجة الإرسال من خدمة واتساب", ""); err != nil {
 			w.log.Error("whatsapp lost result", "tenant", tid, "error", err)
 		}
 	}
@@ -360,7 +361,8 @@ type Event struct {
 	Text   string `json:"text"`
 	Ref    string `json:"ref"`
 	Error  string `json:"error"`
-	At     string `json:"at"` // when CoCo Done published it (RFC 3339)
+	Fix    string `json:"fix,omitempty"` // official sends only: what the merchant does (orders.sendFixes)
+	At     string `json:"at"`            // when CoCo Done published it (RFC 3339)
 }
 
 // maxEventTries: after this many failed deliveries an event is dropped with a log, so an event
@@ -470,7 +472,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 	case "message":
 		reply, ok := orders.ParseReply(e.Text)
 		if !ok {
-			return nil
+			return w.orders.CustomerWrote(ctx, tid, e.Phone, e.Text)
 		}
 		applied, err := w.orders.CustomerReply(ctx, tid, e.Phone, reply, "")
 		if err == nil && !applied {
@@ -495,7 +497,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 			return err
 		}
 		if e.Type == "failed" && orderID != "" {
-			return w.orders.MarkSendFailed(ctx, tid, orderID, kind, e.Error)
+			return w.orders.MarkSendFailed(ctx, tid, orderID, kind, e.Error, e.Fix)
 		}
 		if e.Type == "sent" && kind == "confirmation" && orderID != "" {
 			return w.orders.MarkSent(ctx, tid, orderID)
@@ -555,14 +557,28 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
 		if m.tries > officialTries {
 			e.Type, e.Error = "failed", "تعذّر الإرسال بعد عدة محاولات، Meta لا تستقبل الرسائل الآن"
-		} else if sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text, m.data); sendErr != nil {
+		} else if wamid, sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text, m.data); sendErr != nil {
 			var t interface{ Temporary() bool }
 			if errors.As(sendErr, &t) && t.Temporary() {
 				w.log.Warn("whatsapp official send retried later", "tenant", tid, "try", m.tries, "error", sendErr)
 				continue // stays handed: taken again after its wait
 			}
 			e.Type, e.Error = "failed", sendErr.Error()
+			var f interface{ Fix() string }
+			if errors.As(sendErr, &f) {
+				e.Fix = f.Fix()
+			}
 			w.log.Error("whatsapp official send failed", "tenant", tid, "error", sendErr)
+		} else if wamid != "" {
+			// Kept so Meta's later "failed" webhook finds this message (metachannels saveStatus).
+			// shortcut: a webhook filed before this write finds no row and is dropped; Meta's statuses
+			// come seconds later through the 2-second inbound pass, so keep the id from the send's own tx if one is ever lost.
+			if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET wamid = $3 WHERE tenant_id = $1 AND id = $2::uuid`, tid, m.id, wamid)
+				return err
+			}); err != nil {
+				return true, err
+			}
 		}
 		// The same result path as CoCo Done's events: the outbox row and the order's mark.
 		if err := w.Apply(context.WithoutCancel(ctx), e); err != nil {

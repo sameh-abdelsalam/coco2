@@ -49,11 +49,17 @@ type TransferCheck struct {
 }
 
 type ConfirmationCheck struct {
-	State        string `json:"state"`   // manual | sending | waiting_reply | no_reply | change_requested | declined | send_failed | call_needed | confirmed
+	State        string `json:"state"`   // manual | sending | waiting_reply | no_reply | change_requested | declined | send_failed | call_needed | confirm_blocked | confirmed
 	Channel      string `json:"channel"` // whatsapp | phone | trusted | manual
 	SentAt       string `json:"sentAt,omitempty"`
 	CustomerNote string `json:"customerNote,omitempty"`
 	Reminders    int    `json:"reminders,omitempty"` // confirm reminders sent (wa_messages.confirmReminder)
+	// Why is the line written when the confirmation stopped on the merchant (ActionNeedOf's problem);
+	// Fix names what to do about a message that did not reach the customer (sendFixes).
+	Why string `json:"why,omitempty"`
+	Fix string `json:"fix,omitempty"`
+	// AutoOff: the store did not send the message by itself when the order came (automatic sending off).
+	AutoOff bool `json:"autoOff,omitempty"`
 }
 
 type LostRecord struct {

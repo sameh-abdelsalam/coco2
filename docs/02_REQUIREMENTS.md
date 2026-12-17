@@ -19,9 +19,19 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Every rounded corner is 7px. Text sizes are Tailwind's own.
 - Every accordion and in-place panel opens and closes smoothly (`AccordionRow` for table rows,
   `Collapse` for the rest: filters panel, store settings sections, option blocks).
-- "تحتاج تدخّلك": an amber tab on orders, returns, abandoned carts, collections and damaged goods, with
+- "تحتاج تدخّلك": an amber tab on returns, abandoned carts, collections and damaged goods, with
   the reason under each row (`AttentionStrip`, reasons in `src/lib/attention.ts`); the sidebar counters
-  open it. The API counts the same (`GET /admin/attention`).
+  open it. The API counts the same (`GET /admin/attention`). Orders use the status «يحتاج إجراء» instead.
+- «يحتاج إجراء» (owner, 2026-12-17): one shown order status for every problem that waits for the
+  merchant: no reply to the WhatsApp confirmation, a message Meta refused or failed (with Meta's
+  reason), a call needed (big order or a risky customer, by the store's rule), the customer wrote a
+  text, a customer's WhatsApp confirm or cancel that could not be applied, a transfer that did not
+  arrive, money owed to the customer, a lost shipment awaiting compensation. Its row is red; in its
+  tab each order's status panel opens by itself with the problem and what to do (`ActionNeedNote`,
+  links in the words: Meta billing, WhatsApp Manager, «القوالب», «ربط القنوات», settings, and CoCo
+  Orders support's WhatsApp). A store that confirms by hand keeps «جديد» with a small tip to turn on
+  automatic sending. A customer's «المطلوب قبل الشحن» and advice follow the store's rule for risky
+  customers (`useTierTexts` in `lib/customer-tier.ts`, server `tierAction`).
 - Payment and delivery status texts in the orders table stay on one line; the order page's edit, print
   label and delete buttons are clearly styled; the order source shows the brand icon alone (Snapchat
   outlined in black).
@@ -129,8 +139,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   `shippingManual`); the server computes the rest.
 - Statuses: stored `DeliveryStatusId` (new, confirmed, processing, shipped, delivered, cancelled
   before shipping, refused, partial return, full return, exchanged, lost); the shown status
-  (`orderStatusView`) splits confirmed and cancelled into manual and automatic, and shows
-  قيد التأكيد, فشل التأكيد and فشل التحويل for new orders.
+  (`orderStatusView`) splits confirmed and cancelled into manual and automatic, shows قيد التأكيد
+  for a new order waiting for the customer's answer, and «يحتاج إجراء» (server) for any problem.
   Payment status is computed from the ledger (`src/lib/payment-status.ts`).
 - Steps (`rules.ts`), each in its floating window: confirm, send the WhatsApp confirmation, start
   preparing, hand to a carrier, delivered (full or a lower amount), cancel before shipping, refusal /

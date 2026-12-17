@@ -11,16 +11,19 @@ var ConfirmationLabels = map[string]string{
 	"sending":          "جارٍ الإرسال عبر واتساب",
 	"waiting_reply":    "بانتظار رد العميل على واتساب",
 	"no_reply":         "لم يرد العميل",
-	"change_requested": "العميل طلب تعديلًا",
+	"change_requested": "أرسل العميل رسالة",
 	"declined":         "العميل طلب الإلغاء",
 	"send_failed":      "تعذّر الإرسال عبر واتساب",
 	"call_needed":      "يحتاج اتصالًا هاتفيًا",
+	"confirm_blocked":  "تعذّر تأكيد الطلب",
 	"confirmed":        "تم التأكيد",
 }
 
-// ConfirmationNeedsMerchant are the confirmation states where the merchant has to act.
+// ConfirmationNeedsMerchant are the confirmation states where something went wrong and the merchant
+// has to act: the order shows «يحتاج إجراء» (ActionNeedOf). "manual" is not one: a store without
+// automatic confirmation confirms its new orders as usual (owner 2026-12-17).
 var ConfirmationNeedsMerchant = map[string]bool{
-	"manual": true, "no_reply": true, "change_requested": true, "declined": true, "send_failed": true, "call_needed": true,
+	"no_reply": true, "change_requested": true, "declined": true, "send_failed": true, "call_needed": true, "confirm_blocked": true,
 }
 
 // ActionDone is the notification after each step succeeds, same as ACTION_DONE in rules.ts.
@@ -249,30 +252,6 @@ func CheckAction(o FullOrder, id string, ctx RuleContext) string {
 		}
 	}
 	return ErrActionNotAvailable
-}
-
-// NeedsActionReason is why an order waits for the merchant, or "". It drives the "needs action"
-// tab and the sidebar counter; same as needsActionReason in rules.ts. The order must be derived.
-func NeedsActionReason(o FullOrder, ctx RuleContext) string {
-	if o.PaymentStatus == "payment_issue" {
-		return "فشل التحويل"
-	}
-	if o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing == 0 {
-		c := "manual"
-		if o.Confirmation != nil && o.Confirmation.State != "" {
-			c = o.Confirmation.State
-		}
-		if ConfirmationNeedsMerchant[c] {
-			return ConfirmationLabels[c]
-		}
-	}
-	if RefundDue(o, ctx) > 0 {
-		return "مبلغ مستحق للعميل"
-	}
-	if o.DeliveryStatus == "lost" && lostNotStore(o) && MoneySummary(o).Compensation == 0 {
-		return "بانتظار تعويض الشحنة"
-	}
-	return ""
 }
 
 // WaitsForTransfer reports whether the order waits for the customer's wallet transfer.

@@ -30,8 +30,6 @@ import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
 import { COLUMN_COUNT, OrdersTableHead } from './OrdersTableHead';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
-import { AttentionStrip } from '@/components/data-table/attention-strip';
-import { needsActionReason } from '@/lib/order-flow/rules';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
@@ -56,6 +54,15 @@ export const OrdersManagementPage: React.FC = () => {
   const list = useOrdersPage(orderListQuery(filters.values, currentPage), filters.values.search);
   const pageOrders = list.rows;
   const accordion = useRowAccordion<OrderPanel>();
+  // In «يحتاج إجراء» every order's problem shows at once: its status panel opens by itself until
+  // the merchant closes it or opens another panel of that order (owner 2026-12-17).
+  const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
+  const autoOpen = (o: FullOrder) => filters.statusId === 'action_needed' && !!o.actionNeed && !shut.has(o.id) && accordion.open?.id !== o.id;
+  const togglePanel = (o: FullOrder, panel: OrderPanel) => {
+    if (autoOpen(o)) setShut((s) => new Set(s).add(o.id));
+    if (!autoOpen(o) || panel !== 'shipping') accordion.toggle(o.id, panel);
+  };
+  const panelOf = (o: FullOrder): OrderPanel | undefined => (accordion.open?.id === o.id ? accordion.open.panel : autoOpen(o) ? 'shipping' : undefined);
 
   const { copy, isCopied } = useCopyToClipboard(1800);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -83,7 +90,7 @@ export const OrdersManagementPage: React.FC = () => {
     id: s.id,
     label: s.label,
     count: list.tabCounts[s.id] ?? 0,
-    attention: s.id === 'needs_action',
+    attention: s.id === 'action_needed',
   }));
 
   // The owner's PIN typed for a delete; on the API it goes with the request.
@@ -223,8 +230,8 @@ export const OrdersManagementPage: React.FC = () => {
                       flags={order.flags}
                       selected={selection.isSelected(order.id)}
                       onToggleSelect={() => selection.toggle(order.id)}
-                      isOpen={(panel) => accordion.isOpen(order.id, panel)}
-                      onTogglePanel={(panel) => accordion.toggle(order.id, panel)}
+                      isOpen={(panel) => panelOf(order) !== undefined && (!panel || panelOf(order) === panel)}
+                      onTogglePanel={(panel) => togglePanel(order, panel)}
                       copied={isCopied(order.id)}
                       onCopyNumber={() => copy(order.orderNumber, order.id)}
                       onEdit={() => navigate(`/orders/${order.id}/edit`)}
@@ -237,9 +244,9 @@ export const OrdersManagementPage: React.FC = () => {
                       }
                     />
                     <OrderDetailsRow
-                      open={accordion.open?.id === order.id}
+                      open={panelOf(order) !== undefined}
                       order={order}
-                      panel={accordion.open?.id === order.id ? accordion.open.panel : undefined}
+                      panel={panelOf(order)}
                       colSpan={COLUMN_COUNT}
                       onAssignCarrier={async (c) => {
                         const error = await assignCarrier(order.id, c.id, c.label, currentActor());
@@ -247,7 +254,6 @@ export const OrdersManagementPage: React.FC = () => {
                         else notify.success(`أُسند الطلب إلى ${c.label}`);
                       }}
                     />
-                    {filters.statusId === 'needs_action' && <AttentionStrip reason={needsActionReason(order)} colSpan={COLUMN_COUNT} />}
                   </React.Fragment>
                 ))
               )}

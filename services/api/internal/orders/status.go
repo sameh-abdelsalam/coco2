@@ -20,8 +20,7 @@ var DeliveryStatusLabels = map[string]string{
 var StatusViewLabels = map[string]string{
 	"new":                   "جديد",
 	"awaiting_confirmation": "قيد التأكيد",
-	"confirmation_failed":   "فشل التأكيد",
-	"payment_failed":        "فشل التحويل",
+	"action_needed":         "يحتاج إجراء",
 	"confirmed_manual":      "تم التأكيد يدويًا",
 	"confirmed_auto":        "تم التأكيد تلقائيًا",
 	"cancelled_manual":      "ملغي يدويًا",
@@ -37,18 +36,12 @@ var StatusViewLabels = map[string]string{
 }
 
 // OrderStatusView is the status shown for an order, same as orderStatusView in order-statuses.ts:
-// confirmed and cancelled split by who did it; a new order whose transfer failed or whose
-// WhatsApp confirmation got no reply shows its own failure status, and one whose message went out
-// and waits for the customer's answer shows "قيد التأكيد".
+// confirmed and cancelled split by who did it, and a new order whose message went out and waits for
+// the customer's answer shows "قيد التأكيد". An order with a problem shows «يحتاج إجراء» on top of
+// this (withAction).
 func OrderStatusView(o FullOrder) string {
 	switch o.DeliveryStatus {
 	case "new":
-		if o.Transfer != nil && o.Transfer.State == "failed" {
-			return "payment_failed"
-		}
-		if o.Confirmation != nil && o.Confirmation.State == "no_reply" {
-			return "confirmation_failed"
-		}
 		if o.Confirmation != nil && o.Confirmation.State == "waiting_reply" {
 			return "awaiting_confirmation"
 		}

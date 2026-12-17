@@ -31,17 +31,17 @@ type OutboxData struct {
 // freeWindow: Meta lets a business write freely within 24 hours of the customer's last message.
 const freeWindow = 24 * time.Hour
 
-func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, raw []byte) error {
+func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, raw []byte) (string, error) {
 	if s.systemToken == "" {
-		return &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
+		return "", &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
 	}
 	var d OutboxData
 	if err := json.Unmarshal(raw, &d); err != nil {
-		return err
+		return "", err
 	}
 	c, ok := FindCopy(d.Key)
 	if !ok {
-		return &sendError{reason: "رسالة واتساب غير معروفة: " + d.Key}
+		return "", &sendError{reason: "رسالة واتساب غير معروفة: " + d.Key}
 	}
 	var phoneID, waba, status, reason string
 	var free, fresh bool
@@ -82,10 +82,10 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 			tid, waba, own.Name).Scan(&ownStatus)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط"}
+		return "", &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط", fix: "reconnect"}
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
 	body := map[string]any{"messaging_product": "whatsapp", "to": phone}
 	text := c // free text needs no review: the merchant's wording goes as soon as it is written
@@ -108,11 +108,11 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 			"body":   map[string]string{"text": text.FillText(d.Values)},
 			"action": map[string]any{"name": "cta_url", "parameters": map[string]string{"display_text": btn, "url": d.Values["url"]}},
 		}
-		return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
+		return sendWA(ctx, phoneID, s.systemToken, body)
 	}
 	if (status != "APPROVED" || (own.Name != "" && ownStatus != "APPROVED")) && !fresh {
 		if err := s.syncTemplates(ctx, tid, waba); err != nil {
-			return err
+			return "", err
 		}
 		_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 			if own.Name != "" {
@@ -125,29 +125,29 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		c, status = own, ownStatus
 	}
 	if status != "APPROVED" {
-		return templateNotReady(c.Name, status, reason)
+		return "", templateNotReady(c.Name, status, reason)
 	}
 	comps, err := c.SendComponents(d.Values)
 	if err != nil {
-		return &sendError{reason: err.Error()}
+		return "", &sendError{reason: err.Error()}
 	}
 	body["type"], body["template"] = "template", map[string]any{"name": c.Name, "language": map[string]string{"code": "ar"}, "components": comps}
-	return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
+	return sendWA(ctx, phoneID, s.systemToken, body)
 }
 
 // templateNotReady is the reason the order shows under «يحتاج إجراء». A refused or paused template
 // is final; one Meta is still reviewing (or not created yet) is tried again, as approval takes minutes.
 func templateNotReady(name, status, reason string) error {
-	final := func(r string) error { return &sendError{reason: r} }
 	later := func(r string) error { return &sendError{reason: r, retry: true} }
 	switch status {
 	case "REJECTED":
+		r := fmt.Sprintf("رفضت Meta الرسالة %s", name)
 		if reason != "" {
-			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reasonText(reason)))
+			r += ": " + reasonText(reason)
 		}
-		return final(fmt.Sprintf("رفضت Meta الرسالة %s", name))
+		return &sendError{reason: r, fix: "templates"}
 	case "PAUSED", "DISABLED":
-		return final(fmt.Sprintf("أوقفت Meta الرسالة %s بسبب تقييم العملاء", name))
+		return &sendError{reason: fmt.Sprintf("أوقفت Meta الرسالة %s بسبب تقييم العملاء", name), fix: "support"}
 	case "":
 		return later(fmt.Sprintf("الرسالة %s غير موجودة على حساب واتساب بعد", name))
 	}

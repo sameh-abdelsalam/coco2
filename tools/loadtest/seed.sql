@@ -115,11 +115,11 @@ SELECT id, tid, 'OR-' || (10000 + o), to_char(created AT TIME ZONE 'Africa/Cairo
   'store_couriers', 'مناديب المتجر',
   CASE WHEN st = 'new_wallet' THEN jsonb_build_object('state', 'awaiting', 'channel', 'vodafone_cash') END,
   created, created,
-  CASE st WHEN 'new_wallet' THEN 'new' WHEN 'new_attention' THEN 'new' WHEN 'confirmed' THEN (CASE WHEN o % 2 = 0 THEN 'confirmed_auto' ELSE 'confirmed_manual' END)
+  CASE st WHEN 'new_wallet' THEN 'new' WHEN 'new_attention' THEN 'action_needed' WHEN 'confirmed' THEN (CASE WHEN o % 2 = 0 THEN 'confirmed_auto' ELSE 'confirmed_manual' END)
           WHEN 'cancelled_before_ship' THEN 'cancelled_manual' ELSE st END,
   CASE st WHEN 'delivered' THEN 'paid' WHEN 'full_return' THEN 'refunded' WHEN 'new_wallet' THEN 'awaiting_transfer' ELSE 'unpaid' END,
   CASE WHEN st = 'delivered' THEN total ELSE 0 END,
-  CASE WHEN st = 'new_attention' THEN 'تأكيد يدوي' ELSE '' END,
+  CASE WHEN st = 'new_attention' THEN 'الطلب يحتاج مكالمة قبل التأكيد.' ELSE '' END,
   st = 'new_wallet'
 FROM seed_o;
 

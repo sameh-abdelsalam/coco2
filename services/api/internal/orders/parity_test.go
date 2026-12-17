@@ -28,7 +28,7 @@ func TestParityWithDashboard(t *testing.T) {
 		if err := json.Unmarshal(fo.Input, &in); err != nil {
 			t.Fatalf("decode order: %v", err)
 		}
-		o := WithDerived(in)
+		o, _ := withAction(in, ctx)
 		e := fo.Expected
 		t.Run(o.OrderNumber, func(t *testing.T) {
 			check := func(field string, got, want any) {

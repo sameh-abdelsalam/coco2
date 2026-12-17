@@ -158,6 +158,26 @@ export interface FullOrder {
   refundDue?: number;
   /** Why the order waits for the merchant (server); empty when it does not. */
   needsActionReason?: string;
+  /** The problem and what to do, when the order shows «يحتاج إجراء» (server `ActionNeed`). */
+  actionNeed?: ActionNeed;
+}
+
+/** Some words of a line that open a link: a dashboard path or one of Meta's pages (https). */
+export interface ActionLink {
+  text: string;
+  to: string;
+}
+
+/** Why an order waits for the merchant and what to do (`internal/orders/action_need.go`). */
+export interface ActionNeed {
+  problem: string;
+  action: string;
+  link?: ActionLink;
+  /** A small line under the note (where a setting changes this), with its link. */
+  hint?: string;
+  hintLink?: ActionLink;
+  /** CoCo Orders support's WhatsApp goes next to the action. */
+  support?: boolean;
 }
 
 /** A step the server allows for an order (`internal/orders/rules.go` AvailableAction). */
@@ -215,14 +235,13 @@ export type StatusActor = 'manual' | 'auto';
 
 /**
  * The status shown in tables, tabs and filters. It is computed from `deliveryStatus` (see
- * `orderStatusView`): confirmed and cancelled are split by who did it, and a new order whose
- * automatic confirmation or wallet transfer failed gets its own status.
+ * `orderStatusView`): confirmed and cancelled are split by who did it, and an order with a problem
+ * that waits for the merchant shows `action_needed` (server).
  */
 export type OrderStatusViewId =
   | 'new'
   | 'awaiting_confirmation'
-  | 'confirmation_failed'
-  | 'payment_failed'
+  | 'action_needed'
   | 'confirmed_manual'
   | 'confirmed_auto'
   | 'cancelled_manual'
@@ -301,7 +320,8 @@ export interface OrderItem {
 }
 
 /** Where the confirmation of a new order stands. */
-export type ConfirmationState = 'manual' | 'sending' | 'waiting_reply' | 'no_reply' | 'change_requested' | 'declined' | 'send_failed' | 'call_needed' | 'confirmed';
+export type ConfirmationState =
+  'manual' | 'sending' | 'waiting_reply' | 'no_reply' | 'change_requested' | 'declined' | 'send_failed' | 'call_needed' | 'confirm_blocked' | 'confirmed';
 
 export interface ConfirmationCheck {
   state: ConfirmationState;
@@ -311,4 +331,6 @@ export interface ConfirmationCheck {
   sentAt?: string;
   /** What the customer wrote when asking for a change. */
   customerNote?: string;
+  /** The store did not send the message by itself when the order came (automatic sending off). */
+  autoOff?: boolean;
 }

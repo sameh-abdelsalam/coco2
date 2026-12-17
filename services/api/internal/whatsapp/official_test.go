@@ -27,18 +27,18 @@ type busyErr struct{}
 func (busyErr) Error() string   { return "busy" }
 func (busyErr) Temporary() bool { return true }
 
-func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, phone, _ string, _ []byte) error {
+func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, phone, _ string, _ []byte) (string, error) {
 	if tid != f.tenant {
-		return nil
+		return "", nil
 	}
 	f.sent = append(f.sent, kind+"|"+phone)
 	if f.busy {
-		return busyErr{}
+		return "", busyErr{}
 	}
 	if f.fail {
-		return errors.New("refused")
+		return "", errors.New("refused")
 	}
-	return nil
+	return "wamid." + phone, nil
 }
 
 // A store that confirms through the official connect sends there, never to CoCo Done, and each

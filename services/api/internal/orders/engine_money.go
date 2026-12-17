@@ -214,7 +214,8 @@ func startConfirmation(s *step) error {
 		return err
 	}
 	cs := s.settings
-	callNeeded := cs.CallAbove != nil && o.Total >= *cs.CallAbove
+	big := cs.CallAbove != nil && o.Total >= *cs.CallAbove
+	callNeeded := big && cs.BigOrders != "whatsapp"
 	if o.CustomerTier == customers.TierTrusted && !callNeeded {
 		saved := s.actor
 		s.actor = Actor{Name: fmt.Sprintf("تأكيد تلقائي، عميل موثوق نسبة استلامه %d%%", o.DeliverySuccessRate)}
@@ -229,6 +230,15 @@ func startConfirmation(s *step) error {
 		}
 		// Not enough stock: the trusted confirmation does not happen; the merchant decides.
 	}
+	// The merchant chose a call only for these: no message, the order waits for the call.
+	if big && cs.BigOrders == "call" {
+		s.setConfirmation("call_needed", fmt.Sprintf("قيمة الطلب %s، والطلبات من %s فأكثر تحتاج مكالمة قبل التأكيد.", o.Total.Format(), cs.CallAbove.Format()), nil)
+		return nil
+	}
+	if needsCall(o.CustomerTier) && cs.RiskyCustomers == "call" {
+		s.setConfirmation("call_needed", "تقييم العميل «"+customers.TierLabels[o.CustomerTier]+"»، والطلب يحتاج مكالمة قبل التأكيد.", nil)
+		return nil
+	}
 	canWA := s.rules.ConfirmReady && hasWhatsApp(*o)
 	if canWA && cs.AutoSend {
 		return stepSendConfirmation(s, ActionInput{})
@@ -242,6 +252,7 @@ func startConfirmation(s *step) error {
 		conf = *o.Confirmation
 	}
 	conf.State, conf.Channel = "manual", "manual"
+	conf.AutoOff = !cs.AutoSend // the order shows a tip to turn it on (owner 2026-12-17)
 	o.Confirmation = &conf
 	s.note("message", text)
 	return nil
@@ -259,7 +270,7 @@ func confirmByPayment(s *step) error {
 		confirmed = true
 		return nil
 	}, func(why string) {
-		s.setConfirmation("manual", "وصل المبلغ المطلوب مقدمًا، لكن "+why, nil)
+		s.setConfirmation("confirm_blocked", "وصل المبلغ المطلوب مقدمًا، وتعذّر تأكيد الطلب: "+why, nil)
 	})
 	if err != nil || !confirmed {
 		return err
@@ -312,11 +323,25 @@ func (s *step) rateCustomer() error {
 	if rated.Tier != r.Tier {
 		text += "، وطُبّقت قاعدة المتجر للعميل الخطر على المنصة"
 	}
-	s.note("message", text+". المطلوب: "+customers.TierActions[rated.Tier])
+	s.note("message", text+". المطلوب: "+tierAction(rated.Tier, s.settings.RiskyCustomers))
 	return nil
 }
 
 // needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
+// tierAction is what the tier needs before shipping under the store's rule for risky customers,
+// same as useTierTexts in the dashboard's customer-tier.ts.
+func tierAction(tier, rule string) string {
+	switch {
+	case tier == customers.TierRisky && rule == "whatsapp":
+		return "تأكيد واتساب"
+	case tier == customers.TierRisky && rule == "call":
+		return "مكالمة"
+	case tier == customers.TierCritical && rule == "whatsapp":
+		return "تأكيد واتساب + عربون قبل الشحن"
+	}
+	return customers.TierActions[tier]
+}
+
 func needsCall(tier string) bool {
 	return tier == customers.TierRisky || tier == customers.TierCritical
 }

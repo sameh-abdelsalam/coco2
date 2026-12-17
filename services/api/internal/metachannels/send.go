@@ -32,6 +32,9 @@ type Sender struct {
 	// OnWhatsAppReply applies a customer's WhatsApp answer to the order waiting for it: the
 	// payload of a confirmation button, or the text (1, 2, 3). Set by the worker; nil does nothing.
 	OnWhatsAppReply func(ctx context.Context, tid uuid.UUID, phone, payload, text string) error
+	// OnWhatsAppFailed marks the order of a message Meta reports failed after it was sent (no
+	// payment method, a number not on WhatsApp, ...), with the reason and its fix. Set by the worker.
+	OnWhatsAppFailed func(ctx context.Context, tid uuid.UUID, orderID, kind, reason, fix string) error
 }
 
 func NewSender(pool *pgxpool.Pool, appSecret, systemToken string) (*Sender, error) {

@@ -75,6 +75,11 @@ func (s *step) setConfirmation(state, text string, edit func(c *ConfirmationChec
 		c = *s.order.Confirmation
 	}
 	c.State = state
+	// The problem line stays with a state that waits on the merchant, and goes with any other.
+	c.Why, c.Fix = "", ""
+	if ConfirmationNeedsMerchant[state] {
+		c.Why = text
+	}
 	if edit != nil {
 		edit(&c)
 	}
@@ -125,15 +130,8 @@ func ParseReply(text string) (Reply, bool) {
 func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, reply Reply, note string) (bool, error) {
 	applied := false
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var id string
-		err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
-			AND confirmation->>'channel' = 'whatsapp' AND confirmation->>'state' IN ('waiting_reply', 'no_reply')
-			AND customer_phone_digits = $2 ORDER BY created_at DESC LIMIT 1`,
-			tid, LocalPhone(phone)).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
+		id, err := waitingOrder(ctx, tx, tid, phone)
+		if id == "" || err != nil {
 			return err
 		}
 		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "العميل عبر واتساب"})
@@ -144,7 +142,7 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 		// this lock the merchant may have confirmed or cancelled it, and a second confirmation
 		// would hold the stock twice.
 		c := st.order.Confirmation
-		if st.order.DeliveryStatus != "new" || c == nil || (c.State != "waiting_reply" && c.State != "no_reply") {
+		if st.order.DeliveryStatus != "new" || c == nil || !waitsAnswer[c.State] {
 			return nil
 		}
 		if err := applyReply(st, reply, note); err != nil {
@@ -155,6 +153,48 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 		return err
 	})
 	return applied, err
+}
+
+// waitsAnswer: the confirmation states a customer's WhatsApp answer still moves; after a text of
+// theirs (change_requested) a button press still confirms or cancels.
+var waitsAnswer = map[string]bool{"waiting_reply": true, "no_reply": true, "change_requested": true}
+
+// waitingOrder is the customer's newest new order that waits for their WhatsApp answer, or "".
+func waitingOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
+		AND confirmation->>'channel' = 'whatsapp' AND confirmation->>'state' IN ('waiting_reply', 'no_reply', 'change_requested')
+		AND customer_phone_digits = $2 ORDER BY created_at DESC LIMIT 1`,
+		tid, LocalPhone(phone)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
+// CustomerWrote: the customer wrote a text instead of pressing a button while their order waits
+// for the answer (owner 2026-12-17). The order shows «يحتاج إجراء» with their words, so the
+// merchant reads the chat and decides; the buttons still work after it.
+func (s *Store) CustomerWrote(ctx context.Context, tid uuid.UUID, phone, text string) error {
+	if text = strings.TrimSpace(text); text == "" {
+		return nil
+	}
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		id, err := waitingOrder(ctx, tx, tid, phone)
+		if id == "" || err != nil {
+			return err
+		}
+		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "العميل عبر واتساب"})
+		if err != nil {
+			return err
+		}
+		if c := st.order.Confirmation; st.order.DeliveryStatus != "new" || c == nil || !waitsAnswer[c.State] {
+			return nil
+		}
+		st.setConfirmation("change_requested", "أرسل العميل رسالة بخصوص الطلب: «"+quote(text)+"»", nil)
+		_, err = s.finishStep(st)
+		return err
+	})
 }
 
 func applyReply(s *step, reply Reply, note string) error {
@@ -176,12 +216,12 @@ func applyReply(s *step, reply Reply, note string) error {
 			s.setConfirmation("manual", "أكد العميل عبر واتساب، وبانتظار تحويل العربون قبل التأكيد", nil)
 			return nil
 		}
-		if s.settings.CallAbove != nil && o.Total >= *s.settings.CallAbove {
-			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
+		if cs := s.settings; cs.CallAbove != nil && o.Total >= *cs.CallAbove && cs.BigOrders != "whatsapp" {
+			s.setConfirmation("call_needed", fmt.Sprintf("أكّد العميل على واتساب، لكن قيمة الطلب %s، والطلبات من %s فأكثر تحتاج مكالمة.", o.Total.Format(), cs.CallAbove.Format()), nil)
 			return nil
 		}
-		if needsCall(o.CustomerTier) {
-			s.setConfirmation("call_needed", "أكد العميل عبر واتساب، وتقييمه «"+customers.TierLabels[o.CustomerTier]+"» يحتاج اتصالًا هاتفيًا أيضًا", nil)
+		if needsCall(o.CustomerTier) && s.settings.RiskyCustomers != "whatsapp" {
+			s.setConfirmation("call_needed", "أكّد العميل على واتساب، لكن تقييمه «"+customers.TierLabels[o.CustomerTier]+"».", nil)
 			return nil
 		}
 		answered := false
@@ -193,7 +233,7 @@ func applyReply(s *step, reply Reply, note string) error {
 			return nil
 		},
 			func(why string) {
-				s.setConfirmation("manual", "أكد العميل عبر واتساب، لكن "+why, nil)
+				s.setConfirmation("confirm_blocked", "أكّد العميل على واتساب، وتعذّر تأكيد الطلب: "+why, nil)
 			})
 		if err != nil || !answered {
 			return err
@@ -210,7 +250,7 @@ func applyReply(s *step, reply Reply, note string) error {
 			return nil
 		},
 			func(why string) {
-				s.setConfirmation("declined", "طلب العميل إلغاء الطلب عبر واتساب، لكن "+why, nil)
+				s.setConfirmation("declined", "طلب العميل إلغاء الطلب على واتساب، وتعذّر إلغاؤه: "+why, nil)
 			})
 		if err != nil || !answered {
 			return err
@@ -312,7 +352,7 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 				return err
 			}
 		case c.State == "waiting_reply" && hours >= float64(cs.ReplyHours):
-			st.setConfirmation("no_reply", fmt.Sprintf("فشل التأكيد: لم يرد العميل خلال %d ساعة", cs.ReplyHours), nil)
+			st.setConfirmation("no_reply", fmt.Sprintf("لم يرد العميل على رسالة التأكيد التلقائية على واتساب خلال %d ساعة.", cs.ReplyHours), nil)
 		default:
 			continue
 		}
@@ -416,7 +456,7 @@ func (s *Store) MarkSent(ctx context.Context, tid uuid.UUID, orderID string) err
 // (a template Meta has not approved, a number without WhatsApp, no Meta balance, ...). The message
 // the order waits on (the confirmation request, or the pay message of a prepaid order) puts the
 // order under «يحتاج إجراء»; any other is a line in the order's log.
-func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind, reason string) error {
+func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind, reason, fix string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "النظام"})
 		if err != nil {
@@ -425,9 +465,9 @@ func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind
 		o, c := st.order, st.order.Confirmation
 		switch {
 		case kind == "confirmation" && o.DeliveryStatus == "new" && c != nil && c.State == "waiting_reply":
-			st.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد عبر واتساب: "+reason, nil)
-		case kind == "payment_link" && o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing > 0:
-			st.setConfirmation("send_failed", "تعذّر إرسال رسالة الدفع عبر واتساب: "+reason, func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
+			st.setConfirmation("send_failed", "لم تصل رسالة التأكيد إلى العميل: "+reason+".", func(c *ConfirmationCheck) { c.Fix = fix })
+		case kind == "payment_link" && o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing > 0 && (c == nil || c.State != "send_failed"):
+			st.setConfirmation("send_failed", "لم تصل رسالة الدفع إلى العميل: "+reason+".", func(c *ConfirmationCheck) { c.Channel, c.Fix = "whatsapp", fix })
 		case kind == "confirmation" || kind == "payment_link":
 			return nil // the order moved on before the result came back
 		default:
