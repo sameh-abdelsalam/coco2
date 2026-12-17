@@ -117,4 +117,3 @@ export async function submitWATemplate(key: string): Promise<string | undefined>
     return errorMessage(e);
   }
 }
-
