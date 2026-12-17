@@ -3,8 +3,8 @@
 State refreshed against the code: 2026-12-15: the full review (#213) and its decisions (#214) are
 live as main `9ddb00e2` with migrations to `0121`, checked on the server and by the live smoke; the
 hourly backup is installed (the first upload to R2 fails once with 501 and succeeds on rclone's retry, as before).
-In review (2026-12-17, branch `fix/wa-failed-status`): orders' one status «يحتاج إجراء» for every problem, Meta's
-late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules, migration `0122`.
+Live 2026-12-17 (#217, main `552052f5`, migration `0122`, live smoke fail=0): orders' one status «يحتاج إجراء»
+for every problem, Meta's late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules.
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.

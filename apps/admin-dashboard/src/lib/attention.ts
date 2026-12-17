@@ -3,8 +3,8 @@ import type { AbandonedCart } from '@/lib/abandoned-carts-store';
 /**
  * Why a record waits for the merchant, per page (owner, 2026-11-28). Each list page shows the
  * amber "تحتاج تدخّلك" tab with these records and the reason under each row (AttentionStrip), and
- * the sidebar counter opens that tab. Orders, return cases, collections and damaged pieces carry
- * the server's reason (`needsActionReason`, `attentionReason`).
+ * the sidebar counter opens that tab. Return cases, collections and damaged pieces carry the
+ * server's reason (`attentionReason`); orders show the status «يحتاج إجراء» instead (`actionNeed`).
  * The API counts with the same rules (services/api/internal/attention), so the numbers match.
  */
 
