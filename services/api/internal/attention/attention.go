@@ -2,7 +2,7 @@
 // "تحتاج تدخّلك" tab of each list and the sidebar counters. The rules are the same as the
 // dashboard's (apps/admin-dashboard/src/lib/attention.ts, and needs_action_reason for orders), so
 // the numbers match on both sides:
-//   - orders: an order with a needs-action reason (orders.needs_action_reason, kept by the engine)
+//   - orders: an order in «يحتاج إجراء» (orders.needs_action_reason, kept by the engine)
 //   - returns: a case that is not closed, or closed with money still pending
 //   - abandoned carts: a cart whose customer has not ordered
 //   - collections: cash collected and not remitted, or remitted short

@@ -105,7 +105,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `settings` | 314 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | 278 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
 | `uploads` | 566 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
-| `attention` | 77 | "تحتاج تدخّلك" counters for every list and the sidebar |
+| `attention` | 77 | Sidebar counters: orders «يحتاج إجراء», and the "تحتاج تدخّلك" tab of every other list |
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
 | `notify` | 268 | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by page, hourly `Cleanup` (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
 | `paypage` | 138 | Customer payment page |
@@ -165,7 +165,7 @@ goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, 
 | An order step, its money or what it allows | `services/api/internal/orders` (engine, ledger, `derived.go`); dashboard only shows it |
 | Prices, shipping fee, discount, deposit of an order | `services/api/internal/pricing` |
 | A list's filters, tabs, counters, paging | the package's `list.go` on the server, `*-store.ts` and `use-server-page` in the dashboard |
-| "تحتاج تدخّلك" reasons | `services/api/internal/attention` and each list's `AttentionReason` |
+| "تحتاج تدخّلك" reasons | `services/api/internal/attention` and each list's `AttentionReason`; orders: `internal/orders/action_need.go` («يحتاج إجراء») |
 | A table's look | `components/data-table/*` (never one page) |
 | A form's look | `components/common/form.tsx` |
 | A picker (choose one of many) | `components/common/SearchSelect.tsx` (never a native select) |

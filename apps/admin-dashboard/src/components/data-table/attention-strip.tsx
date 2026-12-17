@@ -2,8 +2,8 @@ import { AlertTriangle } from 'lucide-react';
 
 /**
  * A thin amber strip under a row in a "تحتاج تدخّلك" tab: the warning icon and why the record
- * waits for the merchant, with no label before it (owner, 2026-11-28). The reason comes from the page's rule (lib/attention.ts, or
- * needsActionReason for orders), never typed by hand.
+ * waits for the merchant, with no label before it (owner, 2026-11-28). The reason comes from the page's rule (lib/attention.ts),
+ * never typed by hand. Orders use the status «يحتاج إجراء» and `ActionNeedNote` instead.
  */
 export function AttentionStrip({ reason, colSpan }: { reason: string | undefined; colSpan: number }) {
   if (!reason) return null;
