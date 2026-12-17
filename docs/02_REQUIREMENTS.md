@@ -30,7 +30,8 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   tab each order's status panel opens by itself with the problem and what to do (`ActionNeedNote`,
   links in the words: Meta billing, WhatsApp Manager, «القوالب», «ربط القنوات», settings, and CoCo
   Orders support's WhatsApp). A store that confirms by hand keeps «جديد» with a small tip to turn on
-  automatic sending.
+  automatic sending. A customer's «المطلوب قبل الشحن» and advice follow the store's rule for risky
+  customers (`useTierTexts` in `lib/customer-tier.ts`, server `tierAction`).
 - Payment and delivery status texts in the orders table stay on one line; the order page's edit, print
   label and delete buttons are clearly styled; the order source shows the brand icon alone (Snapchat
   outlined in black).

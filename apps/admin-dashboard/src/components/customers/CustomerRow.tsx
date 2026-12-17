@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS } from '@/lib/customer-tier';
+import { useTierTexts } from '@/lib/customer-tier';
 import { blockedText, isCustomerBlocked, type Customer } from '@/lib/customers-store';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
@@ -29,6 +29,7 @@ type Props = {
 
 /** One customer row and, when a panel is open, its details row. */
 export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, openPanel, onToggle, onEdit, onView, onDelete }) => {
+  const tierTexts = useTierTexts();
   const r = c.rating;
   const open = isOpen();
   return (
@@ -221,7 +222,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                   { label: 'التقييم', value: <TierBadge rating={r} compact /> },
                   { label: 'على المنصة', value: <PlatformBadge rating={c.platform} compact /> },
                   { label: 'نسبة الاستلام', value: r?.rate == null ? 'عميل جديد' : `${r.rate}%` },
-                  { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[r?.tier ?? 'new'] },
+                  { label: 'المطلوب قبل الشحن', value: tierTexts.action(r?.tier) },
                   { label: 'استلم', value: String(r?.delivered ?? 0) },
                   { label: 'رفض', value: String(r?.refused ?? 0) },
                   { label: 'أرجع بعد الاستلام', value: `${r?.returned ?? 0}${r && r.delivered ? ` (${r.returnRate}%)` : ''}` },

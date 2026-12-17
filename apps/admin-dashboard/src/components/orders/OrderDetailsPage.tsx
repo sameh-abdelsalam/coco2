@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound } from '@/components/common/form';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS } from '@/lib/customer-tier';
+import { useTierTexts } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { assignCarrier } from '@/lib/order-flow/steps';
@@ -64,6 +64,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   // The owner's PIN typed for the delete; on the API it goes with the request.
   const deletePin = useRef<string | undefined>(undefined);
   const [labelResult, setLabelResult] = useState<ActionResult | null>(null);
+  const tierTexts = useTierTexts();
 
   if (!order) {
     return <RecordNotFound message="هذا الطلب غير موجود. ربما حُذف." backLabel="العودة إلى الطلبات" onBack={() => navigate('/orders')} />;
@@ -211,7 +212,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
               { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
               { label: 'نسبة الاستلام', value: deliveryRateText(order) },
-              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
+              { label: 'المطلوب قبل الشحن', value: tierTexts.action(order.customerTier) },
               { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
               { label: 'رفض', value: order.customerRefusedOrders?.toString() },
             ]}

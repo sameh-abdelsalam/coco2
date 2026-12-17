@@ -3,7 +3,7 @@ import { Field, SectionActions, inputCls, integerDigits } from '@/components/com
 import type { Section } from '@/lib/section-save';
 import { Card } from '@/components/ui/card';
 import { TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS, TIER_RULES } from '@/lib/customer-tier';
+import { TIER_RULES, useTierTexts } from '@/lib/customer-tier';
 import type { OrderFlowSettings as Flow } from '@/lib/settings-store';
 
 /** A whole-number setting with its unit, its label and a one-line explanation. */
@@ -24,6 +24,7 @@ function NumberSetting({ label, hint, unit, value, onChange }: { label: string; 
  * (customer_rating); the trust rate and the call amount are in Settings > تأكيد الطلبات.
  */
 export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Partial<Flow>) => void; section?: Section }) {
+  const tierTexts = useTierTexts();
   return (
     <Card
       icon={Star}
@@ -79,7 +80,7 @@ export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Par
           <div key={r.tier} className="flex flex-wrap items-center gap-2 p-2.5">
             <TierBadge tier={r.tier} compact />
             <span className="text-[var(--c-text)] flex-1 min-w-[12rem]">{r.rule}</span>
-            <span className="text-[var(--c-brand)]">{TIER_ACTIONS[r.tier]}</span>
+            <span className="text-[var(--c-brand)]">{tierTexts.action(r.tier)}</span>
           </div>
         ))}
       </div>

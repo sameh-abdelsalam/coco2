@@ -12,25 +12,34 @@ type derivedRow struct {
 	WaitsForTransfer  bool
 }
 
-// derive fills the order's derived fields and returns what is stored for it.
-// withAction is WithDerived plus the merchant's part: an order with a problem shows «يحتاج إجراء»
-// in place of its status (owner 2026-12-17), whatever the problem (ActionNeedOf).
-func withAction(o FullOrder, ctx RuleContext) FullOrder {
+// withAction is WithDerived plus the merchant's part, worked out once: an order with a problem
+// shows «يحتاج إجراء» in place of its status (owner 2026-12-17), whatever the problem.
+func withAction(o FullOrder, ctx RuleContext) (FullOrder, *ActionNeed) {
 	o = WithDerived(o)
-	if NeedsActionReason(o, ctx) != "" {
+	need := ActionNeedOf(o, ctx)
+	if need != nil {
 		o.StatusView = "action_needed"
 		o.DeliveryStatusLabel = StatusViewLabels["action_needed"]
 	}
-	return o
+	return o, need
 }
 
+// problemOf is the stored reason line: the problem, or "".
+func problemOf(n *ActionNeed) string {
+	if n == nil {
+		return ""
+	}
+	return n.Problem
+}
+
+// derive fills the order's derived fields and returns what is stored for it.
 func derive(o FullOrder, ctx RuleContext) (FullOrder, derivedRow) {
-	o = withAction(o, ctx)
+	o, need := withAction(o, ctx)
 	return o, derivedRow{
 		StatusView:        o.StatusView,
 		PaymentStatus:     o.PaymentStatus,
 		PaidAmount:        o.PaidAmount,
-		NeedsActionReason: NeedsActionReason(o, ctx),
+		NeedsActionReason: problemOf(need),
 		WaitsForTransfer:  WaitsForTransfer(o),
 	}
 }
@@ -49,15 +58,15 @@ type OrderView struct {
 }
 
 func viewOf(o FullOrder, ctx RuleContext) OrderView {
-	o = withAction(o, ctx)
+	o, need := withAction(o, ctx)
 	actions := AvailableActions(o, ctx)
 	if actions == nil {
 		actions = []AvailableAction{}
 	}
 	return OrderView{
 		FullOrder:         o,
-		NeedsActionReason: NeedsActionReason(o, ctx),
-		ActionNeed:        ActionNeedOf(o, ctx),
+		NeedsActionReason: problemOf(need),
+		ActionNeed:        need,
 		RefundDue:         RefundDue(o, ctx),
 		MoneySummary:      MoneySummary(o),
 		Actions:           actions,

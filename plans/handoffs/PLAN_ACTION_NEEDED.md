@@ -53,3 +53,4 @@ Worktree `D:/koko-wt-wafail`, branch `fix/wa-failed-status`.
 ## Progress log
 - 2026-12-17: research done (code + Meta error codes page); wamid return value written (confirm.go, wasend.go), migration 0122 wamid written.
 - 2026-12-17: stages 1-3 written in one change (`action_need.go`, `ActionNeedNote.tsx`, migration `0122_action_needed`, docs 02/03/04/11/14, PROJECT_MAP); code 0 the generic "support" (Meta's own text). Next: PR, CI, /code-review, /ponytail-review, live check after deploy.
+- 2026-12-17: review fixes: paid-but-unconfirmable -> confirm_blocked; repeated Meta failure re-marks confirmation/payment orders only; problem computed once (`withAction` returns it); tier texts follow the risky rule; tests `action_need_pg_test.go` (failed webhook, customer text, call rules); docs/15.

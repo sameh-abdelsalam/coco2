@@ -466,7 +466,7 @@ func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind
 		switch {
 		case kind == "confirmation" && o.DeliveryStatus == "new" && c != nil && c.State == "waiting_reply":
 			st.setConfirmation("send_failed", "لم تصل رسالة التأكيد إلى العميل: "+reason+".", func(c *ConfirmationCheck) { c.Fix = fix })
-		case kind == "payment_link" && o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing > 0:
+		case kind == "payment_link" && o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing > 0 && (c == nil || c.State != "send_failed"):
 			st.setConfirmation("send_failed", "لم تصل رسالة الدفع إلى العميل: "+reason+".", func(c *ConfirmationCheck) { c.Channel, c.Fix = "whatsapp", fix })
 		case kind == "confirmation" || kind == "payment_link":
 			return nil // the order moved on before the result came back

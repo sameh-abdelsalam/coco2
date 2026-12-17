@@ -323,11 +323,25 @@ func (s *step) rateCustomer() error {
 	if rated.Tier != r.Tier {
 		text += "، وطُبّقت قاعدة المتجر للعميل الخطر على المنصة"
 	}
-	s.note("message", text+". المطلوب: "+customers.TierActions[rated.Tier])
+	s.note("message", text+". المطلوب: "+tierAction(rated.Tier, s.settings.RiskyCustomers))
 	return nil
 }
 
 // needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
+// tierAction is what the tier needs before shipping under the store's rule for risky customers,
+// same as useTierTexts in the dashboard's customer-tier.ts.
+func tierAction(tier, rule string) string {
+	switch {
+	case tier == customers.TierRisky && rule == "whatsapp":
+		return "تأكيد واتساب"
+	case tier == customers.TierRisky && rule == "call":
+		return "مكالمة"
+	case tier == customers.TierCritical && rule == "whatsapp":
+		return "تأكيد واتساب + عربون قبل الشحن"
+	}
+	return customers.TierActions[tier]
+}
+
 func needsCall(tier string) bool {
 	return tier == customers.TierRisky || tier == customers.TierCritical
 }

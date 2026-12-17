@@ -72,10 +72,7 @@ func ActionNeedOf(o FullOrder, ctx RuleContext) *ActionNeed {
 // NeedsActionReason is ActionNeedOf's problem line, or "": stored on the order for the tab, its
 // counter and the sidebar.
 func NeedsActionReason(o FullOrder, ctx RuleContext) string {
-	if n := ActionNeedOf(o, ctx); n != nil {
-		return n.Problem
-	}
-	return ""
+	return problemOf(ActionNeedOf(o, ctx))
 }
 
 // confirmationNeed: the confirmation stopped on the merchant. Why is the line written when it

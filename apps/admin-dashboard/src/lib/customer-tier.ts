@@ -5,6 +5,9 @@
  * dashboard never computes a tier itself.
  */
 
+import { useCollection } from '@/lib/collection';
+import { settingsStore, type CallRule } from '@/lib/settings-store';
+
 export type CustomerTier = 'new' | 'trusted' | 'good' | 'risky' | 'critical' | 'blocked';
 
 /** A customer's record over the counted orders (the newest 10 finished orders of the last 12 months by default). */
@@ -49,6 +52,35 @@ export const TIER_ADVICE: Record<CustomerTier, string> = {
   critical: 'يلزم الاتصال بالعميل وتسجيل الدفع الجزئي قبل تجهيز الطلب لأنه يرفض أغلب طلباته أو رفض أكثر من طلب مؤخرًا.',
   blocked: 'لا يقبل المتجر طلبات جديدة من هذا الرقم لأنه محظور.',
 };
+
+/**
+ * What the store's rule for risky customers changes (owner 2026-12-17: «رسالة واتساب ثم مكالمة»
+ * by default, «مكالمة فقط» or «رسالة واتساب فقط», settings > تأكيد الطلبات); same as tierAction in
+ * the server's orders package.
+ */
+const RULE_TEXTS: Partial<Record<CallRule, Partial<Record<CustomerTier, { action: string; advice: string }>>>> = {
+  whatsapp: {
+    risky: { action: 'تأكيد واتساب', advice: 'يكفي تأكيد واتساب قبل الشحن، كما اختار المتجر في إعدادات التأكيد، رغم أن العميل رفض عددًا من طلباته.' },
+    critical: {
+      action: 'تأكيد واتساب + دفع جزئي قبل الشحن',
+      advice: 'يكفي تأكيد واتساب، كما اختار المتجر في إعدادات التأكيد، مع تسجيل الدفع الجزئي قبل تجهيز الطلب لأن العميل يرفض أغلب طلباته.',
+    },
+  },
+  call: {
+    risky: { action: 'مكالمة', advice: 'يلزم الاتصال بالعميل قبل الشحن لأنه رفض عددًا من طلباته، ولا تُرسل له رسالة تأكيد، كما اختار المتجر في إعدادات التأكيد.' },
+  },
+};
+
+/** The tier's need and advice by the store's saved rule for risky customers. */
+export function useTierTexts() {
+  const [settings] = useCollection(settingsStore);
+  const rule = settings[0]?.confirmation.riskyCustomers ?? 'whatsapp_call';
+  const own = (tier: CustomerTier) => RULE_TEXTS[rule]?.[tier];
+  return {
+    action: (tier: CustomerTier = 'new') => own(tier)?.action ?? TIER_ACTIONS[tier] ?? TIER_ACTIONS.new,
+    advice: (tier: CustomerTier = 'new') => own(tier)?.advice ?? TIER_ADVICE[tier] ?? TIER_ADVICE.new,
+  };
+}
 
 /** Tier text colors, never a background or frame (owner, 2026-12-02). */
 export const TIER_TONES: Record<CustomerTier, string> = {

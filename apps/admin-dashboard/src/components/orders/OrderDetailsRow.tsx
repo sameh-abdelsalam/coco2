@@ -5,7 +5,7 @@ import { deliveryRateText } from './orders-list-config';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
-import { TIER_ACTIONS } from '@/lib/customer-tier';
+import { useTierTexts } from '@/lib/customer-tier';
 import { ActionNeedNote, AutoConfirmTip } from './ActionNeedNote';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
@@ -33,6 +33,7 @@ export function OrderDetailsRow({
   onAssignCarrier: (option: CarrierOption) => void;
 }) {
   // Returns after delivery live on the customer record: read only while the delivery panel is open.
+  const tierTexts = useTierTexts();
   const returnedOrders = useCustomerOfPhone(open && panel === 'delivery' ? order.customerPhone : undefined)?.returnedOrders;
   return (
     <AccordionRow open={open} id={'row-details-' + order.id} className={DETAILS_ROW} colSpan={colSpan}>
@@ -72,7 +73,7 @@ export function OrderDetailsRow({
                 { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
                 { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
                 { label: 'نسبة الاستلام', value: deliveryRateText(order) },
-                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
+                { label: 'المطلوب قبل الشحن', value: tierTexts.action(order.customerTier) },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
                 { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },

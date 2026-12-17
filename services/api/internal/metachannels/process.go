@@ -169,10 +169,13 @@ func saveStatus(ctx context.Context, pool *pgxpool.Pool, names *Sender, u status
 				u.channelExternalID, u.contactID, u.upTo, u.status, statusRank[u.status], u.upToMid).Scan(&convID)
 		}
 		if errors.Is(err, pgx.ErrNoRows) && u.messageID != "" && u.status == "failed" {
-			// It may come before the worker wrote the send's result (the row still handed). A repeat
-			// finds the row failed and changes nothing, so the order is marked once.
-			err = tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = $3, done_at = NOW()
-				WHERE tenant_id = $1 AND wamid = $2 AND status IN ('handed', 'sent') RETURNING COALESCE(order_id::text, ''), kind`,
+			// It may come before the worker wrote the send's result (the row still handed). A repeat of a
+			// confirmation or payment message marks its order again, in case the order's mark failed last
+			// time (MarkSendFailed changes an order only once); other kinds only leave a note, so once.
+			err = tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = $3, done_at = COALESCE(done_at, NOW())
+				WHERE tenant_id = $1 AND wamid = $2
+					AND (status IN ('handed', 'sent') OR (status = 'failed' AND kind IN ('confirmation', 'payment_link')))
+				RETURNING COALESCE(order_id::text, ''), kind`,
 				tid, u.messageID, u.errText).Scan(&orderID, &kind)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil
