@@ -270,7 +270,7 @@ func confirmByPayment(s *step) error {
 		confirmed = true
 		return nil
 	}, func(why string) {
-		s.setConfirmation("manual", "وصل المبلغ المطلوب مقدمًا، لكن "+why, nil)
+		s.setConfirmation("confirm_blocked", "وصل المبلغ المطلوب مقدمًا، وتعذّر تأكيد الطلب: "+why, nil)
 	})
 	if err != nil || !confirmed {
 		return err

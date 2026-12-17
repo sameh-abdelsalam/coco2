@@ -571,6 +571,8 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 			w.log.Error("whatsapp official send failed", "tenant", tid, "error", sendErr)
 		} else if wamid != "" {
 			// Kept so Meta's later "failed" webhook finds this message (metachannels saveStatus).
+			// shortcut: a webhook filed before this write finds no row and is dropped; Meta's statuses
+			// come seconds later through the 2-second inbound pass, so keep the id from the send's own tx if one is ever lost.
 			if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 				_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET wamid = $3 WHERE tenant_id = $1 AND id = $2::uuid`, tid, m.id, wamid)
 				return err
