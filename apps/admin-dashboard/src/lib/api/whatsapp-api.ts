@@ -104,8 +104,6 @@ export interface WATemplate {
   reason?: string;
   /** Values the merchant may use in their own wording ({items}: the products line). */
   slots: string[];
-  /** The merchant own wording, sent instead of the fixed text once Meta approves it and it is chosen. */
-  own?: { body: string; preview: string; status: WATemplate['status']; reason?: string };
 }
 
 export const fetchWATemplates = () => api<{ connected: boolean; templates: WATemplate[] }>('GET', '/admin/meta/whatsapp/templates');
@@ -120,22 +118,3 @@ export async function submitWATemplate(key: string): Promise<string | undefined>
   }
 }
 
-/** Sends the merchant own wording of a message to Meta for review; returns the error message, or undefined. */
-export async function saveOwnWATemplate(key: string, body: string): Promise<string | undefined> {
-  try {
-    await api('PUT', `/admin/meta/whatsapp/templates/${encodeURIComponent(key)}`, { body });
-    return undefined;
-  } catch (e) {
-    return errorMessage(e);
-  }
-}
-
-/** Deletes the merchant own wording; the message goes back to the fixed text. */
-export async function deleteOwnWATemplate(key: string): Promise<string | undefined> {
-  try {
-    await api('DELETE', `/admin/meta/whatsapp/templates/${encodeURIComponent(key)}`);
-    return undefined;
-  } catch (e) {
-    return errorMessage(e);
-  }
-}

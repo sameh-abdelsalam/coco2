@@ -48,11 +48,10 @@ const groupOf = (key: string): GroupId =>
 
 const boxCls = 'p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]';
 
-/** What the customer gets now: the custom template once approved, else the base one once approved. */
+/** What the customer gets now: the template once Meta approves it. */
 function sendingNow(t: WATemplate, stopped: boolean): string {
   if (stopped) return 'لا شيء، الرسالة متوقفة';
-  if (t.own?.status === 'APPROVED') return 'القالب المخصص';
-  return t.status === 'APPROVED' ? 'القالب الأساسي' : 'لا شيء حتى توافق Meta';
+  return t.status === 'APPROVED' ? 'القالب المعتمد' : 'لا شيء حتى توافق Meta';
 }
 
 /** One line on Meta's review of the card's messages, so a refused one is seen without scrolling. */
@@ -78,7 +77,7 @@ type TileProps = {
   submit: (t: WATemplate) => void;
 };
 
-/** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
+/** One message: its text and buttons, Meta's review, and what is sent now. */
 const PILL = { success: 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]', waiting: 'bg-amber-50 text-amber-800', danger: 'bg-rose-50 text-rose-700' } as const;
 const CATEGORY: Record<string, string> = { UTILITY: 'خدمية', MARKETING: 'تسويقية' };
 
@@ -122,7 +121,7 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           ))}
         </div>
       </div>
-      {connected && (t.status === 'MISSING' || t.own?.status === 'MISSING') && (
+      {connected && t.status === 'MISSING' && (
         <div className="px-3 pt-3">
           <button type="button" className={primaryBtn} disabled={!!sending} onClick={() => submit(t)}>
             إرسال إلى Meta للمراجعة
