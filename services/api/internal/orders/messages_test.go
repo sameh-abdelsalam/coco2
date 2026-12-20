@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -38,6 +39,13 @@ func TestWATimeAndQuiet(t *testing.T) {
 	}
 	if !(WAMessages{}).QuietOrDefault().Quiet(3) {
 		t.Error("a store that never chose is quiet at night")
+	}
+	var old, off QuietHours
+	if json.Unmarshal([]byte(`{"from":23,"to":9}`), &old) != nil || !old.Enabled {
+		t.Error("quiet hours saved before the switch existed read as on")
+	}
+	if json.Unmarshal([]byte(`{"enabled":false,"from":23,"to":9}`), &off) != nil || off.Enabled {
+		t.Error("quiet hours turned off read as off")
 	}
 }
 

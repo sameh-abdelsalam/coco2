@@ -21,6 +21,9 @@ BEGIN
                        THEN jsonb_set(wa_messages, '{quiet,enabled}', 'true'::jsonb)
                    WHEN wa_messages ? 'quiet'
                        THEN jsonb_set(wa_messages, '{quiet}', '{"enabled": false, "from": 23, "to": 9}'::jsonb)
+                   -- Never chose for the reminders: keep the cart messages' own choice.
+                   WHEN jsonb_typeof(cart_recovery->'quietHours') = 'object'
+                       THEN wa_messages || jsonb_build_object('quiet', cart_recovery->'quietHours')
                    ELSE wa_messages END,
                cart_recovery = cart_recovery - 'quietHours'
          WHERE tenant_id = t.id;

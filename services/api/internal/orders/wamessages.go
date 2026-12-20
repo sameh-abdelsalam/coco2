@@ -57,6 +57,17 @@ type QuietHours struct {
 	To      int  `json:"to"`
 }
 
+// UnmarshalJSON reads a quiet value saved before Enabled existed ({from, to}) as on, as it meant then.
+func (q *QuietHours) UnmarshalJSON(raw []byte) error {
+	type plain QuietHours
+	p := plain{Enabled: true}
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	*q = QuietHours(p)
+	return nil
+}
+
 // DefaultQuiet is what a store that never chose gets: no reminder at night.
 var DefaultQuiet = QuietHours{Enabled: true, From: 23, To: 9}
 
