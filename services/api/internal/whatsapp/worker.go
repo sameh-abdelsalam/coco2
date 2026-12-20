@@ -513,9 +513,9 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 // minutes), which also retries Meta's passing errors, and after officialTries it fails with a reason.
 func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Time) (bool, error) {
 	type msg struct {
-		id, kind, orderID, phone, text string
-		data                           []byte
-		tries                          int
+		id, kind, orderID, phone, text, lastErr string
+		data                                    []byte
+		tries                                   int
 	}
 	var batch []msg
 	official := false
@@ -536,14 +536,14 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND (status = 'queued'
 				OR (status = 'handed' AND handed_at < $3::timestamptz - make_interval(mins => LEAST(power(2, attempts)::int, 60))))
 				ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
-			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts`, tid, officialBatch, now)
+			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts, COALESCE(error, '')`, tid, officialBatch, now)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var m msg
-			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text, &m.data, &m.tries); err != nil {
+			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text, &m.data, &m.tries, &m.lastErr); err != nil {
 				return err
 			}
 			batch = append(batch, m)
@@ -556,11 +556,21 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 	for _, m := range batch {
 		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
 		if m.tries > officialTries {
+			// The last passing reason (such as a template still in review) says why, not a guess.
 			e.Type, e.Error = "failed", "تعذّر الإرسال بعد عدة محاولات، Meta لا تستقبل الرسائل الآن"
+			if m.lastErr != "" {
+				e.Error = "تعذّر الإرسال بعد عدة محاولات: " + m.lastErr
+			}
 		} else if wamid, sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text, m.data); sendErr != nil {
 			var t interface{ Temporary() bool }
 			if errors.As(sendErr, &t) && t.Temporary() {
 				w.log.Warn("whatsapp official send retried later", "tenant", tid, "try", m.tries, "error", sendErr)
+				if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+					_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET error = $3 WHERE tenant_id = $1 AND id = $2::uuid`, tid, m.id, sendErr.Error())
+					return err
+				}); err != nil {
+					return true, err
+				}
 				continue // stays handed: taken again after its wait
 			}
 			e.Type, e.Error = "failed", sendErr.Error()

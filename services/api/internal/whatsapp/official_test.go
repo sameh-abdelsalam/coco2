@@ -142,10 +142,18 @@ func TestDeliverOfficial(t *testing.T) {
 	official.busy = true
 	var fifth string
 	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text, attempts) VALUES ($1, 'reply', '201055555555', 'x', $2) RETURNING id::text`, tid, officialTries).Scan(&fifth)
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text, attempts, error) VALUES ($1, 'reply', '201055555555', 'x', $2, 'الرسالة x تنتظر موافقة Meta') RETURNING id::text`, tid, officialTries).Scan(&fifth)
 	})
 	if err := w.deliverStore(ctx, tid); err != nil || status(fifth) != "failed" {
 		t.Fatalf("after the last try: %s %v", status(fifth), err)
+	}
+	// The failure keeps the last passing reason, not a guess that Meta is down.
+	var reason string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT error FROM whatsapp_outbox WHERE id = $1::uuid`, fifth).Scan(&reason)
+	})
+	if reason != "تعذّر الإرسال بعد عدة محاولات: الرسالة x تنتظر موافقة Meta" {
+		t.Fatalf("give-up reason: %q", reason)
 	}
 	// A chosen number that disconnected waits: the message is not failed, it goes out on reconnect.
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
