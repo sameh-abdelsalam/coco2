@@ -131,7 +131,7 @@ func main() {
 	}
 	keyed := giveKeys(client, *base, stores, *storeKeys)
 	// No key means the stores are refused (a stopped or unpaid seed); a run then measures only refusals.
-	if *storeKeys > 0 && len(keyed) == 0 {
+	if (*storeKeys > 0 || *creds != "") && len(keyed) == 0 {
 		fmt.Fprintln(os.Stderr, "no store got a key: the test stores are refused, check the seed")
 		os.Exit(1)
 	}
