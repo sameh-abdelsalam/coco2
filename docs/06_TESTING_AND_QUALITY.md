@@ -31,6 +31,12 @@ amounts exact, store isolation, wrong input and double submit never a server err
 
 - `deep-checks.yml` (weekly, by hand, and when that file changes): the Go suites under the race
   detector, and `gosec` (high severity) on both services.
+- `attack.yml` (weekly, by hand, and when it or `tools/attack/` changes; 2026-12-20): starts a throwaway
+  copy like the load test, then break-in tries (`tools/attack/tries.sh`: no or forged token, another
+  store's orders, customers and products, odd search input, broken JSON, a 20 MB body, cart amounts,
+  40 wrong logins must hit the limit) and an OWASP ZAP active scan of the public store API
+  (`openapi.yaml`, with a real store key; report in the run summary). Fails on a failed try or a
+  crash. `loadtest -creds <file>` gives it a store's token and key.
 
 ## 3. Locally
 
