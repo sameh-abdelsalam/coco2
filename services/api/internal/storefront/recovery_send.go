@@ -53,12 +53,13 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 	set RecoverySettings, products []catalog.Product, categories []catalog.Category) error {
 	var storeName string
 	var ready bool
+	var waJSON []byte
 	// The official number for confirmations sends them; the quick link (CoCo Done, parked) too
 	// while it is linked or only offline for now.
-	err := tx.QueryRow(ctx, `SELECT COALESCE(NULLIF(s.store->>'name', ''), t.name),
+	err := tx.QueryRow(ctx, `SELECT COALESCE(NULLIF(s.store->>'name', ''), t.name), COALESCE(s.wa_messages, '{}'::jsonb),
 			EXISTS (SELECT 1 FROM meta_channels m WHERE m.tenant_id = $1 AND m.confirmations AND m.status = 'connected')
 			OR EXISTS (SELECT 1 FROM whatsapp_links l WHERE l.tenant_id = $1 AND l.state IN ('connected', 'disconnected'))
-		FROM tenants t LEFT JOIN store_settings s ON s.tenant_id = t.id WHERE t.id = $1`, tid).Scan(&storeName, &ready)
+		FROM tenants t LEFT JOIN store_settings s ON s.tenant_id = t.id WHERE t.id = $1`, tid).Scan(&storeName, &waJSON, &ready)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -68,8 +69,13 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 	if !set.Enabled || !ready {
 		return nil
 	}
-	// Quiet hours: nothing goes out now; the due messages go when they end.
-	if set.QuietHours.quiet(now.In(s.loc).Hour()) {
+	// Quiet hours (the store's one value, shared with the confirm reminders): nothing goes out now;
+	// the due messages go when they end.
+	var wa orders.WAMessages
+	if err := json.Unmarshal(waJSON, &wa); err != nil {
+		return err
+	}
+	if wa.QuietOrDefault().Quiet(now.In(s.loc).Hour()) {
 		return nil
 	}
 

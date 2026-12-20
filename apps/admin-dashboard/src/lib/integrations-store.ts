@@ -143,12 +143,6 @@ export interface IntegrationSettings {
   /** Shipping company: its name and contact mobile. */
   companyName?: string;
   contactPhone?: string;
-  /** Where orders are picked up from. */
-  pickupAddress?: string;
-  /** Usual delivery time, for example 2-4 days. */
-  deliveryDays?: string;
-  /** The courier or company collects cash on delivery. */
-  collectsCash?: boolean;
 }
 
 export interface Integration {
@@ -254,11 +248,9 @@ const CATALOG: Integration[] = [
 const PRODUCTION_DEFAULTS: Record<string, IntegrationSettings> = {
   own_couriers: {
     couriers: [],
-    deliveryDays: '1-2',
-    collectsCash: true,
     policies: { refusal: { rule: 'customer_full' }, returns: { rule: 'customer_half' }, exchange: { rule: 'store' } },
   },
-  private_company: { companyName: '', contactPhone: '', deliveryDays: '2-4', collectsCash: true },
+  private_company: { companyName: '', contactPhone: '' },
 };
 
 /** Settings an app starts with (used again when it is uninstalled). */

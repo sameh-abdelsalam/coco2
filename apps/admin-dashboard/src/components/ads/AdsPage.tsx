@@ -69,7 +69,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
             <TrackingOverviewCard t={t} set={set} />
             <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
             <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
-            <AdReturnsCard t={t} set={set} section={section('spend', ['spend'])} />
+            <AdReturnsCard reloadKey={spentAt} />
             <AudiencesCard />
             <OrderSourcesCard />
             <WeeklyReportCard />

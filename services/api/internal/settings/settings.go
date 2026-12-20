@@ -1,4 +1,4 @@
-// Package settings serves the store's settings page: store details, style, tracking pixels,
+// Package settings serves the store's settings page: store details, tracking pixels,
 // order confirmation and the order and payment rules. They are kept as the same JSON sections the
 // dashboard uses (settings-store.ts), one row per store in store_settings; the order steps read
 // confirmation and order_flow from there (internal/orders/settings.go).
@@ -24,7 +24,6 @@ import (
 // Settings are the page's sections, each kept as the dashboard sends it.
 type Settings struct {
 	Store        json.RawMessage `json:"store"`
-	Style        json.RawMessage `json:"style"`
 	Tracking     json.RawMessage `json:"tracking"`
 	Confirmation json.RawMessage `json:"confirmation"`
 	OrderFlow    json.RawMessage `json:"orderFlow"`
@@ -38,10 +37,10 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
 // Get returns the store's settings; a store that saved none gets empty sections.
 func (s *Store) Get(ctx context.Context, tid uuid.UUID) (Settings, error) {
-	out := Settings{Store: json.RawMessage("{}"), Style: json.RawMessage("{}"), Tracking: json.RawMessage("{}"), Confirmation: json.RawMessage("{}"), OrderFlow: json.RawMessage("{}"), WAMessages: json.RawMessage("{}")}
+	out := Settings{Store: json.RawMessage("{}"), Tracking: json.RawMessage("{}"), Confirmation: json.RawMessage("{}"), OrderFlow: json.RawMessage("{}"), WAMessages: json.RawMessage("{}")}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT store, style, tracking, confirmation, order_flow, wa_messages FROM store_settings WHERE tenant_id = $1`, tid).
-			Scan(&out.Store, &out.Style, &out.Tracking, &out.Confirmation, &out.OrderFlow, &out.WAMessages)
+		err := tx.QueryRow(ctx, `SELECT store, tracking, confirmation, order_flow, wa_messages FROM store_settings WHERE tenant_id = $1`, tid).
+			Scan(&out.Store, &out.Tracking, &out.Confirmation, &out.OrderFlow, &out.WAMessages)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -83,14 +82,13 @@ func (s *Store) save(ctx context.Context, tid uuid.UUID, in Settings, mergeSecre
 		}
 		_, err = tx.Exec(ctx, `UPDATE store_settings SET
 				store = COALESCE($2::jsonb, store),
-				style = COALESCE($3::jsonb, style),
-				tracking = COALESCE($4::jsonb, tracking),
-				confirmation = COALESCE($5::jsonb, confirmation),
-				order_flow = COALESCE($6::jsonb, order_flow),
-				wa_messages = COALESCE($7::jsonb, wa_messages),
+				tracking = COALESCE($3::jsonb, tracking),
+				confirmation = COALESCE($4::jsonb, confirmation),
+				order_flow = COALESCE($5::jsonb, order_flow),
+				wa_messages = COALESCE($6::jsonb, wa_messages),
 				updated_at = NOW()
 			WHERE tenant_id = $1`,
-			tid, section(in.Store), section(in.Style), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages))
+			tid, section(in.Store), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages))
 		return err
 	})
 	if err != nil {
@@ -124,7 +122,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
-	for _, raw := range []json.RawMessage{in.Store, in.Style, in.Tracking, in.Confirmation, in.OrderFlow, in.WAMessages} {
+	for _, raw := range []json.RawMessage{in.Store, in.Tracking, in.Confirmation, in.OrderFlow, in.WAMessages} {
 		if len(raw) > 0 && string(raw) != "null" && raw[0] != '{' {
 			httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 			return

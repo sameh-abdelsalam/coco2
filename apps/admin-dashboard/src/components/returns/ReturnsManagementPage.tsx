@@ -5,8 +5,8 @@ import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attention';
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Download, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Download, Plus, Scale, Settings2, Trash2, Undo2, Wallet } from 'lucide-react';
 import {
   ConfirmDialog,
   DataTableToolbar,
@@ -43,6 +43,9 @@ import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { PAGE_SIZE, RETURN_CSV_COLUMNS, money, returnsListQuery, type ReturnPanel } from './returns-list-config';
 import { ReturnRow } from './ReturnRow';
+import { ReturnWindowCard } from './ReturnWindowCard';
+import { PageTabs } from '@/components/common/PageTabs';
+import { currentUser } from '@/lib/api/session';
 
 const RETURNS_LIST: ServerList<ReturnCase, ReturnsPage> = {
   store: returnsStore,
@@ -53,7 +56,7 @@ const RETURNS_LIST: ServerList<ReturnCase, ReturnsPage> = {
   errorTitle: 'تعذّر تحميل المرتجعات',
 };
 
-export const ReturnsManagementPage: React.FC = () => {
+const ReturnsList: React.FC = () => {
   const navigate = useNavigate();
   const [cases] = useCollection(returnsStore);
   const [wizard, setWizard] = useState<ReturnWizardRequest | null>(null);
@@ -323,6 +326,24 @@ export const ReturnsManagementPage: React.FC = () => {
         }}
         onCancel={() => setWaiving(null)}
       />
+    </div>
+  );
+};
+
+const RETURNS_TABS = [
+  { id: 'list', to: '/returns', label: 'المرتجعات', icon: Undo2 },
+  { id: 'settings', to: '/returns?view=settings', label: 'إعدادات المرتجعات', icon: Settings2 },
+] as const;
+
+/** Returns, with the return window as a settings tab (owner, 2026-12-17; the owner only saves settings). */
+export const ReturnsManagementPage: React.FC = () => {
+  const [params] = useSearchParams();
+  if (currentUser()?.role !== 'owner') return <ReturnsList />;
+  const tab = params.get('view') === 'settings' ? 'settings' : 'list';
+  return (
+    <div className="space-y-3">
+      <PageTabs tabs={RETURNS_TABS} active={tab} label="أقسام المرتجعات" />
+      <div key={tab}>{tab === 'settings' ? <ReturnWindowCard /> : <ReturnsList />}</div>
     </div>
   );
 };

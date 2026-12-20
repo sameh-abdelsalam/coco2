@@ -24,11 +24,6 @@
       },
       "customDomain": ""
     },
-    "style": {
-      "font": "thmanyah-serif",
-      "corners": "round",
-      "buttonStyle": "filled"
-    },
     "tracking": {
       "meta": {
         "enabled": false,
@@ -50,20 +45,10 @@
         "id": "",
         "serverEvents": true
       },
-      "googleOffline": {
-        "enabled": false,
-        "developerToken": "",
-        "oauthClientId": "",
-        "oauthClientSecret": "",
-        "refreshToken": "",
-        "confirmedAction": "",
-        "deliveredAction": ""
-      },
       "purchaseAt": "ordered",
       "serverSide": false,
       "confirmedOrders": true,
       "onlinePaidOrders": true,
-      "spend": {},
       "domainVerified": false,
       "eventsPrioritized": false
     },

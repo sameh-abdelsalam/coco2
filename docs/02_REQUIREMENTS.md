@@ -384,7 +384,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
 - Store (`StoreSettings`): store link (set at sign-up, `<slug>.cocoorders.com`), storefront
-  on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
+  on/off, store info, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
+- Settings that belong to one page sit on that page (owner 2026-12-17; the tab «الطلبات والدفع» is gone), owner only, each card saving itself: المنتجات > إعدادات المخزون (`LowStockCard`, `lowStockAt`); المرتجعات > إعدادات المرتجعات (`ReturnWindowCard`, `returnWindowDays`); الشحن > إعدادات الشحن (`PolicyTextCard`, the policy text on product pages); CoCo Pay settings «تأخر التحويل» (`TransferLateCard`, `waMessages.paymentDiscountId|notPaid`); abandoned carts settings «الرسائل المجانية داخل 24 ساعة» (`FreeTextCard`, `waMessages.freeText`); «ساعات الهدوء» (`QuietHoursCard`, `waMessages.quiet`, default 23 to 9) on both the confirmation settings and the abandoned carts settings, one value for confirm reminders and cart messages.
 - Store style (owner 2026-12-07): first a gift card (`StyleGiftCard`, «مجانًا مع أي باقة», both ways), then the AI tools card (connect any AI tool to edit the store's theme,
   `internal/mcp` + `internal/themes`; per tool: edit and publish, or drafts the merchant publishes) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
   link, 1-5 uploaded screenshots and notes (`POST /admin/design-requests`, `billing/design.go`,

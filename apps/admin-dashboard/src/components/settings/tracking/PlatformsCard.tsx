@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Send } from 'lucide-react';
-import { BrandTile, GoogleIcon } from '@/components/common/BrandIcons';
+import { BrandTile } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { Field, SectionActions, inputCls, type FieldErrors } from '@/components/common/form';
@@ -9,7 +9,7 @@ import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
 import { Card } from '@/components/ui/card';
 import type { SectionOf } from '@/lib/section-save';
 import { MetaAutoConnect } from './MetaAutoConnect';
-import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type Tracking, type TrackingCardProps } from './tracking-config';
+import { PLATFORMS, PLATFORM_NAME, isConnected, type Tracking, type TrackingCardProps } from './tracking-config';
 import type { BrandIcon } from '@/components/common/BrandIcons';
 import { testPlatform } from '@/lib/api/ads-api';
 
@@ -117,7 +117,6 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
     if (!firstError) onPlatformOpened?.();
   }, [target, firstError, onPlatformOpened, errors]);
   const setPixel = (k: AdPlatform, p: Partial<PixelSetting>) => set({ [k]: { ...t[k], ...p } } as Partial<typeof t>);
-  const offline = t.googleOffline;
 
   return (
     <>
@@ -171,22 +170,6 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 onChange={(token) => setPixel(p.key, { token })}
                 onClear={() => setPixel(p.key, { token: '', tokenSaved: false })}
               />
-              {isGoogle && (
-                <>
-                  <Field label="معرّف تحويل إعلانات جوجل (اختياري)">
-                    <input
-                      value={v.adsConversionId ?? ''}
-                      onChange={(e) => setPixel(p.key, { adsConversionId: e.target.value.trim() })}
-                      dir="ltr"
-                      placeholder="AW-123456789/AbCdEf"
-                      className={ltr}
-                    />
-                  </Field>
-                  <Field label="حاوية Tag Manager (اختياري)">
-                    <input value={v.gtmId ?? ''} onChange={(e) => setPixel(p.key, { gtmId: e.target.value.trim() })} dir="ltr" placeholder="GTM-XXXXXXX" className={ltr} />
-                  </Field>
-                </>
-              )}
               {p.key === 'tiktok' && (
                 <Field label="كود الأحداث التجريبية (اختياري)" hint="من مدير الأحداث في المنصة. أثناء وجوده تذهب الأحداث إلى عرض التجربة فقط، فاحذفه بعد التأكد.">
                   <input value={v.testCode ?? ''} onChange={(e) => setPixel(p.key, { testCode: e.target.value.trim() })} dir="ltr" placeholder="TEST12345" className={ltr} />
@@ -215,31 +198,6 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
           </PlatformCard>
         );
       })}
-      <PlatformCard
-        id="googleOffline"
-        logo={GoogleIcon}
-        name="جوجل: التحويلات غير المتصلة (اختياري)"
-        hint="لتتحسّن إعلانات جوجل على الطلبات المؤكدة والمسلّمة باستخدام gclid. تحتاج رمز مطوّر (Developer Token) من جوجل، وعميل OAuth ورمز تحديث (Refresh Token) من حسابك، وإجراء تحويل لكل نوع."
-        connected={offline.enabled && !!offline.developerToken && !!offline.refreshToken}
-      >
-        <Switch checked={offline.enabled} onChange={(on) => set({ googleOffline: { ...offline, enabled: on } })} label="تفعيل التحويلات غير المتصلة" className={switchBox} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {GOOGLE_OFFLINE_FIELDS.map(([k, label, secret]) => (
-            <Field key={k} label={label}>
-              <input
-                type={secret ? 'password' : 'text'}
-                autoComplete="off"
-                placeholder={secret && offline[`${k}Saved` as keyof typeof offline] ? 'محفوظ، اكتب قيمة جديدة لتغييره' : undefined}
-                value={offline[k]}
-                onChange={(e) => set({ googleOffline: { ...offline, [k]: e.target.value.trim() } })}
-                dir="ltr"
-                className={ltr}
-              />
-            </Field>
-          ))}
-        </div>
-        <SectionActions saveLabel="حفظ التحويلات غير المتصلة" section={sectionOf('googleOffline', ['googleOffline'])} />
-      </PlatformCard>
     </>
   );
 }

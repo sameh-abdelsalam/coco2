@@ -36,8 +36,9 @@ type WAMessages struct {
 	// NotPaid: "cancel" cancels an order whose transfer did not arrive by its deadline; otherwise
 	// it waits under «يحتاج إجراء» with the reason.
 	NotPaid string `json:"notPaid,omitempty"`
-	// Quiet hours (store time, 0-23; From > To wraps midnight) for the confirm reminders; the
-	// request, the answers and the transfer messages go at once (their times are short).
+	// Quiet hours (store time, 0-23; From > To wraps midnight), one value for the confirm reminders
+	// and the cart messages (storefront/recovery_send.go); nil = DefaultQuiet. The request, the
+	// answers and the transfer messages go at once (their times are short).
 	Quiet *QuietHours `json:"quiet,omitempty"`
 }
 
@@ -49,15 +50,28 @@ type ConfirmReminder struct {
 	DiscountID   string  `json:"discountId,omitempty"`
 }
 
-// QuietHours: no reminder between From and To.
+// QuietHours: no reminder between From and To while Enabled.
 type QuietHours struct {
-	From int `json:"from"`
-	To   int `json:"to"`
+	Enabled bool `json:"enabled"`
+	From    int  `json:"from"`
+	To      int  `json:"to"`
 }
 
-func (q *QuietHours) quiet(hour int) bool {
+// DefaultQuiet is what a store that never chose gets: no reminder at night.
+var DefaultQuiet = QuietHours{Enabled: true, From: 23, To: 9}
+
+// QuietOrDefault is the store's quiet hours, the default when never saved.
+func (m WAMessages) QuietOrDefault() QuietHours {
+	if m.Quiet == nil {
+		return DefaultQuiet
+	}
+	return *m.Quiet
+}
+
+// Quiet reports whether hour (0-23, store time) falls in the quiet hours.
+func (q QuietHours) Quiet(hour int) bool {
 	switch {
-	case q == nil || q.From == q.To:
+	case !q.Enabled || q.From == q.To:
 		return false
 	case q.From < q.To:
 		return hour >= q.From && hour < q.To

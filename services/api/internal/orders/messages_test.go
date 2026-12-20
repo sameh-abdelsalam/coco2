@@ -29,18 +29,20 @@ func TestWATimeAndQuiet(t *testing.T) {
 	if got := waTime(time.Date(2026, 12, 10, 22, 0, 0, 0, time.UTC), cairo); got != "الجمعة 11/12، 12:00 ص" {
 		t.Errorf("midnight: %q", got)
 	}
-	q := &QuietHours{From: 23, To: 9}
-	if !q.quiet(23) || !q.quiet(3) || q.quiet(9) || q.quiet(15) {
+	q := QuietHours{Enabled: true, From: 23, To: 9}
+	if !q.Quiet(23) || !q.Quiet(3) || q.Quiet(9) || q.Quiet(15) {
 		t.Error("quiet hours across midnight")
 	}
-	var none *QuietHours
-	if none.quiet(3) {
-		t.Error("no quiet hours set")
+	if (QuietHours{From: 23, To: 9}).Quiet(3) {
+		t.Error("quiet hours turned off")
+	}
+	if !(WAMessages{}).QuietOrDefault().Quiet(3) {
+		t.Error("a store that never chose is quiet at night")
 	}
 }
 
 func TestWAMessagesValidate(t *testing.T) {
-	ok := WAMessages{Off: []string{"order_shipped"}, ConfirmReminder: ConfirmReminder{Count: 2, AfterHours: 2}, NotPaid: "cancel", Quiet: &QuietHours{From: 23, To: 9}}
+	ok := WAMessages{Off: []string{"order_shipped"}, ConfirmReminder: ConfirmReminder{Count: 2, AfterHours: 2}, NotPaid: "cancel", Quiet: &QuietHours{Enabled: true, From: 23, To: 9}}
 	if msg := ok.Validate(); msg != "" {
 		t.Fatalf("valid refused: %s", msg)
 	}
