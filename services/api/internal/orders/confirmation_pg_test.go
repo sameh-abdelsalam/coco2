@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,8 +145,9 @@ func TestBigOrderNeedsCallAndNoReplyTimer(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(ctx, tid, o.ID)
-	if got.Confirmation.State != "call_needed" || got.DeliveryStatus != "new" {
-		t.Fatalf("big order: %s %s", got.Confirmation.State, got.DeliveryStatus)
+	if got.Confirmation.State != "call_needed" || got.DeliveryStatus != "new" || got.StatusView != "action_needed" ||
+		got.ActionNeed == nil || got.ActionNeed.HintLink == nil || !strings.Contains(got.NeedsActionReason, "تحتاج مكالمة") {
+		t.Fatalf("big order: %s %s %s %+v", got.Confirmation.State, got.DeliveryStatus, got.StatusView, got.ActionNeed)
 	}
 
 	p := newCodOrder(t, s, tid, "ساعة", 1)
@@ -155,7 +157,7 @@ func TestBigOrderNeedsCallAndNoReplyTimer(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ = s.Get(ctx, tid, p.ID)
-	if got.StatusView != "confirmation_failed" || got.NeedsActionReason != "لم يرد العميل" {
+	if got.StatusView != "action_needed" || !strings.HasPrefix(got.NeedsActionReason, "لم يرد العميل على رسالة التأكيد") {
 		t.Fatalf("after reply time: %s %q", got.StatusView, got.NeedsActionReason)
 	}
 }

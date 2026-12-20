@@ -2,6 +2,7 @@ package metachannels
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -207,28 +208,60 @@ func (h *Handler) confirmRoutes(r chi.Router) {
 // SendOutbox sends one outbox message of the store through its official confirmations number: an
 // order step's message as its template (data, wasend.go), anything else as text, which Meta takes
 // only inside the 24 hours after the customer's last message. The WhatsApp worker calls it.
-// A failure says whether it passes (Temporary) and the merchant's reason (send_errors.go).
-func (s *Sender) SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) error {
-	return classify(s.sendOutbox(ctx, tid, phone, text, data))
+// It answers Meta's message id; a failure says whether it passes (Temporary) and the merchant's
+// reason (send_errors.go).
+func (s *Sender) SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) (string, error) {
+	wamid, err := s.sendOutbox(ctx, tid, phone, text, data)
+	return wamid, classify(err)
 }
 
-func (s *Sender) sendOutbox(ctx context.Context, tid uuid.UUID, phone, text string, data []byte) error {
+func (s *Sender) sendOutbox(ctx context.Context, tid uuid.UUID, phone, text string, data []byte) (string, error) {
 	if len(data) > 0 {
 		return s.sendTemplate(ctx, tid, phone, data)
 	}
 	if s.systemToken == "" {
-		return &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
+		return "", &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
 	}
 	var phoneID string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT external_id FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).Scan(&phoneID)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط"}
+		return "", &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط", fix: "reconnect"}
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
 	body := map[string]any{"messaging_product": "whatsapp", "to": phone, "type": "text", "text": map[string]string{"body": text}}
-	return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
+	return sendWA(ctx, phoneID, s.systemToken, body)
+}
+
+// sendWA posts one WhatsApp message and answers Meta's id for it (wamid), which its later
+// delivery webhooks name.
+func sendWA(ctx context.Context, phoneID, token string, body any) (string, error) {
+	var out sentIDs
+	if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {token}}, body, &out); err != nil {
+		return "", err
+	}
+	if len(out.Messages) == 0 {
+		return "", nil
+	}
+	return out.Messages[0].ID, nil
+}
+
+// sentIDs is Meta's answer to a send. An answer that cannot be read never fails the send: the
+// message went out, and sending it again would reach the customer twice.
+type sentIDs struct {
+	Messages []struct {
+		ID string `json:"id"`
+	} `json:"messages"`
+}
+
+func (s *sentIDs) UnmarshalJSON(b []byte) error {
+	type plain sentIDs
+	var p plain
+	if json.Unmarshal(b, &p) == nil {
+		*s = sentIDs(p)
+	}
+	return nil
 }

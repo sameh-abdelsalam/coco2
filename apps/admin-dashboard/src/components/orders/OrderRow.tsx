@@ -53,7 +53,12 @@ export function OrderRow({
   const payment = getPaymentStatus(order.paymentStatus);
 
   return (
-    <tr {...leavingProps(order.id)} aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
+    <tr
+      {...leavingProps(order.id)}
+      aria-selected={selected}
+      // An order with a problem is red end to end (owner 2026-12-17), unless selected.
+      className={cn(rowClass(selected, isOpen(), selectedRowClass), order.actionNeed && !selected && 'bg-rose-50')}
+    >
       <td className="py-3 px-1 text-center align-middle">
         <SelectionCheckbox state={selected} onChange={onToggleSelect} label={`تحديد الطلب ${order.orderNumber}`} />
       </td>

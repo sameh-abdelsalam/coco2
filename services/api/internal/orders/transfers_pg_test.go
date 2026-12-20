@@ -129,7 +129,7 @@ func TestTransferFailsAfterWaitingTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(context.Background(), tid, o.ID)
-	if got.StatusView != "payment_failed" || got.PaymentStatus != "payment_issue" || got.NeedsActionReason != "فشل التحويل" {
+	if got.StatusView != "action_needed" || got.PaymentStatus != "payment_issue" || got.NeedsActionReason != "انتهت مهلة التحويل ولم يصل المبلغ." {
 		t.Fatalf("after waiting time: %s %s %q", got.StatusView, got.PaymentStatus, got.NeedsActionReason)
 	}
 	if r := got.Transfer.FailReason; !strings.HasPrefix(r, "لم يصل التحويل (") || !strings.Contains(r, ") قبل الموعد ") {

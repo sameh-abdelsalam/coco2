@@ -16,7 +16,6 @@ import { useSectionSaves } from '@/lib/section-save';
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
-import { latinDigits } from '@/lib/csv';
 import { saveAppSettings } from '@/lib/api/integrations-api';
 import { validateBilling } from '@/lib/carrier-billing';
 const isMobile = isEgyptMobile;
@@ -83,8 +82,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     draft,
     setDraft,
     send: async (p) => {
-      const { isDefault: _old, ...rest } = p.s as IntegrationSettings & { isDefault?: boolean };
-      const error = app ? await saveAppSettings(app, p.enabled, rest) : { error: 'طريقة الشحن هذه غير موجودة.', fields: {} };
+      const error = app ? await saveAppSettings(app, p.enabled, p.s) : { error: 'طريقة الشحن هذه غير موجودة.', fields: {} };
       if (error) {
         setErrors(error.fields);
         if (Object.keys(error.fields).length) scrollToFirstError();
@@ -108,7 +106,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     );
   }
 
-  /** The method itself: its couriers or company, delivery days, cash on delivery and whether it is on. */
+  /** The method itself: its couriers or company and whether it is on. */
   const mainSection = section(
     'main',
     (from, onto) => ({
@@ -118,8 +116,6 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
         couriers: cleanCouriers(from.s.couriers),
         companyName: from.s.companyName,
         contactPhone: from.s.contactPhone,
-        deliveryDays: from.s.deliveryDays,
-        collectsCash: from.s.collectsCash,
       },
     }),
     () => {
@@ -251,26 +247,6 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           </div>
         )}
 
-        <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
-          <div className="relative">
-            <input
-              value={s.deliveryDays ?? ''}
-              onChange={(e) => set({ deliveryDays: latinDigits(e.target.value).replace(/[^\d-]/g, '') })}
-              dir="ltr"
-              placeholder="2-4"
-              className={cn(inputCls, 'pl-12 text-right')}
-            />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">أيام</span>
-          </div>
-        </Field>
-
-        <Switch
-          checked={s.collectsCash ?? true}
-          onChange={(v) => set({ collectsCash: v })}
-          label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
-          description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
-        />
         <Switch
           checked={enabled}
           onChange={setEnabled}

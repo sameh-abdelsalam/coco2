@@ -12,30 +12,12 @@ export interface PixelSetting {
   tokenSaved?: boolean;
   /** Meta and TikTok test event code: events go to the platform's test view. */
   testCode?: string;
-  /** Google only: Ads conversion ID and Tag Manager container. */
-  adsConversionId?: string;
-  gtmId?: string;
   /** "meta": the pixel and key came from the official Meta connect, not typed. */
   source?: 'meta';
 }
 
 /** When a purchase is reported to the ad platforms. */
 export type PurchaseMoment = 'ordered' | 'confirmed' | 'delivered';
-
-export interface GoogleOfflineConversions {
-  enabled: boolean;
-  developerToken: string;
-  oauthClientId: string;
-  oauthClientSecret: string;
-  refreshToken: string;
-  /** Conversion action names for confirmed and delivered orders. */
-  confirmedAction: string;
-  deliveredAction: string;
-  /** Set by the server when a secret is saved (the secret itself never comes back). */
-  developerTokenSaved?: boolean;
-  oauthClientSecretSaved?: boolean;
-  refreshTokenSaved?: boolean;
-}
 
 /** Store events sent to the platforms; each can be turned off. */
 export interface TrackingEventSwitches {
@@ -82,17 +64,11 @@ export interface StoreSettings {
     address: string;
     social: { facebook: string; instagram: string; tiktok: string };
   };
-  style: {
-    font: 'vodafone';
-    corners: 'soft' | 'round' | 'sharp';
-    buttonStyle: 'filled' | 'outline';
-  };
   tracking: {
     meta: PixelSetting;
     tiktok: PixelSetting;
     google: PixelSetting;
     snapchat: PixelSetting;
-    googleOffline: GoogleOfflineConversions;
     purchaseAt: PurchaseMoment;
     /** Send purchases from the platform's server (not only from the browser). */
     serverSide: boolean;
@@ -104,8 +80,6 @@ export interface StoreSettings {
     deliveredOrders?: boolean;
     /** Which store events are sent (all on when never saved). */
     events?: TrackingEventSwitches;
-    /** Ad spend per platform for the current month (EGP). */
-    spend: Partial<Record<AdPlatform, number>>;
     /** iPhone readiness steps. */
     domainVerified: boolean;
     eventsPrioritized: boolean;
@@ -123,8 +97,11 @@ export interface StoreSettings {
     sendResultHours?: number;
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
     autoCancelHours: number;
-    /** Orders at or above this value need a phone call too (EGP, empty = never). */
+    /** Orders at or above this value need a phone call too (EGP, empty = 1000, 0 = never). */
     callAbove?: number;
+    /** What orders at or above callAbove, and customers rated risky or critical, go through (server `callRule`): the message then a call (default), a call only, or the message only. */
+    bigOrders?: CallRule;
+    riskyCustomers?: CallRule;
     /** Confirm automatically for customers with a delivery rate at or above this percent (empty = never). */
     trustedRate?: number;
   };
@@ -133,6 +110,8 @@ export interface StoreSettings {
   /** The customer's WhatsApp messages from the official number (orders.WAMessages on the API). */
   waMessages: WAMessages;
 }
+
+export type CallRule = 'whatsapp_call' | 'call' | 'whatsapp';
 
 /** Every WhatsApp message the store sends from its official number, as the merchant chose. */
 export interface WAMessages {
@@ -145,9 +124,18 @@ export interface WAMessages {
   paymentDiscountId?: string;
   /** 'cancel' cancels an order whose transfer did not arrive in time; otherwise it waits under «يحتاج إجراء». */
   notPaid?: '' | 'cancel';
-  /** No confirm reminder between these hours (store time). */
-  quiet?: { from: number; to: number } | null;
+  /** The store's one quiet hours (store time): no confirm reminder and no cart message; unset = DEFAULT_QUIET. */
+  quiet?: QuietHours;
 }
+
+export interface QuietHours {
+  enabled: boolean;
+  from: number;
+  to: number;
+}
+
+/** What a store that never chose gets (orders.DefaultQuiet on the API): nothing at night. */
+export const DEFAULT_QUIET: QuietHours = { enabled: true, from: 23, to: 9 };
 
 export interface OrderFlowSettings {
   /** Days after delivery a customer may return or exchange; older cases show a warning (0 = no limit). */
@@ -191,18 +179,15 @@ export const settingsStore = createCollection<StoreSettings>([
       address: '',
       social: { facebook: '', instagram: '', tiktok: '' },
     },
-    style: { font: 'vodafone', corners: 'round', buttonStyle: 'filled' },
     tracking: {
       meta: pixel(),
       tiktok: pixel(),
       google: pixel(),
       snapchat: pixel(),
-      googleOffline: { enabled: false, developerToken: '', oauthClientId: '', oauthClientSecret: '', refreshToken: '', confirmedAction: '', deliveredAction: '' },
       purchaseAt: 'ordered',
       serverSide: false,
       confirmedOrders: true,
       onlinePaidOrders: true,
-      spend: {},
       domainVerified: false,
       eventsPrioritized: false,
     },

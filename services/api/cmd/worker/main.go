@@ -131,12 +131,17 @@ func main() {
 		if !ok {
 			reply, ok = orders.ParseReply(text)
 		}
+		if !ok && payload == "" {
+			// A text, not an answer: the order waiting for one shows «يحتاج إجراء» with the words.
+			return ordersStore.CustomerWrote(ctx, tid, phone, text)
+		}
 		if !ok {
 			return nil
 		}
 		_, err := ordersStore.CustomerReply(ctx, tid, phone, reply, "")
 		return err
 	}
+	metaSender.OnWhatsAppFailed = ordersStore.MarkSendFailed
 	// Uploaded images no record ever used (picked, then the page left unsaved) are deleted once a
 	// day; every image a product, category, setting or theme holds is kept (owner 2026-12-07).
 	var purgeImages billing.ObjectDeleter // a deleted store's images go too

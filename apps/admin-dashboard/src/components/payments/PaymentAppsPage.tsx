@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Building2, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { PageTabs } from '@/components/common/PageTabs';
 import { CarrierConnectionsCard } from '@/components/shipping/CarrierConnectionsCard';
+import { PolicyTextCard } from '@/components/shipping/PolicyTextCard';
+import { currentUser } from '@/lib/api/session';
 import { AddShippingDialog } from '@/components/shipping/AddShippingDialog';
 import { ConfirmDialog } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
@@ -122,9 +124,12 @@ export const PaymentAppsPage: React.FC = () => {
   );
 };
 
-const SHIPPING_TABS = [{ id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 }] as const;
+const SHIPPING_TABS = [
+  { id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 },
+  { id: 'settings', to: '/shipping?view=settings', label: 'إعدادات الشحن', icon: Settings2 },
+] as const;
 
-/** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. */
+/** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. A settings tab holds the policy text (2026-12-17). */
 export const ShippingAppsPage: React.FC = () => {
   const [apps] = useCollection(integrationsStore);
   const [adding, setAdding] = useState(false);
@@ -132,10 +137,21 @@ export const ShippingAppsPage: React.FC = () => {
   const shipping = apps.filter((a) => a.kind === 'shipping');
   const companies = shipping.filter((a) => isCompany(a.id) && a.installed);
   const overlap = overlaps(apps);
+  const [params] = useSearchParams();
+  // The settings tab (owner, 2026-12-17): the policy text customers read; the owner only saves settings.
+  const owner = currentUser()?.role === 'owner';
+  const tabs = owner ? SHIPPING_TABS : SHIPPING_TABS.slice(0, 1);
+  if (owner && params.get('view') === 'settings')
+    return (
+      <div className="space-y-3 pb-4">
+        <PageTabs tabs={tabs} active="settings" label="أقسام الشحن" />
+        <PolicyTextCard />
+      </div>
+    );
 
   return (
     <div className="space-y-3 pb-4">
-      <PageTabs tabs={SHIPPING_TABS} active="companies" label="أقسام الشحن" />
+      <PageTabs tabs={tabs} active="companies" label="أقسام الشحن" />
       {overlap.length > 0 && (
         <div role="alert" className="motion-enter rounded-surface border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
           <p className="flex items-center gap-1.5">

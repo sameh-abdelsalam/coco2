@@ -42,7 +42,7 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 		PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{IsDefault: true,
+	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{
 		Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: ptr(6000)}}}}); err != nil {
 		t.Fatal(err)
 	}

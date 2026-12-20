@@ -78,7 +78,7 @@ func TestFullDeliveryLifecycle(t *testing.T) {
 	tid := newTenant(t, pool)
 	addProduct(t, s, tid, "حقيبة", 5)
 	o := newCodOrder(t, s, tid, "حقيبة", 1)
-	if o.NeedsActionReason != "بانتظار تأكيدك" || o.Confirmation == nil || o.Confirmation.State != "manual" {
+	if o.StatusView != "new" || o.NeedsActionReason != "" || o.Confirmation == nil || o.Confirmation.State != "manual" {
 		t.Fatalf("new order should wait for the merchant: %q %+v", o.NeedsActionReason, o.Confirmation)
 	}
 
@@ -188,7 +188,7 @@ func TestRefundAfterCancellingPaidOrder(t *testing.T) {
 		t.Fatalf("arrived transfer: %s", o.PaymentStatus)
 	}
 	o = run(t, s, tid, o.ID, "cancel", ActionInput{Reason: "نفد المنتج"})
-	if o.RefundDue != 40000 || o.NeedsActionReason != "مبلغ مستحق للعميل" {
+	if o.RefundDue != 40000 || o.NeedsActionReason != "مبلغ 400 ج.م مستحق للعميل." || o.StatusView != "action_needed" {
 		t.Fatalf("cancelled paid order owes 400: due %v reason %q", o.RefundDue, o.NeedsActionReason)
 	}
 	o = run(t, s, tid, o.ID, "refund", ActionInput{Channel: "انستا باي", To: "01212345678", Reference: "R-1"})

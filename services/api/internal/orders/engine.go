@@ -187,8 +187,9 @@ func (s *Store) beginStepWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id 
 	if err != nil {
 		return nil, err
 	}
+	before, _ := withAction(o, rc)
 	return &step{ctx: ctx, tx: tx, tid: tid, now: s.now(), loc: s.loc, actor: actor, rules: rc, settings: fs,
-		billing: s.billing, order: o, before: WithDerived(o)}, nil
+		billing: s.billing, order: o, before: before}, nil
 }
 
 // finishStep saves the order, its new money and activity lines, and adds the payment-status line
@@ -223,7 +224,7 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
 		return OrderView{}, err
 	}
-	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, WithDerived(o)); err != nil {
+	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, o); err != nil {
 		return OrderView{}, err
 	}
 	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {

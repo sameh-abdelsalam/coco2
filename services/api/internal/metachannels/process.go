@@ -121,7 +121,7 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []b
 	// Statuses after messages: an echo in the same body must exist before its delivery mark.
 	updates, _ := parseStatuses(body) // the body already parsed above
 	for _, u := range updates {
-		if err := saveStatus(ctx, pool, u); err != nil {
+		if err := saveStatus(ctx, pool, names, u); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -132,7 +132,8 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []b
 const rankSQL = `CASE status WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'failed' THEN 3 WHEN 'read' THEN 4 ELSE 0 END`
 
 // saveStatus moves the store's sent messages forward (sent, delivered, read) or to failed, never back.
-func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
+// A failed order message (sent from the outbox, so no chat row) fails its outbox row and its order.
+func saveStatus(ctx context.Context, pool *pgxpool.Pool, names *Sender, u statusUpdate) error {
 	var tid uuid.UUID
 	err := pool.QueryRow(ctx, `SELECT tenant_id FROM meta_channel_routes WHERE external_id = $1`, u.channelExternalID).Scan(&tid)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -146,7 +147,8 @@ func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
 	if err != nil {
 		return err
 	}
-	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+	var orderID, kind string // a failed order message, for its order once the change is saved
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var convID uuid.UUID
 		var err error
 		if u.messageID != "" {
@@ -166,6 +168,20 @@ func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
 				RETURNING m.conversation_id) SELECT conversation_id FROM moved LIMIT 1`,
 				u.channelExternalID, u.contactID, u.upTo, u.status, statusRank[u.status], u.upToMid).Scan(&convID)
 		}
+		if errors.Is(err, pgx.ErrNoRows) && u.messageID != "" && u.status == "failed" {
+			// It may come before the worker wrote the send's result (the row still handed). A repeat of a
+			// confirmation or payment message marks its order again, in case the order's mark failed last
+			// time (MarkSendFailed changes an order only once); other kinds only leave a note, so once.
+			err = tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = $3, done_at = COALESCE(done_at, NOW())
+				WHERE tenant_id = $1 AND wamid = $2
+					AND (status IN ('handed', 'sent') OR (status = 'failed' AND kind IN ('confirmation', 'payment_link')))
+				RETURNING COALESCE(order_id::text, ''), kind`,
+				tid, u.messageID, u.errText).Scan(&orderID, &kind)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // nothing moved: unknown message or a late, older status
 		}
@@ -174,6 +190,10 @@ func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
 		}
 		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
 	})
+	if err != nil || orderID == "" || names == nil || names.OnWhatsAppFailed == nil {
+		return err
+	}
+	return names.OnWhatsAppFailed(ctx, tid, orderID, kind, u.errText, u.fix)
 }
 
 // saveIncoming stores one message in its store's conversation. A message for a channel no store

@@ -57,7 +57,6 @@ export interface ApiGovernorateQuote {
 
 export interface ApiStoreConfig {
   store: ApiStoreInfo;
-  style: unknown;
   payments: ApiPaymentMethod[];
   shipping: {
     method?: string;

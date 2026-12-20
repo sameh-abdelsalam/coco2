@@ -5,7 +5,7 @@ import { ATTENTION_TAB } from '@/lib/attention';
 /** A sidebar counter: how many records wait for the merchant, and where a click on it goes. */
 export interface PendingCount {
   count: number;
-  /** Page and tab opened by clicking the counter: the page's "تحتاج تدخّلك" tab. */
+  /** Page and tab opened by clicking the counter: the page's "تحتاج تدخّلك" tab (orders: «يحتاج إجراء»). */
   to?: string;
 }
 
@@ -20,7 +20,7 @@ export function usePendingCounts(): Record<string, PendingCount> {
   const count = (id: string) => server.find((x) => x.id === id)?.count ?? 0;
   const at = `?tab=${ATTENTION_TAB}`;
   return {
-    orders: { count: count('orders'), to: '/orders?tab=needs_action' },
+    orders: { count: count('orders'), to: '/orders?tab=action_needed' },
     returns: { count: count('returns'), to: `/returns${at}` },
     'abandoned-carts': { count: count('abandoned-carts'), to: `/abandoned-carts${at}` },
     collections: { count: count('collections'), to: `/collections${at}` },

@@ -26,7 +26,7 @@ const (
 
 // ListParams are the list filters, read from the query string.
 type ListParams struct {
-	Tab            string // all | needs_action | waiting_payment | a shown status
+	Tab            string // all | waiting_payment | a shown status (action_needed among them)
 	Search         string
 	Period         string // today | yesterday | last_7_days | this_month | last_30_days | custom
 	From, To       time.Time
@@ -97,14 +97,13 @@ func (p ListParams) whereClause() (string, []any) {
 	}
 	switch p.Tab {
 	case "all":
-	case "needs_action":
-		conds = append(conds, "needs_action_reason <> ''")
 	case "waiting_payment":
-		conds = append(conds, "waits_for_transfer")
+		conds = append(conds, "waits_for_transfer AND status_view <> 'action_needed'")
 	default:
-		// An order waiting for a transfer sits only in «انتظار التحويل», so the status tabs and that
-		// tab add up to «الكل» (third live review, H-5: 33 counted for 31 orders).
-		add("status_view = $%d AND NOT waits_for_transfer", p.Tab)
+		// An order sits in one tab only, so the tabs add up to «الكل» (third live review, H-5: 33
+		// counted for 31 orders): one waiting for a transfer in «انتظار التحويل», unless it has a
+		// problem, which always shows in «يحتاج إجراء».
+		add("status_view = $%d AND (NOT waits_for_transfer OR status_view = 'action_needed')", p.Tab)
 	}
 	if p.PaymentStatus != "all" {
 		add("payment_status = $%d", p.PaymentStatus)
@@ -164,12 +163,11 @@ func (p ListParams) whereClause() (string, []any) {
 type TabCounts map[string]int
 
 const tabCountsQuery = `WITH g AS (
-		SELECT status_view, waits_for_transfer AS w, needs_action AS na, SUM(n) AS n
-		FROM order_tab_counts WHERE tenant_id = $1 GROUP BY 1, 2, 3)
+		SELECT status_view, waits_for_transfer AS w, SUM(n) AS n
+		FROM order_tab_counts WHERE tenant_id = $1 GROUP BY 1, 2)
 	SELECT 'all', COALESCE(SUM(n), 0)::int FROM g
-	UNION ALL SELECT 'needs_action', COALESCE(SUM(n) FILTER (WHERE na), 0)::int FROM g
-	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w), 0)::int FROM g
-	UNION ALL SELECT status_view, SUM(n)::int FROM g WHERE NOT w GROUP BY status_view`
+	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w AND status_view <> 'action_needed'), 0)::int FROM g
+	UNION ALL SELECT status_view, SUM(n)::int FROM g WHERE NOT w OR status_view = 'action_needed' GROUP BY status_view`
 
 // onlyTab is true when the list has no filter but its tab, so its total is that tab's counter.
 func (p ListParams) onlyTab() bool {

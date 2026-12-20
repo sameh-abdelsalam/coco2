@@ -18,7 +18,7 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		return err
 	}
 	r := fs.WA.ConfirmReminder
-	if r.Count <= 0 || r.AfterHours <= 0 || fs.WA.Quiet.quiet(now.In(s.loc).Hour()) {
+	if r.Count <= 0 || r.AfterHours <= 0 || fs.WA.QuietOrDefault().Quiet(now.In(s.loc).Hour()) {
 		return nil
 	}
 	every := time.Duration(r.AfterHours * float64(time.Hour))

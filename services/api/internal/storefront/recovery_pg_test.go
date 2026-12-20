@@ -98,9 +98,9 @@ func TestCartRecovery(t *testing.T) {
 	}
 
 	// Turn recovery on (first after 30 minutes, second after 2 hours with the code) and link WhatsApp.
-	exec(`INSERT INTO store_settings (tenant_id, cart_recovery) VALUES ($1, $2::jsonb)
-		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery`,
-		`{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30},{"enabled":true,"delayMinutes":120,"couponId":"`+code.ID+`"},{"enabled":true,"delayMinutes":600}],"quietHours":{"enabled":false,"from":23,"to":9},"weeklyLimit":0}`)
+	exec(`INSERT INTO store_settings (tenant_id, cart_recovery, wa_messages) VALUES ($1, $2::jsonb, '{"quiet":{"enabled":false,"from":23,"to":9}}')
+		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery, wa_messages = EXCLUDED.wa_messages`,
+		`{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30},{"enabled":true,"delayMinutes":120,"couponId":"`+code.ID+`"},{"enabled":true,"delayMinutes":600}],"weeklyLimit":0}`)
 	exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
 		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
 
@@ -249,8 +249,8 @@ func newRecoveryStore(t *testing.T) recoveryStore {
 // otherwise) and links WhatsApp, so the sweep has what it needs to send.
 func (f recoveryStore) recoveryOn(t *testing.T, settings string) {
 	t.Helper()
-	f.exec(`INSERT INTO store_settings (tenant_id, cart_recovery) VALUES ($1, $2::jsonb)
-		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery`, settings)
+	f.exec(`INSERT INTO store_settings (tenant_id, cart_recovery, wa_messages) VALUES ($1, $2::jsonb, '{"quiet":{"enabled":false,"from":23,"to":9}}')
+		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery, wa_messages = EXCLUDED.wa_messages`, settings)
 	f.exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
 		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
 }
@@ -264,7 +264,7 @@ func TestSweepSkipsInactiveStores(t *testing.T) {
 	if _, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")}); err != nil {
 		t.Fatal(err)
 	}
-	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30}],"weeklyLimit":0}`)
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-time.Hour))
 
 	f.exec(`UPDATE tenants SET status = 'suspended' WHERE id = $1`)
@@ -301,7 +301,7 @@ func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
 	}
 	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
 		{"enabled":false,"delayMinutes":30},
-		{"enabled":true,"delayMinutes":120}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+		{"enabled":true,"delayMinutes":120}],"weeklyLimit":0}`)
 	start := time.Now()
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, start.Add(-3*time.Hour))
 
@@ -343,7 +343,7 @@ func TestStoppedCodeSendsPlainReminder(t *testing.T) {
 	}
 	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
 		{"enabled":true,"delayMinutes":30,"couponId":"`+code.ID+`"}],
-		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+		"weeklyLimit":0}`)
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-40*time.Minute))
 
 	f.sweep(time.Now())
@@ -368,7 +368,7 @@ func TestSendWindowBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":4320}],
-		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+		"weeklyLimit":0}`)
 	// Postgres keeps microseconds: the boundary must be exact for both carts.
 	start := time.Now().Truncate(time.Microsecond)
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow), atEdge.ID)

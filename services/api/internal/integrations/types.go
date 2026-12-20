@@ -75,7 +75,6 @@ type Courier struct {
 type IntegrationSettings struct {
 	Billing         *ShippingBilling           `json:"billing,omitempty"`
 	Fees            *CarrierFees               `json:"fees,omitempty"`
-	IsDefault       bool                       `json:"isDefault,omitempty"`
 	Policies        *ShippingPolicies          `json:"policies,omitempty"`
 	Rates           map[string]GovernorateRate `json:"rates,omitempty"`
 	Accounts        []string                   `json:"accounts,omitempty"`
@@ -85,10 +84,6 @@ type IntegrationSettings struct {
 	Couriers        []Courier                  `json:"couriers,omitempty"`
 	CompanyName     string                     `json:"companyName,omitempty"`
 	ContactPhone    string                     `json:"contactPhone,omitempty"`
-	AccountNumber   string                     `json:"accountNumber,omitempty"`
-	PickupAddress   string                     `json:"pickupAddress,omitempty"`
-	DeliveryDays    string                     `json:"deliveryDays,omitempty"`
-	CollectsCash    bool                       `json:"collectsCash,omitempty"`
 	// Prepay holds a transfer method's rules (what is paid ahead, deposit, waiting time, reminder).
 	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
 }

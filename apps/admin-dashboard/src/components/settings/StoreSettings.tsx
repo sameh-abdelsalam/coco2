@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Collapse } from '@/components/ui/collapse';
-import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Link2, Megaphone, Phone, Power, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
+import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Link2, Megaphone, Phone, Power, Store, X, type LucideIcon } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
@@ -90,7 +90,6 @@ export const StoreSettings: React.FC<{
   // One save per container (owner, 2026-12-04): each sits at the end of its own container.
   const runSection = section('run', ['active']);
   const infoSection = section('info', ['name', 'bio', 'announcementEnabled', 'announcement'], validateInfo);
-  const policiesSection = section('policies', ['shippingPolicy', 'returnPolicy']);
   const logoSection = section('logo', ['logo']);
   const contactSection = section('contact', ['phone', 'whatsapp', 'email', 'social', 'address'], validateContact);
 
@@ -210,39 +209,6 @@ export const StoreSettings: React.FC<{
         </Collapse>
 
         <SectionActions saveLabel="حفظ بيانات المتجر" section={infoSection} />
-      </Section>
-
-      <Section
-        id="policies"
-        open={open}
-        setOpen={setOpen}
-        icon={ScrollText}
-        title="سياسات الشحن والاستبدال"
-        hint="تظهر في صفحة كل منتج، إلا المنتج الذي كتبت له سياسة خاصة."
-        status={<Status ok={!!(s.shippingPolicy.trim() && s.returnPolicy.trim())} okText="مكتوبة" badText="غير مكتوبة" />}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="سياسة الشحن">
-            <textarea
-              value={s.shippingPolicy}
-              onChange={(e) => set({ shippingPolicy: e.target.value })}
-              rows={4}
-              placeholder="يصل الطلب خلال 2 إلى 4 أيام عمل..."
-              className={textareaCls}
-            />
-          </Field>
-          <Field label="سياسة الاستبدال والاسترجاع">
-            <textarea
-              value={s.returnPolicy}
-              onChange={(e) => set({ returnPolicy: e.target.value })}
-              rows={4}
-              placeholder="يمكن الاستبدال خلال 14 يومًا من الاستلام..."
-              className={textareaCls}
-            />
-          </Field>
-        </div>
-
-        <SectionActions saveLabel="حفظ السياسات" section={policiesSection} />
       </Section>
 
       <Section

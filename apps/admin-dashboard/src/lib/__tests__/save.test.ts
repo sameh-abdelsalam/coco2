@@ -60,7 +60,12 @@ describe('manual saving only', () => {
     // Pages of settings whose containers must each carry their own save.
     const owners = [
       join(SRC, 'components', 'settings', 'StoreSettings.tsx'),
-      join(SRC, 'components', 'settings', 'OrderFlowSettings.tsx'),
+      join(SRC, 'components', 'settings', 'QuietHoursCard.tsx'),
+      join(SRC, 'components', 'returns', 'ReturnWindowCard.tsx'),
+      join(SRC, 'components', 'products', 'LowStockCard.tsx'),
+      join(SRC, 'components', 'shipping', 'PolicyTextCard.tsx'),
+      join(SRC, 'components', 'payments', 'TransferLateCard.tsx'),
+      join(SRC, 'components', 'abandoned-carts', 'FreeTextCard.tsx'),
       join(SRC, 'components', 'settings', 'CustomerTiersCard.tsx'),
       join(SRC, 'components', 'settings', 'AccountChangeCards.tsx'),
       join(SRC, 'components', 'shipping', 'ShippingPolicies.tsx'),
@@ -73,7 +78,6 @@ describe('manual saving only', () => {
       join(SRC, 'components', 'settings', 'tracking', 'ConversionSignalsCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'PurchaseMomentCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'IphoneReadinessCard.tsx'),
-      join(SRC, 'components', 'settings', 'tracking', 'AdReturnsCard.tsx'),
     ];
     for (const f of owners) expect(read(f), f).toMatch(/<(Section|Form)Actions/);
   });

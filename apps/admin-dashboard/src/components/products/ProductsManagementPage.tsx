@@ -1,4 +1,6 @@
 import { CatalogTabs } from '@/components/products/CatalogTabs';
+import { LowStockCard } from '@/components/products/LowStockCard';
+import { currentUser } from '@/lib/api/session';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -6,7 +8,7 @@ import { ImportButton } from '@/components/common/ImportDialog';
 import { PRODUCT_IMPORT } from './product-import';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Layers, Plus, Tag, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deleteProducts, productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -28,7 +30,7 @@ import { STOCK_STATUSES, productStock, stockStatusOf, type Product, type StockSt
 import { PAGE_SIZE, PRODUCT_CSV_COLUMNS, getProductId, matchesProduct } from './products-list-config';
 import { ProductRow } from './ProductRow';
 
-export const ProductsManagementPage: React.FC = () => {
+const ProductsList: React.FC = () => {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
   const categories = useCategories();
@@ -249,6 +251,18 @@ export const ProductsManagementPage: React.FC = () => {
         onConfirm={handleDeleteOne}
         onCancel={() => setDeleting(null)}
       />
+    </div>
+  );
+};
+
+/** Products, with the stock settings as a tab (owner, 2026-12-17; the owner only saves settings). */
+export const ProductsManagementPage: React.FC = () => {
+  const [params] = useSearchParams();
+  if (params.get('view') !== 'settings' || currentUser()?.role !== 'owner') return <ProductsList />;
+  return (
+    <div className="space-y-3 pb-4">
+      <CatalogTabs active="settings" />
+      <LowStockCard />
     </div>
   );
 };

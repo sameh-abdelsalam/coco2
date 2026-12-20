@@ -3,6 +3,8 @@
 State refreshed against the code: 2026-12-15: the full review (#213) and its decisions (#214) are
 live as main `9ddb00e2` with migrations to `0121`, checked on the server and by the live smoke; the
 hourly backup is installed (the first upload to R2 fails once with 501 and succeeds on rclone's retry, as before).
+Live 2026-12-17 (#217, main `552052f5`, migration `0122`, live smoke fail=0): orders' one status «يحتاج إجراء»
+for every problem, Meta's late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules.
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -116,8 +118,8 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   (`internal/notify`) streamed live (`notification.created`): the bell, the side menu and each
   page's «الإشعارات» tab, read per member (`notification_reads`, `0108`), no polling and no toast. Every stock change is logged in `stock_movements` with
   its reason (order, release, return, edit, initial), order and member (`catalog/stock_log.go`), shown
-  on the product page (`StockMovementsStep`). The low-stock limit is Settings > الطلبات والدفع > تنبيه
-  المخزون (`orderFlow.lowStockAt`, 3 by default, 0 off).
+  on the product page (`StockMovementsStep`). The low-stock limit is المنتجات > إعدادات المخزون
+  (`/products?view=settings`, `LowStockCard`, `orderFlow.lowStockAt`, 3 by default, 0 off).
 - Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
   load the 480 px image (`coco/images.ts` `thumb`) instead of the 1600 px one, images below the first
   screen load lazily, and the product pages are read side by side after the first. Every uploaded

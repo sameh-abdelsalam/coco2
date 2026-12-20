@@ -46,8 +46,6 @@ const CONFIRM = new Set(['order_confirm', 'order_confirm_pay']);
 const groupOf = (key: string): GroupId =>
   key.startsWith('cart_') ? 'carts' : key.startsWith('payment_reminder') ? 'payment' : CONFIRM.has(key) || key.startsWith('confirm_') ? 'confirm' : 'status';
 
-const boxCls = 'p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]';
-
 /** What the customer gets now: the template once Meta approves it. */
 function sendingNow(t: WATemplate, stopped: boolean): string {
   if (stopped) return 'لا شيء، الرسالة متوقفة';
@@ -145,8 +143,8 @@ type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: Se
 
 /**
  * Every message the customer gets, one card per part of the order: its text, Meta's review, and
- * on/off for the optional ones (only in «حالة الطلب», which saves them). The carts card holds the
- * free-text choice, which concerns its marketing messages and the codes.
+ * on/off for the optional ones (only in «حالة الطلب», which saves them). The free-text choice of
+ * the marketing messages sits on the abandoned carts settings (`FreeTextCard`).
  */
 export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
   const [again, setAgain] = useState(0);
@@ -189,15 +187,6 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
         if (!list.length) return null;
         return (
           <Card key={g.id} icon={g.icon} title={g.title} description={g.description}>
-            {g.id === 'carts' && (
-              <Switch
-                checked={m.freeText ?? true}
-                onChange={(v) => set({ freeText: v })}
-                label="إرسال رسائل التسويق نصًا مجانيًا داخل 24 ساعة"
-                description="إذا راسل العميل المتجر خلال آخر 24 ساعة، تُرسل رسائل السلة والأكواد نصًا عاديًا بنفس الكلام دون تكلفة رسالة تسويق."
-                className={boxCls}
-              />
-            )}
             <ReviewSummary templates={list} connected={state.connected} />
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-stretch">
               {list.map((t) => (
@@ -205,7 +194,6 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
               ))}
             </div>
             {g.id === 'status' && <SectionActions saveLabel="حفظ رسائل حالة الطلب" section={section('messages', ['off'])} />}
-            {g.id === 'carts' && <SectionActions saveLabel="حفظ" section={section('freeText', ['freeText'])} />}
           </Card>
         );
       })}

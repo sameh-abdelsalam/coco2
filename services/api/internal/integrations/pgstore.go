@@ -218,7 +218,6 @@ func (s *PGStore) update(ctx context.Context, tid uuid.UUID, id string, enabled 
 			return ErrAccountOpen
 		}
 		keepAccount(settings.Billing, it.Settings.Billing)
-		settings.IsDefault = false // replaced by one method per governorate (coverage.go)
 		name := it.Name
 		if IsCompany(it.ID) && strings.TrimSpace(settings.CompanyName) != "" {
 			name = strings.TrimSpace(settings.CompanyName)
@@ -300,7 +299,7 @@ func IsCompany(id string) bool {
 // serves no governorate until the merchant prices it).
 func (s *PGStore) AddCompany(ctx context.Context, tid uuid.UUID, name string) (Integration, error) {
 	id := "co_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
-	settings := IntegrationSettings{CompanyName: name, DeliveryDays: "2-4", CollectsCash: true}
+	settings := IntegrationSettings{CompanyName: name}
 	return s.Install(ctx, tid, id, "shipping", name, settings)
 }
 

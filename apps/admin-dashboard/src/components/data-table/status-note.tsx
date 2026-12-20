@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, CheckCircle2, Clock, Info, XCircle } from 'lucide-react';
 
@@ -15,7 +16,7 @@ const TONES: Record<NoteTone, { cls: string; Icon: LucideIcon }> = {
  * A status explanation as a badge (owner 2026-12-10, everywhere): as wide as its words, an icon,
  * a clear background and border in the status tone; long text wraps inside it.
  */
-export function StatusNote({ tone, text, icon }: { tone: NoteTone; text: string; icon?: LucideIcon }) {
+export function StatusNote({ tone, text, icon }: { tone: NoteTone; text: ReactNode; icon?: LucideIcon }) {
   const t = TONES[tone];
   const Icon = icon ?? t.Icon;
   return (

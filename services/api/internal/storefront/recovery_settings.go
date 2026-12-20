@@ -15,14 +15,6 @@ type RecoveryMessage struct {
 	CouponID     string `json:"couponId,omitempty"`
 }
 
-// QuietHours: no message is sent between From and To (store time, hours 0 to 23); the message
-// waits for the morning instead.
-type QuietHours struct {
-	Enabled bool `json:"enabled"`
-	From    int  `json:"from"`
-	To      int  `json:"to"`
-}
-
 // RecoverySettings are everything the merchant controls about abandoned carts
 // (store_settings.cart_recovery). Same shape as RecoverySettings in abandoned-carts-store.ts.
 type RecoverySettings struct {
@@ -31,8 +23,7 @@ type RecoverySettings struct {
 	// AbandonAfterMinutes: how long a cart with a phone stays idle before it counts as abandoned.
 	AbandonAfterMinutes int `json:"abandonAfterMinutes"`
 	// Messages: up to MaxRecoveryMessages, in order; each one after the previous.
-	Messages   []RecoveryMessage `json:"messages"`
-	QuietHours QuietHours        `json:"quietHours"`
+	Messages []RecoveryMessage `json:"messages"`
 	// SkipLowRate: no messages to customers whose delivery rate is under MinDeliveryRate (%).
 	SkipLowRate     bool `json:"skipLowRate"`
 	MinDeliveryRate int  `json:"minDeliveryRate"`
@@ -48,7 +39,8 @@ const MaxRecoveryMessages = 3
 
 // DefaultRecoverySettings are what a store that never saved any gets: messages off, a cart counts
 // as abandoned after 15 minutes, one message (30 minutes) and two more ready but off (a day, two days),
-// no sending at night, at most 3 messages a week to one phone.
+// at most 3 messages a week to one phone. The quiet hours are the store's one value
+// (wa_messages.quiet, orders.WAMessages.QuietOrDefault), shared with the confirm reminders.
 func DefaultRecoverySettings() RecoverySettings {
 	return RecoverySettings{
 		AbandonAfterMinutes: 15,
@@ -57,15 +49,14 @@ func DefaultRecoverySettings() RecoverySettings {
 			{Enabled: false, DelayMinutes: 1440},
 			{Enabled: false, DelayMinutes: 2880},
 		},
-		QuietHours:      QuietHours{Enabled: true, From: 23, To: 9},
 		MinDeliveryRate: 50,
 		WeeklyLimit:     3,
 	}
 }
 
 // UnmarshalJSON starts from the defaults, so a setting saved before a field existed (or a
-// partial one) keeps the safe default — quiet hours on, a weekly limit — instead of the zero
-// value, which would mean messages at night with no limit. A field sent explicitly, even as
+// partial one) keeps the safe default (a weekly limit) instead of the zero
+// value, which would mean no limit. A field sent explicitly, even as
 // zero or off, still wins.
 func (s *RecoverySettings) UnmarshalJSON(raw []byte) error {
 	*s = DefaultRecoverySettings()
@@ -113,9 +104,6 @@ func (s RecoverySettings) Validate() map[string]string {
 			prev = m.DelayMinutes
 		}
 	}
-	if s.QuietHours.From < 0 || s.QuietHours.From > 23 || s.QuietHours.To < 0 || s.QuietHours.To > 23 {
-		f["quietHours"] = "اختر ساعات بين 0 و23."
-	}
 	if s.MinDeliveryRate < 0 || s.MinDeliveryRate > 100 {
 		f["minDeliveryRate"] = "اكتب نسبة بين 0 و100."
 	}
@@ -126,15 +114,4 @@ func (s RecoverySettings) Validate() map[string]string {
 		f["minCartValue"] = "اكتب مبلغًا بين 0 و1000000."
 	}
 	return f
-}
-
-// quiet reports whether hour (0-23, store time) falls in the quiet hours; From > To wraps midnight.
-func (q QuietHours) quiet(hour int) bool {
-	if !q.Enabled || q.From == q.To {
-		return false
-	}
-	if q.From < q.To {
-		return hour >= q.From && hour < q.To
-	}
-	return hour >= q.From || hour < q.To
 }

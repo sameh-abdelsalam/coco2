@@ -8,7 +8,6 @@ import "encoding/json"
 // flag) with an empty key removes it.
 var trackingSecrets = [][2]string{
 	{"meta", "token"}, {"tiktok", "token"}, {"google", "token"}, {"snapchat", "token"},
-	{"googleOffline", "developerToken"}, {"googleOffline", "oauthClientSecret"}, {"googleOffline", "refreshToken"},
 }
 
 // maskTracking hides the keys of a tracking section read from the database.

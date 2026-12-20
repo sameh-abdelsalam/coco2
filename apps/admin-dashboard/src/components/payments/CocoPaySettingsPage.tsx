@@ -9,6 +9,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNotFound } from '@/components/common/form';
 import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
+import { TransferLateCard } from '@/components/payments/TransferLateCard';
 
 /** What stops CoCo Pay confirming transfers, shown while it is on (nothing until the phones are read). */
 export const CocoPayWarnings: React.FC = () => {
@@ -29,7 +30,7 @@ export const CocoPayWarnings: React.FC = () => {
   );
 };
 
-/** CoCo Pay settings: one card per transfer channel, then the phones that confirm transfers. */
+/** CoCo Pay settings: one card per transfer channel, the late-transfer rules, then the phones that confirm transfers. */
 export const CocoPaySettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const [apps] = useCollection(integrationsStore);
@@ -49,6 +50,7 @@ export const CocoPaySettingsPage: React.FC = () => {
           <DotsSpinner />
         </div>
       )}
+      <TransferLateCard />
       <CocoPayDevicesCard />
     </div>
   );

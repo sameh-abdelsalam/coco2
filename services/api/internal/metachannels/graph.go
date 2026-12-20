@@ -119,7 +119,7 @@ func graph(ctx context.Context, method, path string, q url.Values, body any, out
 		e.Error.Status = res.StatusCode
 		return &e.Error
 	}
-	if out == nil {
+	if out == nil || len(raw) == 0 {
 		return nil
 	}
 	return json.Unmarshal(raw, out)

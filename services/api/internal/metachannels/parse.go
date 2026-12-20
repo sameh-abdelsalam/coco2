@@ -246,7 +246,8 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 }
 
 type waError struct {
-	Code int `json:"code"`
+	Code    int    `json:"code"`
+	Message string `json:"message"`
 }
 
 // statusUpdate is Meta's word on messages the store sent: WhatsApp names one message,
@@ -259,6 +260,7 @@ type statusUpdate struct {
 	upToMid           string    // Instagram: up to this message
 	status            string    // sent, delivered, read, failed
 	errText           string
+	fix               string // what the merchant does about a failed one (orders.sendFixes)
 }
 
 // parseStatuses reads the delivery and read updates in a webhook body.
@@ -276,7 +278,11 @@ func parseStatuses(raw []byte) ([]statusUpdate, error) {
 				}
 				u := statusUpdate{channelExternalID: c.Value.Metadata.PhoneNumberID, messageID: s.ID, status: s.Status}
 				if s.Status == "failed" {
-					u.errText = failText(s.Errors)
+					f := metaFailOf(0, "")
+					if len(s.Errors) > 0 {
+						f = metaFailOf(s.Errors[0].Code, s.Errors[0].Message)
+					}
+					u.errText, u.fix = f.reason, f.fix
 				}
 				out = append(out, u)
 			}
@@ -300,23 +306,6 @@ func parseStatuses(raw []byte) ([]statusUpdate, error) {
 // statusRank orders a sent message's states; a webhook that arrives late never moves one back.
 // failed outranks sent and delivered but not read (a read message reached the customer).
 var statusRank = map[string]int{"sent": 1, "delivered": 2, "failed": 3, "read": 4}
-
-// failText explains the WhatsApp failures a merchant can act on; the rest get one general line.
-func failText(errs []waError) string {
-	if len(errs) > 0 {
-		switch errs[0].Code {
-		case 131047:
-			return "مرّ أكثر من 24 ساعة على آخر رسالة من العميل، ولم تصل الرسالة."
-		case 131026:
-			return "تعذّر توصيل الرسالة لهذا الرقم، قد لا يستخدم واتساب."
-		case 131042:
-			return "لم تُرسل الرسالة بسبب مشكلة في وسيلة الدفع على حساب واتساب للأعمال."
-		case 131048, 131049:
-			return "أوقف واتساب الرسالة للحفاظ على جودة الرقم، حاول لاحقًا."
-		}
-	}
-	return "لم تصل الرسالة إلى العميل."
-}
 
 func unixString(s string) time.Time {
 	var n int64

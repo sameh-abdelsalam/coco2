@@ -327,7 +327,7 @@ func endpoints(writes bool) []endpoint {
 	eps := []endpoint{
 		{name: "orders: first page", weight: 20, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/orders?page=1&limit=30", nil }},
 		{name: "orders: needs action tab", weight: 5, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
-			return "GET", "/admin/orders?tab=needs_action&page=1&limit=30", nil
+			return "GET", "/admin/orders?tab=action_needed&page=1&limit=30", nil
 		}},
 		{name: "orders: delivered tab, deep page", weight: 4, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			pages := max(1, s.orderCount/60)

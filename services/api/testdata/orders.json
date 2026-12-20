@@ -24,11 +24,6 @@
       },
       "customDomain": ""
     },
-    "style": {
-      "font": "thmanyah-serif",
-      "corners": "round",
-      "buttonStyle": "filled"
-    },
     "tracking": {
       "meta": {
         "enabled": false,
@@ -50,20 +45,10 @@
         "id": "",
         "serverEvents": true
       },
-      "googleOffline": {
-        "enabled": false,
-        "developerToken": "",
-        "oauthClientId": "",
-        "oauthClientSecret": "",
-        "refreshToken": "",
-        "confirmedAction": "",
-        "deliveredAction": ""
-      },
       "purchaseAt": "ordered",
       "serverSide": false,
       "confirmedOrders": true,
       "onlinePaidOrders": true,
-      "spend": {},
       "domainVerified": false,
       "eventsPrioritized": false
     },
@@ -325,7 +310,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "بانتظار تأكيدك",
+        "needsActionReason": null,
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -523,8 +508,8 @@
         ]
       },
       "expected": {
-        "statusView": "confirmation_failed",
-        "deliveryStatusLabel": "فشل التأكيد",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -543,7 +528,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "لم يرد العميل",
+        "needsActionReason": "لم يرد العميل على رسالة التأكيد التلقائية على واتساب في المهلة.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -630,8 +615,8 @@
         ]
       },
       "expected": {
-        "statusView": "new",
-        "deliveryStatusLabel": "جديد",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -650,7 +635,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "العميل طلب تعديلًا",
+        "needsActionReason": "أرسل العميل رسالة بخصوص الطلب.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -736,8 +721,8 @@
         ]
       },
       "expected": {
-        "statusView": "new",
-        "deliveryStatusLabel": "جديد",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -756,7 +741,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "العميل طلب الإلغاء",
+        "needsActionReason": "طلب العميل إلغاء الطلب على واتساب، وتعذّر إلغاؤه.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -841,8 +826,8 @@
         ]
       },
       "expected": {
-        "statusView": "new",
-        "deliveryStatusLabel": "جديد",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -861,7 +846,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "تعذّر الإرسال عبر واتساب",
+        "needsActionReason": "لم تصل رسالة واتساب إلى العميل.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -953,8 +938,8 @@
         ]
       },
       "expected": {
-        "statusView": "new",
-        "deliveryStatusLabel": "جديد",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -973,7 +958,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "يحتاج اتصالًا هاتفيًا",
+        "needsActionReason": "الطلب يحتاج مكالمة قبل التأكيد.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -1304,8 +1289,8 @@
         ]
       },
       "expected": {
-        "statusView": "payment_failed",
-        "deliveryStatusLabel": "فشل التحويل",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "payment_issue",
         "paymentStatusLabel": "فشل التحويل",
         "paidAmount": 0,
@@ -1324,7 +1309,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "فشل التحويل",
+        "needsActionReason": "انتهت مهلة التحويل ولم يصل المبلغ.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -1431,8 +1416,8 @@
         ]
       },
       "expected": {
-        "statusView": "payment_failed",
-        "deliveryStatusLabel": "فشل التحويل",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "payment_issue",
         "paymentStatusLabel": "فشل التحويل",
         "paidAmount": 0,
@@ -1451,7 +1436,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "فشل التحويل",
+        "needsActionReason": "انتهت مهلة التحويل ولم يصل المبلغ.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -3594,8 +3579,8 @@
         ]
       },
       "expected": {
-        "statusView": "cancelled_manual",
-        "deliveryStatusLabel": "ملغي يدويًا",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "paid",
         "paymentStatusLabel": "مدفوع بالكامل",
         "paidAmount": 790,
@@ -3614,7 +3599,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "مبلغ مستحق للعميل",
+        "needsActionReason": "مبلغ 790 ج.م مستحق للعميل.",
         "waitsForTransfer": false,
         "refundDue": 790,
         "actions": [
@@ -3957,8 +3942,8 @@
         ]
       },
       "expected": {
-        "statusView": "delivery_refused",
-        "deliveryStatusLabel": "تم الرفض",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "partially_paid",
         "paymentStatusLabel": "مدفوع جزئيًا",
         "paidAmount": 100,
@@ -3977,7 +3962,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "مبلغ مستحق للعميل",
+        "needsActionReason": "مبلغ 55 ج.م مستحق للعميل.",
         "waitsForTransfer": false,
         "refundDue": 55,
         "actions": [
@@ -4100,8 +4085,8 @@
         ]
       },
       "expected": {
-        "statusView": "partial_return",
-        "deliveryStatusLabel": "مرتجع جزئي",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "paid",
         "paymentStatusLabel": "مدفوع بالكامل",
         "paidAmount": 0,
@@ -4120,7 +4105,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "مبلغ مستحق للعميل",
+        "needsActionReason": "مبلغ 262 ج.م مستحق للعميل.",
         "waitsForTransfer": false,
         "refundDue": 262,
         "actions": [
@@ -4616,8 +4601,8 @@
         ]
       },
       "expected": {
-        "statusView": "lost",
-        "deliveryStatusLabel": "مفقودة أو تالفة",
+        "statusView": "action_needed",
+        "deliveryStatusLabel": "يحتاج إجراء",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
@@ -4636,7 +4621,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "بانتظار تعويض الشحنة",
+        "needsActionReason": "الشحنة مفقودة ولم يصل تعويض شركة الشحن بعد.",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [

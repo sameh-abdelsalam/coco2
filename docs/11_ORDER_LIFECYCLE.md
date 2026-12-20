@@ -20,8 +20,7 @@ The table, the tabs and the filters show them as separate statuses.
 | جديد | system | Order came from the store, or was created by hand in the dashboard |
 | تم التأكيد يدويًا | dashboard user | Records who and when |
 | تم التأكيد تلقائيًا | system | The customer replied to the WhatsApp message with the confirm number |
-| فشل التأكيد | system | No reply within the reply window (default 24 hours, Settings > تأكيد الطلبات). Goes to "needs action": call, resend, confirm by hand, cancel |
-| فشل التحويل | system | A store order whose wallet transfer did not arrive in time (the time is each payment method's own, Payment management). Actions: remind (sent automatically by WhatsApp after the method's set time when turned on; otherwise by hand), switch to cash on delivery, confirm the transfer by hand, cancel |
+| يحتاج إجراء | system | Any problem that waits for the merchant (owner 2026-12-17), shown over the order's own status with the problem and what to do (`internal/orders/action_need.go`): no reply within the reply window (default 6 hours); a WhatsApp message refused or failed by Meta (its reason; a "failed" webhook after "sent" finds the outbox row by `wamid`); a call needed (order at or above the call amount, or a risky customer, by the rules «رسالة واتساب ثم مكالمة» / «مكالمة فقط» / «رسالة واتساب فقط»); the customer wrote a text instead of a button; the customer's WhatsApp confirm or cancel could not be applied; a wallet transfer that did not arrive in time (actions: remind, switch to cash on delivery, confirm by hand, cancel); money owed to the customer; a lost shipment awaiting the carrier's compensation |
 | ملغي يدويًا | dashboard user | Asks for the reason |
 | ملغي تلقائيًا | system | The customer replied with the cancel number, or the merchant's auto-cancel rule closed it |
 | قيد التجهيز | dashboard user | Packing. Stock is held from confirmation |
