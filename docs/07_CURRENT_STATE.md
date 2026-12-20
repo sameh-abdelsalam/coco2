@@ -14,7 +14,7 @@ Server details and deploy commands: `10_SERVER_ACCESS.md`. History: git log.
 ## 1. What is live now
 
 Domain (owner, 2026-11-30): CoCo Orders is on `cocoorders.com` only (registered at LCN, DNS on Cloudflare,
-records DNS only). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
+proxy on since 2026-12-20 except `stores`, `mail`, MX and TXT). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
 (default `cocoorders.com`) and builds the store host, dashboard address, pay links and sender from it;
 migration `0046` moved the saved store links.
 
@@ -238,11 +238,8 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
    files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
    DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
    `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
-   Cloudflare's ranges (`/etc/nginx/conf.d/cloudflare-realip.conf`), SSL mode Full (strict). The proxy was turned
-   on and off again on 2026-12-07 (Cloudflare's edges timed out from an Egyptian line), so every record is DNS
-   only (checked 2026-12-08: answers come from nginx, no `cf-ray`). On 2026-12-08 the edges answered in 60 ms
-   from one Egyptian line. Before turning it on (owner, in Cloudflare): test from mobile and home networks.
-   `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
+   Cloudflare's ranges (`/etc/nginx/conf.d/cloudflare-realip.conf`), SSL mode Full (strict). The proxy is on
+   since 2026-12-20 (`10_SERVER_ACCESS.md` "Cloudflare in front"). `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
 3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
    addresses (needs the sign-in page; the logo work is done).
 4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
@@ -327,7 +324,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 **Waiting on the owner's decision**
 - Guided setup in `/settings` (recommendation B, `plans/handoffs/PLAN_SETTINGS_SETUP.md`).
 - Second server (F-1136) and the Google Play release key and account (F-1016) (`plans/handoffs/PLAN_review_decisions.md`).
-- CDN edge cache (live cache stage 7) needs the owner's Cloudflare account; stage 3 (server ids) is code (`plans/handoffs/PLAN_live_cache.md`).
+- Live cache stage 3 (server ids) is code (`plans/handoffs/PLAN_live_cache.md`); stage 7 (CDN) is live since 2026-12-20.
 - Old pre-rename dumps on the server (`/var/backups/koko`, `before-*.dump`) and fareda's reset dump (after filming): keep or delete.
 
 **Approved, postponed until the owner says (2026-12-13)**
