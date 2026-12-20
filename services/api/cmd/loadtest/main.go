@@ -130,11 +130,12 @@ func main() {
 		return
 	}
 	keyed := giveKeys(client, *base, stores, *storeKeys)
+	// No key means the stores are refused (a stopped or unpaid seed); a run then measures only refusals.
+	if *storeKeys > 0 && len(keyed) == 0 {
+		fmt.Fprintln(os.Stderr, "no store got a key: the test stores are refused, check the seed")
+		os.Exit(1)
+	}
 	if *creds != "" {
-		if len(keyed) == 0 {
-			fmt.Fprintln(os.Stderr, "no store got a key")
-			os.Exit(1)
-		}
 		if err := os.WriteFile(*creds, []byte(keyed[0].token+"\n"+keyed[0].key+"\n"), 0o600); err != nil {
 			fmt.Fprintln(os.Stderr, "writing creds:", err)
 			os.Exit(1)
