@@ -60,7 +60,10 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 - GitHub Actions (repo public since 2026-12-02, minutes free): `ci.yml` on every PR and on demand
   (Actions, CI, Run workflow runs every job); `e2e.yml` (Playwright, `e2e/tests/`, 26 tests) on every PR;
   `loadtest.yml` on demand (1,000 stores, 1.3M orders, fails on a full scan of a big table, results in
-  load test); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
+  load test; 2026-12-20: seeded stores are paid, before that every request got 402 since the subscription
+  lock; the report insights fell from over 60 s to 1.2 s on 200,000 orders); `attack.yml` weekly and on
+  demand (break-in tries and a ZAP scan, `06_TESTING_AND_QUALITY.md`; first run: 34 tries passed, ZAP 0
+  failures); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
   runs `tools/live-smoke.sh "$BASE_DOMAIN"` (repo variable `BASE_DOMAIN`). E2E runs clear the
   sign-up limit counter on the test Redis only (`E2E_REDIS_CONTAINER`).
 

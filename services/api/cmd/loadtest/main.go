@@ -84,6 +84,7 @@ func main() {
 	storeKeys := flag.Int("keys", 40, "stores that get a store key for store traffic (the big ones first)")
 	writes := flag.Bool("writes", true, "include writes (store carts)")
 	probe := flag.Bool("probe", false, "time each dashboard endpoint once, one request at a time")
+	creds := flag.String("creds", "", "write the first keyed store's owner token and store key to this file (two lines) and stop, for scanners")
 	flag.Parse()
 	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
 	// loopback. A comment saying "never live" is not a safeguard against a copied command.
@@ -129,6 +130,18 @@ func main() {
 		return
 	}
 	keyed := giveKeys(client, *base, stores, *storeKeys)
+	// No key means the stores are refused (a stopped or unpaid seed); a run then measures only refusals.
+	if (*storeKeys > 0 || *creds != "") && len(keyed) == 0 {
+		fmt.Fprintln(os.Stderr, "no store got a key: the test stores are refused, check the seed")
+		os.Exit(1)
+	}
+	if *creds != "" {
+		if err := os.WriteFile(*creds, []byte(keyed[0].token+"\n"+keyed[0].key+"\n"), 0o600); err != nil {
+			fmt.Fprintln(os.Stderr, "writing creds:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	fakeGraph := os.Getenv("PLATFORM_WA_GRAPH_URL") != ""
 	if fakeGraph {
 		if err := connectWhatsApp(ctx, *dbURL, secret, keyed); err != nil {

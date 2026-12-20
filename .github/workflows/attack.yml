@@ -1,0 +1,114 @@
+name: Attack tests
+
+# Break-in tries against a throwaway copy started here (never the live site): OWASP ZAP active scan
+# of the public store API with a real store key, and hand-made tries at another store's data, forged
+# tokens, odd input and huge bodies. Run by hand, weekly, and on a change to this file.
+on:
+  pull_request:
+    paths: [".github/workflows/attack.yml", "tools/attack/**"]
+  schedule:
+    - cron: "0 4 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP_SECRET: load-test-secret-0123456789abcdef0123456789
+      META_APP_SECRET: load-test-meta-secret
+      PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8096
+      META_SYSTEM_TOKEN: load-test-system-token
+      APP_ENV: production
+      APP_ADDR: 127.0.0.1:8095
+      BASE_DOMAIN: coco-load.test
+      DATABASE_URL: postgres://coco_app:coco_app@127.0.0.1:5432/coco_load?sslmode=disable
+      REDIS_URL: redis://127.0.0.1:6379/0
+      SUPER_URL: postgres://postgres@127.0.0.1:5432/coco_load?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+
+      - name: Start PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust --shm-size=1g postgres:18 \
+            -c shared_preload_libraries=pg_stat_statements,auto_explain -c max_connections=300 \
+            -c shared_buffers=2GB -c work_mem=16MB -c maintenance_work_mem=512MB \
+            -c auto_explain.log_analyze=on -c auto_explain.log_buffers=on -c auto_explain.log_timing=off \
+            -c auto_explain.log_nested_statements=on -c log_lock_waits=on -c deadlock_timeout=1s
+          docker run -d --name redis -p 6379:6379 redis:8
+          for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+          docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_load OWNER coco_app"
+          docker exec pg psql -U postgres -d coco_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+
+      - name: Build
+        working-directory: services/api
+        run: |
+          go build -o "$RUNNER_TEMP/coco-api" ./cmd/api
+          go build -o "$RUNNER_TEMP/coco-worker" ./cmd/worker
+          go build -o "$RUNNER_TEMP/coco-loadtest" ./cmd/loadtest
+
+      - name: Start the API (applies the migrations)
+        run: |
+          PORT=8096 nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/graph.log" 2>&1 &
+          nohup "$RUNNER_TEMP/coco-api" >"$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8095/healthz >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8095/healthz || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
+
+      - name: Seed a few stores and get a store's keys
+        run: |
+          docker exec -i pg psql -U postgres -d coco_load -v stores=4 -v big=1 -v big_orders=3000 -v small_orders=50 \
+            -v big_products=300 -v small_products=20 < tools/loadtest/seed.sql
+          docker exec pg psql -U postgres -d coco_load -q -c "VACUUM ANALYZE"
+          "$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -keys 1 -creds "$RUNNER_TEMP/creds"
+          echo "::add-mask::$(sed -n 1p "$RUNNER_TEMP/creds")"
+          echo "::add-mask::$(sed -n 2p "$RUNNER_TEMP/creds")"
+
+      - name: Break-in tries by hand
+        run: bash tools/attack/tries.sh "$RUNNER_TEMP/creds" | tee "$RUNNER_TEMP/tries.txt"
+
+      - name: OWASP ZAP active scan of the store API
+        run: |
+          KEY=$(sed -n 2p "$RUNNER_TEMP/creds")
+          mkdir -p "$RUNNER_TEMP/zap" && chmod 777 "$RUNNER_TEMP/zap"
+          sed 's#https://cocoorders.com/api/v1#http://127.0.0.1:8095/api/v1#' services/api/openapi.yaml > "$RUNNER_TEMP/zap/openapi.yaml"
+          docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t /zap/wrk/openapi.yaml -f openapi -r zap.html -J zap.json -w zap.md -I \
+            -z "-config replacer.full_list(0).description=key -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=X-Store-Key -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$KEY" \
+            || echo "zap exit $?"
+
+      - name: The API stayed healthy (no crash, no server errors)
+        if: always()
+        run: |
+          curl -fs http://127.0.0.1:8095/healthz
+          grep -ciE "panic|fatal" "$RUNNER_TEMP/api.log" && { grep -iE -A5 "panic|fatal" "$RUNNER_TEMP/api.log" | head -60; exit 1; } || echo "no panic"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Break-in tries"; echo '```'; cat "$RUNNER_TEMP/tries.txt" 2>/dev/null; echo '```'
+            echo "## ZAP"; cat "$RUNNER_TEMP/zap/zap.md" 2>/dev/null | head -150
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: attack
+          path: |
+            ${{ runner.temp }}/zap/zap.*
+            ${{ runner.temp }}/tries.txt
+            ${{ runner.temp }}/api.log

@@ -45,8 +45,8 @@ func TestInsights(t *testing.T) {
 				RETURNING id::text`, tid, typ, id, fault, reason).Scan(&rc)
 			return rc, err
 		}
-		// An old order makes 01011111111 a returning buyer.
-		if _, err := order("01011111111", "القاهرة", "cod", "delivered", "", 10000, 0, 90); err != nil {
+		// An old order, in the +20 form, makes 01011111111 a returning buyer.
+		if _, err := order("+201011111111", "القاهرة", "cod", "delivered", "", 10000, 0, 90); err != nil {
 			return err
 		}
 		a, err := order("01011111111", "القاهرة", "cod", "delivered", "SALE10", 40000, 4000, 2)

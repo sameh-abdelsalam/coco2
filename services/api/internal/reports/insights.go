@@ -212,15 +212,14 @@ func countRows(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]Count
 
 func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
 	c := &out.Customers
-	// A buyer is a phone; returning when the same phone ordered before the period.
-	// By the phone digits: idx_orders_phone_digits answers each "ordered before" (load test 2026-12-08:
-	// over 30 s on a store of 300,000 orders with the plain phone).
+	// A buyer is a phone; returning when the same phone ordered before the period. Both sides are
+	// read once and joined by the one phone form (load test 2026-12-20: a lookup per buyer passed
+	// 60 s on a store of 200,000 orders).
 	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
-			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone_digits <> '')
-		SELECT COUNT(*), COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM orders p WHERE p.tenant_id = $1
-			AND p.customer_phone_digits = ANY(ARRAY[b.d, '2' || b.d, '002' || b.d,
-				CASE WHEN b.d ~ '^01[0125][0-9]{8}$' THEN substr(b.d, 2) ELSE b.d END])
-			AND p.created_at < $2)) FROM b`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone_digits <> ''),
+		p AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
+			WHERE tenant_id = $1 AND created_at < $2 AND customer_phone_digits <> '')
+		SELECT COUNT(*), COUNT(p.d) FROM b LEFT JOIN p ON p.d = b.d`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
 		return err
 	}
 	c.New = c.Buyers - c.Returning
