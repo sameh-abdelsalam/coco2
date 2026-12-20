@@ -5,7 +5,7 @@ live as main `9ddb00e2` with migrations to `0121`, checked on the server and by 
 hourly backup is installed (the first upload to R2 fails once with 501 and succeeds on rclone's retry, as before).
 Live 2026-12-17 (#217, main `552052f5`, migration `0122`, live smoke fail=0): orders' one status «يحتاج إجراء»
 for every problem, Meta's late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules.
-2026-12-20 (#219, migration `0123`): settings clean-up (unused settings deleted, one quiet hours, each setting on its own page); #216 parks the merchants' own WhatsApp wording (dashboard only, server kept).
+2026-12-20: Cloudflare in front of the site, pictures at `images.cocoorders.com` (`10_SERVER_ACCESS.md` "Cloudflare in front"); store subdomains have been live (wildcard record and certificate). #219, migration `0123`: settings clean-up (unused settings deleted, one quiet hours, each setting on its own page); #216 parks the merchants' own WhatsApp wording (dashboard only, server kept).
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -14,7 +14,7 @@ Server details and deploy commands: `10_SERVER_ACCESS.md`. History: git log.
 ## 1. What is live now
 
 Domain (owner, 2026-11-30): CoCo Orders is on `cocoorders.com` only (registered at LCN, DNS on Cloudflare,
-records DNS only). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
+proxy on since 2026-12-20 except `stores`, `mail`, MX and TXT). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
 (default `cocoorders.com`) and builds the store host, dashboard address, pay links and sender from it;
 migration `0046` moved the saved store links.
 
@@ -156,7 +156,7 @@ Cheaper cart messages (owner, 2026-12-10, instead of the parked unofficial numbe
 WhatsApp message system (owner, 2026-12-08): fixed Meta
 templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
 1-3), `/m/<token>` links, settings on «تأكيد الطلبات التلقائي», a queue that survives restarts
-(`wa_outbox_due`, retries 2-60 min, 6 tries). AI design (2026-12-08): any model edits the store look through MCP or plain HTTP with the store token; saves are drafts opened by a 24-hour preview link, published from the dashboard («تصميم المتجر») or on the merchant's request, with one-click rollback; the CSS styles every store page and loads nothing from outside the platform; public guide at cocoorders.com/ai (intro site, drawn from /api/v1/ai/llms.txt). A save changes the current design (never wipes what was not sent); «الرجوع إلى التصميم الأصلي» brings the built-in home back. «تصميم المتجر» has its own side-menu page (`/design`) with the guide card. Full theme (2026-12-09): the AI builds every store page from a blank page (layout, header, footer, home, product, category, cart, checkout, track...); publish refused on any problem; a live failure shows the whole built-in design (locked, never edited); AI tools get_started, rollback, upload_asset (images and fonts by link, checked). Dashboard tabs (2026-12-09): «تصميم المتجر» (`/design/<tab>`: AI with its history, landing pages, design like a store; tabs ordered setup first, then work, then reports), «رسائل العملاء» (chats, channels, auto-reply), abandoned carts (carts, reports, recovery), «الإعلانات والتتبع», «المنتجات والفئات», shipping (companies, couriers) are top tabs (`PageTabs`); payment and shipping methods switch on and off on their cards; «تأكيد الطلبات» opens Meta's page directly. «سجل التعديلات» is the one design table (2026-12-09): a new AI design waits on top (preview, publish, delete), then every design with its date, preview and restore. AI tool list_all_pages shows the merchant every page to pick. Landing pages (2026-12-08): side-menu page «صفحات الهبوط» (list, create, edit, preview, publish, hide, delete; a starter template with the order form), store page `/p/<slug>` with the in-page order form, AI tools.; published landing pages are in the store sitemap with their own title, description, image and product data. Subdomains (2026-12-09): every store also opens at `<slug>.cocoorders.com` (API reads the host, `auth.SubdomainSlug`; server: `deploy/ops/add-subdomains.sh`, wildcard certificate by Cloudflare DNS check); live once the Cloudflare token and the `*` record are in. Search data (2026-12-09): the server writes each store page head (title, description, canonical, Open Graph, JSON-LD) through `GET /seo/page` (nginx `location /` on store hosts, plain file fallback). Next: real reviews (no reviews table yet). Merchants' own wording (2026-12-08): built on the server (own template per message), parked since
+(`wa_outbox_due`, retries 2-60 min, 6 tries). AI design (2026-12-08): any model edits the store look through MCP or plain HTTP with the store token; saves are drafts opened by a 24-hour preview link, published from the dashboard («تصميم المتجر») or on the merchant's request, with one-click rollback; the CSS styles every store page and loads nothing from outside the platform; public guide at cocoorders.com/ai (intro site, drawn from /api/v1/ai/llms.txt). A save changes the current design (never wipes what was not sent); «الرجوع إلى التصميم الأصلي» brings the built-in home back. «تصميم المتجر» has its own side-menu page (`/design`) with the guide card. Full theme (2026-12-09): the AI builds every store page from a blank page (layout, header, footer, home, product, category, cart, checkout, track...); publish refused on any problem; a live failure shows the whole built-in design (locked, never edited); AI tools get_started, rollback, upload_asset (images and fonts by link, checked). Dashboard tabs (2026-12-09): «تصميم المتجر» (`/design/<tab>`: AI with its history, landing pages, design like a store; tabs ordered setup first, then work, then reports), «رسائل العملاء» (chats, channels, auto-reply), abandoned carts (carts, reports, recovery), «الإعلانات والتتبع», «المنتجات والفئات», shipping (companies, couriers) are top tabs (`PageTabs`); payment and shipping methods switch on and off on their cards; «تأكيد الطلبات» opens Meta's page directly. «سجل التعديلات» is the one design table (2026-12-09): a new AI design waits on top (preview, publish, delete), then every design with its date, preview and restore. AI tool list_all_pages shows the merchant every page to pick. Landing pages (2026-12-08): side-menu page «صفحات الهبوط» (list, create, edit, preview, publish, hide, delete; a starter template with the order form), store page `/p/<slug>` with the in-page order form, AI tools.; published landing pages are in the store sitemap with their own title, description, image and product data. Subdomains (2026-12-09): every store also opens at `<slug>.cocoorders.com` (API reads the host, `auth.SubdomainSlug`; server: `deploy/ops/add-subdomains.sh`, wildcard certificate by Cloudflare DNS check); live (wildcard record and certificate in place). Search data (2026-12-09): the server writes each store page head (title, description, canonical, Open Graph, JSON-LD) through `GET /seo/page` (nginx `location /` on store hosts, plain file fallback). Next: real reviews (no reviews table yet). Merchants' own wording (2026-12-08): built on the server (own template per message), parked since
 2026-12-17 (#216): the dashboard sends only the fixed templates until the next update. The order sweep reads only stores in `orders_sweep_due`
 (0082) plus the next 2000 stores after a cursor each pass.
 
@@ -238,11 +238,8 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
    files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
    DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
    `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
-   Cloudflare's ranges (`/etc/nginx/conf.d/cloudflare-realip.conf`), SSL mode Full (strict). The proxy was turned
-   on and off again on 2026-12-07 (Cloudflare's edges timed out from an Egyptian line), so every record is DNS
-   only (checked 2026-12-08: answers come from nginx, no `cf-ray`). On 2026-12-08 the edges answered in 60 ms
-   from one Egyptian line. Before turning it on (owner, in Cloudflare): test from mobile and home networks.
-   `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
+   Cloudflare's ranges (`/etc/nginx/conf.d/cloudflare-realip.conf`), SSL mode Full (strict). The proxy is on
+   since 2026-12-20 (`10_SERVER_ACCESS.md` "Cloudflare in front"). `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
 3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
    addresses (needs the sign-in page; the logo work is done).
 4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
@@ -321,14 +318,13 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
 - Meta support case (id in `.access/IDS.md`).
 - Template `cocoorders_theme_fallback` sent to Meta 2026-12-09 (not in code yet): once approved, build one WhatsApp note to the merchant when a live AI theme fails.
-- Cloudflare token and the `*` record: store subdomains go live.
 - Each merchant: a payment method in Meta for the messages the store starts.
 - Real shipping prices and the real catalog (owner).
 
 **Waiting on the owner's decision**
 - Guided setup in `/settings` (recommendation B, `plans/handoffs/PLAN_SETTINGS_SETUP.md`).
 - Second server (F-1136) and the Google Play release key and account (F-1016) (`plans/handoffs/PLAN_review_decisions.md`).
-- CDN edge cache (live cache stage 7) needs the owner's Cloudflare account; stage 3 (server ids) is code (`plans/handoffs/PLAN_live_cache.md`).
+- Live cache stage 3 (server ids) is code (`plans/handoffs/PLAN_live_cache.md`); stage 7 (CDN) is live since 2026-12-20.
 - Old pre-rename dumps on the server (`/var/backups/koko`, `before-*.dump`) and fareda's reset dump (after filming): keep or delete.
 
 **Approved, postponed until the owner says (2026-12-13)**

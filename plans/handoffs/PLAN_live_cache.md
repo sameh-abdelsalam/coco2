@@ -49,9 +49,10 @@ polls 10 s. CoCo Pay: home and transfers poll 15 s; background reader 15 min (st
    so a change shows at once and an unchanged read is a 304 with no database read; order page
    reads only when visible with ETag. CoCo Pay: reads only in view, with ETag.
 6. Memory kept across reloads (per user and build), marked stale on load.
-7. CDN edge cache with purge: needs the owner's Cloudflare account (not code).
+7. CDN edge cache: done 2026-12-20 (Cloudflare proxy, Smart Tiered Cache). No purge needed: pages and API are no-cache, assets are hashed, pictures never change under one key.
 
 ## Progress log
 - 2026-12-14: inventory and plan.
 - 2026-12-14: stages 1, 2, 4 and the client half of 3 done in perf/live-cache (areas, useLastSeen/useRead, useServerPage memory, 40 screens moved, followRecords per id, order steps mark side areas old, panel usePlatformRead). Left: TeamMemberPage, return wizard, PhoneWarnings, pay-gateway-api read on open on purpose (forms that must be current). Next: server ids from order steps (3), store (5), persist (6).
 - 2026-12-14: stage 5 (store version key sfv:{tid} in the events script, versioned storefront cache, no-cache + ETag) and stage 6 (sessionStorage per member and build) done; PhoneWarnings from memory. Left: stage 3 server ids, stage 7 CDN (owner's Cloudflare).
+- 2026-12-20: stage 7 done (Cloudflare proxy and `images.cocoorders.com`). Left: stage 3.

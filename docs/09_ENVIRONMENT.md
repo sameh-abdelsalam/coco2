@@ -36,7 +36,7 @@
 | `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |
 | `CERT_DIR` | no | `/var/lib/coco/certs` | Where the worker writes custom domains' certificates for nginx |
 | `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |
-| `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set |
+| `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set; live `R2_IMAGES_PUBLIC_URL` is `https://images.cocoorders.com` (R2 custom domain, Cloudflare cache) |
 
 Tests only: `TEST_DATABASE_URL`, `TEST_REDIS_URL` (the database tests skip without them; CI sets them).
 
