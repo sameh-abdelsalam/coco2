@@ -6,6 +6,8 @@ import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnecti
 import { BrandTile, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
+import { QuietHoursCard } from '@/components/settings/QuietHoursCard';
+import { FreeTextCard } from '@/components/abandoned-carts/FreeTextCard';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
@@ -117,6 +119,9 @@ export const RecoveryMessagesCard: React.FC = () => {
           <SectionActions section={rules} />
         </NeedsConnection>
       </Card>
+
+      <QuietHoursCard />
+      <FreeTextCard />
 
       <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
         <NeedsConnection ok={whatsappConnected && loaded}>

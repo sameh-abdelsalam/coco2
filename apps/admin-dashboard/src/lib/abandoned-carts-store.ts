@@ -74,8 +74,6 @@ export interface RecoverySettings {
   abandonAfterMinutes: number;
   /** Up to three messages, each after the previous one. */
   messages: RecoveryMessage[];
-  /** No messages between these hours (store time); they go when the quiet hours end. */
-  quietHours: { enabled: boolean; from: number; to: number };
   /** Skip customers whose delivery rate is under minDeliveryRate (%). */
   skipLowRate: boolean;
   minDeliveryRate: number;
@@ -94,7 +92,6 @@ export const DEFAULT_RECOVERY: RecoverySettings = {
     { enabled: false, delayMinutes: 1440 },
     { enabled: false, delayMinutes: 2880 },
   ],
-  quietHours: { enabled: true, from: 23, to: 9 },
   skipLowRate: false,
   minDeliveryRate: 50,
   weeklyLimit: 3,

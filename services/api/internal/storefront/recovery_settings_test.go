@@ -38,13 +38,7 @@ func TestRecoverySettingsNormalize(t *testing.T) {
 	}
 }
 
-func TestQuietHoursAndScore(t *testing.T) {
-	q := QuietHours{Enabled: true, From: 23, To: 9}
-	for h, want := range map[int]bool{23: true, 2: true, 8: true, 9: false, 15: false} {
-		if q.quiet(h) != want {
-			t.Fatalf("quiet(%d) = %v", h, !want)
-		}
-	}
+func TestScoreAndPlatform(t *testing.T) {
 	if cartScore(400000, 100, "payment") != 100 || cartScore(0, 0, "cart") != 0 {
 		t.Fatal("score bounds")
 	}
@@ -58,14 +52,14 @@ func TestRecoverySettingsPartialJSONKeepsSafeDefaults(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"enabled":true}`), &part); err != nil {
 		t.Fatal(err)
 	}
-	if !part.QuietHours.Enabled || part.WeeklyLimit != 3 {
+	if part.WeeklyLimit != 3 {
 		t.Fatalf("partial setting lost its safe defaults: %+v", part)
 	}
 	var explicit RecoverySettings
-	if err := json.Unmarshal([]byte(`{"enabled":true,"weeklyLimit":0,"quietHours":{"enabled":false,"from":0,"to":0}}`), &explicit); err != nil {
+	if err := json.Unmarshal([]byte(`{"enabled":true,"weeklyLimit":0}`), &explicit); err != nil {
 		t.Fatal(err)
 	}
-	if explicit.QuietHours.Enabled || explicit.WeeklyLimit != 0 {
+	if explicit.WeeklyLimit != 0 {
 		t.Fatalf("explicit off/unlimited overwritten: %+v", explicit)
 	}
 }

@@ -42,7 +42,7 @@ func TestAdTracking(t *testing.T) {
 	if _, err := apps.Install(ctx, tid, "cod", "payment", "الدفع عند الاستلام", integrations.IntegrationSettings{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{IsDefault: true,
+	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{
 		Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: p(5000)}}}}); err != nil {
 		t.Fatal(err)
 	}

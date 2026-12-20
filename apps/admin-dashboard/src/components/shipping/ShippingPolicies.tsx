@@ -122,7 +122,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void; section?: Section }> = ({ value, onChange, section }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
-    <Card icon={Scale} title="السياسات" description="الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.">
+    <Card icon={Scale} title="الشحن المجاني ومن يدفع المصاريف" description="الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.">
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
         <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3">
@@ -155,7 +155,7 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
         />
       </div>
 
-      {section && <SectionActions saveLabel="حفظ السياسات" section={section} />}
+      {section && <SectionActions saveLabel="حفظ قواعد المصاريف" section={section} />}
     </Card>
   );
 };

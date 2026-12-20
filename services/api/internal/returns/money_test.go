@@ -14,7 +14,7 @@ func amount(v money.Piasters) *money.Piasters { return &v }
 // return, a fixed 20 of an exchange; a store fault on a return is the store's by default.
 func couriers(storeFault *integrations.CostPolicy) []integrations.Integration {
 	return []integrations.Integration{{ID: "own", Kind: "shipping", Name: "مناديب المتجر", Installed: true, Enabled: true,
-		Settings: integrations.IntegrationSettings{IsDefault: true,
+		Settings: integrations.IntegrationSettings{
 			Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{
 				Price: amount(6000), ReturnPrice: amount(4500), ExchangePrice: amount(6000)}}},
 			Policies: &integrations.ShippingPolicies{

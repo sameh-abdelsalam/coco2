@@ -19,7 +19,6 @@ import (
 // public fields are copied from the settings (never tracking tokens or internal rules).
 type Config struct {
 	Store    StoreInfo       `json:"store"`
-	Style    json.RawMessage `json:"style"`
 	Payments []PaymentMethod `json:"payments"`
 	Shipping ShippingInfo    `json:"shipping"`
 	Currency string          `json:"currency"`
@@ -222,11 +221,7 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 			}
 		}
 	}
-	style := s.Style
-	if len(style) == 0 {
-		style = json.RawMessage("{}")
-	}
-	return Config{Store: info, Style: style, Payments: paymentMethods(apps), Shipping: shippingInfo(apps),
+	return Config{Store: info, Payments: paymentMethods(apps), Shipping: shippingInfo(apps),
 		Currency: money.Currency, Tracking: publicTracking(s.Tracking)}
 }
 

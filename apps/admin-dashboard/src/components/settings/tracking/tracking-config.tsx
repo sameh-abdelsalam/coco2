@@ -41,7 +41,7 @@ export const PLATFORMS: PlatformDef[] = [
     source: 'meta',
   },
   { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <TikTokIcon className="w-5 h-5" />, logo: TikTokIcon, source: 'tiktok' },
-  { key: 'google', name: 'جوجل', hint: 'Analytics 4 وإعلانات جوجل وTag Manager.', icon: <GoogleIcon className="w-5 h-5" />, logo: GoogleIcon, source: 'google' },
+  { key: 'google', name: 'جوجل', hint: 'Analytics 4 وواجهة القياس (Measurement Protocol).', icon: <GoogleIcon className="w-5 h-5" />, logo: GoogleIcon, source: 'google' },
   { key: 'snapchat', name: 'سناب شات', hint: 'البكسل وواجهة التحويلات (Conversions API).', icon: <SnapchatIcon className="w-5 h-5" />, logo: SnapchatIcon, source: 'snapchat' },
 ];
 
@@ -58,16 +58,6 @@ export const EVENT_SWITCHES: [keyof NonNullable<Tracking['events']>, string, str
 ];
 
 export const DEFAULT_EVENTS: NonNullable<Tracking['events']> = { pageView: true, viewContent: true, addToCart: true, initiateCheckout: true, addPaymentInfo: true };
-
-/** Fields of the Google offline conversions setup: key, label, and whether it is a secret. */
-export const GOOGLE_OFFLINE_FIELDS = [
-  ['developerToken', 'رمز المطوّر (Developer Token)', true],
-  ['oauthClientId', 'معرّف عميل OAuth', false],
-  ['oauthClientSecret', 'سر عميل OAuth', true],
-  ['refreshToken', 'رمز التحديث (Refresh Token)', true],
-  ['confirmedAction', 'إجراء التحويل للطلب المؤكد', false],
-  ['deliveredAction', 'إجراء التحويل للطلب المسلّم', false],
-] as const;
 
 /** When a purchase is reported to the ad platforms. */
 export const PURCHASE_MOMENTS: [PurchaseMoment, string, string][] = [

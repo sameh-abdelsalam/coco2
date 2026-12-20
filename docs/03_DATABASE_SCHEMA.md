@@ -51,7 +51,7 @@ erDiagram
 - **`idempotency_keys`**: `tenant_id UUID NOT NULL`, `key TEXT NOT NULL`, `method TEXT NOT NULL`, `path TEXT NOT NULL`, `status_code INT`, `response_body JSONB`, `created_at TIMESTAMPTZ`, `PRIMARY KEY (tenant_id, key)`.
 
 ### 3.2 Settings & Integrations
-- **`store_settings`**: `tenant_id UUID PK`, `store`, `style`, `tracking`, `confirmation`, `order_flow`, `cart_recovery` (`0026`) and `wa_messages` (`0080`), all `JSONB NOT NULL DEFAULT '{}'`, `updated_at TIMESTAMPTZ NOT NULL`. (`owner_pin_hash` was dropped by `0111`; `0073` had named `tenants`, which never had it.)
+- **`store_settings`**: `tenant_id UUID PK`, `store`, `tracking`, `confirmation`, `order_flow`, `cart_recovery` (`0026`) and `wa_messages` (`0080`), all `JSONB NOT NULL DEFAULT '{}'`, `updated_at TIMESTAMPTZ NOT NULL`. (`owner_pin_hash` was dropped by `0111`; `0073` had named `tenants`, which never had it.)
 - **`integrations`**: `id TEXT NOT NULL`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0021`), `kind TEXT NOT NULL CHECK (kind IN ('payment', 'shipping'))`, `name TEXT NOT NULL`, `installed BOOLEAN NOT NULL DEFAULT false`, `enabled BOOLEAN NOT NULL DEFAULT false`, `settings JSONB NOT NULL DEFAULT '{}'::jsonb`, `updated_at TIMESTAMPTZ NOT NULL`, `PRIMARY KEY (tenant_id, id)`.
 
 ### 3.3 Catalog & Discounts
@@ -185,6 +185,7 @@ erDiagram
 - `0120_decisions`: `subscription_payments.period_from`, `period_to` (the time each payment bought, so a full refund takes back only its own unused part; NULL before it); `ai_tool_tokens.can_publish` (false: drafts only).
 - `0121_carrier_ship_attempts`: **`carrier_ship_attempts`** (`(tenant_id, order_id) PK`, `carrier`, `started_at`; row security): a shipment being created at a company; the row stays when the answer was lost, so it is never created twice unseen.
 - `0122_action_needed`: `orders.status_view` CHECK swaps `confirmation_failed` and `payment_failed` for `action_needed` («يحتاج إجراء», every order with a problem), existing rows moved store by store, the old manual-confirm reason «بانتظار تأكيدك» cleared; `whatsapp_outbox.wamid` with a partial index.
+- `0123_settings_cleanup`: drops `store_settings.style` (never read by the store); removes from `tracking` `googleOffline`, `spend` and `google.adsConversionId|gtmId`, from every `integrations.settings` `isDefault`, `deliveryDays`, `collectsCash`, `pickupAddress`, `accountNumber` (saved, nothing acted on them); the confirm reminder's `wa_messages.quiet` becomes the store's one quiet hours `{enabled, from, to}` shared with the cart messages, `cart_recovery.quietHours` removed. Store by store (row security).
 
 ### 3.10 Table inventory (93 live tables at `0122`, plus `schema_migrations`)
 

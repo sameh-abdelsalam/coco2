@@ -100,7 +100,7 @@ export async function readyStore(costPrice?: number) {
   const carrier = (await company.json()).data;
   const settings = await s.call('PUT', `/admin/integrations/${carrier.id}/settings`, {
     enabled: true,
-    settings: { companyName: 'شركة الاختبار', deliveryDays: '2-4', collectsCash: true, rates: { القاهرة: { ships: true, areas: [{ name: 'الدقي', price: 50 }] } } },
+    settings: { companyName: 'شركة الاختبار', rates: { القاهرة: { ships: true, areas: [{ name: 'الدقي', price: 50 }] } } },
   });
   expect(settings.status, await settings.clone().text()).toBe(200);
   const product = await s.call('POST', '/admin/products', {
