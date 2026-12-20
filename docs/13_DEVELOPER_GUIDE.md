@@ -173,7 +173,7 @@ Any 2xx answer is a success; anything else is retried after 1 minute, 5 minutes,
 
 ### MCP and AI design tools
 
-A merchant can connect an AI tool to design the store (Settings > ستايل المتجر): the dashboard
+A merchant can connect an AI tool to design the store («تصميم المتجر», `/design`): the dashboard
 makes a token (`coco_ai_...`, shown once, kept hashed) for the MCP server at
 `POST https://cocoorders.com/api/v1/mcp` (Streamable HTTP, JSON-RPC 2.0: `initialize`,
 `tools/list`, `tools/call`, `Authorization: Bearer <token>`). The same 24 tools answer over plain

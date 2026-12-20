@@ -109,7 +109,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   the server's tab counters and flags, and reads it again on a live event; the dashboard never loads every
   order: `ordersStore` is a cache, each screen asks the server for what it shows (one order through
   `RecordGate`, searches through `use-order-search.ts`, small sets through `use-orders-matching.ts`,
-  the sidebar counter from `/admin/attention`; Settings > التتبع reads its figures from `/admin/ads/*`
+  the sidebar counter from `/admin/attention`; «الإعلانات» (`/ads/*`) reads its figures from `/admin/ads/*`
   since 2026-11-30). Customers and abandoned carts are read the same way (2026-11-29): their pages from the server (`useServerPage` in `hooks/use-server-page.ts`, shared with orders), customer lookups by phone (`useCustomerOfPhone`), the carts summary and insights from `/admin/carts/stats`, and the sidebar counters from `/admin/attention`; status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
