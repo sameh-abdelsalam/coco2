@@ -61,7 +61,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   (Actions, CI, Run workflow runs every job); `e2e.yml` (Playwright, `e2e/tests/`, 26 tests) on every PR;
   `loadtest.yml` on demand (1,000 stores, 1.3M orders, fails on a full scan of a big table, results in
   load test; 2026-12-20: seeded stores are paid, before that every request got 402 since the subscription
-  lock; the report insights fell from over 60 s to 1.2 s on 200,000 orders); `attack.yml` weekly and on
+  lock; the report insights fell from over 60 s to 1.2 s on 200,000 orders; the overview reads the period's orders once for days and sales, under load p95 30 s to 10 s and no timeouts); `attack.yml` weekly and on
   demand (break-in tries and a ZAP scan, `06_TESTING_AND_QUALITY.md`; first run: 34 tries passed, ZAP 0
   failures); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
   runs `tools/live-smoke.sh "$BASE_DOMAIN"` (repo variable `BASE_DOMAIN`). E2E runs clear the
