@@ -80,6 +80,32 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
   `coco.bak-before-web` and `coco.bak-before-cocoorders`.
 
 - Server name (checked 2026-12-12): hostname `mail.cocoorders.com`, the same as reverse DNS and mail.
+### Cloudflare in front (2026-12-20, owner's go-ahead)
+
+- Proxied (orange): `cocoorders.com`, `www`, `dashboard`, `*` (store subdomains). DNS only on purpose:
+  `stores` (`DOMAIN_TARGET`: merchants' own domains point at it and the API reads its address), `mail`
+  (Postfix), MX and TXT. Deploys and `ssh` reach the server by its address, not by name.
+- The server was ready: `/etc/nginx/conf.d/cloudflare-realip.conf` (visitor address from
+  `CF-Connecting-IP`, all Cloudflare ranges), the live stream sends a ping every 25 s (Cloudflare closes at
+  100 s), certificates still renew (`certbot renew --dry-run` passed: webroot through the proxy, the
+  wildcard by DNS check).
+- Zone settings: SSL Full (strict), minimum TLS 1.2, HTTP/3, Brotli, early hints, Speed Brain, Smart Tiered
+  Cache; email obfuscation and browser integrity check off (they rewrite store pages and can stop Meta,
+  EasyKash and CoCo Pay). Always Use HTTPS off at the edge (nginx redirects and keeps `/.well-known/`).
+- Rules: custom firewall rule "coco: machine callers" skips browser checks for `/api/v1/webhooks/`,
+  `/api/v1/carrier-hooks/`, `/api/v1/pay-devices/`, `/api/v1/mcp`; Cloudflare Free Managed Ruleset on;
+  rate limit 30 requests / 10 s per address on `/api/v1/auth/`; cache rule: `/api/`, `/pay/`, `/m/`,
+  `/healthz` never cached at the edge. Hashed assets and pictures are cached by their own headers.
+- Pictures: bucket `koko-images` answers at `https://images.cocoorders.com` (R2 custom domain, cached at the
+  edge); `R2_IMAGES_PUBLIC_URL` points there since 2026-12-20 (env backup
+  `/etc/coco/coco.env.bak-before-images-domain-2026-12-20`). The old `pub-...r2.dev` address stays on, so
+  pictures saved before keep working.
+- DMARC reports go to Cloudflare DMARC Management (record unchanged otherwise: `p=none`).
+- Not used: Bot Fight Mode (would stop webhooks and the app), DNSSEC (needs a DS record at LCN).
+- Undo: set `proxied: false` on the four records (one API call each).
+- Tokens: `.access/cloudflare.env` (DNS only, certbot); `.access/cloudflare-setup.env` (every zone
+  permission on `cocoorders.com`, made 2026-12-20, expires 2026-12-27; the owner replaces it).
+
 ### Domain move (2026-11-30, owner's go-ahead)
 
 CoCo Orders moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
