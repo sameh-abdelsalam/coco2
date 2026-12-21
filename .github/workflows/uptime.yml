@@ -1,0 +1,24 @@
+name: Site is up
+
+# Looks at the live site from outside every 15 minutes (server review 2026-12-21): the server's own
+# monitor cannot say that the whole machine is down. A failed run is emailed by GitHub.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+    steps:
+      - name: Site and API answer
+        run: |
+          [ -n "$BASE_DOMAIN" ] || { echo "Set the repository variable BASE_DOMAIN"; exit 1; }
+          for url in "https://$BASE_DOMAIN/healthz" "https://dashboard.$BASE_DOMAIN/"; do
+            curl -fsS -o /dev/null -m 20 --retry 4 --retry-delay 20 --retry-all-errors "$url"
+          done

@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"testing/fstest"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -168,5 +170,46 @@ func TestSubscriptionMoneyChecks(t *testing.T) {
 	}
 	if err := insert(0, 0); err != nil {
 		t.Fatalf("platform-granted plan (amount 0): %v", err)
+	}
+}
+
+// A migration that needs a table a long query holds steps back every few seconds, so other
+// requests to the table get through while it waits, and applies once the query ends.
+func TestMigrationNeverBlocksRequests(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	fs := fstest.MapFS{
+		"9001_lock_probe.up.sql":   {Data: []byte(`ALTER TABLE lock_probe ADD COLUMN b INT`)},
+		"9001_lock_probe.down.sql": {Data: []byte(`ALTER TABLE lock_probe DROP COLUMN b`)},
+	}
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS lock_probe; CREATE TABLE lock_probe (a INT)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DROP TABLE IF EXISTS lock_probe`)
+		_, _ = pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version = '9001_lock_probe'`)
+	})
+	long, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = long.Rollback(ctx) }()
+	if _, err := long.Exec(ctx, `SELECT * FROM lock_probe`); err != nil { // held until the transaction ends
+		t.Fatal(err)
+	}
+	migrated := make(chan error, 1)
+	go func() { migrated <- db.MigrateUp(ctx, pool, fs) }()
+	time.Sleep(500 * time.Millisecond) // the migration is waiting now
+	if _, err := pool.Exec(ctx, `SELECT * FROM lock_probe`); err != nil {
+		t.Fatalf("a request behind the waiting migration never got through: %v", err)
+	}
+	select {
+	case err := <-migrated:
+		t.Fatalf("the migration ended while the table was held: %v", err)
+	default:
+	}
+	_ = long.Rollback(ctx)
+	if err := <-migrated; err != nil {
+		t.Fatalf("the migration did not apply after the table was free: %v", err)
 	}
 }

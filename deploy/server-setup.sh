@@ -109,6 +109,22 @@ Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:15";
 EOF
 
+# Updates may restart nginx, PostgreSQL and Redis: at the quietest hour, before that reboot.
+mkdir -p /etc/systemd/system/apt-daily-upgrade.timer.d
+cat > /etc/systemd/system/apt-daily-upgrade.timer.d/coco.conf <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:45
+RandomizedDelaySec=0
+EOF
+
+# --- the host image's own habits and services nothing here uses (server review 2026-12-21)
+# Hourly jobs that dropped the whole disk cache and trimmed the disk (fstrim.timer does it weekly).
+for f in /etc/cron.hourly/free /etc/cron.hourly/fstrim; do [ ! -f $f ] || chmod -x $f; done
+for u in snapd.socket snapd.service snapd.seeded.service multipathd.socket multipathd.service open-iscsi.service fwupd.service fwupd-refresh.timer motd-news.timer; do
+  systemctl disable --now $u >/dev/null 2>&1 || true
+done
+
 # --- systemd units (enabled only once the binaries are uploaded)
 for svc in api worker; do
 cat > /etc/systemd/system/coco-$svc.service <<EOF
@@ -172,7 +188,9 @@ gzip_types text/css application/javascript application/json image/svg+xml text/p
 # limits each store's visitors and each store itself (audit A72).
 limit_req_zone $binary_remote_addr zone=coco_api:20m rate=100r/s;
 limit_req_status 429;
-upstream coco_api { server 127.0.0.1:8080; server 127.0.0.1:8081; keepalive 64; }
+# max_fails=0: a restarting API is skipped for that request only. The default bans it for 10 seconds, and
+# a deploy restarts the second API one second after the first, so both could be banned at once.
+upstream coco_api { server 127.0.0.1:8080 max_fails=0; server 127.0.0.1:8081 max_fails=0; keepalive 64; }
 EOF
 # Behind the Cloudflare proxy the visitor's address comes from CF-Connecting-IP, trusted only from
 # Cloudflare's own ranges; a direct request keeps its own address.
@@ -325,4 +343,8 @@ sed -i 's/^\(\s*server_tokens build;.*\)$/\t# server_tokens set in conf.d\/coco-
 nginx -t
 systemctl reload nginx
 systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+# nginx uses every renewed certificate at once, whichever way it was issued.
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+printf '%s\n' '#!/bin/sh' 'nginx -t -q && systemctl reload nginx' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 echo SETUP_OK

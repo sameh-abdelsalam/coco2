@@ -19,7 +19,7 @@ curl -fs http://127.0.0.1:8081/healthz >/dev/null || { echo "coco-api-b did not 
 N=/etc/nginx/conf.d/coco-http.conf
 if ! grep -q '127.0.0.1:8081' "$N"; then
   cp "$N" /root/coco-http.conf.bak-before-api-b
-  sed -i 's|server 127.0.0.1:8080; keepalive|server 127.0.0.1:8080; server 127.0.0.1:8081; keepalive|' "$N"
+  sed -i 's|server 127.0.0.1:8080; keepalive|server 127.0.0.1:8080 max_fails=0; server 127.0.0.1:8081 max_fails=0; keepalive|' "$N"
   if nginx -t >/dev/null 2>&1; then
     systemctl reload nginx
   else

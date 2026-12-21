@@ -212,3 +212,55 @@ func TestPlatformStreamGetsStoreChanges(t *testing.T) {
 		t.Fatalf("platform stream wrong: %s", body)
 	}
 }
+
+// A stopping server ends its open streams at once (their dashboards reconnect to the other copy).
+func TestStreamsEndWhenTheServerStops(t *testing.T) {
+	rdb := testRedis(t)
+	ctx, stop := context.WithCancel(context.Background())
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
+	ended := make(chan struct{})
+	go func() { stream(hub, uuid.NewString(), "u", "", all, 10*time.Second); close(ended) }()
+	time.Sleep(200 * time.Millisecond)
+	stop()
+	select {
+	case <-ended:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the stream stayed open after the server stopped")
+	}
+}
+
+// A wake reaches the worker only after its transaction commits, and never for a rolled-back one.
+func TestWakeFollowsTheCommit(t *testing.T) {
+	pool := testdb.Open(t)
+	testRedis(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	wakes := events.Wakes(ctx, events.WakeWADeliver)
+	time.Sleep(200 * time.Millisecond) // subscribed
+	quiet := func(when string) {
+		t.Helper()
+		select {
+		case <-wakes[events.WakeWADeliver]:
+			t.Fatalf("woken %s", when)
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	_ = db.WithTenantTx(ctx, pool, uuid.New(), func(tx pgx.Tx) error {
+		events.Wake(tx, events.WakeWADeliver)
+		return errors.New("rollback")
+	})
+	quiet("by a rolled-back change")
+	if err := db.WithTenantTx(ctx, pool, uuid.New(), func(tx pgx.Tx) error {
+		events.Wake(tx, events.WakeWADeliver)
+		quiet("before the commit")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-wakes[events.WakeWADeliver]:
+	case <-time.After(2 * time.Second):
+		t.Fatal("a committed change did not wake the worker")
+	}
+}

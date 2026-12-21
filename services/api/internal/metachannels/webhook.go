@@ -12,6 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"coco/services/api/internal/events"
 )
 
 // maxWebhookBody caps one webhook body; Meta batches entries but stays far below this.
@@ -65,6 +67,7 @@ func (h *Webhook) receive(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
+	events.Wake(nil, events.WakeMetaInbound)
 	w.WriteHeader(http.StatusOK)
 }
 
