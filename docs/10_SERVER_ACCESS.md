@@ -274,9 +274,30 @@ Changed on the server (old files in `/root/server-pro-20261221`):
 | nginx `max_fails=0`, limit 100 a second, burst 200 | a restarting API was banned 10 s while the other restarted; the limit now equals the repo | copy the two files back, `nginx -t`, reload |
 | updates at 03:45 | they ran 06:00 to 07:00 and restart nginx, PostgreSQL and Redis | delete `apt-daily-upgrade.timer.d/coco.conf`, `daemon-reload` |
 | `snapd`, `multipathd`, `open-iscsi`, `fwupd`, `motd-news.timer` off | nothing uses them | `systemctl enable --now <name>` |
+| new `coco-backup.sh` and `coco-monitor.sh` (`install-ops.sh`, after #225 and #227) | shorter backup, more settings in it, certificate check | copy the `coco-*.sh` and units back from the same folder, `daemon-reload` |
+
+Before and after, read on the live server with almost no visitors (after: nine minutes on 2026-12-21, 08:44 to 08:53, main `e0909553`):
+
+| What | Before | After |
+| --- | --- | --- |
+| Database transactions a minute | 519 | 287 |
+| Database statements a minute | about 800 | 250 |
+| Processor busy | 0.5% (average since start) | 0.26% (these nine minutes) |
+| Hourly backup | 65 s | 2.3 s |
+| Requests failed during a deploy (drill on GitHub) | 164 of 1308 | 0 of 1286 |
+
+Both live deploys that day: no 5xx and no cut request in nginx's log, under light traffic. A change reaches an open page in 3 ms (p50) and 53 ms (p99) in the drill;
+the live site was not written to for this, only the store stream was opened (it answers through Cloudflare). A store's
+data is read within 0.36 s of a repeat visit, once. API response times after the change are not known yet: 94 requests
+since the deploy, against 18,391 in 21 days before it (p50 5 ms, p95 85 ms, p99 299 ms). The lists of `0124` were empty
+with nothing waiting; no webhook or ad event has passed through them live yet.
 
 Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run
 everything with sudo (a user of its own with only the deploy's commands is the tighter choice).
+
+Unused and left for the owner to decide: the stopped PostgreSQL 16 cluster (65 MB), the load-test cluster `18/load`
+(5.9 GB) and `/opt/coco-loadtest` (about 1 GB), old web folders `/var/www/coco/store*`, `/root/koko-*`, one old
+`coco.env` copy, the old dumps in `/var/backups/koko` and `/var/lib/postgresql/coco-before-*.dump`.
 
 ### Single points of failure
 

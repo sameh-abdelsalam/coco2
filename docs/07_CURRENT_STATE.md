@@ -6,7 +6,7 @@ hourly backup is installed (the first upload to R2 fails once with 501 and succe
 Live 2026-12-17 (#217, main `552052f5`, migration `0122`, live smoke fail=0): orders' one status «يحتاج إجراء»
 for every problem, Meta's late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules.
 2026-12-20: Cloudflare in front of the site, pictures at `images.cocoorders.com` (`10_SERVER_ACCESS.md` "Cloudflare in front"); store subdomains have been live (wildcard record and certificate). #219, migration `0123`: settings clean-up (unused settings deleted, one quiet hours, each setting on its own page); #216 parks the merchants' own WhatsApp wording (dashboard only, server kept).
-2026-12-21: server review (`01_ARCHITECTURE.md` "No downtime", `10_SERVER_ACCESS.md` "Server review"): a deploy cuts no running request, messages leave at once, certificates reload by themselves, lighter hourly backup.
+2026-12-21: server review (`01_ARCHITECTURE.md` "No downtime", `10_SERVER_ACCESS.md` "Server review"): a deploy cuts no running request, messages leave at once, certificates reload by themselves, lighter hourly backup. Live the same day (#225, #227, main `e0909553`, migration `0124`, live smoke fail=0): customers' pages follow the store live, jobs open only the stores that have work; numbers in the same "Server review". Waits for the owner: unused files on the server, the store's intro screen (500 ms at the first open, 450 ms a page change), a second server.
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
