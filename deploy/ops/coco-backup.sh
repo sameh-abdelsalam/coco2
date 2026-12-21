@@ -22,10 +22,10 @@ pg_restore -l "$DIR/.coco-db-$STAMP.dump.tmp" >/dev/null   # the file is a reada
 mv "$DIR/.coco-db-$STAMP.dump.tmp" "$DIR/coco-db-$STAMP.dump"
 (cd "$DIR" && sha256sum "coco-db-$STAMP.dump" > "coco-db-$STAMP.dump.sha256")
 
-tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/nginx/snippets etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer etc/redis/coco.conf etc/postgresql/18/main/conf.d etc/apt/apt.conf.d/52coco-reboot
+tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/nginx/conf.d etc/nginx/snippets etc/systemd/system/coco-*.service etc/systemd/system/coco-*.timer etc/redis/coco.conf etc/postgresql/18/main/conf.d etc/apt/apt.conf.d/52coco-reboot etc/systemd/system/apt-daily-upgrade.timer.d etc/ssh/sshd_config.d etc/fail2ban/jail.d etc/sysctl.d/99-coco.conf etc/letsencrypt/renewal-hooks etc/postfix/main.cf etc/opendkim.conf etc/opendkim
 
 # The last hour's logs (coco services and nginx), so a problem can be traced after the server is lost.
-{ journalctl -u 'coco-*' --since '-1 hour' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
+{ journalctl -u coco-api -u coco-api-b -u coco-worker -u coco-worker-b -u coco-done -u coco-backup -u coco-monitor --since '-1 hour' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
   gzip > "$DIR/coco-logs-$STAMP.txt.gz" || true
 
 # The settings file holds APP_SECRET, the only key that opens the stored secrets (carrier accounts,
@@ -50,12 +50,14 @@ find "$DIR" -maxdepth 1 -name 'coco-*' -mtime +1 -printf '%f\n' | thin | while r
 
 if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'coco-offsite:'; then
   rclone copy "$DIR" coco-offsite:coco-backups --include "coco-*-$STAMP.*"
-  rclone delete coco-offsite:coco-backups --min-age 30d
+  # --use-server-modtime: the upload time comes with the list; without it rclone asks R2 about every
+  # file one by one (45 s of each hour's 65, 2026-12-21).
+  rclone delete coco-offsite:coco-backups --use-server-modtime --min-age 30d
   echo offsite > "$DIR/LAST_OFFSITE" && date -u +%s >> "$DIR/LAST_OFFSITE"
   # The plaintext settings copy was only a vehicle to the encrypted remote.
   rm -f "$DIR/coco-env-$STAMP.env"
   # Thinning is housekeeping: a failure here never makes a good backup look failed.
-  { rclone lsf coco-offsite:coco-backups --include 'coco-*' --min-age 2d | thin | while read -r f; do
+  { rclone lsf coco-offsite:coco-backups --use-server-modtime --include 'coco-*' --min-age 2d | thin | while read -r f; do
     rclone deletefile "coco-offsite:coco-backups/$f"; done; } || true
 fi
 

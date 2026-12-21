@@ -6,6 +6,7 @@ hourly backup is installed (the first upload to R2 fails once with 501 and succe
 Live 2026-12-17 (#217, main `552052f5`, migration `0122`, live smoke fail=0): orders' one status «يحتاج إجراء»
 for every problem, Meta's late "failed" webhook reaching the order (`whatsapp_outbox.wamid`), call rules.
 2026-12-20: Cloudflare in front of the site, pictures at `images.cocoorders.com` (`10_SERVER_ACCESS.md` "Cloudflare in front"); store subdomains have been live (wildcard record and certificate). #219, migration `0123`: settings clean-up (unused settings deleted, one quiet hours, each setting on its own page); #216 parks the merchants' own WhatsApp wording (dashboard only, server kept).
+2026-12-21: server review (`01_ARCHITECTURE.md` "No downtime", `10_SERVER_ACCESS.md` "Server review"): a deploy cuts no running request, messages leave at once, certificates reload by themselves, lighter hourly backup.
 Rules for working and for the UI are in `CLAUDE.md`. What each part does: `02_REQUIREMENTS.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -32,7 +33,7 @@ for the platform emails (sign-up and reset codes go by email until Meta approves
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health every 15 minutes (and on every receipt), shown per phone on the dashboard (أجهزة CoCo Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (CoCo Done stays
-manual); the database is backed up every 6 hours and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
+manual); the database is backed up every hour and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
 from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
@@ -63,7 +64,8 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   load test; 2026-12-20: seeded stores are paid, before that every request got 402 since the subscription
   lock; the report insights fell from over 60 s to 1.2 s on 200,000 orders; the overview reads the period's orders once for days and sales, under load p95 30 s to 10 s and no timeouts); `attack.yml` weekly and on
   demand (break-in tries and a ZAP scan, `06_TESTING_AND_QUALITY.md`; first run: 34 tries passed, ZAP 0
-  failures); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
+  failures); `no-downtime.yml` when the server settings, the programs or the live events change; `uptime.yml` looks at the live
+  site from outside every 15 minutes; merge to `main` runs CI then `deploy.yml`, whose `live-check` job
   runs `tools/live-smoke.sh "$BASE_DOMAIN"` (repo variable `BASE_DOMAIN`). E2E runs clear the
   sign-up limit counter on the test Redis only (`E2E_REDIS_CONTAINER`).
 
@@ -328,7 +330,9 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Guided setup in `/settings` (recommendation B, `plans/handoffs/PLAN_SETTINGS_SETUP.md`).
 - Second server (F-1136) and the Google Play release key and account (F-1016) (`plans/handoffs/PLAN_review_decisions.md`).
 - Live cache stage 3 (server ids) is code (`plans/handoffs/PLAN_live_cache.md`); stage 7 (CDN) is live since 2026-12-20.
-- Old pre-rename dumps on the server (`/var/backups/koko`, `before-*.dump`) and fareda's reset dump (after filming): keep or delete.
+- Old dumps on the server (`/var/backups/coco-before-rename`, `/var/backups/before-*.dump`) and fareda's reset dump (after filming): keep or delete.
+- Unused on the server, 7 GB: the load-test database (`18/load`, 5.9 GB; load tests run on GitHub now) and `/opt/coco-loadtest` (1 GB), PostgreSQL 16 of the first install (stopped since 2026-11-22), `/var/www/coco/store*`, old setting copies in `/root/koko-*`: delete or keep.
+- Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).
 
 **Approved, postponed until the owner says (2026-12-13)**
 - Move a store's products by its link, on the server, with a review before saving: Shopify, WooCommerce, Easy Orders, Zid,

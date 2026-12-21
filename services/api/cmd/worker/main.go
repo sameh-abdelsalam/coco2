@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
 	"coco/services/api/internal/ads"
@@ -46,8 +47,13 @@ func main() {
 	log := logger.New(cfg.AppEnv)
 	log.Info("starting coco-worker", "config", cfg.String())
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// sig ends when the worker is told to stop: no new job starts. ctx, which the jobs run on, ends
+	// only after the running ones finished (gate).
+	sig, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx, stopJobs := context.WithCancel(context.Background())
+	defer stopJobs()
+	var jobs gate
 
 	pool, err := db.OpenPool(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -69,9 +75,14 @@ func main() {
 		log.Error("redis ping failed, starting without it", "error", err)
 	}
 	// job runs one named job; with two worker copies only one runs it at a time (C8, db.Exclusive).
-	job := func(name string, fn func() error) error { return db.Exclusive(ctx, pool, name, fn) }
+	job := func(name string, fn func() error) error {
+		return jobs.run(func() error { return db.Exclusive(ctx, pool, name, fn) })
+	}
 	// Changes the worker makes reach the dashboards live.
 	events.Use(rdb)
+	// Messages go out and come in as soon as they are written; the tickers below are the safety net
+	// (a wake lost while Redis was down, retries that became due).
+	wakes := events.Wakes(sig, events.WakeMetaInbound, events.WakeMetaSend, events.WakeWADeliver)
 
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
 	// CoCo Done's events (link state, customer replies, results) are read continuously.
@@ -80,23 +91,31 @@ func main() {
 	wa := whatsapp.NewWorker(pool, rdb, whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), ordersStore, log)
 	if cfg.CoCoDone {
 		host, _ := os.Hostname()
-		go wa.ReadEvents(ctx, "worker-"+host)
+		go wa.ReadEvents(sig, "worker-"+host)
 	} else {
 		wa.Park() // official Meta numbers only (owner, 2026-12-08)
 	}
 	// WhatsApp delivery runs on its own: a slow CoCo Done never holds up order timers, transfers,
 	// carts or carriers (audit A48).
+	deliver := func(pass func(context.Context) error) {
+		if err := job("wa-deliver", func() error { return pass(ctx) }); err != nil && ctx.Err() == nil {
+			log.Error("whatsapp delivery failed", "error", err)
+		}
+	}
 	go func() {
 		t := time.NewTicker(orders.SweepEvery)
 		defer t.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
+			case <-wakes[events.WakeWADeliver]:
+				// shortcut: a pass also looks at every store whose messages wait (a template in review, a
+				// disconnected number); half a second gathers a burst, name the store in the wake if thousands wait.
+				time.Sleep(500 * time.Millisecond)
+				deliver(wa.DeliverDue)
 			case <-t.C:
-				if err := job("wa-deliver", func() error { return wa.Deliver(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("whatsapp delivery failed", "error", err)
-				}
+				deliver(wa.Deliver)
 			}
 		}
 	}()
@@ -163,7 +182,7 @@ func main() {
 					log.Info("unused images deleted", "count", n)
 				}
 				select {
-				case <-ctx.Done():
+				case <-sig.Done():
 					return
 				case <-t.C:
 				}
@@ -179,7 +198,7 @@ func main() {
 				log.Error("meta inbound cleanup", "err", err)
 			}
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
 			case <-t.C:
 			}
@@ -205,7 +224,7 @@ func main() {
 				return nil
 			})
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
 			case <-t.C:
 			}
@@ -225,44 +244,49 @@ func main() {
 				return nil
 			})
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
 			case <-t.C:
 			}
 		}
 	}()
-	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
-	// their own loop so a burst of messages never holds up order timers (docs/15).
+	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, and
+	// the replies out, on their own loop so a burst of messages never holds up order timers (docs/15).
+	batches := func(name string, size int, pass func() (int, error)) {
+		_ = job(name, func() error {
+			for {
+				n, err := pass()
+				if err != nil && ctx.Err() == nil {
+					log.Error(name, "err", err)
+				}
+				if err != nil || n < size || sig.Err() != nil {
+					return nil
+				}
+			}
+		})
+	}
+	inbound := func(pass func(context.Context, *pgxpool.Pool, *metachannels.Sender) (int, error)) {
+		batches("meta-inbound", metachannels.ProcessBatch, func() (int, error) { return pass(ctx, pool, metaSender) })
+	}
+	replies := func() {
+		batches("meta-send", metachannels.SendBatch, func() (int, error) { return metaSender.SendDue(ctx) })
+	}
 	go func() {
-		t := time.NewTicker(2 * time.Second)
+		t := time.NewTicker(orders.SweepEvery)
 		defer t.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
+			case <-wakes[events.WakeMetaInbound]:
+				// A burst is filed together, and a status never comes before its message's id is saved.
+				time.Sleep(500 * time.Millisecond)
+				inbound(metachannels.ProcessNew)
+			case <-wakes[events.WakeMetaSend]:
+				replies()
 			case <-t.C:
-				_ = job("meta-inbound", func() error {
-					for {
-						n, err := metachannels.Process(ctx, pool, metaSender)
-						if err != nil && ctx.Err() == nil {
-							log.Error("meta inbound", "err", err)
-						}
-						if err != nil || n < metachannels.ProcessBatch {
-							return nil
-						}
-					}
-				})
-				_ = job("meta-send", func() error {
-					for {
-						n, err := metaSender.SendDue(ctx)
-						if err != nil && ctx.Err() == nil {
-							log.Error("meta send", "err", err)
-						}
-						if err != nil || n < metachannels.SendBatch {
-							return nil
-						}
-					}
-				})
+				inbound(metachannels.Process)
+				replies()
 			}
 		}
 	}()
@@ -274,7 +298,7 @@ func main() {
 		defer t.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-sig.Done():
 				return
 			case <-t.C:
 				if err := job("carriers", func() error { return carrierPoller.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
@@ -303,76 +327,83 @@ func main() {
 	notices := billing.Notices{WA: platformWA, Mail: mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), Link: cfg.PublicURL + "/settings/subscription"}
 	lastNotices := time.Time{}
 
-	ticker := time.NewTicker(orders.SweepEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			log.Info("shutting down coco-worker")
-			return
-		case <-ticker.C:
-			if err := job("orders-sweep", func() error { return ordersStore.Sweep(ctx) }); err != nil && ctx.Err() == nil {
-				log.Error("order sweep failed", "error", err)
-			}
-			// Ad tracking: queue the order signals and send the queued events (with retries).
-			if err := job("ads", func() error { return adsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-				log.Error("ad events", "err", err)
-			}
-			// Webhooks out: send the queued deliveries, signed, with retries.
-			if err := job("webhooks", func() error { return hooksWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-				log.Error("webhooks", "err", err)
-			}
-			// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
-			if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
-				var n int
-				if err := job("tiers", func() (err error) { n, err = customers.RefreshTiers(ctx, pool); return err }); err != nil && ctx.Err() == nil {
-					log.Error("customer tier refresh failed", "error", err)
-				} else if lastTierRefresh = time.Now(); n > 0 {
-					log.Info("customer tiers refreshed", "changed", n)
+	go func() {
+		ticker := time.NewTicker(orders.SweepEvery)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-sig.Done():
+				return
+			case <-ticker.C:
+				if err := job("orders-sweep", func() error { return ordersStore.Sweep(ctx) }); err != nil && ctx.Err() == nil {
+					log.Error("order sweep failed", "error", err)
 				}
-			}
-			if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
-				if err := job("notices", func() error { return billingStore.SendNotices(ctx, notices, log) }); err != nil && ctx.Err() == nil {
-					log.Error("subscription notices failed", "error", err)
-				} else {
-					lastNotices = time.Now()
+				// Ad tracking: queue the order signals and send the queued events (with retries).
+				if err := job("ads", func() error { return adsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
+					log.Error("ad events", "err", err)
 				}
-			}
-			if time.Since(lastKeysCleanup) >= time.Hour {
-				done := true
-				var n int
-				if err := job("store-purge", func() (err error) { n, err = billingStore.PurgeStores(ctx, purgeImages); return err }); err != nil && ctx.Err() == nil {
-					log.Error("store purge failed", "error", err)
-					done = false
-				} else if n > 0 {
-					log.Info("stores deleted after the subscription ended", "count", n)
+				// Webhooks out: send the queued deliveries, signed, with retries.
+				if err := job("webhooks", func() error { return hooksWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
+					log.Error("webhooks", "err", err)
 				}
-				if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-					log.Error("idempotency cleanup failed", "error", err)
-					done = false
+				// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
+				if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
+					var n int
+					if err := job("tiers", func() (err error) { n, err = customers.RefreshTiers(ctx, pool); return err }); err != nil && ctx.Err() == nil {
+						log.Error("customer tier refresh failed", "error", err)
+					} else if lastTierRefresh = time.Now(); n > 0 {
+						log.Info("customer tiers refreshed", "changed", n)
+					}
 				}
-				if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-					log.Error("notifications cleanup failed", "error", err)
-					done = false
+				if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
+					if err := job("notices", func() error { return billingStore.SendNotices(ctx, notices, log) }); err != nil && ctx.Err() == nil {
+						log.Error("subscription notices failed", "error", err)
+					} else {
+						lastNotices = time.Now()
+					}
 				}
-				if done {
-					lastKeysCleanup = time.Now()
+				if time.Since(lastKeysCleanup) >= time.Hour {
+					done := true
+					var n int
+					if err := job("store-purge", func() (err error) { n, err = billingStore.PurgeStores(ctx, purgeImages); return err }); err != nil && ctx.Err() == nil {
+						log.Error("store purge failed", "error", err)
+						done = false
+					} else if n > 0 {
+						log.Info("stores deleted after the subscription ended", "count", n)
+					}
+					if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("idempotency cleanup failed", "error", err)
+						done = false
+					}
+					if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("notifications cleanup failed", "error", err)
+						done = false
+					}
+					if done {
+						lastKeysCleanup = time.Now()
+					}
 				}
-			}
-			if time.Since(lastCartSweep) >= time.Minute {
-				done := true
-				if err := job("carts", func() error { return shop.SweepCarts(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("cart recovery sweep failed", "error", err)
-					done = false
-				}
-				if err := job("domains", func() error { return domainsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("domains sweep failed", "error", err)
-					done = false
-				}
-				if done {
-					lastCartSweep = time.Now()
+				if time.Since(lastCartSweep) >= time.Minute {
+					done := true
+					if err := job("carts", func() error { return shop.SweepCarts(ctx) }); err != nil && ctx.Err() == nil {
+						log.Error("cart recovery sweep failed", "error", err)
+						done = false
+					}
+					if err := job("domains", func() error { return domainsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
+						log.Error("domains sweep failed", "error", err)
+						done = false
+					}
+					if done {
+						lastCartSweep = time.Now()
+					}
 				}
 			}
 		}
+	}()
+
+	<-sig.Done()
+	log.Info("shutting down coco-worker")
+	if !jobs.close(25 * time.Second) {
+		log.Warn("a job was still running and was cut")
 	}
 }

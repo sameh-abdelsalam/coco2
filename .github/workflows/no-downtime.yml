@@ -1,0 +1,110 @@
+name: No downtime drill
+
+# Proves that a deploy, a service restart and an nginx reload drop no request and no live change
+# (server review 2026-12-21). Runs the nginx settings of deploy/server-setup.sh, two APIs and two
+# workers as systemd services on this runner, never the live site.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/no-downtime.yml"
+      - "tools/drill/**"
+      - "deploy/server-setup.sh"
+      - "services/api/cmd/**"
+      - "services/api/internal/events/**"
+      - "services/api/internal/db/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP_SECRET: load-test-secret-0123456789abcdef0123456789
+      SUPER_URL: postgres://postgres@127.0.0.1:5432/coco_load?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Start PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust --shm-size=1g postgres:18 -c max_connections=200
+          docker run -d --name redis -p 6379:6379 redis:8
+          for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+          docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_load OWNER coco_app"
+          docker exec pg psql -U postgres -d coco_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+
+      - name: Build
+        working-directory: services/api
+        run: |
+          go build -o "$RUNNER_TEMP/coco-api" ./cmd/api
+          go build -o "$RUNNER_TEMP/coco-worker" ./cmd/worker
+          go build -o "$RUNNER_TEMP/coco-loadtest" ./cmd/loadtest
+
+      - name: Start two APIs and two workers as services
+        run: |
+          cat > "$RUNNER_TEMP/env" <<EOF
+          APP_ENV=production
+          APP_SECRET=$APP_SECRET
+          BASE_DOMAIN=coco-load.test
+          DATABASE_URL=postgres://coco_app:coco_app@127.0.0.1:5432/coco_load?sslmode=disable
+          REDIS_URL=redis://127.0.0.1:6379/0
+          EOF
+          unit() { # name binary [address]
+            printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nExecStart=%s\nRestart=always\nRestartSec=2\n' \
+              "$USER" "$RUNNER_TEMP/env" "$3" "$RUNNER_TEMP/$2" | sudo tee "/etc/systemd/system/$1.service" >/dev/null
+          }
+          unit coco-api coco-api 127.0.0.1:8080; unit coco-api-b coco-api 127.0.0.1:8081
+          unit coco-worker coco-worker; unit coco-worker-b coco-worker
+          sudo systemctl daemon-reload
+          for u in coco-api:8080 coco-api-b:8081; do
+            sudo systemctl start "${u%%:*}"
+            for _ in $(seq 1 60); do curl -fs "http://127.0.0.1:${u##*:}/healthz" >/dev/null && break; sleep 1; done
+            curl -fs "http://127.0.0.1:${u##*:}/healthz" || { sudo journalctl -u "${u%%:*}" -n 50 --no-pager; exit 1; }
+          done
+          sudo systemctl start coco-worker coco-worker-b
+
+      - name: nginx with the settings of deploy/server-setup.sh
+        run: |
+          command -v nginx >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq nginx; }
+          part() { awk -v f="$1" '$0 == "cat > " f " <<'"'EOF'"'" {p = 1; next} p && /^EOF$/ {exit} p' deploy/server-setup.sh; }
+          sudo mkdir -p /etc/nginx/snippets
+          sudo sed -i 's/^\s*server_tokens/#&/' /etc/nginx/nginx.conf # coco-http.conf sets it, as on the server
+          part /etc/nginx/conf.d/coco-http.conf | sudo tee /etc/nginx/conf.d/coco-http.conf
+          part /etc/nginx/snippets/coco-api.conf | sudo tee /etc/nginx/snippets/coco-api.conf >/dev/null
+          grep -q coco_api /etc/nginx/conf.d/coco-http.conf && grep -q proxy_pass /etc/nginx/snippets/coco-api.conf
+          echo 'server { listen 127.0.0.1:8088; include /etc/nginx/snippets/coco-api.conf; }' | sudo tee /etc/nginx/conf.d/drill.conf
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo nginx -t && sudo systemctl restart nginx
+          curl -fs http://127.0.0.1:8088/healthz
+
+      - name: Seed a few stores and get a store's keys
+        run: |
+          docker exec -i pg psql -U postgres -d coco_load -v stores=4 -v big=1 -v big_orders=3000 -v small_orders=50 \
+            -v big_products=300 -v small_products=20 < tools/loadtest/seed.sql
+          docker exec pg psql -U postgres -d coco_load -q -c "VACUUM ANALYZE"
+          "$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8080/api/v1 -db "$SUPER_URL" -keys 1 -creds "$RUNNER_TEMP/creds"
+          echo "::add-mask::$(sed -n 1p "$RUNNER_TEMP/creds")"
+          echo "::add-mask::$(sed -n 2p "$RUNNER_TEMP/creds")"
+
+      - name: The drill
+        run: |
+          set -o pipefail
+          { echo '```'; node tools/drill/drill.mjs "$RUNNER_TEMP/creds"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Logs
+        if: failure()
+        run: |
+          sudo tail -30 /var/log/nginx/error.log
+          sudo journalctl -u coco-api -u coco-api-b --no-pager | grep -v '"status":200\|"status":201' | tail -40

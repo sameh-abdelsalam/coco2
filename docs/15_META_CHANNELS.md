@@ -35,7 +35,7 @@ Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". M
 5. `DELETE /admin/meta/channels/{id}` removes the channel, its chats and its route.
 
 ## Sending (built)
-Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token (WhatsApp with the system token; its failure never asks the merchant to reconnect); claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
+Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` at once (`events.Wake`; every 15 s as a safety net): WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token (WhatsApp with the system token; its failure never asks the merchant to reconnect); claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
 ## Tables (columns in `docs/03`)
 `meta_channel_routes` (id to store, no RLS: the webhook reads it before a store is known; `waba_id`), `meta_inbound` (raw webhook bodies, no RLS, 7 days), and with tenant_id + RLS: `meta_channels`, `conversations`, `messages`, `meta_outbox`, `wa_contacts`, `wa_templates`, `wa_own_templates`, `meta_comment_*`, `meta_ad_links`, `ad_spend_daily`, `meta_audiences`, `meta_wa_order_events`.

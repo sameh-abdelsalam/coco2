@@ -429,32 +429,21 @@ func main() {
 		})
 	})
 
-	// Every request's context ends when shutdown starts, so the open live-update streams (SSE) close
-	// at once instead of holding the stop for the full timeout: on 2026-11-30 each deploy kept the
-	// API silent for 10 s and the monitor emailed that it was down.
-	baseCtx, endRequests := context.WithCancel(context.Background())
 	srv := &http.Server{
-		Addr:              cfg.AppAddr,
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,
 		// A slow or idle client never holds a connection for long (audit A5). No WriteTimeout: the
 		// live-update stream (SSE) stays open.
 		ReadTimeout: 60 * time.Second,
 		IdleTimeout: 120 * time.Second,
-		BaseContext: func(net.Listener) context.Context { return baseCtx },
 	}
-	srv.RegisterOnShutdown(endRequests)
-
-	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Error("http server error", "error", err)
-			stop()
-		}
-	}()
-
-	<-ctx.Done()
-	log.Info("shutting down coco-api")
-	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_ = srv.Shutdown(shutCtx)
+	ln, err := net.Listen("tcp", cfg.AppAddr)
+	if err != nil {
+		log.Error("http server error", "error", err)
+		return
+	}
+	if err := serve(ctx, srv, ln, stopWait); err != nil {
+		log.Error("http server error", "error", err)
+	}
+	log.Info("coco-api stopped")
 }

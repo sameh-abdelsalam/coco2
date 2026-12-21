@@ -51,6 +51,7 @@ type Hub struct {
 	users   map[string]int                  // streams per user
 	total   int
 	last    map[string]string // newest id delivered per store, to fill a gap after Redis reconnects
+	done    chan struct{}     // closed when Run ends: every stream ends with it
 
 	// subMu orders the Redis subscribe calls, outside mu, so a slow Redis never stops deliveries.
 	subMu      sync.Mutex
@@ -60,12 +61,14 @@ type Hub struct {
 // NewHub returns a hub reading from rdb; call Run.
 func NewHub(rdb *redis.Client) *Hub {
 	return &Hub{rdb: rdb, ps: rdb.Subscribe(context.Background()), clients: map[string]map[*client]struct{}{},
-		users: map[string]int{}, last: map[string]string{}, subscribed: map[string]bool{}}
+		users: map[string]int{}, last: map[string]string{}, done: make(chan struct{}), subscribed: map[string]bool{}}
 }
 
-// Run delivers what Redis publishes until ctx ends. After a Redis reconnect the subscriptions come
-// back by themselves, and what was published meanwhile is read from each store's stream.
+// Run delivers what Redis publishes until ctx ends; the open streams end with it, so a stopping
+// server never waits for them (their dashboards reconnect and catch up). After a Redis reconnect the
+// subscriptions come back by themselves, and what was published meanwhile is read from each store's stream.
 func (h *Hub) Run(ctx context.Context, log *slog.Logger) {
+	defer close(h.done)
 	ch := h.ps.ChannelWithSubscriptions(redis.WithChannelSize(1000))
 	retry := time.NewTicker(30 * time.Second)
 	defer retry.Stop()
@@ -271,6 +274,8 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 	for {
 		select {
 		case <-r.Context().Done():
+			return
+		case <-h.done:
 			return
 		case <-tick.C:
 			_, _ = fmt.Fprintf(w, ": ping\n\n")

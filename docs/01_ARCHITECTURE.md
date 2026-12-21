@@ -94,11 +94,11 @@ WhatsApp"]
 | Target in the diagram | Built today |
 | --- | --- |
 | Storefronts on the Storefront API | One platform store (`apps/storefront`) for every merchant at `<slug>.cocoorders.com` (2026-12-09; was `cocoorders.com/store/<slug>`); any other site connects with store keys (`X-Store-Key`, allowed addresses) |
-| Cloudflare edge | Not in front yet; nginx serves everything. Product images are in Cloudflare R2 |
+| Cloudflare edge | In front since 2026-12-20 (`10_SERVER_ACCESS.md`), except merchants' own domains, which reach nginx directly. Product images are in Cloudflare R2 |
 | API gateway (Go) | `coco-api` with chi, behind nginx (rate limits, uploads, SSE) |
 | Storefront, admin and ledger services | Packages in one Go binary with clear boundaries (`services/api/internal/*`); the money ledger is per order, in piasters |
 | Real-time engine (Centrifugo) | SSE from the API itself, fed by a Redis stream per store (written after commit, about a day kept for catch-up) and Redis publish; each API server subscribes only to the stores connected to it (`internal/events`) |
-| Background workers (Asynq, Redis Streams) | `coco-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
+| Background workers (Asynq, Redis Streams) | `coco-worker` with timers over PostgreSQL rows and an outbox; a message from Meta, a reply and an order message wake it at once through Redis (`events.Wake`), the timers are the safety net |
 | Redis atomic inventory (Lua) | Stock held in PostgreSQL with row locks (see ADR-005) |
 | Redis sessions and rate limits | Stateless JWT (30 days, `JWT_TTL`; the dashboard renews it every 6 hours and on start, kept in an HttpOnly cookie); rate limits and pending sign-ups and resets in Redis (counted in memory while Redis is down) |
 | PostgreSQL with RLS | PostgreSQL 18, every tenant table with forced row-level security |
@@ -167,4 +167,23 @@ through merged pull requests) are in `adr/`.
 Every connection of the API and the worker (`db.OpenPool`) has `statement_timeout` 60 s,
 `idle_in_transaction_session_timeout` 60 s and `lock_timeout` 15 s unless the address sets them: a stuck
 query or a transaction left open never holds a connection and its locks. Migrations lift them on their
-own connection while they run.
+own connection while they run, but each waits for a busy table only 3 s at a time (6 tries, `db.applyUp`):
+a waiting change would hold every request to that table behind it.
+
+## No downtime (2026-12-21)
+
+What keeps a deploy, a restart or a reload unnoticed, proved by `no-downtime.yml` (steady requests, saves and
+a live stream on two APIs and nginx while they restart; any failed request or missed change fails it):
+
+- Two APIs behind nginx, restarted one after the other; nginx tries the other one for a request the first
+  refuses, and never bans a restarting one (`max_fails=0`).
+- A stopping API takes no new request and finishes the running ones (up to 25 s, `cmd/api/serve.go`). Its live
+  streams end at once; the dashboards reconnect to the other API with their last event id and miss nothing.
+- A stopping worker starts no new job and finishes the running one (up to 25 s, `cmd/worker/gate.go`); the
+  other copy takes over.
+- Migrations only add, so the old API keeps working beside the new schema. Page folders switch in one step,
+  after both APIs are new.
+
+What one server cannot cover: the machine itself, its network, PostgreSQL, Redis and nginx have one copy each.
+A restart of one of them is a few seconds of errors, a reboot about a minute; losing the machine means
+restoring the last hourly backup elsewhere. Options and their cost: `10_SERVER_ACCESS.md` "Single points of failure".

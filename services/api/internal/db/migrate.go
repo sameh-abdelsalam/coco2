@@ -2,11 +2,15 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -139,23 +143,41 @@ func MigrateUp(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 		if exists {
 			continue
 		}
-		tx, err := conn.Begin(ctx)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, m.UpSQL); err != nil {
-			_ = tx.Rollback(ctx)
+		if err := applyUp(ctx, conn, m); err != nil {
 			return fmt.Errorf("apply migration %s: %w", m.Version, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, m.Version); err != nil {
-			_ = tx.Rollback(ctx)
-			return err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return err
 		}
 	}
 	return nil
+}
+
+// migrationLockTries waits of 3 s: about 23 s in all, inside the 30 s a deploy waits for the API.
+const migrationLockTries = 6
+
+// applyUp runs one migration in one transaction. A table busy with a long query is waited for only
+// a few seconds at a time: every request to it queues behind the waiting change, so the change
+// steps back, lets them through and tries again (no stop during a deploy, 2026-12-21).
+func applyUp(ctx context.Context, conn *pgxpool.Conn, m Migration) error {
+	for try := 1; ; try++ {
+		err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '3s'`); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, m.UpSQL); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, m.Version)
+			return err
+		})
+		var pg *pgconn.PgError
+		if err == nil || try == migrationLockTries || !errors.As(err, &pg) || pg.Code != "55P03" {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 // MigrateDown rolls back applied migrations in reverse order, under the same lock and

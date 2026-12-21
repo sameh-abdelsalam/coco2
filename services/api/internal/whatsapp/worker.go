@@ -111,6 +111,12 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	if err := w.relist(ctx); err != nil {
 		return err
 	}
+	return w.DeliverDue(ctx)
+}
+
+// DeliverDue is Deliver without looking for stores the due list missed: the pass a new message asks
+// for (events.WakeWADeliver).
+func (w *Worker) DeliverDue(ctx context.Context) error {
 	rows, err := w.pool.Query(ctx, `SELECT w.tenant_id FROM wa_outbox_due w JOIN tenants t ON t.id = w.tenant_id WHERE `+db.StoreOpen+` ORDER BY w.since LIMIT 5000`)
 	if err != nil {
 		return err
@@ -133,9 +139,6 @@ func (w *Worker) Deliver(ctx context.Context) error {
 			w.log.Error("whatsapp delivery failed", "tenant", tid, "error", err)
 			continue
 		}
-		// The message log follows the wa-log area; without this it only refreshed on its
-		// one-minute age limit, long after a message was sent or failed.
-		events.Publish(tid, "wa-log.changed", nil)
 		if err := w.clearDue(ctx, tid); err != nil {
 			w.log.Error("whatsapp due list", "tenant", tid, "error", err)
 		}
@@ -172,6 +175,15 @@ func (w *Worker) relist(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// logChanged refreshes the open message log (area wa-log) after a pass that touched n messages. A
+// store whose messages only wait announces nothing: it did every 15 s, and each time its open pages
+// and its storefront's kept catalog (events.StoreVersion) were read again.
+func logChanged(tid uuid.UUID, n int) {
+	if n > 0 {
+		events.Publish(tid, "wa-log.changed", nil)
+	}
 }
 
 // clearDue takes the store off the due list when nothing waits any more; one still waiting goes to
@@ -214,6 +226,7 @@ func (w *Worker) failUnsendable(ctx context.Context, tid uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	defer logChanged(tid, len(ids))
 	for _, id := range ids {
 		if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: id, Error: "رقم واتساب للتأكيد غير مربوط، اربطه من صفحة تأكيد الطلبات التلقائي"}); err != nil {
 			return err
@@ -323,6 +336,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	defer logChanged(tid, len(lost)+len(batch))
 	for _, orderID := range lost {
 		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "confirmation", "لم تصل نتيجة الإرسال من خدمة واتساب", ""); err != nil {
 			w.log.Error("whatsapp lost result", "tenant", tid, "error", err)
@@ -553,6 +567,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 	if err != nil || !official {
 		return official, err
 	}
+	defer logChanged(tid, len(batch))
 	for _, m := range batch {
 		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
 		if m.tries > officialTries {
@@ -582,7 +597,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		} else if wamid != "" {
 			// Kept so Meta's later "failed" webhook finds this message (metachannels saveStatus).
 			// shortcut: a webhook filed before this write finds no row and is dropped; Meta's statuses
-			// come seconds later through the 2-second inbound pass, so keep the id from the send's own tx if one is ever lost.
+			// come after the send's answer and the inbound pass waits half a second, so keep the id from the send's own tx if one is ever lost.
 			if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 				_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET wamid = $3 WHERE tenant_id = $1 AND id = $2::uuid`, tid, m.id, wamid)
 				return err

@@ -1,6 +1,6 @@
 # 10. Server access and what runs there
 
-Last checked read-only on 2026-12-07. The access files were copied once from the owner's older
+Last checked line by line on 2026-12-21 ("Server review" at the end). The access files were copied once from the owner's older
 project; nothing else (code, setup, conventions) is taken from it.
 
 ## Where the access lives
@@ -42,14 +42,14 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 | --- | --- |
 | `coco-api.service` | `/opt/coco/bin/coco-api` on 127.0.0.1:8080, runs the migrations at start (one at a time: advisory lock) |
 | `coco-api-b.service` | The same binary on 127.0.0.1:8081 (2026-12-09, `deploy/ops/add-api-b.sh`); nginx upstream `coco_api` holds both, a release restarts one at a time, so a deploy never takes the site down |
-| Automatic updates | `unattended-upgrades` daily; reboots by itself at 04:15 Cairo only when an update needs it (`/etc/apt/apt.conf.d/52coco-reboot`) |
+| Automatic updates | `unattended-upgrades` daily at 03:45 Cairo (`apt-daily-upgrade.timer.d/coco.conf`; it may restart nginx, PostgreSQL and Redis); reboots by itself at 04:15 Cairo only when an update needs it (`/etc/apt/apt.conf.d/52coco-reboot`) |
 | `coco-worker.service` | `/opt/coco/bin/coco-worker` (timers, WhatsApp outbox, transfer matching) |
 | `coco-worker-b.service` | A second copy of the worker (C8); every job runs in one copy at a time (`db.Exclusive`) |
 | `coco-done.service` | `/opt/coco/bin/coco-done`, WhatsApp, internal only on 127.0.0.1:8090 with `WA_TOKEN`; sessions in the `coco` database (`whatsmeow_*`, `wa_sessions`) |
 | PostgreSQL 18 | Database `coco`, role `coco` (password, localhost only); extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-coco.conf` |
 | Redis 8 | `/etc/redis/coco.conf`: localhost only, password, 1 GB, `noeviction`, append-only |
 | nginx site `coco` | See below; shared pieces in `/etc/nginx/snippets/coco-api.conf` and `coco-headers.conf` |
-| Certificates | Certbot for `cocoorders.com` (with www) and `dashboard.cocoorders.com`, renewed automatically |
+| Certificates | Certbot for `cocoorders.com` (with www) and `dashboard.cocoorders.com`, renewed automatically; `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` makes nginx use every renewed one |
 | Email | Postfix (local only) with OpenDKIM for `cocoorders.com` (selector `mail`); sends the sign-up code |
 | Protection | ufw (SSH, 80, 443), fail2ban, SSH key only with root login off, automatic security updates, sysstat |
 
@@ -62,7 +62,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 ### nginx
 
 - HTTP goes to HTTPS on every host. HSTS and security headers on, nginx version hidden.
-- On both hosts: `/api/` to the API (per-address limit in `coco-http.conf`: 60 requests a second on the live server since 2026-12-10, while `deploy/server-setup.sh` writes 100; re-running setup overwrites the live value, 20 MB uploads),
+- On both hosts: `/api/` to the API (per-address limit in `coco-http.conf`: 100 requests a second, burst 200, the same on the server and in `deploy/server-setup.sh` since 2026-12-21; 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
 - `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
@@ -189,7 +189,7 @@ in 30 s?"}
 After renaming or changing a script, install it again (the rename of 2026-12-09 left the units pointing at missing scripts until the production review installed them).
 
 - `coco-backup.sh`, every hour at :30 (installed 2026-12-15) and before every deploy: `pg_dump` of the `coco` database (everything, WhatsApp
-  sessions included) and the nginx and systemd setup into `/var/backups/coco`, 14 days kept (hourly for 2 days, then eight a day). With the
+  sessions included) and the server's settings (nginx, systemd, SSH, fail2ban, mail with its DKIM key) into `/var/backups/coco`, 14 days kept (hourly for 2 days, then eight a day). With the
   rclone remote `coco-offsite` set up (encrypted by rclone crypt, stored in Cloudflare R2 since 2026-12-03) each
   backup is also copied off the server and copies older than 30 days are removed. Product images
   are already in Cloudflare R2.
@@ -197,7 +197,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   restores it into a throwaway database and compares row counts with the live one; without the
   remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
 - `coco-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
-  site, disk use, backup age and restore-test age. One email per problem (and one when it is fixed)
+  site, disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/coco/ops.env`, sent by the server's Postfix.
 - Off-server copy (2026-12-03, quality S03): rclone remote `coco-r2` (Cloudflare R2, the private
   backup bucket from `.access/r2.env`, S3 keys that never expire) under the crypt remote
@@ -249,7 +249,7 @@ target, resolves to the server).
 ## Capacity settings (C9 and C10, 2026-12-10, owner: the current server for 10-20 merchants, up to 1,000 orders a second)
 
 - nginx: `worker_connections 16384`, `worker_rlimit_nofile 65536`, systemd `LimitNOFILE=65536`
-  (`/etc/systemd/system/nginx.service.d/nofile.conf`); API rate per visitor address `60r/s` (was 30) in
+  (`/etc/systemd/system/nginx.service.d/nofile.conf`); API rate per visitor address `60r/s` (was 30; 100 since 2026-12-21) in
   `/etc/nginx/conf.d/coco-http.conf`. Backups of the old files: `/etc/nginx/nginx.conf.bak-20261210-*`,
   `/var/backups/coco-http.conf.bak-20261210-*`.
 - Kernel already `somaxconn 8192`, `tcp_max_syn_backlog 8192`; PostgreSQL `max_connections 200`
@@ -258,3 +258,31 @@ target, resolves to the server).
   10%, 15-minute load over 2 x cores, database connections over 80%, Redis memory over 80%, more than 50
   server errors (over 5%) in the last 5,000 requests.
 - Restore test ran by hand 2026-12-10 after the rename (success); weekly on Fridays.
+
+## Server review (2026-12-21)
+
+Everything read on the server itself: system, users, SSH, firewall, units, nginx, PostgreSQL, Redis, logs, disk,
+certificates, backups, monitoring. Healthy: 99.5% idle, 0.9 of 11.9 GB memory, disk 15%, no failed unit, no server
+error to a visitor since 2026-12-10, PostgreSQL 99.98% from memory with no invalid index or bloat, weekly restore passes.
+
+Changed on the server (old files in `/root/server-pro-20261221`):
+
+| Change | Why | Undo |
+| --- | --- | --- |
+| `renewal-hooks/deploy/reload-nginx.sh` | two of three certificates renewed without nginx using the new one | delete the file |
+| `/etc/cron.hourly/free` and `fstrim` not executable | the host image emptied the disk cache every hour; `fstrim.timer` trims weekly | `chmod +x` |
+| nginx `max_fails=0`, limit 100 a second, burst 200 | a restarting API was banned 10 s while the other restarted; the limit now equals the repo | copy the two files back, `nginx -t`, reload |
+| updates at 03:45 | they ran 06:00 to 07:00 and restart nginx, PostgreSQL and Redis | delete `apt-daily-upgrade.timer.d/coco.conf`, `daemon-reload` |
+| `snapd`, `multipathd`, `open-iscsi`, `fwupd`, `motd-news.timer` off | nothing uses them | `systemctl enable --now <name>` |
+
+Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run
+everything with sudo (a user of its own with only the deploy's commands is the tighter choice).
+
+### Single points of failure
+
+| What | If it fails | To close it |
+| --- | --- | --- |
+| The machine or its network | the site is down until it is back or restored elsewhere (up to one hour of orders lost) | a second server with a live PostgreSQL copy and a switch: about one more server a month, plus setup work |
+| PostgreSQL, Redis, nginx (one copy each) | a restart is a few seconds of errors, only in the 03:45 to 04:15 window | the same second server |
+| The last hour of data | hourly backup | sending every change to R2 as it happens (minutes instead of an hour): little storage (R2 gives 10 GB free), one short PostgreSQL restart |
+| The monitor lives on the same machine | it cannot say the machine is down | `uptime.yml` looks from GitHub every 15 minutes (free); a paid monitor looks every minute |

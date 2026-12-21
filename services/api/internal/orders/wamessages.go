@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/msglinks"
 	"coco/services/api/internal/platform/money"
@@ -214,6 +215,9 @@ func QueueTemplate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, kind,
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO whatsapp_outbox (tenant_id, order_id, kind, phone, text, data)
 		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, $5, $6)`, tid, orderID, kind, phone, text, data)
+	if err == nil {
+		events.Wake(tx, events.WakeWADeliver)
+	}
 	return err
 }
 

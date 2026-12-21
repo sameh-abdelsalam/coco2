@@ -152,6 +152,12 @@ jobs:
           OLD_SHA=$(cat /opt/coco/RELEASE 2>/dev/null || true); OLD_WEB=$(cat $W/web.RELEASE 2>/dev/null || true)
           up() { for i in $(seq 1 30); do curl -fs "http://127.0.0.1:$1/healthz" >/dev/null && return 0; sleep 1; done; return 1; }
           has() { systemctl cat "$1" >/dev/null 2>&1; }
+          # Puts folder $1.new in the place of $1 in one step (the old one becomes $1.old), so no request
+          # falls between the two (2026-12-21).
+          swap() {
+            rm -rf "$1.old"
+            if [ -d "$1" ]; then mv --exchange -T "$1.new" "$1" && mv "$1.new" "$1.old"; else mv "$1.new" "$1"; fi
+          }
           # Everything goes back together (binaries, dashboard, panel, store, release name), so a failed
           # release never leaves new pages on an old API. Migrations stay: they only add.
           put_back() {
@@ -159,40 +165,40 @@ jobs:
             echo "$1"; sudo -n journalctl -u "$2" -n 40 --no-pager
             cd /opt/coco/bin
             for b in coco-api coco-worker; do [ -f $b.old ] && mv -f $b.old $b; done
-            for d in platform dashboard web; do [ -d $W/$d.old ] && [ ! -d $W/$d.new ] && rm -rf $W/$d && mv $W/$d.old $W/$d; done
+            for d in $PAGES; do [ -d $W/$d.old ] && mv --exchange -T $W/$d.old $W/$d; done
             [ -n "$OLD_SHA" ] && echo "$OLD_SHA" > /opt/coco/RELEASE; [ -n "$OLD_WEB" ] && echo "$OLD_WEB" > $W/web.RELEASE
             for u in coco-api:8080 coco-api-b:8081; do has ${u%%:*} && sudo -n systemctl restart ${u%%:*} && up ${u##*:}; done
             for u in coco-worker coco-worker-b; do has $u && sudo -n systemctl restart $u; done
             echo 'The previous release was put back.'
             exit 1
           }
+          PAGES= # the page folders already switched, so put_back knows what to undo
           # API and worker; the previous binaries stay as .old.
           cd /opt/coco/bin
           for b in coco-api coco-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
           # Platform admin panel (nginx: /etc/nginx/snippets/coco-platform.conf, outside git).
           rm -rf $W/platform.new && mkdir -p $W/platform.new && tar -C $W/platform.new -xzf $U/platform.tgz
           keep_assets $W/platform $W/platform.new
-          rm -rf $W/platform.old && { [ -d $W/platform ] && mv $W/platform $W/platform.old || true; } && mv $W/platform.new $W/platform
           # Dashboard, with the fonts of the live release.
           rm -rf $W/dashboard.new && mkdir -p $W/dashboard.new
           tar -C $W/dashboard.new -xzf $U/dashboard.tgz
           [ -d $W/dashboard/fonts ] && cp -r $W/dashboard/fonts $W/dashboard.new/
           keep_assets $W/dashboard $W/dashboard.new
-          rm -rf $W/dashboard.old && mv $W/dashboard $W/dashboard.old && mv $W/dashboard.new $W/dashboard
           # Store and intro page, with the fonts of the live release.
           rm -rf $W/web.new && mkdir -p $W/web.new
           tar -C $W/web.new -xzf $U/web.tgz
           [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ \
             && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           keep_assets $W/web $W/web.new
-          rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
-          echo $SHA > /opt/coco/RELEASE && echo $SHA > $W/web.RELEASE
           # Restart and check health; a failed start fails the run with the service log. The second API
           # (coco-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
           sudo -n systemctl restart coco-api && up 8080 || put_back 'coco-api did not start' coco-api
           if has coco-api-b; then
             sudo -n systemctl restart coco-api-b && up 8081 || put_back 'coco-api-b did not start' coco-api-b
           fi
+          # Both APIs are new: now the pages, which may ask for what only the new release answers.
+          for d in platform dashboard web; do swap $W/$d || put_back "$d was not switched" coco-api; PAGES="$PAGES $d"; done
+          echo $SHA > /opt/coco/RELEASE && echo $SHA > $W/web.RELEASE
           # The second worker (C8) after the first is up, so one copy always runs the jobs.
           for u in coco-worker coco-worker-b; do
             has $u || continue

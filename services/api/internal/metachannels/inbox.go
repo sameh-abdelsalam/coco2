@@ -197,6 +197,7 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `INSERT INTO meta_outbox (message_id, tenant_id) VALUES ($1, $2)`, msg.ID, tid); err != nil {
 			return err
 		}
+		events.Wake(tx, events.WakeMetaSend)
 		return events.Notify(r.Context(), tx, tid, "inbox.message", map[string]string{"conversationId": id.String()})
 	})
 	switch {
