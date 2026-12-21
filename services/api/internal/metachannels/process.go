@@ -27,13 +27,23 @@ const ProcessBatch = 100
 // It returns how many bodies it handled. names, when set, fills a new Messenger or Instagram
 // contact's name (their webhooks carry only an id).
 func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error) {
+	return process(ctx, pool, names, false)
+}
+
+// ProcessNew is Process without the bodies that failed before: a busy hour wakes the worker twice a
+// second, and a short failure would use up all their tries (inboundMaxTries) in seconds.
+func ProcessNew(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error) {
+	return process(ctx, pool, names, true)
+}
+
+func process(ctx context.Context, pool *pgxpool.Pool, names *Sender, onlyNew bool) (int, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `SELECT id, body, error FROM meta_inbound WHERE processed_at IS NULL
-		ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, ProcessBatch)
+	rows, err := tx.Query(ctx, `SELECT id, body, error FROM meta_inbound WHERE processed_at IS NULL AND (error = '' OR NOT $2)
+		ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, ProcessBatch, onlyNew)
 	if err != nil {
 		return 0, err
 	}
@@ -83,7 +93,7 @@ func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error
 	return len(items), tx.Commit(ctx)
 }
 
-// inboundMaxTries bounds the retries of one webhook body (the worker passes every few seconds,
+// inboundMaxTries bounds the retries of one webhook body (the worker tries them every 15 seconds,
 // so this is minutes of passing failure, then the body is kept with its error for the record).
 const inboundMaxTries = 10
 

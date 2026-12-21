@@ -65,8 +65,8 @@ func NewHub(rdb *redis.Client) *Hub {
 }
 
 // Run delivers what Redis publishes until ctx ends; the open streams end with it, so a stopping
-// server never waits for them (their dashboards reconnect and catch up). After a Redis reconnect the subscriptions come
-// back by themselves, and what was published meanwhile is read from each store's stream.
+// server never waits for them (their dashboards reconnect and catch up). After a Redis reconnect the
+// subscriptions come back by themselves, and what was published meanwhile is read from each store's stream.
 func (h *Hub) Run(ctx context.Context, log *slog.Logger) {
 	defer close(h.done)
 	ch := h.ps.ChannelWithSubscriptions(redis.WithChannelSize(1000))

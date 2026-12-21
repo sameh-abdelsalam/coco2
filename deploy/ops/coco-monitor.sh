@@ -42,7 +42,7 @@ disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 # The certificates as nginx really serves them (a renewed file it never loaded shows here too):
 # renewal starts 30 days before the end, so under 14 days it is stuck.
 for h in cocoorders.com dashboard.cocoorders.com store.cocoorders.com; do
-  echo | openssl s_client -connect 127.0.0.1:443 -servername "$h" 2>/dev/null | openssl x509 -noout -checkend 1209600 >/dev/null 2>&1 ||
+  echo | timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "$h" 2>/dev/null | openssl x509 -noout -checkend 1209600 >/dev/null 2>&1 ||
     problems+=("شهادة الأمان تنتهي خلال أقل من أسبوعين ($h)")
 done
 # Only once the off-server copy is set up (rclone remote coco-offsite).

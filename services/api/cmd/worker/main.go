@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
 	"coco/services/api/internal/ads"
@@ -261,8 +262,8 @@ func main() {
 			}
 		})
 	}
-	inbound := func() {
-		batches("meta-inbound", metachannels.ProcessBatch, func() (int, error) { return metachannels.Process(ctx, pool, metaSender) })
+	inbound := func(pass func(context.Context, *pgxpool.Pool, *metachannels.Sender) (int, error)) {
+		batches("meta-inbound", metachannels.ProcessBatch, func() (int, error) { return pass(ctx, pool, metaSender) })
 	}
 	replies := func() {
 		batches("meta-send", metachannels.SendBatch, func() (int, error) { return metaSender.SendDue(ctx) })
@@ -277,11 +278,11 @@ func main() {
 			case <-wakes[events.WakeMetaInbound]:
 				// A burst is filed together, and a status never comes before its message's id is saved.
 				time.Sleep(500 * time.Millisecond)
-				inbound()
+				inbound(metachannels.ProcessNew)
 			case <-wakes[events.WakeMetaSend]:
 				replies()
 			case <-t.C:
-				inbound()
+				inbound(metachannels.Process)
 				replies()
 			}
 		}

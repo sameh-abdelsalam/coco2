@@ -54,7 +54,6 @@ trap 'rm -rf /tmp/coco-deploy-$RUN' EXIT
 rm -rf /var/www/coco/web.new && mkdir -p /var/www/coco/web.new
 tar -C /var/www/coco/web.new -xzf /tmp/coco-deploy-$RUN/web.tgz
 rm -rf /var/www/coco/web.old
-if [ -d /var/www/coco/web ]; then mv /var/www/coco/web /var/www/coco/web.old; fi
-mv /var/www/coco/web.new /var/www/coco/web
+if [ -d /var/www/coco/web ]; then mv --exchange -T /var/www/coco/web.new /var/www/coco/web && mv /var/www/coco/web.new /var/www/coco/web.old; else mv /var/www/coco/web.new /var/www/coco/web; fi
 echo '$SHA' > /var/www/coco/web.RELEASE
 curl -fs -o /dev/null https://cocoorders.com/ && curl -fs -o /dev/null https://cocoorders.com/store/ && echo 'Up: https://cocoorders.com/ and /store/<slug> ($SHA)'"

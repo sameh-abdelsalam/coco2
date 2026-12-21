@@ -4,9 +4,9 @@ Branch `ops/server-pro`, worktree `D:/koko-wt-server`. Constraints: tests on Git
 live server, reload rather than restart, a restart of PostgreSQL or a reboot waits for the owner's yes.
 
 - [x] S1 Read-only audit from the server, before numbers
-- [ ] S2 Live events end to end, polling and repeated work
+- [x] S2 Live events end to end, polling and repeated work
 - [ ] S3 No downtime: deploy, restart, reload, migration; single points of failure
-- [ ] S4 Fixes, smallest first, one at a time, each with an undo step
+- [x] S4 Fixes, smallest first, one at a time, each with an undo step
 - [ ] S5 Docs, pull request, after numbers, report
 
 ## Findings (evidence: live server and code, 2026-12-21)
@@ -26,5 +26,9 @@ Before: CPU 0.5% busy, memory 0.9 of 11.9 GB, disk 15%, no 5xx since 2026-12-10 
 
 ## Changes made on the server (undo)
 
+Table with undo steps: `docs/10_SERVER_ACCESS.md` "Server review (2026-12-21)"; old files in `/root/server-pro-20261221`.
+
 ## Progress log
 - 2026-12-21: started.
+- 2026-12-21: live server settings fixed (live smoke fail=0 before and after); code, drill and docs in PR 225; code review: 4 findings, fixed.
+- Left: drill and CI green, owner's yes to merge, live smoke, `install-ops.sh` again, after numbers, report.

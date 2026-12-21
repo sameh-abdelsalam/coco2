@@ -93,3 +93,31 @@ func TestProcessMovesStatusesForwardOnly(t *testing.T) {
 		t.Fatalf("reply %q customer message %q, want read and received", out, in2)
 	}
 }
+
+// A body that failed before waits for the timed pass: wakes must not use up its tries.
+func TestWokenPassLeavesFailedBodies(t *testing.T) {
+	ctx, pool := context.Background(), testdb.Open(t)
+	var id int64
+	if err := pool.QueryRow(ctx, `INSERT INTO meta_inbound (body, error) VALUES ('{"object":"page","entry":[]}', 'try 1: x') RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func() (w bool) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT processed_at IS NULL FROM meta_inbound WHERE id = $1`, id).Scan(&w); err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	if _, err := ProcessNew(ctx, pool, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !waiting() {
+		t.Fatal("a woken pass tried a body that failed before")
+	}
+	if _, err := Process(ctx, pool, nil); err != nil {
+		t.Fatal(err)
+	}
+	if waiting() {
+		t.Fatal("the timed pass left a failed body")
+	}
+}
