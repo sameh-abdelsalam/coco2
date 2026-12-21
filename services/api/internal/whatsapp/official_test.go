@@ -105,7 +105,7 @@ func TestDeliverOfficial(t *testing.T) {
 		_ = pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wa_outbox_due WHERE tenant_id = $1)`, tid).Scan(&d)
 		return d
 	}
-	if err := w.clearDue(ctx, tid); err != nil || due() {
+	if err := w.due.Done(ctx, pool, tid, w.due.Has); err != nil || due() {
 		t.Fatalf("due after all answered: %v %v", due(), err)
 	}
 	// A passing error (Meta busy, a restart before the answer) keeps the message handed; it is taken
@@ -127,7 +127,7 @@ func TestDeliverOfficial(t *testing.T) {
 	if err := w.deliverStore(ctx, tid); err != nil || status(fourth) != "handed" {
 		t.Fatalf("busy send: %s %v", status(fourth), err)
 	}
-	if err := w.clearDue(ctx, tid); err != nil || !due() {
+	if err := w.due.Done(ctx, pool, tid, w.due.Has); err != nil || !due() {
 		t.Fatal("a handed message keeps the store due")
 	}
 	sends := len(official.sent)

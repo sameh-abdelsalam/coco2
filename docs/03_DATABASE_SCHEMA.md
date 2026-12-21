@@ -186,17 +186,18 @@ erDiagram
 - `0121_carrier_ship_attempts`: **`carrier_ship_attempts`** (`(tenant_id, order_id) PK`, `carrier`, `started_at`; row security): a shipment being created at a company; the row stays when the answer was lost, so it is never created twice unseen.
 - `0122_action_needed`: `orders.status_view` CHECK swaps `confirmation_failed` and `payment_failed` for `action_needed` («يحتاج إجراء», every order with a problem), existing rows moved store by store, the old manual-confirm reason «بانتظار تأكيدك» cleared; `whatsapp_outbox.wamid` with a partial index.
 - `0123_settings_cleanup`: drops `store_settings.style` (never read by the store); removes from `tracking` `googleOffline`, `spend` and `google.adsConversionId|gtmId`, from every `integrations.settings` `isDefault`, `deliveryDays`, `collectsCash`, `pickupAddress`, `accountNumber` (saved, nothing acted on them); the confirm reminder's `wa_messages.quiet` becomes the store's one quiet hours `{enabled, from, to}` shared with the cart messages, `cart_recovery.quietHours` removed. Store by store (row security).
+- `0124_job_due_lists`: **`webhooks_due`** and **`ads_due`** (`tenant_id` PK, `since`; no row security): stores with a webhook delivery or an ad event waiting. Lock-free triggers add a store on `webhook_deliveries` and `ad_events` inserts, on an endpoint switched on, on a store-channel order change and on a tracking settings change; the worker reads only these lists (`db.DueList`) instead of opening every store each pass.
 
 ### 3.10 Table inventory (93 live tables at `0122`, plus `schema_migrations`)
 
 `0121` added `carrier_ship_attempts`. 70 tables have forced row security:
 `abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `incoming_transfers`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_devices`, `pay_links`, `product_variants`, `products`, `return_cases`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.
 
-23 tables have no row security, each by design: platform tables with no tenant (`tenants`,
+25 tables have no row security, each by design: platform tables with no tenant (`tenants`,
 `platform_admins`, `platform_settings`, `acme_account`, `acme_challenges`, `meta_inbound`);
 lookups made before the store is known (`pay_codes`, `ad_link_codes`, `message_links`,
 `ai_tool_tokens`, `meta_channel_routes`, `store_domains`); worker/platform lists with ids only
-(`meta_outbox`, `ads_linked_tenants`, `wa_click_tenants`, `wa_outbox_due`, `orders_sweep_due`,
+(`meta_outbox`, `ads_linked_tenants`, `wa_click_tenants`, `wa_outbox_due`, `orders_sweep_due`, `webhooks_due`, `ads_due`,
 `subscription_notices`, `tenant_devices`, `platform_bans`, `platform_actions`); and the shared
 platform ledgers `phone_outcomes` and `phone_blocks`, read only through `platform_rating`.
 Every `tenant_id` table has a tenant-leading index or primary key. Idempotency uniques include

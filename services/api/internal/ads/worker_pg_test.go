@@ -33,7 +33,7 @@ func TestUnparsablePayloadFailsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := NewWorker(pool, nil) // nothing is sent: the only event can never be parsed
-	if err := w.runTenant(ctx, tid, time.Now()); err != nil {
+	if _, err := w.runTenant(ctx, tid, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	var status, reason string

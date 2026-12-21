@@ -2,6 +2,7 @@ import { thumb } from '../coco/images';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Heart, ShoppingBag, Eye, ChevronRight, ChevronLeft } from 'lucide-react';
 import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';
+import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
 
@@ -24,6 +25,7 @@ interface BestSellersSectionProps {
 
 const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyItem, onExploreMore, onSelectProduct }) => {
   const quickAdd = useQuickAdd(onSelectProduct);
+  useStoreVersion(); // the section is memoized: this shows the merchant's changes
   const brandName = getLiveStoreSettings().brandName;
   const [likedItems, setLikedItems] = useState<{ [id: string]: boolean }>({});
   const carouselRef = useRef<HTMLDivElement>(null);

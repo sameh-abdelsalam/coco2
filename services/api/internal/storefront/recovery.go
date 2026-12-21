@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
@@ -95,16 +94,28 @@ func recoverySettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RecoverySe
 }
 
 func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time) error {
+	err := s.sweepWith(ctx, tid, now, nil)
+	if !errors.Is(err, errNeedCatalog) {
+		return err
+	}
 	products, categories, err := s.catalogData(ctx, tid)
 	if err != nil {
 		return err
 	}
+	return s.sweepWith(ctx, tid, now, &catalogSnapshot{products, categories})
+}
+
+// errNeedCatalog: the pass found a cart to work on and needs the store's catalog. Most minutes find
+// none, and reading every store's catalog each minute was the worker's heaviest read (2026-12-21).
+var errNeedCatalog = errors.New("carts sweep: catalog needed")
+
+func (s *Service) sweepWith(ctx context.Context, tid uuid.UUID, now time.Time, cat *catalogSnapshot) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		set, err := recoverySettings(ctx, tx, tid)
 		if err != nil {
 			return err
 		}
-		found, err := registerAbandoned(ctx, tx, tid, now, set, products, categories)
+		found, err := registerAbandoned(ctx, tx, tid, now, set, cat)
 		if err != nil {
 			return err
 		}
@@ -133,7 +144,7 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time)
 				return err
 			}
 		}
-		return s.sendRecovery(ctx, tx, tid, now, set, products, categories)
+		return s.sendRecovery(ctx, tx, tid, now, set, cat)
 	})
 }
 
@@ -159,7 +170,7 @@ func deliveryRate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (
 }
 
 // registerAbandoned adds the idle carts with a phone and refreshes those the customer came back to.
-func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time, set RecoverySettings, products []catalog.Product, categories []catalog.Category) (int, error) {
+func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time, set RecoverySettings, cat *catalogSnapshot) (int, error) {
 	rows, err := tx.Query(ctx, `SELECT c.id, c.customer_name, c.customer_phone, c.items, c.updated_at, c.step, c.attribution, c.governorate
 		FROM storefront_carts c
 		LEFT JOIN abandoned_carts a ON a.tenant_id = c.tenant_id AND a.cart_id = c.id
@@ -188,12 +199,15 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
+	if len(list) > 0 && cat == nil {
+		return 0, errNeedCatalog
+	}
 	for _, f := range list {
 		var items []CartItem
 		if err := json.Unmarshal(f.items, &items); err != nil {
 			return 0, err
 		}
-		_, view, _ := resolve(items, products, categories)
+		_, view, _ := resolve(items, cat.products, cat.categories)
 		out := make([]abandonedItem, 0, len(view))
 		var value money.Piasters
 		for _, l := range view {

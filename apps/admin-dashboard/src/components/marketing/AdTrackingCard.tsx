@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, Clock, Share2, XCircle } from 'lucide-react';
 import { DetailsTable } from '@/components/data-table';
-import { loadAdLog, useAdLog } from '@/lib/api/ads-api';
+import { loadAdLog, useAdLog, useLiveAdLog } from '@/lib/api/ads-api';
 import { useCollection } from '@/lib/collection';
 import { settingsStore, type AdPlatform } from '@/lib/settings-store';
 import { cairoFormat } from '@/lib/order-dates';
@@ -43,6 +43,7 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
   const navigate = useNavigate();
   const [settings] = useCollection(settingsStore);
   const log = useAdLog();
+  useLiveAdLog();
   // A failed read (loadAdLog reports it) never stays "loading" or shows zeros as real counts.
   const [tried, setTried] = useState(false);
   useEffect(() => {

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -267,6 +268,7 @@ func (s *Store) Retry(ctx context.Context, tid uuid.UUID) (int, error) {
 		tag, err := tx.Exec(ctx, `UPDATE ad_events SET status = 'pending', attempts = 0, next_at = NOW(), error = ''
 			WHERE tenant_id = $1 AND status = 'failed' AND created_at > NOW() - INTERVAL '7 days'`, tid)
 		n = tag.RowsAffected()
+		events.Wake(tx, events.WakeAds)
 		return err
 	})
 	return int(n), err
@@ -299,6 +301,7 @@ func (s *Store) QueueTest(ctx context.Context, tid uuid.UUID, platform string) e
 		if err := Enqueue(ctx, tx, tid, only, ev); err != nil {
 			return err
 		}
+		events.Wake(tx, events.WakeAds)
 		_, err = tx.Exec(ctx, `UPDATE ad_events SET test = true WHERE tenant_id = $1 AND event_id = $2`, tid, ev.EventID)
 		return err
 	})

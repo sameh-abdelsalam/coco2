@@ -82,7 +82,7 @@ func main() {
 	events.Use(rdb)
 	// Messages go out and come in as soon as they are written; the tickers below are the safety net
 	// (a wake lost while Redis was down, retries that became due).
-	wakes := events.Wakes(sig, events.WakeMetaInbound, events.WakeMetaSend, events.WakeWADeliver)
+	wakes := events.Wakes(sig, events.WakeMetaInbound, events.WakeMetaSend, events.WakeWADeliver, events.WakeWebhooks, events.WakeAds)
 
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
 	// CoCo Done's events (link state, customer replies, results) are read continuously.
@@ -95,33 +95,29 @@ func main() {
 	} else {
 		wa.Park() // official Meta numbers only (owner, 2026-12-08)
 	}
-	// WhatsApp delivery runs on its own: a slow CoCo Done never holds up order timers, transfers,
-	// carts or carriers (audit A48).
-	deliver := func(pass func(context.Context) error) {
-		if err := job("wa-deliver", func() error { return pass(ctx) }); err != nil && ctx.Err() == nil {
-			log.Error("whatsapp delivery failed", "error", err)
-		}
-	}
-	go func() {
+	// The jobs that send something out run each on its own loop: a slow receiver never holds up order
+	// timers, transfers, carts or carriers (audit A48).
+	loop := func(name string, wake <-chan struct{}, pass func(context.Context) error) {
 		t := time.NewTicker(orders.SweepEvery)
 		defer t.Stop()
 		for {
 			select {
 			case <-sig.Done():
 				return
-			case <-wakes[events.WakeWADeliver]:
-				// shortcut: a pass also looks at every store whose messages wait (a template in review, a
-				// disconnected number); half a second gathers a burst, name the store in the wake if thousands wait.
+			case <-wake:
+				// shortcut: a pass also looks at every listed store whose work waits (a template in
+				// review, a dead address); half a second gathers a burst, name the store in the wake if thousands wait.
 				time.Sleep(500 * time.Millisecond)
-				deliver(wa.DeliverDue)
 			case <-t.C:
-				deliver(wa.Deliver)
+			}
+			if err := job(name, func() error { return pass(ctx) }); err != nil && ctx.Err() == nil {
+				log.Error("job failed", "job", name, "error", err)
 			}
 		}
-	}()
+	}
 
 	// Abandoned carts and their recovery messages (storefront plan S4), once a minute: the delays
-	// are in minutes and each pass reads every store's catalog.
+	// are in minutes.
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
 	adsWorker := ads.NewWorker(pool, ads.NewSender())
 	hookSealer, err := webhooks.NewSealer(cfg.AppSecret)
@@ -161,6 +157,9 @@ func main() {
 		return err
 	}
 	metaSender.OnWhatsAppFailed = ordersStore.MarkSendFailed
+	go loop("wa-deliver", wakes[events.WakeWADeliver], wa.Deliver)
+	go loop("ads", wakes[events.WakeAds], adsWorker.RunOnce)             // order signals and queued ad events, with retries
+	go loop("webhooks", wakes[events.WakeWebhooks], hooksWorker.RunOnce) // signed deliveries, with retries
 	// Uploaded images no record ever used (picked, then the page left unsaved) are deleted once a
 	// day; every image a product, category, setting or theme holds is kept (owner 2026-12-07).
 	var purgeImages billing.ObjectDeleter // a deleted store's images go too
@@ -337,14 +336,6 @@ func main() {
 			case <-ticker.C:
 				if err := job("orders-sweep", func() error { return ordersStore.Sweep(ctx) }); err != nil && ctx.Err() == nil {
 					log.Error("order sweep failed", "error", err)
-				}
-				// Ad tracking: queue the order signals and send the queued events (with retries).
-				if err := job("ads", func() error { return adsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("ad events", "err", err)
-				}
-				// Webhooks out: send the queued deliveries, signed, with retries.
-				if err := job("webhooks", func() error { return hooksWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("webhooks", "err", err)
 				}
 				// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
 				if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {

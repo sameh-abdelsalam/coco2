@@ -230,6 +230,8 @@ func main() {
 	// Live dashboard stream: changes go through Redis; each server reads only the stores connected to it.
 	events.Use(rdb)
 	hub := events.NewHub(rdb)
+	storefrontHandler.WithLive(hub)
+	payPage.WithLive(hub)
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp, ConfigAds: cfg.MetaConfigAds,
@@ -309,7 +311,7 @@ func main() {
 	if storeIndex == "" {
 		storeIndex = "/var/www/coco/web/store/index.html"
 	}
-	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).WithOldLinks(oldLinks).Routes(r)
+	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).WithStore(storeKeys.ByHost).WithOldLinks(oldLinks).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
 		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang

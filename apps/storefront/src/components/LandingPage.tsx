@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
 import { coco, CocoError } from '../coco/client';
 import { withPagePreview } from '../coco/preview';
+import { useStoreVersion } from '../coco/store-data';
 import { useThemeActions } from '../coco/theme-actions';
 import { applyLandingSeo } from '../coco/seo';
 import { LandingOrderForm, formLabels } from './LandingOrderForm';
@@ -49,6 +50,23 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
       alive = false;
     };
   }, [slug, attempt]);
+
+  // The merchant's change: read again, except a page with an order form (its typed details would go;
+  // the form itself shows new prices).
+  const version = useStoreVersion();
+  const still = forms.length > 0;
+  useEffect(() => {
+    if (!version || still) return;
+    let alive = true;
+    coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
+      (p) => alive && setPage((old) => (old && typeof old === 'object' && old.html === p.html && old.style === p.style ? old : p)),
+      () => undefined, // the page on the screen stays
+    );
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   useEffect(() => {
     if (!page || typeof page !== 'object') return;

@@ -118,6 +118,11 @@ func RequireStore(v Verifier, limiter ratelimit.Limiter) func(http.Handler) http
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := strings.TrimSpace(r.Header.Get(HeaderKey))
+			// A browser's EventSource cannot send a header: the live routes take the public key in the
+			// address (it is public; a secret key is never read from there).
+			if q := r.URL.Query().Get("key"); key == "" && strings.HasSuffix(r.URL.Path, "/live") && !strings.HasPrefix(q, "sk_") {
+				key = q
+			}
 			if key == "" {
 				httpx.Error(w, http.StatusUnauthorized, "store_key_missing", "أرسل مفتاح المتجر في الترويسة "+HeaderKey+".", nil)
 				return

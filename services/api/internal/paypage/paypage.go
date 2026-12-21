@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
@@ -31,10 +32,17 @@ var fonts embed.FS
 type Handler struct {
 	orders  *orders.Store
 	limiter ratelimit.Limiter
+	hub     *events.Hub
 }
 
 func NewHandler(o *orders.Store, l ratelimit.Limiter) *Handler {
 	return &Handler{orders: o, limiter: l}
+}
+
+// WithLive lets the page follow its order without asking again and again.
+func (h *Handler) WithLive(hub *events.Hub) *Handler {
+	h.hub = hub
+	return h
 }
 
 // PageRoute serves the page at /pay/{token} (outside /api/v1).
@@ -58,6 +66,24 @@ func serveFont(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/pay/{token}", h.info)
 	r.Post("/pay/{token}/reference", h.reference)
+	r.Get("/pay/{token}/live", h.live)
+}
+
+// live tells the page that its order changed (events.ServeGuest); the page then reads info again.
+func (h *Handler) live(w http.ResponseWriter, r *http.Request) {
+	if h.hub == nil || !h.allowed(w, r, "pay-live", 30) {
+		return
+	}
+	tid, orderID, err := h.orders.OrderOfPayLink(r.Context(), chi.URLParam(r, "token"))
+	if errors.Is(err, orders.ErrPayLinkNotFound) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "رابط الدفع غير صحيح.", nil)
+		return
+	}
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	h.hub.ServeGuest(tid.String(), orderID, w, r)
 }
 
 func (h *Handler) page(w http.ResponseWriter, _ *http.Request) {

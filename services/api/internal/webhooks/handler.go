@@ -14,6 +14,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -181,6 +182,7 @@ func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
+		events.Wake(tx, events.WakeWebhooks)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

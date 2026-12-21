@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,17 +44,16 @@ type Store struct {
 	// billing prices shipments and charges carrier accounts (internal/integrations).
 	billing CarrierBilling
 	// pricer prices dashboard orders (internal/pricing; nil until main sets it).
-	pricer Pricer
-	// sweepCursor is the last store the sweep's slice opened (sweep.go nextSlice).
-	sweepMu     sync.Mutex
-	sweepCursor uuid.UUID
+	pricer   Pricer
+	sweepDue db.DueList // the stores with timed work (Sweep runs on one goroutine)
 }
 
 // NewStore returns the orders store. Days are counted in Cairo time.
 func NewStore(pool *pgxpool.Pool) *Store {
 	loc := egypt.Cairo
 	none := func(context.Context, pgx.Tx, uuid.UUID, []string) ([]ReturnCaseMoney, error) { return nil, nil }
-	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{}}
+	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{},
+		sweepDue: db.DueList{Table: "orders_sweep_due", Has: `EXISTS (SELECT 1 FROM orders WHERE tenant_id = $1 AND sweep_due)`}}
 }
 
 // ruleContext reads what the rules need from outside the order: whether WhatsApp can be used and

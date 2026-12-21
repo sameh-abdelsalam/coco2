@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
 import { coco } from '../coco/client';
 import { withPreview } from '../coco/preview';
+import { useStoreVersion } from '../coco/store-data';
 import { appPath } from '../coco/paths';
 import { useThemeActions } from '../coco/theme-actions';
 import { CartPage } from './cart/CartPage';
@@ -60,6 +61,25 @@ export const FullThemePage: React.FC<Props> = (p) => {
       alive = false;
     };
   }, [page, refId, query, onBuiltIn]);
+
+  // The merchant's change: the server draws the page again. A page holding a cart, checkout, order or
+  // order form keeps its place (they show new prices by themselves), or the typed details would go.
+  const version = useStoreVersion();
+  const still = blocks.length > 0;
+  useEffect(() => {
+    if (!version || still) return;
+    let alive = true;
+    const qs = new URLSearchParams({ name: page, ref: refId, q: query }).toString();
+    coco.get<Result>(withPreview(`/page?${qs}`)).then(
+      (r) => alive && r.themed && setRes((old) => (old?.html === r.html && old?.style === r.style ? old : r)),
+      () => undefined, // the page on the screen stays
+    );
+    return () => {
+      alive = false;
+    };
+    // Only a new version of the store's data; the page's own change is read above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   useEffect(() => {
     if (!res?.themed) return;

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 )
 
 // Worker sends the due deliveries of every store; coco-worker calls RunOnce every few seconds.
@@ -24,11 +25,15 @@ type Worker struct {
 	client *http.Client
 	// checkURL refuses addresses CoCo Orders will not call (CheckURL); tests replace it to reach a local server.
 	checkURL func(string) error
+	due      db.DueList
 }
 
 func NewWorker(pool *pgxpool.Pool, sealer *Sealer) *Worker {
-	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL, client: &http.Client{Transport: PublicTransport(), Timeout: 15 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL,
+		due: db.DueList{Table: "webhooks_due", Has: `EXISTS (SELECT 1 FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id = d.endpoint_id
+			WHERE d.tenant_id = $1 AND d.status = 'pending' AND e.active)`},
+		client: &http.Client{Transport: PublicTransport(), Timeout: 15 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
 type due struct {
@@ -41,28 +46,18 @@ type due struct {
 	attempts int
 }
 
-// RunOnce sends every due delivery of every store.
+// RunOnce sends every due delivery of the stores with deliveries waiting (webhooks_due).
 func (w *Worker) RunOnce(ctx context.Context) error {
-	rows, err := w.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE `+db.StoreOpen)
-	if err != nil {
+	if err := w.due.Check(ctx, w.pool); err != nil {
 		return err
 	}
-	var tenants []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		tenants = append(tenants, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	tenants, err := w.due.Stores(ctx, w.pool, 0)
+	if err != nil {
 		return err
 	}
 	var errs []error
 	for _, tid := range tenants {
-		if err := w.runTenant(ctx, tid, time.Now()); err != nil {
+		if err := errors.Join(w.runTenant(ctx, tid, time.Now()), w.due.Done(ctx, w.pool, tid, w.due.Has)); err != nil {
 			errs = append(errs, fmt.Errorf("tenant %s: %w", tid, err))
 		}
 	}
@@ -107,6 +102,9 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	})
 	if err != nil {
 		return err
+	}
+	if len(list) > 0 {
+		defer events.Publish(tid, "webhooks.changed", nil) // the open log shows the answers
 	}
 	for _, d := range list {
 		// Each delivery is signed and recorded at its own time: the batch can take minutes,

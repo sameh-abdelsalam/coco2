@@ -14,6 +14,18 @@
   </head>
   <body class="bg-[#121213] text-white antialiased selection:bg-[#d8f946] selection:text-black" dir="rtl">
     <div id="root"></div>
+    <script>
+      // The server names the store in the page: its data is read while the app's code downloads,
+      // instead of after it (src/coco/client.ts earlyRead takes these answers by their address).
+      if (window.cocoStore) {
+        window.cocoReads = {};
+        for (const path of ['/config', '/categories', '/products?limit=100&page=1', '/page?name=not_found']) {
+          const read = fetch('/api/v1/storefront' + path, { headers: { 'X-Store-Key': window.cocoStore.publicKey }, signal: AbortSignal.timeout(30000) });
+          read.catch(() => {});
+          window.cocoReads[path] = read;
+        }
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

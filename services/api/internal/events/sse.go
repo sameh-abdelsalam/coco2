@@ -37,8 +37,9 @@ type message struct {
 }
 
 type client struct {
-	ch  chan message
-	can func(event, body string) bool
+	ch   chan message
+	can  func(event, body string) bool
+	room string // "" for a dashboard; a customer's page is in the room of what it shows (visitors.go)
 }
 
 // Hub fans the stores' events out to the dashboards connected to this server. It subscribes in
@@ -47,11 +48,12 @@ type Hub struct {
 	rdb     *redis.Client
 	ps      *redis.PubSub
 	mu      sync.Mutex
-	clients map[string]map[*client]struct{} // per store
-	users   map[string]int                  // streams per user
-	total   int
-	last    map[string]string // newest id delivered per store, to fill a gap after Redis reconnects
-	done    chan struct{}     // closed when Run ends: every stream ends with it
+	clients map[string]map[string]map[*client]struct{} // per store, per room
+	users   map[string]int                             // streams per user, or per visitor address
+	total   int                                        // dashboards
+	guests  int                                        // customers' pages
+	last    map[string]string                          // newest id delivered per store, to fill a gap after Redis reconnects
+	done    chan struct{}                              // closed when Run ends: every stream ends with it
 
 	// subMu orders the Redis subscribe calls, outside mu, so a slow Redis never stops deliveries.
 	subMu      sync.Mutex
@@ -60,7 +62,7 @@ type Hub struct {
 
 // NewHub returns a hub reading from rdb; call Run.
 func NewHub(rdb *redis.Client) *Hub {
-	return &Hub{rdb: rdb, ps: rdb.Subscribe(context.Background()), clients: map[string]map[*client]struct{}{},
+	return &Hub{rdb: rdb, ps: rdb.Subscribe(context.Background()), clients: map[string]map[string]map[*client]struct{}{},
 		users: map[string]int{}, last: map[string]string{}, done: make(chan struct{}), subscribed: map[string]bool{}}
 }
 
@@ -157,33 +159,45 @@ func (h *Hub) deliver(tid string, m message) {
 	if after(m.id, h.last[tid]) {
 		h.last[tid] = m.id
 	}
-	for c := range h.clients[tid] {
-		select {
-		case c.ch <- m:
-		default:
-			close(c.ch)
-			delete(h.clients[tid], c)
+	for _, room := range h.roomsOf(tid, m) {
+		for c := range room {
+			select {
+			case c.ch <- m:
+			default:
+				close(c.ch)
+				delete(room, c)
+			}
 		}
 	}
 }
 
 // busy reports whether a new stream would pass the server's or the user's limit.
-func (h *Hub) busy(user string) (server, perUser bool) {
+func (h *Hub) busy(user string, c *client) (server, perUser bool) {
+	if c.room != "" {
+		return h.guests >= MaxGuests, h.users[user] >= maxPerAddress
+	}
 	return h.total >= MaxStreams, h.users[user] >= MaxPerUser
 }
 
 func (h *Hub) add(tid, user string, c *client) (ok, server bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if s, u := h.busy(user); s || u {
+	if s, u := h.busy(user, c); s || u {
 		return false, s
 	}
 	if h.clients[tid] == nil {
-		h.clients[tid] = map[*client]struct{}{}
+		h.clients[tid] = map[string]map[*client]struct{}{}
 	}
-	h.clients[tid][c] = struct{}{}
+	if h.clients[tid][c.room] == nil {
+		h.clients[tid][c.room] = map[*client]struct{}{}
+	}
+	h.clients[tid][c.room][c] = struct{}{}
 	h.users[user]++
-	h.total++
+	if c.room == "" {
+		h.total++
+	} else {
+		h.guests++
+	}
 	return true, false
 }
 
@@ -221,11 +235,18 @@ func (h *Hub) startedAt(tid, id string) {
 func (h *Hub) remove(tid, user string, c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	delete(h.clients[tid], c)
+	delete(h.clients[tid][c.room], c)
+	if len(h.clients[tid][c.room]) == 0 {
+		delete(h.clients[tid], c.room)
+	}
 	if h.users[user]--; h.users[user] <= 0 {
 		delete(h.users, user)
 	}
-	h.total--
+	if c.room == "" {
+		h.total--
+	} else {
+		h.guests--
+	}
 	if len(h.clients[tid]) == 0 {
 		delete(h.clients, tid)
 		delete(h.last, tid)
@@ -235,12 +256,15 @@ func (h *Hub) remove(tid, user string, c *client) {
 // ServeSSE streams the store's events to one dashboard until it disconnects. can says whether the
 // signed-in member may see an event; Last-Event-ID resumes after the last event the dashboard got.
 func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w http.ResponseWriter, r *http.Request) {
+	h.serve(tid, user, r.Header.Get("Last-Event-ID"), &client{ch: make(chan message, 64), can: can}, w, r)
+}
+
+func (h *Hub) serve(tid, user, lastID string, c *client, w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-	c := &client{ch: make(chan message, 64), can: can}
 	if ok, server := h.add(tid, user, c); !ok {
 		// Spread the retries so a full server is not hit again by everyone at once.
 		w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(25))) // #nosec G404 -- spreads retries, not a secret
@@ -260,11 +284,18 @@ func (h *Hub) ServeSSE(tid, user string, can func(event, body string) bool, w ht
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	if c.room != "" {
+		// Browsers reconnect by themselves: spread them, or a deploy brings every customer back at once.
+		_, _ = fmt.Fprintf(w, "retry: %d\n\n", 1000+rand.IntN(5000)) // #nosec G404 -- spreads retries, not a secret
+	}
 	write := func(m message) {
+		if c.room != "" {
+			m.body = guestBody(m.body)
+		}
 		_, _ = fmt.Fprintf(w, "id: %s\ndata: %s\n\n", m.id, m.body)
 	}
 	// Subscribed above, so nothing published from here on is lost; the catch-up may overlap it.
-	sent := h.start(r.Context(), tid, r.Header.Get("Last-Event-ID"), c, write)
+	sent := h.start(r.Context(), tid, lastID, c, write)
 	h.startedAt(tid, sent)
 	_, _ = fmt.Fprintf(w, ": connected\n\n")
 	flusher.Flush()

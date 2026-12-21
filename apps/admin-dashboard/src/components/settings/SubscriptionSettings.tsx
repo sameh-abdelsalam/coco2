@@ -46,8 +46,8 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
  * EasyKash's page on that way; the plan's months are added only when EasyKash confirms the payment to the API.
  */
 export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storePhone = '' }) => {
-  // Read again every 15 seconds while a payment is awaited and the page is in view, and on coming
-  // back to the page, so a payment shows here as soon as EasyKash confirms it (owner 2026-12-07:
+  // A confirmed payment is announced live (area subscription). While one is awaited the page also
+  // looks once a minute, which makes the API ask EasyKash, and on coming back to it: a payment shows here as soon as EasyKash confirms it (owner 2026-12-07:
   // never a manual refresh).
   const [again, setAgain] = useState(0);
   const { data, error } = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'], again });
@@ -56,8 +56,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     const look = () => document.visibilityState === 'visible' && setAgain((n) => n + 1);
     document.addEventListener('visibilitychange', look);
     window.addEventListener('pageshow', look);
-    // Cheap: the API reads its own database; it asks EasyKash at most once a minute.
-    const timer = waiting ? window.setInterval(look, 15_000) : undefined;
+    const timer = waiting ? window.setInterval(look, 60_000) : undefined;
     // At the end of the 3-hour window the card goes away by itself.
     const end = waiting ? window.setTimeout(look, Math.max(0, new Date(waiting.expiresAt).getTime() - Date.now()) + 1000) : undefined;
     return () => {

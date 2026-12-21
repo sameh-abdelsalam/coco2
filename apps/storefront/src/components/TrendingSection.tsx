@@ -2,6 +2,7 @@ import { thumb } from '../coco/images';
 import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { getLiveWebsiteCategories } from '../services/categoryService';
+import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 
 interface TrendingSectionProps {
@@ -11,6 +12,7 @@ interface TrendingSectionProps {
 
 const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, onSelectProduct }) => {
   const [selectedTag, setSelectedTag] = useState('الكل');
+  useStoreVersion(); // the section is memoized: this shows the merchant's changes
   const categories = getLiveWebsiteCategories();
   const brandName = getLiveStoreSettings().brandName;
 

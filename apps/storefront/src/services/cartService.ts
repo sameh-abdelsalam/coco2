@@ -84,6 +84,18 @@ export async function restoreCart(): Promise<void> {
   }
 }
 
+/** Reads the open cart again, after the merchant changed a price or stopped a product. */
+export const refreshCart = () =>
+  inTurn(async () => {
+    if (!cart) return;
+    try {
+      const c = await coco.get<Cart>(`/carts/${cart.id}`);
+      if (!c.orderNumber) setCart(c);
+    } catch {
+      // The cart on the screen stays; the server prices it again at checkout.
+    }
+  });
+
 /** Sends a change; makes the cart first when there is none, or a new one when it was ordered. */
 async function applyPatch(patch: CartPatch): Promise<Cart> {
   if (cart) {

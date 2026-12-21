@@ -21,6 +21,7 @@ import (
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/domains"
+	"coco/services/api/internal/storekeys"
 )
 
 // HostLookup finds the store that opens at a host, and its own domain when it has a working one
@@ -43,6 +44,7 @@ type Handler struct {
 	pages        PageData // store pages with their head written (WithPages)
 	index        *indexFile
 	old          OldLinks
+	store        func(ctx context.Context, host string) (storekeys.PublicStore, error)
 }
 
 func NewHandler(pool *pgxpool.Pool, domains HostLookup, platformHost string) *Handler {

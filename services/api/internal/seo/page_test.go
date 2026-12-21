@@ -16,6 +16,7 @@ import (
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/domains"
 	"coco/services/api/internal/storefront"
+	"coco/services/api/internal/storekeys"
 )
 
 type fakePages struct{}
@@ -162,5 +163,26 @@ func TestPageRedirects(t *testing.T) {
 				t.Errorf("%s %s%s: %d %q, want %d %q", method, c.host, c.uri, rec.Code, rec.Header().Get("Location"), c.code, c.location)
 			}
 		}
+	}
+}
+
+// The page carries the store's public key for the app; a store that cannot be opened carries none.
+func TestStoreTag(t *testing.T) {
+	h := &Handler{}
+	if h.storeTag(context.Background(), "x") != "" {
+		t.Fatal("no finder, no tag")
+	}
+	h.WithStore(func(_ context.Context, host string) (storekeys.PublicStore, error) {
+		if host != "hala.cocoorders.com" {
+			return storekeys.PublicStore{}, storekeys.ErrStorePaused
+		}
+		return storekeys.PublicStore{Name: "</script><b>", Slug: "hala", PublicKey: "pk_live_1"}, nil
+	})
+	got := h.storeTag(context.Background(), "hala.cocoorders.com")
+	if !strings.Contains(got, `"publicKey":"pk_live_1"`) || strings.Count(got, "</script>") != 1 {
+		t.Fatalf("tag = %s", got)
+	}
+	if h.storeTag(context.Background(), "paused.cocoorders.com") != "" {
+		t.Fatal("a paused store must stay to the app's own message")
 	}
 }

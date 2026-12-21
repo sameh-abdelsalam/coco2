@@ -50,7 +50,7 @@ func cartItems(raw []byte, products []catalog.Product, categories []catalog.Cate
 
 // sendRecovery queues every due message when the messages are on and the store sends WhatsApp.
 func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time,
-	set RecoverySettings, products []catalog.Product, categories []catalog.Category) error {
+	set RecoverySettings, cat *catalogSnapshot) error {
 	var storeName string
 	var ready bool
 	var waJSON []byte
@@ -138,9 +138,15 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 			if err != nil {
 				return err
 			}
-			items := cartItems(d.items, products, categories)
-			if !ok || len(items) == 0 {
-				continue // limits, or nothing left in the cart to show (products removed)
+			if !ok {
+				continue // limits
+			}
+			if cat == nil {
+				return errNeedCatalog
+			}
+			items := cartItems(d.items, cat.products, cat.categories)
+			if len(items) == 0 {
+				continue // nothing left in the cart to show (products removed)
 			}
 			values := map[string]string{"name": orders.FirstName(d.name), "store": storeName}
 			if withCode {

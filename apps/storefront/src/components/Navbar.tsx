@@ -2,6 +2,7 @@ import { appPath, routePath } from '../coco/paths';
 import { StoreSearch } from './StoreSearch';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
+import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 
 interface NavbarProps {
@@ -13,6 +14,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('hero');
+  useStoreVersion(); // the section is memoized: this shows the merchant's changes
   const storeSettings = getLiveStoreSettings();
   const route = routePath();
 

@@ -5,6 +5,17 @@ const BASE_URL = (import.meta.env.VITE_COCO_API_URL || '/api/v1').replace(/\/$/,
 // A fixed key from the build, or the key found from the store's link name at start-up.
 let storeKey = import.meta.env.VITE_COCO_STORE_KEY || '';
 
+/** The address of a live stream (coco/live.ts); EventSource sends no headers, so the public key goes in it. */
+export const liveUrl = (path: string, since: string) =>
+  `${BASE_URL}/storefront${path}/live?key=${encodeURIComponent(storeKey)}${since ? `&since=${encodeURIComponent(since)}` : ''}`;
+
+/** A first read that index.html started while this code was still downloading; used once. */
+function earlyRead(path: string): Promise<Response> | undefined {
+  const read = window.cocoReads?.[path];
+  if (read) delete window.cocoReads![path];
+  return read;
+}
+
 export class CocoError extends Error {
   status: number;
   code: string;
@@ -37,14 +48,16 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
   for (let i = 0; i < tries; i++) {
     if (i > 0) await wait(1500 * i);
     try {
-      res = await fetch(`${BASE_URL}/storefront${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        // A hung connection must end as an error the customer can retry, never as a
-        // checkout button that spins forever.
-        signal: AbortSignal.timeout(30000),
-      });
+      const early = method === 'GET' ? earlyRead(path) : undefined;
+      res = await (early ??
+        fetch(`${BASE_URL}/storefront${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+          // A hung connection must end as an error the customer can retry, never as a
+          // checkout button that spins forever.
+          signal: AbortSignal.timeout(30000),
+        }));
     } catch {
       if (i === tries - 1 || method === 'POST') throw new CocoError(0, 'network', NETWORK_ERROR);
       continue;
@@ -71,6 +84,11 @@ export const hasStoreKey = () => storeKey !== '';
 
 /** The store's name and public key from its link name (GET /api/v1/stores/{slug}, no key needed). */
 export async function findStore(slug: string, byHost = false): Promise<{ name: string; slug: string; publicKey: string }> {
+  // The server already named the store in the page (internal/seo WithStore).
+  if (byHost && window.cocoStore) {
+    storeKey = window.cocoStore.publicKey;
+    return window.cocoStore;
+  }
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/stores/${byHost ? 'by-host/' : ''}${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(30000) });

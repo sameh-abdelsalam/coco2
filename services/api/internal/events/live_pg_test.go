@@ -101,6 +101,21 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	}
 	last := ids[len(ids)-1][1]
 
+	// A customer's order page hears about its own order only, and only that it changed.
+	guest := func(orderID string) string {
+		c, stop := context.WithTimeout(ctx, 300*time.Millisecond)
+		defer stop()
+		rec := httptest.NewRecorder()
+		hub.ServeGuest(tid, orderID, rec, httptest.NewRequest("GET", "/live?since="+ids[0][1], nil).WithContext(c))
+		return rec.Body.String()
+	}
+	if b := guest(o.ID); !strings.Contains(b, `{"event":"changed"}`) || strings.Contains(b, o.OrderNumber) {
+		t.Fatalf("the order's page got: %s", b)
+	}
+	if b := guest(uuid.NewString()); strings.Contains(b, "changed") {
+		t.Fatalf("another order's page got: %s", b)
+	}
+
 	// Two changes while the dashboard is away: it gets exactly those on reconnect.
 	for _, n := range []string{"#MISSED-1", "#MISSED-2"} {
 		if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
@@ -262,5 +277,26 @@ func TestWakeFollowsTheCommit(t *testing.T) {
 	case <-wakes[events.WakeWADeliver]:
 	case <-time.After(2 * time.Second):
 		t.Fatal("a committed change did not wake the worker")
+	}
+}
+
+// A sent message or ad event leaves the store's kept catalog alone; a product change does not.
+func TestVersionGrowsOnlyForTheStore(t *testing.T) {
+	testRedis(t)
+	tid := uuid.New()
+	version := func() string {
+		v, ok := events.StoreVersion(context.Background(), tid.String())
+		if !ok {
+			t.Fatal("no version")
+		}
+		return v
+	}
+	events.Publish(tid, "ads.changed", nil)
+	if v := version(); v != "0" {
+		t.Fatalf("after an ad event = %s", v)
+	}
+	events.Publish(tid, "products.changed", nil)
+	if v := version(); v != "1" {
+		t.Fatalf("after a product change = %s", v)
 	}
 }
