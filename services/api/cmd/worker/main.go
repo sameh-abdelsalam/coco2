@@ -110,6 +110,9 @@ func main() {
 			case <-sig.Done():
 				return
 			case <-wakes[events.WakeWADeliver]:
+				// shortcut: a pass also looks at every store whose messages wait (a template in review, a
+				// disconnected number); half a second gathers a burst, name the store in the wake if thousands wait.
+				time.Sleep(500 * time.Millisecond)
 				deliver(wa.DeliverDue)
 			case <-t.C:
 				deliver(wa.Deliver)
