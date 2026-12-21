@@ -13,6 +13,8 @@ const (
 	WakeMetaInbound = "meta-inbound" // a message from Meta was written
 	WakeMetaSend    = "meta-send"    // a reply waits to go out
 	WakeWADeliver   = "wa-deliver"   // an order message waits to go out
+	WakeWebhooks    = "webhooks"     // a webhook waits to go out
+	WakeAds         = "ads"          // an ad event waits to go out
 )
 
 const wakeChannel = "coco:wake"

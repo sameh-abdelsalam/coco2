@@ -92,6 +92,39 @@ func TestDeliveries(t *testing.T) {
 	if sent != 1 || pending != 1 || attempts != 1 {
 		t.Fatalf("sent %d pending %d attempts %d", sent, pending, attempts)
 	}
+
+	// The worker's list: the queued delivery put the store on it, it stays while one waits, leaves
+	// once none does, and an address switched on again brings it back.
+	listed := func() (l bool) {
+		_ = pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM webhooks_due WHERE tenant_id = $1)`, tid).Scan(&l)
+		return l
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error { _, err := tx.Exec(ctx, sql, tid); return err }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	done := func() {
+		t.Helper()
+		if err := w.due.Done(ctx, pool, tid, w.due.Has); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !listed() {
+		t.Fatal("a queued delivery did not list its store")
+	}
+	if done(); !listed() {
+		t.Fatal("the store left the list with a delivery waiting")
+	}
+	exec(`UPDATE webhook_endpoints SET active = false WHERE tenant_id = $1`)
+	if done(); listed() {
+		t.Fatal("the store stayed on the list with nothing to send")
+	}
+	exec(`UPDATE webhook_endpoints SET active = true WHERE tenant_id = $1`)
+	if !listed() {
+		t.Fatal("an address switched on again did not list its store")
+	}
 }
 
 // The dashboard's test button queues a ping for the store's own endpoint and answers 404 for any

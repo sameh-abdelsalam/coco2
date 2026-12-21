@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 )
 
 // MaxAttempts: an event that still fails after this many tries is marked failed with its reason.
@@ -29,34 +30,39 @@ const claimLease = 15 * time.Minute
 type Worker struct {
 	pool   *pgxpool.Pool
 	sender *Sender
+	due    db.DueList
 }
+
+// eventsWaiting and ordersMoved are what keeps a store on ads_due: an event to send, or an order
+// that changed since the last look (QueueSignals looks a minute back, and so does this).
+const (
+	eventsWaiting = `EXISTS (SELECT 1 FROM ad_events WHERE tenant_id = $1 AND status = 'pending')`
+	ordersMoved   = `EXISTS (SELECT 1 FROM orders o JOIN ad_signal_marks m ON m.tenant_id = o.tenant_id
+		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.updated_at > m.checked_at - INTERVAL '1 minute')`
+)
 
 func NewWorker(pool *pgxpool.Pool, sender *Sender) *Worker {
-	return &Worker{pool: pool, sender: sender}
+	return &Worker{pool: pool, sender: sender, due: db.DueList{Table: "ads_due", Has: eventsWaiting + " OR " + ordersMoved}}
 }
 
-// RunOnce does one round for every store; coco-worker calls it every few seconds.
+// RunOnce does one round for the stores with something to look at (ads_due); coco-worker calls it
+// every few seconds and when an event is queued.
 func (w *Worker) RunOnce(ctx context.Context) error {
-	rows, err := w.pool.Query(ctx, `SELECT t.id FROM tenants t WHERE `+db.StoreOpen)
-	if err != nil {
+	if err := w.due.Check(ctx, w.pool); err != nil {
 		return err
 	}
-	var tenants []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		tenants = append(tenants, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	tenants, err := w.due.Stores(ctx, w.pool, 0)
+	if err != nil {
 		return err
 	}
 	var errs []error
 	for _, tid := range tenants {
-		if err := w.runTenant(ctx, tid, time.Now()); err != nil {
+		sends, err := w.runTenant(ctx, tid, time.Now())
+		has := w.due.Has
+		if err == nil && !sends {
+			has = eventsWaiting // no platform is on: its orders queue nothing
+		}
+		if err := errors.Join(err, w.due.Done(ctx, w.pool, tid, has)); err != nil {
 			errs = append(errs, fmt.Errorf("tenant %s: %w", tid, err))
 		}
 	}
@@ -70,12 +76,13 @@ type queued struct {
 	ev       Event
 }
 
-func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) error {
+// runTenant does one store; sends says whether any platform is on.
+func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) (sends bool, err error) {
 	var cfg Config
 	var due []queued
 	// Queue new signals and claim the due events (the claim moves next_at ahead, so a second
 	// worker never sends the same event while this one does).
-	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+	err = db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		if cfg, err = LoadConfig(ctx, tx, tid); err != nil {
 			return err
@@ -127,9 +134,11 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		}
 		return nil
 	})
+	sends = cfg.sends()
 	if err != nil || len(due) == 0 {
-		return err
+		return sends, err
 	}
+	defer events.Publish(tid, "ads.changed", nil) // the open log shows the answers
 	for _, q := range due {
 		if !cfg.SendsFromServer(q.platform) {
 			// Switched off (or the token was removed) after queueing is not a refusal: the event
@@ -137,7 +146,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 			// the platforms to accept (7 days) fails, with the reason.
 			if q.ev.Time.Before(time.Now().Add(-7 * 24 * time.Hour)) {
 				if err := w.record(ctx, tid, q, &PermanentError{Msg: "الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ، ومرّ على الحدث أكثر من 7 أيام."}, time.Now()); err != nil {
-					return err
+					return sends, err
 				}
 				continue
 			}
@@ -146,16 +155,16 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 					tid, q.id, time.Now().Add(30*time.Minute), "ينتظر: الإرسال من المنصة متوقف لهذه المنصة، أو رمز الوصول غير محفوظ.")
 				return err
 			}); err != nil {
-				return err
+				return sends, err
 			}
 			continue
 		}
 		sendErr := w.sender.Send(ctx, q.platform, cfg.Pixel(q.platform), q.ev)
 		if err := w.record(ctx, tid, q, sendErr, time.Now()); err != nil {
-			return err
+			return sends, err
 		}
 	}
-	return nil
+	return sends, nil
 }
 
 // failMsg is the reason saved on an event, capped so one long platform answer cannot fill the log.

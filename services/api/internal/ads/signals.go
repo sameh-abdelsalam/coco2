@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,15 +32,16 @@ type orderRow struct {
 	attr                           map[string]string
 }
 
+// sends says whether any platform gets events from the server.
+func (c Config) sends() bool {
+	return slices.ContainsFunc(Platforms, c.SendsFromServer)
+}
+
 // QueueSignals queues the order signals that became true since the last run: the purchase at the
 // moment the merchant chose, and the confirmed, delivered and paid-online events they turned on.
 // Each (order, signal) is recorded in ad_signals, so it is queued once whatever moved the order.
 func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now time.Time) error {
-	active := false
-	for _, p := range Platforms {
-		active = active || cfg.SendsFromServer(p)
-	}
-	if !active {
+	if !cfg.sends() {
 		return nil
 	}
 	// Only orders changed since the last run (with a minute of overlap; ad_signals keeps each signal

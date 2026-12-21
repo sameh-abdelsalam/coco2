@@ -51,11 +51,14 @@ func TestSweepDueList(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM orders_sweep_due WHERE tenant_id = $1`, tid); err != nil {
 		t.Fatal(err)
 	}
-	// The slice's cursor just before this store, so the next sweep's slice opens it.
-	if err := pool.QueryRow(ctx, `SELECT COALESCE((SELECT id FROM tenants WHERE id < $1 ORDER BY id DESC LIMIT 1), '00000000-0000-0000-0000-000000000000')`, tid).Scan(&s.sweepCursor); err != nil {
-		t.Fatal(err)
+	// A worker that just started checks every store, slice by slice (other tests' stores are here too).
+	s = NewStore(pool)
+	for i := 0; i < 20 && !listed(); i++ {
+		if err := s.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := s.Sweep(ctx); err != nil || !listed() {
-		t.Fatalf("full pass: listed %v %v", listed(), err)
+	if !listed() {
+		t.Fatal("the full pass did not find the lost mark")
 	}
 }

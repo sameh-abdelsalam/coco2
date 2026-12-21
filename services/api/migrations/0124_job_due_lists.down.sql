@@ -1,0 +1,10 @@
+DROP TRIGGER IF EXISTS webhooks_due_delivery ON webhook_deliveries;
+DROP TRIGGER IF EXISTS webhooks_due_endpoint ON webhook_endpoints;
+DROP TRIGGER IF EXISTS ads_due_event ON ad_events;
+DROP TRIGGER IF EXISTS ads_due_order ON orders;
+DROP TRIGGER IF EXISTS ads_due_tracking_new ON store_settings;
+DROP TRIGGER IF EXISTS ads_due_tracking ON store_settings;
+DROP FUNCTION IF EXISTS webhooks_mark_due();
+DROP FUNCTION IF EXISTS ads_mark_due();
+DROP TABLE IF EXISTS webhooks_due;
+DROP TABLE IF EXISTS ads_due;

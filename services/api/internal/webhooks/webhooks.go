@@ -21,6 +21,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"coco/services/api/internal/events"
 )
 
 // Events a store can subscribe to.
@@ -73,6 +75,7 @@ func EnqueueInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, da
 			return err
 		}
 	}
+	events.Wake(tx, events.WakeWebhooks)
 	return nil
 }
 

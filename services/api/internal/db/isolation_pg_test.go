@@ -145,12 +145,12 @@ func TestChildCannotNameAnotherTenantsParent(t *testing.T) {
 func TestTenantTablesForceRowSecurityOrArePlatform(t *testing.T) {
 	pool := testdb.Open(t)
 	platform := map[string]bool{
-		"ad_link_codes": true, "ads_linked_tenants": true, "ai_tool_tokens": true,
+		"ad_link_codes": true, "ads_due": true, "ads_linked_tenants": true, "ai_tool_tokens": true,
 		"message_links": true, "meta_channel_routes": true, "meta_outbox": true,
 		"orders_sweep_due": true, "pay_codes": true, "phone_blocks": true,
 		"phone_outcomes": true, "platform_actions": true, "platform_bans": true,
 		"store_domains": true, "subscription_notices": true,
-		"tenant_devices": true, "wa_click_tenants": true, "wa_outbox_due": true,
+		"tenant_devices": true, "wa_click_tenants": true, "wa_outbox_due": true, "webhooks_due": true,
 	}
 	rows, err := pool.Query(context.Background(), `
 		SELECT c.relname FROM pg_class c
