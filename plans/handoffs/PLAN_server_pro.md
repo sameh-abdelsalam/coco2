@@ -5,7 +5,7 @@ live server, reload rather than restart, a restart of PostgreSQL or a reboot wai
 
 - [x] S1 Read-only audit from the server, before numbers
 - [x] S2 Live events end to end, polling and repeated work
-- [ ] S3 No downtime: deploy, restart, reload, migration; single points of failure
+- [x] S3 No downtime: deploy, restart, reload, migration; single points of failure
 - [x] S4 Fixes, smallest first, one at a time, each with an undo step
 - [ ] S5 Docs, pull request, after numbers, report
 
@@ -31,4 +31,5 @@ Table with undo steps: `docs/10_SERVER_ACCESS.md` "Server review (2026-12-21)"; 
 ## Progress log
 - 2026-12-21: started.
 - 2026-12-21: live server settings fixed (live smoke fail=0 before and after); code, drill and docs in PR 225; code review: 4 findings, fixed.
+- 2026-12-21: drill green on PR 225 (old programs 164 of 1308 requests failed, new 0 of 1286). Unit 2 in PR 227 (due lists 0124, customers' pages live, early store reads); review findings fixed. Left: merge both (owner), live smoke, `install-ops.sh`, after numbers, report.
 - Left: drill and CI green, owner's yes to merge, live smoke, `install-ops.sh` again, after numbers, report.
