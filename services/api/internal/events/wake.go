@@ -14,7 +14,7 @@ const (
 	WakeMetaSend    = "meta-send"    // a reply waits to go out
 	WakeWADeliver   = "wa-deliver"   // an order message waits to go out
 	WakeWebhooks    = "webhooks"     // a webhook waits to go out
-	WakeAds         = "ads"          // an ad event waits to go out
+	WakeAds         = "ads"          // the merchant tests or retries ad events (visitors' events wait for the next look)
 )
 
 const wakeChannel = "coco:wake"

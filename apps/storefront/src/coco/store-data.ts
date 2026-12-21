@@ -44,8 +44,10 @@ const subscribe = (l: () => void) => {
 /** Grows whenever the store's data was read again: a component that uses it shows the new data. */
 export const useStoreVersion = () => useSyncExternalStore(subscribe, () => version);
 
+/** The server may answer from a copy this old (keepMin, storefront/cache.go): read after it. */
+const COPY_MS = 2_000;
 /** Visitors read again spread over this time, so one change does not bring them all at once. */
-const SPREAD_MS = 2_000;
+const SPREAD_MS = 1_500;
 /** A merchant saving many products in a row: each visitor reads at most this often. */
 const GATHER_MS = 15_000;
 
@@ -65,7 +67,7 @@ export function followStoreData(onRead: () => void): () => void {
       // The page keeps what it shows; the next change or look reads again.
     }
   };
-  const stop = follow('', () => (timer ??= setTimeout(read, Math.max(Math.random() * SPREAD_MS, last + GATHER_MS - Date.now()))), 120_000);
+  const stop = follow('', () => (timer ??= setTimeout(read, Math.max(COPY_MS + Math.random() * SPREAD_MS, last + GATHER_MS - Date.now()))), 120_000);
   return () => {
     stop();
     clearTimeout(timer);

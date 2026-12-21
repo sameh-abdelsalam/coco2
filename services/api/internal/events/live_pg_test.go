@@ -279,3 +279,24 @@ func TestWakeFollowsTheCommit(t *testing.T) {
 		t.Fatal("a committed change did not wake the worker")
 	}
 }
+
+// A sent message or ad event leaves the store's kept catalog alone; a product change does not.
+func TestVersionGrowsOnlyForTheStore(t *testing.T) {
+	testRedis(t)
+	tid := uuid.New()
+	version := func() string {
+		v, ok := events.StoreVersion(context.Background(), tid.String())
+		if !ok {
+			t.Fatal("no version")
+		}
+		return v
+	}
+	events.Publish(tid, "ads.changed", nil)
+	if v := version(); v != "0" {
+		t.Fatalf("after an ad event = %s", v)
+	}
+	events.Publish(tid, "products.changed", nil)
+	if v := version(); v != "1" {
+		t.Fatalf("after a product change = %s", v)
+	}
+}

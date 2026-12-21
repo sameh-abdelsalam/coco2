@@ -45,15 +45,24 @@ var addScript = redis.NewScript(`
 local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[1], '*', 'd', ARGV[2])
 redis.call('PEXPIRE', KEYS[1], ARGV[3])
 redis.call('PUBLISH', KEYS[1], id .. ' ' .. ARGV[2])
-redis.call('INCR', KEYS[2])
-redis.call('PEXPIRE', KEYS[2], ARGV[4])
+if ARGV[5] == '1' then
+  redis.call('INCR', KEYS[2])
+  redis.call('PEXPIRE', KEYS[2], ARGV[4])
+end
 return id`)
+
+// offStore are frequent changes that no store page can show: they leave the store's version, so a
+// busy store's kept catalog is not read again for each message or ad event sent.
+var offStore = map[string]bool{
+	"ads.changed": true, "webhooks.changed": true, "wa-log.changed": true, "inbox.message": true, "inbox.read": true,
+	"notification.created": true, "notifications.changed": true,
+}
 
 // versionTTL outlives any copy kept by the store's servers (storefront keepMax).
 const versionTTL = 7 * 24 * time.Hour
 
-// StoreVersion is how many changes the store had (any event: a dashboard write, an order step,
-// the worker): the storefront keeps its public catalog while it is unchanged (live cache,
+// StoreVersion is how many changes the store had (a dashboard write, an order step, the
+// worker; not offStore): the storefront keeps its public catalog while it is unchanged (live cache,
 // 2026-12-14). ok is false when Redis cannot say; the caller then keeps its copy for a short time.
 func StoreVersion(ctx context.Context, tid string) (version string, ok bool) {
 	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
@@ -117,7 +126,11 @@ func publish(tid string, b []byte) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
 	defer cancel()
-	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds()).Err(); err != nil {
+	grow := "1"
+	if offStore[eventName(string(b))] {
+		grow = "0"
+	}
+	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow).Err(); err != nil {
 		// The change is saved; dashboards see it on their next read or reconnect.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())

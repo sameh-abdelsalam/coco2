@@ -301,6 +301,7 @@ func (s *Store) QueueTest(ctx context.Context, tid uuid.UUID, platform string) e
 		if err := Enqueue(ctx, tx, tid, only, ev); err != nil {
 			return err
 		}
+		events.Wake(tx, events.WakeAds)
 		_, err = tx.Exec(ctx, `UPDATE ad_events SET test = true WHERE tenant_id = $1 AND event_id = $2`, tid, ev.EventID)
 		return err
 	})

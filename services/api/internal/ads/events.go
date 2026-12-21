@@ -10,8 +10,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-
-	"coco/services/api/internal/events"
 )
 
 // Store events and order signals, with CoCo Orders' own names (each platform's name is in send.go).
@@ -143,7 +141,6 @@ func Enqueue(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, ev Event
 			tid, p, ev.EventID, ev.Name, ev.OrderNumber, string(payload)); err != nil {
 			return err
 		}
-		events.Wake(tx, events.WakeAds)
 	}
 	return nil
 }
