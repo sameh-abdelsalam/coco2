@@ -80,6 +80,7 @@ jobs:
           command -v nginx >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq nginx; }
           part() { awk -v f="$1" '$0 == "cat > " f " <<'"'EOF'"'" {p = 1; next} p && /^EOF$/ {exit} p' deploy/server-setup.sh; }
           sudo mkdir -p /etc/nginx/snippets
+          sudo sed -i 's/^\s*server_tokens/#&/' /etc/nginx/nginx.conf # coco-http.conf sets it, as on the server
           part /etc/nginx/conf.d/coco-http.conf | sudo tee /etc/nginx/conf.d/coco-http.conf
           part /etc/nginx/snippets/coco-api.conf | sudo tee /etc/nginx/snippets/coco-api.conf >/dev/null
           grep -q coco_api /etc/nginx/conf.d/coco-http.conf && grep -q proxy_pass /etc/nginx/snippets/coco-api.conf
