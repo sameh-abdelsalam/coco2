@@ -2,6 +2,7 @@ import { thumb } from '../coco/images';
 import React, { useMemo } from 'react';
 import { ShoppingBag, Eye, ArrowLeft, Layers } from 'lucide-react';
 import { getLiveWebsiteCategories, productsOfCategory } from '../services/categoryService';
+import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
 
@@ -12,6 +13,7 @@ interface CategoryProductsSectionProps {
 
 const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> = ({ onSelectCategory, onSelectProduct }) => {
   const quickAdd = useQuickAdd(onSelectProduct);
+  useStoreVersion(); // the section is memoized: this shows the merchant's changes
   const brandName = getLiveStoreSettings().brandName;
   const categories = getLiveWebsiteCategories();
 

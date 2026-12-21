@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
@@ -20,13 +21,22 @@ import (
 type Handler struct {
 	svc     *Service
 	limiter ratelimit.Limiter
+	hub     *events.Hub
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
 	return &Handler{svc: svc, limiter: limiter}
 }
 
+// WithLive lets the store's open pages follow its changes.
+func (h *Handler) WithLive(hub *events.Hub) *Handler {
+	h.hub = hub
+	return h
+}
+
 func (h *Handler) Routes(r chi.Router) {
+	r.With(h.limit("live", 600, 10*time.Minute)).Get("/live", h.live) // the store's pages: "changed"
+	r.With(h.limit("live", 600, 10*time.Minute)).Get("/orders/{number}/live", h.live)
 	r.Get("/config", h.config)
 	r.Get("/page", h.page)            // a page of a full theme (name, ref, q, preview)
 	r.Get("/pages/{slug}", h.landing) // landing pages (preview link aware)
@@ -47,6 +57,24 @@ func (h *Handler) Routes(r chi.Router) {
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute), private).Get("/orders/{number}", h.trackOrder)
 	r.With(h.limit("track", 60, time.Minute), private).Post("/orders/{number}/transfer-reference", h.transferReference)
+}
+
+// live tells an open page that what it shows changed (events.ServeGuest): the order in the
+// address, or the store's catalog and settings. The page then reads its own address again.
+func (h *Handler) live(w http.ResponseWriter, r *http.Request) {
+	if h.hub == nil {
+		httpx.Error(w, http.StatusServiceUnavailable, "busy", "المتابعة المباشرة غير متاحة الآن.", nil)
+		return
+	}
+	id := ""
+	if number := chi.URLParam(r, "number"); number != "" {
+		var err error
+		if id, err = h.svc.orderID(r.Context(), storekeys.TenantID(r), number); err != nil {
+			writeError(w, err)
+			return
+		}
+	}
+	h.hub.ServeGuest(storekeys.TenantID(r).String(), id, w, r)
 }
 
 // private marks an answer that carries one customer's cart or order: no cache may keep it.

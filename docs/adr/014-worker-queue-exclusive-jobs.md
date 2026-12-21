@@ -5,7 +5,7 @@
   carts, carriers, ads, domains, notices) must survive restarts, never send twice, and keep
   working when Redis is down. Two worker copies run so one can take over.
 - **Decision:** queues are PostgreSQL outbox and due tables (`whatsapp_outbox`, `meta_outbox`,
-  `meta_inbound`, `webhook_deliveries`, `ad_events`, `wa_outbox_due`, `orders_sweep_due`),
+  `meta_inbound`, `webhook_deliveries`, `ad_events`, `wa_outbox_due`, `orders_sweep_due`, `webhooks_due`, `ads_due`; one `db.DueList` reads them),
   written in the same transaction as the change that caused them. Workers claim rows with
   `FOR UPDATE SKIP LOCKED`, retry with bounded attempts and growing waits, and every job runs
   under `db.Exclusive` (a PostgreSQL advisory lock per job name), so exactly one worker copy

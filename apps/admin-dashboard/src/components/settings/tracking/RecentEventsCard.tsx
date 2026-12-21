@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Activity, CheckCircle2, ChevronDown, Clock, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
 import { cn } from 'cn';
 import type { AdPlatform } from '@/lib/settings-store';
-import { loadAdLog, retryFailed, useAdLog } from '@/lib/api/ads-api';
+import { loadAdLog, retryFailed, useAdLog, useLiveAdLog } from '@/lib/api/ads-api';
 import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
@@ -14,6 +14,7 @@ import { OrderLink } from '@/components/data-table/record-no';
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   const { events, health, loaded } = useAdLog();
+  useLiveAdLog();
   // A failed read (loadAdLog reports it) never reads as "no events sent yet".
   const [tried, setTried] = useState(false);
   useEffect(() => {

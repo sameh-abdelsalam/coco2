@@ -1,7 +1,8 @@
 import { thumb } from '../../coco/images';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartphone, Truck } from 'lucide-react';
 import { CocoError } from '../../coco/client';
+import { follow } from '../../coco/live';
 import { formatEGP } from '../../coco/money';
 import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
@@ -16,7 +17,8 @@ interface OrderPageProps {
   onNavigateProducts: () => void;
 }
 
-const REFRESH_MS = 10_000;
+/** How often the page looks by itself while its live connection is not open. */
+const REFRESH_MS = 15_000;
 
 /** The order after checkout and "track my order": status, items, and the transfer step when needed. */
 export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHome, onNavigateProducts }) => {
@@ -58,18 +60,14 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderNumber]);
 
-  // While the transfer is awaited, the page follows the automatic check: only while it is in view
-  // (a hidden tab costs no reads), and at once when the customer comes back to it.
+  // The page follows its order live: the payment's confirmation, the shipping steps.
+  const shown = order?.orderNumber;
+  const phoneNow = useRef(phone);
+  phoneNow.current = phone;
   useEffect(() => {
-    if (!order?.awaitingTransfer) return;
-    const look = () => document.visibilityState === 'visible' && load(order.orderNumber, normalizeEgyptianPhone(phone), true);
-    const timer = setInterval(look, REFRESH_MS);
-    document.addEventListener('visibilitychange', look);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', look);
-    };
-  }, [order?.awaitingTransfer, order?.orderNumber, phone, load]);
+    if (!shown) return;
+    return follow(`/orders/${encodeURIComponent(shown)}`, () => load(shown, normalizeEgyptianPhone(phoneNow.current), true), REFRESH_MS);
+  }, [shown, load]);
 
   const submitLookup = (e: React.FormEvent) => {
     e.preventDefault();

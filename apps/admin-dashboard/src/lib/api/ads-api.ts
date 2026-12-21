@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { API_URL, api, errorMessage } from '@/lib/api/client';
 import type { AdPlatform, TrackingEvent } from '@/lib/settings-store';
 import { notify } from '@/lib/notify';
+import { useLiveTick } from '@/lib/live-areas';
 
 /**
  * Ad tracking on the API (`/admin/ads/*`, owner, 2026-11-28, A3): the log of events
@@ -45,21 +46,29 @@ export function useAdLog(): LogState {
   );
 }
 
-export async function loadAdLog(): Promise<void> {
+/** Keeps the log live: the worker announces every batch it sends. */
+export function useLiveAdLog(): void {
+  const tick = useLiveTick('ads');
+  useEffect(() => {
+    if (tick) void loadAdLog(true);
+  }, [tick]);
+}
+
+/** quiet: a background read that fails says nothing and keeps what is shown. */
+export async function loadAdLog(quiet = false): Promise<void> {
   try {
     const res = await api<{ data: AdEvent[]; health: AdHealth }>('GET', '/admin/ads/events?limit=50');
     setLog({ events: res.data, health: res.health, loaded: true });
   } catch (e) {
-    notify.error('تعذّر تحميل سجل الأحداث', { description: errorMessage(e) });
+    if (!quiet) notify.error('تعذّر تحميل سجل الأحداث', { description: errorMessage(e) });
   }
 }
 
-/** Sends a test event to one platform; its answer shows in the log a few seconds later. */
+/** Sends a test event to one platform; its answer shows in the log as soon as the platform gives it. */
 export async function testPlatform(platform: AdPlatform): Promise<void> {
   try {
     const res = await api<{ message: string }>('POST', `/admin/ads/test/${platform}`);
     notify.success(res.message);
-    setTimeout(loadAdLog, 6000);
   } catch (e) {
     notify.error('تعذّر إرسال الحدث التجريبي', { description: errorMessage(e) });
   }
@@ -70,7 +79,6 @@ export async function retryFailed(): Promise<void> {
   try {
     const res = await api<{ data: { queued: number } }>('POST', '/admin/ads/events/retry');
     notify.success(`أُعيد ${res.data.queued} حدث إلى قائمة الإرسال`);
-    setTimeout(loadAdLog, 6000);
   } catch (e) {
     notify.error('تعذّرت إعادة المحاولة', { description: errorMessage(e) });
   }

@@ -43,3 +43,30 @@ func TestWrongKeysStopTheAddress(t *testing.T) {
 		t.Fatalf("after the limit = %d, database asked %d times", c, v.asked)
 	}
 }
+
+type oneKey struct{}
+
+func (oneKey) Verify(_ context.Context, key string) (Caller, error) {
+	if key != "pk_live_1" && key != "sk_live_1" {
+		return Caller{}, ErrInvalidKey
+	}
+	return Caller{}, nil
+}
+
+// EventSource sends no header: only the live routes read the key from the address, and only a public one.
+func TestKeyInTheAddress(t *testing.T) {
+	h := RequireStore(oneKey{}, nil)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	for target, want := range map[string]int{
+		"/storefront/live?key=pk_live_1":             http.StatusOK,
+		"/storefront/orders/OR-1/live?key=pk_live_1": http.StatusOK,
+		"/storefront/live?key=sk_live_1":             http.StatusUnauthorized,
+		"/storefront/live":                           http.StatusUnauthorized,
+		"/storefront/orders/OR-1?key=pk_live_1":      http.StatusUnauthorized,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", target, nil))
+		if rec.Code != want {
+			t.Errorf("%s = %d, want %d", target, rec.Code, want)
+		}
+	}
+}

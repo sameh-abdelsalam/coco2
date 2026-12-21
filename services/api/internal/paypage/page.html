@@ -126,13 +126,27 @@ async function load() {
       load.sig = sig;
     }
     load.last = d;
-    if (d.state === 'paid' || d.state === 'closed') return;
+    if (d.state === 'paid' || d.state === 'closed') { if (live) live.close(); return; }
   } catch (e) { /* offline: try again */ }
   clearTimeout(timer);
-  timer = setTimeout(load, 4000);
+  // The live stream says at once when the order changes; these looks are only the safety net, and
+  // quicker while the stream is not open (an old browser, a full server).
+  if (!document.hidden) timer = setTimeout(load, live && live.readyState === 1 ? 60000 : 5000);
 }
+// One quiet connection while the page is in view: any message means read the order again (the
+// first too: it may have moved between the page's read and this connection).
+let live, since = '';
+function listen() {
+  if (live) live.close();
+  live = null;
+  if (document.hidden || !window.EventSource || (load.last && (load.last.state === 'paid' || load.last.state === 'closed'))) return;
+  live = new EventSource(api + '/live' + (since ? '?since=' + encodeURIComponent(since) : ''));
+  live.onmessage = (e) => { since = e.lastEventId || since; load(); };
+}
+document.addEventListener('visibilitychange', () => { listen(); if (!document.hidden) load(); });
 setInterval(() => { const el = document.getElementById('left'); if (el && load.last && load.last.deadline) el.textContent = left(load.last.deadline); }, 1000);
 load();
+listen();
 </script>
 </body>
 </html>

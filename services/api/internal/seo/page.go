@@ -23,6 +23,7 @@ import (
 
 	"coco/services/api/internal/domains"
 	"coco/services/api/internal/storefront"
+	"coco/services/api/internal/storekeys"
 )
 
 // PageData is what a store page head is written from (storefront.Service).
@@ -43,6 +44,26 @@ type Head struct {
 func (h *Handler) WithPages(data PageData, index string) *Handler {
 	h.pages, h.index = data, &indexFile{path: index}
 	return h
+}
+
+// WithStore writes the store's name and public key in the page, so the store app reads its data at
+// once, while its code still downloads, instead of asking for the key first.
+func (h *Handler) WithStore(find func(ctx context.Context, host string) (storekeys.PublicStore, error)) *Handler {
+	h.store = find
+	return h
+}
+
+// storeTag is that line; "" (a paused store, a failed read) leaves the app to ask by itself.
+func (h *Handler) storeTag(ctx context.Context, host string) string {
+	if h.store == nil {
+		return ""
+	}
+	s, err := h.store(ctx, host)
+	if err != nil {
+		return ""
+	}
+	j, _ := json.Marshal(s) // Marshal escapes < and >, so a name cannot end the script
+	return "<script>window.cocoStore = " + string(j) + "</script>\n"
 }
 
 // WithOldLinks answers the addresses of a store's previous website with its new pages.
@@ -129,7 +150,7 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	if missing && !strings.Contains(query, "page_preview=") { // a draft landing page opens by its preview link
 		w.WriteHeader(http.StatusNotFound) // the app shows its "not found"
 	}
-	_, _ = w.Write([]byte(Inject(index, head)))
+	_, _ = w.Write([]byte(strings.Replace(Inject(index, head), "</head>", h.storeTag(r.Context(), host)+"</head>", 1)))
 }
 
 // moved sends the visitor and search engines to the page's address for good, with the query (ad

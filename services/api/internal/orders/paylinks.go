@@ -154,6 +154,20 @@ func (s *Store) payOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, token st
 	return id, err
 }
 
+// OrderOfPayLink finds the store and order of a payment link (the page's live stream).
+func (s *Store) OrderOfPayLink(ctx context.Context, token string) (tid uuid.UUID, orderID string, err error) {
+	token = normalizeToken(token)
+	tid, ok := s.tenantOfToken(ctx, token)
+	if !ok {
+		return uuid.Nil, "", ErrPayLinkNotFound
+	}
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		orderID, err = s.payOrder(ctx, tx, tid, token)
+		return err
+	})
+	return tid, orderID, err
+}
+
 // PayInfoByToken reads the payment page of a link.
 func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, error) {
 	token = normalizeToken(token)

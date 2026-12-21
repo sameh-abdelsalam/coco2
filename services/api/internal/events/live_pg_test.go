@@ -101,6 +101,21 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	}
 	last := ids[len(ids)-1][1]
 
+	// A customer's order page hears about its own order only, and only that it changed.
+	guest := func(orderID string) string {
+		c, stop := context.WithTimeout(ctx, 300*time.Millisecond)
+		defer stop()
+		rec := httptest.NewRecorder()
+		hub.ServeGuest(tid, orderID, rec, httptest.NewRequest("GET", "/live?since="+ids[0][1], nil).WithContext(c))
+		return rec.Body.String()
+	}
+	if b := guest(o.ID); !strings.Contains(b, `{"event":"changed"}`) || strings.Contains(b, o.OrderNumber) {
+		t.Fatalf("the order's page got: %s", b)
+	}
+	if b := guest(uuid.NewString()); strings.Contains(b, "changed") {
+		t.Fatalf("another order's page got: %s", b)
+	}
+
 	// Two changes while the dashboard is away: it gets exactly those on reconnect.
 	for _, n := range []string{"#MISSED-1", "#MISSED-2"} {
 		if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {

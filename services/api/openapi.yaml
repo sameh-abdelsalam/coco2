@@ -238,6 +238,21 @@ paths:
         - { name: number, in: path, required: true, schema: { type: string } }
         - { name: phone, in: query, required: false, schema: { type: string } }
       responses: { "200": { description: Order tracking }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/live:
+    get:
+      summary: "Live stream (EventSource) of the store's pages: a \"changed\" message means read the catalog and settings again. The public key goes in the address"
+      parameters:
+        - { name: key, in: query, required: true, schema: { type: string }, description: "The public store key (EventSource sends no headers)" }
+        - { name: since, in: query, required: false, schema: { type: string }, description: "The last message id seen, to get what was missed" }
+      responses: { "200": { description: "text/event-stream" }, "429": { $ref: "#/components/responses/Problem" } }
+  /storefront/orders/{number}/live:
+    get:
+      summary: "Live stream (EventSource) of one order: a \"changed\" message means read the order again"
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+        - { name: key, in: query, required: true, schema: { type: string } }
+        - { name: since, in: query, required: false, schema: { type: string } }
+      responses: { "200": { description: "text/event-stream" }, "404": { $ref: "#/components/responses/Problem" } }
   /storefront/orders/{number}/transfer-reference:
     post:
       summary: The customer sends the wallet transaction number of their transfer

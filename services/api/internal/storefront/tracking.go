@@ -96,14 +96,26 @@ func trackedOf(v orders.OrderView, fullPhone bool) TrackedOrder {
 	return t
 }
 
+func idOfNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number string) (id string, err error) {
+	err = tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, strings.ToUpper(strings.TrimSpace(number))).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return id, err
+}
+
+func (s *Service) orderID(ctx context.Context, tid uuid.UUID, number string) (id string, err error) {
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		id, err = idOfNumber(ctx, tx, tid, number)
+		return err
+	})
+	return id, err
+}
+
 // orderByNumber finds an order by its number. A phone, when given, must be the order's (main or
 // extra), so a wrong pair answers "not found" as before.
 func (s *Service) orderByNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number, phone string) (orders.OrderView, error) {
-	var id string
-	err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, strings.ToUpper(strings.TrimSpace(number))).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return orders.OrderView{}, ErrNotFound
-	}
+	id, err := idOfNumber(ctx, tx, tid, number)
 	if err != nil {
 		return orders.OrderView{}, err
 	}
