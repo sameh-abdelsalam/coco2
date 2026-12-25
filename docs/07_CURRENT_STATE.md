@@ -67,6 +67,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Real shipping prices and the real catalog (owner).
 
 **Waiting on the owner's decision**
+- Guided setup in `/settings`: one page that walks a new merchant through the settings in order (the settings themselves became steps on 2026-12-25).
 - Should the return rate change the customer tier; should one refused first order make a customer critical.
 - A daily totals table for reports of very big stores.
 - Second server (F-1136) and the Google Play release key and account (F-1016).
@@ -83,6 +84,9 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.
 - Store speed measured on a real phone.
+
+**Speed**
+- Live cache stage 3: the server sends the ids an order step touched, so only those records are read again.
 
 **WhatsApp and messages** (`docs/15`)
 - One thread per customer for every message (confirmation and recovery replies, inbox).

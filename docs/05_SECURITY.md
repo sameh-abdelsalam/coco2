@@ -57,9 +57,9 @@ The owner may do everything. A member has only the permissions the owner ticked;
 | Permission | Opens | Support | Warehouse | Accounting | Supervisor |
 | --- | --- | --- | --- | --- | --- |
 | `orders.view` | orders, their pay link, shipments, incoming transfers | yes | yes | yes | yes |
-| `orders.edit` | create, edit and delete an order, resend its message | yes | | | yes |
-| `orders.confirm` | confirm, cancel, reopen, release or refuse a suspect order | yes | | | yes |
-| `orders.fulfil` | prepare, ship, deliver, refuse, return, exchange, lost | | yes | | yes |
+| `orders.edit` | create, edit and delete an order, send a lost order again | yes | | | yes |
+| `orders.confirm` | send the confirmation message, confirm, cancel, reopen, release or refuse a suspect order | yes | | | yes |
+| `orders.fulfil` | prepare, ship, deliver, refuse, return, exchange, lost, send a lost order again | | yes | | yes |
 | `money.transfers` | confirm a transfer by hand, switch to cash on delivery, refund, compensation | | | yes | yes |
 | `money.collections` | carriers' collections and remittances | | | yes | yes |
 | `returns.view` | returns and damaged goods | | yes | yes | yes |
@@ -73,7 +73,7 @@ The owner may do everything. A member has only the permissions the owner ticked;
 | `ads.manage` | ads and tracking | | | | yes |
 | `reports.view` | reports and the home page's numbers | | | | yes |
 | `inbox.reply` | read and answer messages | yes | | | yes |
-| `settings.manage` | store settings, payment and shipping methods | | | | |
+| `settings.manage` | payment and shipping methods, pictures, old links; saving the store settings is the owner's only | | | | |
 
 - A new member with no role starts with `orders.view`, `orders.edit`, `orders.confirm`, `orders.fulfil`, `catalog.view`, `customers.view` (`DefaultMemberPermissions`).
 - Open to every signed-in member: settings and theme (read), the counters, notifications, the list of payment and shipping methods (read), import templates, linking a CoCo Pay phone, the manager's code.
