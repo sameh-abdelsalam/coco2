@@ -76,7 +76,8 @@ class CocoService : Service() {
                         SmsInbox.since(applicationContext, call.argument<List<String>>("senders") ?: emptyList(), call.argument<Number>("since")?.toLong() ?: Long.MAX_VALUE)
                     )
                     "notificationAccess" -> result.success(
-                        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(applicationContext).contains(packageName)
+                        if (NotificationApps.chosenLabels(applicationContext).isEmpty()) null
+                        else androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(applicationContext).contains(packageName)
                     )
                     "status" -> { line = call.argument<String>("line") ?: ""; update(online); result.success(null) }
                     else -> result.notImplemented()

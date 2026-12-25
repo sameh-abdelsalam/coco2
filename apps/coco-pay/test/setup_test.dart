@@ -2,12 +2,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/setup/device.dart';
+import 'package:coco_pay/setup/permissions.dart';
 import 'package:coco_pay/setup/setup_store.dart';
 import 'package:coco_pay/templates/receipt_template.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApi extends ApiClient {
-  _FakeApi({this.fail = false});
+  _FakeApi({this.fail = false, this.answer = const {}});
+  final Map<String, dynamic> answer;
+
+  @override
+  Future<Map<String, dynamic>> get(String path) async => answer;
   final bool fail;
   var puts = 0;
 
@@ -87,6 +92,54 @@ void main() {
     await setup.chooseSenders(const ['VF-Cash']);
     expect(calls.single.$1, 'setSenders');
     expect((calls.single.$2 as Map)['senders'], ['VF-Cash']);
+  });
+
+  test('InstaPay addresses are offered beside wallet numbers', () async {
+    Map<String, Object> app(String id, List<String> accounts) => {'id': id, 'name': id, 'kind': 'payment', 'installed': true, 'settings': {'accounts': accounts}};
+    final wallets = await fetchWalletNumbers(_FakeApi(answer: {
+      'data': [
+        app('vodafone_cash', ['01012345678', 'not a number']),
+        app('instapay', ['store@instapay', '01012345678@instapay', '01112345678', '']),
+      ],
+    }));
+    expect(wallets.map((w) => (w.number, w.appId)), [('01012345678', 'vodafone_cash'), ('store@instapay', 'instapay'), ('01012345678@instapay', 'instapay'), ('01112345678', 'instapay')]);
+  });
+
+  test('a restored setup chooses its notification apps on the phone again', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    Object? chosen;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('coco/device'), (call) async {
+      if (call.method == 'chooseNotificationApps') chosen = (call.arguments as Map)['packages'];
+      return call.method != 'notificationApps'
+          ? null
+          : [
+              {'package': 'com.instapay', 'label': 'InstaPay', 'chosen': false, 'icon': null},
+              {'package': 'com.game', 'label': 'Game', 'chosen': false, 'icon': null},
+            ];
+    });
+    final setup = SetupStore()
+      ..api = (_FakeApi(answer: {
+        'from': 'phone',
+        'data': {'senders': ['VF-Cash', 'InstaPay']},
+      })..authorization = 'Device k');
+    await setup.syncWithServer();
+    expect(setup.senders, ['VF-Cash', 'InstaPay']);
+    expect(chosen, ['com.instapay']);
+  });
+
+  test('notification access is missing only once an app is chosen', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('flutter.baseflow.com/permissions/methods'), (call) async => 1);
+    var apps = <String>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('coco/device'), (call) async => call.method == 'chosenAppLabels' ? apps : false);
+    final perms = PermissionsState();
+    await perms.refresh();
+    expect(perms.allGranted, isTrue);
+    apps = ['InstaPay'];
+    await perms.refresh();
+    expect(perms.missing, 1);
   });
 
   test('ready needs a template for every chosen sender, not just any template', () {

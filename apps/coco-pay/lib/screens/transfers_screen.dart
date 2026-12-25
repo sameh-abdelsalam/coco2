@@ -13,8 +13,11 @@ import '../widgets/list_row.dart';
 /// Transfers read on this phone and where each stands (written by the background reader), and the
 /// messages that need the amount and number marked. Refreshed every few seconds while open.
 class TransfersScreen extends StatefulWidget {
-  const TransfersScreen({super.key, required this.setup});
+  const TransfersScreen({super.key, required this.setup, this.searching = false});
   final SetupStore setup;
+
+  /// The search box is open (the header's search button).
+  final bool searching;
 
   @override
   State<TransfersScreen> createState() => _TransfersScreenState();
@@ -24,6 +27,13 @@ class _TransfersScreenState extends State<TransfersScreen> {
   static const _device = MethodChannel('coco/device');
   ReceiptLog? _log;
   Timer? _timer;
+  String _query = '';
+
+  @override
+  void didUpdateWidget(TransfersScreen old) {
+    super.didUpdateWidget(old);
+    if (!widget.searching) _query = ''; // a closed box never hides transfers
+  }
 
   @override
   void initState() {
@@ -59,6 +69,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
   @override
   Widget build(BuildContext context) {
     final log = _log;
+    final found = findReceipts(log?.receipts ?? const [], _query);
     return RefreshIndicator(
       color: CocoColors.brand,
       onRefresh: () async {
@@ -67,7 +78,18 @@ class _TransfersScreenState extends State<TransfersScreen> {
         await _load();
       },
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
-        if (log != null && log.unread.isNotEmpty) ...[
+        if (widget.searching) ...[
+          TextField(
+            autofocus: true,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: const InputDecoration(
+              hintText: 'المبلغ أو رقم العملية أو الموبايل أو الطلب',
+              prefixIcon: Icon(LucideIcons.search, size: 18, color: CocoColors.muted),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_query.trim().isEmpty && log != null && log.unread.isNotEmpty) ...[
           _Section(title: 'مطلوب تحديد النصوص', count: log.unread.length, amber: true),
           for (final u in log.unread.reversed) _UnreadCard(unread: u, onMark: () => _mark(u)),
           const SizedBox(height: 8),
@@ -80,9 +102,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
             title: 'لا توجد تحويلات بعد',
             message: 'عند وصول رسالة استلام من الجهات المختارة يقرؤها الهاتف ويرسلها للمطابقة، وتظهر هنا.',
           )
+        else if (found.isEmpty)
+          const EmptyCard(icon: LucideIcons.search, title: 'لا توجد نتائج', message: 'اكتب المبلغ أو رقم العملية أو رقم الموبايل أو رقم الطلب.')
         else ...[
-          _Section(title: 'التحويلات المقروءة', count: log.receipts.length),
-          for (final r in log.receipts) _ReceiptCard(receipt: r),
+          _Section(title: 'التحويلات المقروءة', count: found.length),
+          for (final r in found) _ReceiptCard(receipt: r),
         ],
       ]),
     );

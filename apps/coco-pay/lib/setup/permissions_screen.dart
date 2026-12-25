@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 import '../theme/coco_theme.dart';
 import '../widgets/appear.dart';
@@ -65,6 +66,15 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       : 'امنح الصلاحيات الناقصة ليعمل التأكيد التلقائي. لا يقرأ التطبيق إلا ما يخص التحويلات.',
                 ),
                 for (final p in permList) _PermCard(info: p, granted: perms.granted[p.id] ?? false, onGrant: () => perms.request(p.id)),
+                const SizedBox(height: 6),
+                // Android closes notification access for an app installed from a file until it is
+                // allowed on the app's own page; Xiaomi, Oppo, Huawei... keep auto-start there too.
+                const Text(
+                  'إذا رفض الهاتف صلاحية أو أوقف التطبيق بعد إغلاقه، افتح صفحة التطبيق في إعدادات الهاتف: من القائمة أعلى الصفحة اختر «السماح بالإعدادات المحظورة»، وفعّل «التشغيل التلقائي» إن وُجد.',
+                  style: TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.6),
+                ),
+                const SizedBox(height: 4),
+                const Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: openAppSettings, child: Text('فتح صفحة التطبيق'))),
               ]),
             ),
           ),

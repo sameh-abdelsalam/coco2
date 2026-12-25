@@ -69,12 +69,11 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       if (!mounted) return;
-      final fieldError = e.code == 'invalid_credentials' || e.fields.isNotEmpty;
       setState(() {
         _phoneError = e.fields['phone'];
         _passwordError = e.fields['password'] ?? (e.code == 'invalid_credentials' ? e.message : null);
       });
-      if (fieldError) {
+      if (_phoneError != null || _passwordError != null) {
         nav.pop(); // the message shows under its field
       } else {
         sheet.value = CocoSheet(tone: SheetTone.error, title: 'تعذّر تسجيل الدخول', message: e.message, action: 'حسنًا');

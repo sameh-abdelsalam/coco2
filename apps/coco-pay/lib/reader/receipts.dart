@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../templates/receipt_template.dart' show latinDigits;
+
 /// What the phone read and where each receipt stands, kept on the phone (shared by the background
 /// reader, which writes, and the screens, which read). Two lists: receipts that were read (sent,
 /// waiting for the internet, matched to an order...) and messages from a chosen sender that no
@@ -144,6 +146,15 @@ class Unread {
         subId: (m['subId'] as num?)?.toInt() ?? -1,
         late: m['late'] == true,
       );
+}
+
+/// The receipts holding [query] in the amount, the transaction, transfer or order number, the mobile
+/// or the sender. An empty query finds all; Arabic digits are read as English ones.
+List<Receipt> findReceipts(List<Receipt> all, String query) {
+  final q = latinDigits(query).trim().toLowerCase();
+  return all
+      .where((r) => [formatAmount(r.amountPiasters), formatAmount(r.amountPiasters).replaceAll(',', ''), r.reference, r.number, r.orderNumber, r.phone, r.sender].any((v) => v.toLowerCase().contains(q)))
+      .toList();
 }
 
 class ReceiptLog {

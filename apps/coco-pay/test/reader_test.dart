@@ -235,7 +235,20 @@ void main() {
         sent('two-days', now.subtract(const Duration(days: 2))),
         sent('eight-days', now.subtract(const Duration(days: 8))),
         sent('today', now),
+        sent('paid', now.subtract(const Duration(days: 1))).copyWith(state: ReceiptState.matched, orderId: 'o1'),
+        sent('paid-known', now).copyWith(state: ReceiptState.matched, orderId: 'o2', orderNumber: 'OR-1002'),
       ];
-    expect(openReceiptIds(log, now), ['today', 'two-days']);
+    expect(openReceiptIds(log, now), ['today', 'paid', 'two-days']);
+  });
+
+  test('the search finds a transfer by amount, numbers or mobile, Arabic digits too', () {
+    Receipt r(int piasters, String ref, String phone) =>
+        Receipt(sender: 'VF-Cash', channel: 'vodafone_cash', amountPiasters: piasters, reference: ref, receivedAt: DateTime.utc(2026), state: ReceiptState.sent, phone: phone);
+    final all = [r(125000, '111222', '01011111111'), r(30000, '333444', '01022222222')];
+    expect(findReceipts(all, ''), hasLength(2));
+    for (final q in ['1250', '1,250', '١٢٥٠', '111222', ' 01011111111 ']) {
+      expect(findReceipts(all, q).single.reference, '111222', reason: q);
+    }
+    expect(findReceipts(all, '999'), isEmpty);
   });
 }
