@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
@@ -128,7 +129,7 @@ const ReturnsList: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('returns'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -159,7 +160,7 @@ const ReturnsList: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث برقم الطلب أو اسم العميل أو الموبايل..."
-        primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
+        primaryAction={canEdit('returns') ? { label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) } : undefined}
       />
 
       <Card icon={Undo2} title="ملخص المرتجعات" description="تكلفة شحن المرتجعات في الفترة، ومن يتحملها، والمبالغ المستحقة لك وعليك." bodyClassName="p-3 sm:p-4">

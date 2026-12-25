@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { openPage } from '@/lib/notify';
 import { Card } from '@/components/ui/card';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
@@ -96,27 +97,31 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         }
         actions={
           <>
-            <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={detailsPrimaryBtn}>
-              <Pencil className="w-3.5 h-3.5" />
-              تعديل الطلب
-            </button>
+            {canEdit('orders') && (
+              <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={detailsPrimaryBtn}>
+                <Pencil className="w-3.5 h-3.5" />
+                تعديل الطلب
+              </button>
+            )}
             <button type="button" onClick={printLabel} className={detailsSecondaryBtn}>
               <Printer className="w-3.5 h-3.5" />
               طباعة البوليصة
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                pin.guard(true, 'حذف الطلب', (actor) => {
-                  deletePin.current = actor.pin;
-                  setConfirmDelete(true);
-                })
-              }
-              className={detailsDangerBtn}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              حذف
-            </button>
+            {canEdit('orders') && (
+              <button
+                type="button"
+                onClick={() =>
+                  pin.guard(true, 'حذف الطلب', (actor) => {
+                    deletePin.current = actor.pin;
+                    setConfirmDelete(true);
+                  })
+                }
+                className={detailsDangerBtn}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                حذف
+              </button>
+            )}
           </>
         }
       >

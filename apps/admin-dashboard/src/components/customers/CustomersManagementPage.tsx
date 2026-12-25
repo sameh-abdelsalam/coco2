@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
@@ -96,7 +97,7 @@ const CustomersList: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, CUSTOMER_CSV_COLUMNS, `customers-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('customers'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -127,7 +128,7 @@ const CustomersList: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم العميل أو رقم الموبايل أو المحافظة..."
-        primaryAction={{ label: 'إضافة عميل', icon: Plus, onClick: () => navigate('/customers/new') }}
+        primaryAction={canEdit('customers') ? { label: 'إضافة عميل', icon: Plus, onClick: () => navigate('/customers/new') } : undefined}
       />
 
       {/* Filters card */}

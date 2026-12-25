@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { can } from '@/lib/api/session';
 import { countWords } from '@/lib/count-words';
 import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
@@ -141,8 +143,15 @@ export const OrdersManagementPage: React.FC = () => {
   };
 
   const selectionActions: TableAction[] = [
-    { id: 'status', label: 'تغيير الحالة', icon: ListChecks, variant: 'primary', onRun: () => setChangingStatus(selection.selectedRows) },
-    { id: 'ship', label: 'تسليم لشركة الشحن', icon: Truck, variant: 'primary', onRun: () => setShipping(selection.selectedRows) },
+    {
+      id: 'status',
+      hidden: !can('orders.confirm') && !can('orders.fulfil'),
+      label: 'تغيير الحالة',
+      icon: ListChecks,
+      variant: 'primary',
+      onRun: () => setChangingStatus(selection.selectedRows),
+    },
+    { id: 'ship', hidden: !can('orders.fulfil'), label: 'تسليم لشركة الشحن', icon: Truck, variant: 'primary', onRun: () => setShipping(selection.selectedRows) },
     { id: 'print', label: 'طباعة البوالص', icon: Printer, variant: 'primary', onRun: handlePrintLabels },
     { id: 'courier-sheet', label: 'كشف المندوب', icon: ClipboardList, variant: 'primary', onRun: () => printOrdersCourierSheet(selection.selectedRows) },
     {
@@ -153,6 +162,7 @@ export const OrdersManagementPage: React.FC = () => {
     },
     {
       id: 'delete',
+      hidden: !canEdit('orders'),
       label: 'حذف',
       icon: Trash2,
       variant: 'destructive',
@@ -186,9 +196,9 @@ export const OrdersManagementPage: React.FC = () => {
         search={filters.search}
         onSearchChange={filters.setSearch}
         searchPlaceholder="ابحث برقم الطلب، اسم العميل، الهاتف، أو كود التتبع..."
-        primaryAction={{ label: 'إنشاء طلب', icon: Plus, onClick: () => navigate('/orders/new') }}
+        primaryAction={canEdit('orders') ? { label: 'إنشاء طلب', icon: Plus, onClick: () => navigate('/orders/new') } : undefined}
       >
-        <ImportButton spec={ORDER_IMPORT} />
+        {canEdit('orders') && <ImportButton spec={ORDER_IMPORT} />}
       </DataTableToolbar>
 
       <FiltersCard

@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import { CatalogTabs } from '@/components/products/CatalogTabs';
 import { todayISO } from '@/lib/order-dates';
@@ -85,7 +86,7 @@ export const CategoriesManagementPage: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, csvColumns, `categories-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('categories'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -106,7 +107,7 @@ export const CategoriesManagementPage: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم الفئة أو الرابط..."
-        primaryAction={{ label: 'إضافة فئة', icon: Plus, onClick: () => navigate('/categories/new') }}
+        primaryAction={canEdit('categories') ? { label: 'إضافة فئة', icon: Plus, onClick: () => navigate('/categories/new') } : undefined}
       />
 
       {/* Filters card */}

@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { ChevronDown, Eye, Pencil, Trash2 } from 'lucide-react';
@@ -70,15 +71,17 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         </td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              title="تعديل المنتج"
-              aria-label={`تعديل ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('products') && (
+              <button
+                type="button"
+                onClick={onEdit}
+                title="تعديل المنتج"
+                aria-label={`تعديل ${p.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onView}
@@ -88,15 +91,17 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              title="حذف المنتج"
-              aria-label={`حذف ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('products') && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title="حذف المنتج"
+                aria-label={`حذف ${p.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </td>
       </tr>

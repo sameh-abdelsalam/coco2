@@ -50,8 +50,9 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Sidebar: platform name "CoCo Orders" (`platform-brand.tsx`); red counters (owner 2026-12-10): waiting work
   (`usePendingCounts`, `GET /admin/attention`) plus the page's unread notifications (`byPage`); a click opens the waiting tab, or the
   page's «الإشعارات» tab when only notifications wait; the footer shows the member's two-part name and a logout button (API mode
-  only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
-  the API refuses them anyway.
+  only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`),
+  and so are the add, edit, delete and order step buttons they may not use (`lib/permissions.ts`) and the home figures without
+  `reports.view`; the API refuses them anyway. Signing out or in reaches every open tab (`coco-session` channel).
 - Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
   mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code by email until Meta approves the
   WhatsApp code template, then on WhatsApp from the platform number (`PLATFORM_WA_CODES=on`) (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
@@ -186,7 +187,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   `/customers/<id>` (`CustomerDetailsPage`: totals and tier, WhatsApp and call, contact and address,
   rating with what is needed before shipping, the newest 30 orders), laid out like the order's page
   with the shared `DetailsHeader`. The old preview windows are gone. A sub-page (details, edit, new)
-  now needs the same permission as its module (`pageAllowed`).
+  now needs the same permission as its module (`pageAllowed`); new and edit need the module's editing one.
 - Screens changed 2026-12-01 (owner): block and unblock a customer with a reason from the customer's
   page and the order's page (`BlockCustomerButton`; an automatic block shows no button); the order's
   product search lists every variant with its SKU, stock and price and finds by product name, variant,

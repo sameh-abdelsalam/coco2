@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -147,15 +148,17 @@ export function OrderRow({
 
       <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
         <div className="inline-flex items-center justify-center gap-1 mx-auto">
-          <button
-            type="button"
-            onClick={onEdit}
-            title="تعديل الطلب"
-            aria-label={`تعديل الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-[var(--c-text)] border-[var(--c-line)]`}
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
+          {canEdit('orders') && (
+            <button
+              type="button"
+              onClick={onEdit}
+              title="تعديل الطلب"
+              aria-label={`تعديل الطلب ${order.orderNumber}`}
+              className={`${actionButton} text-[var(--c-text)] border-[var(--c-line)]`}
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onPreview}
@@ -165,9 +168,11 @@ export function OrderRow({
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={onDelete} title="حذف الطلب" aria-label={`حذف الطلب ${order.orderNumber}`} className={`${actionButton} text-rose-600 border-rose-200`}>
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {canEdit('orders') && (
+            <button type="button" onClick={onDelete} title="حذف الطلب" aria-label={`حذف الطلب ${order.orderNumber}`} className={`${actionButton} text-rose-600 border-rose-200`}>
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </td>
     </tr>
