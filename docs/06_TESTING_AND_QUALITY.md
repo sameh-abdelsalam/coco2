@@ -17,9 +17,13 @@ setting, not something in this repo; merging into `main` deploys.
 | docs (every pull request) | `node tools/docs-check.mjs` only; copy rules run in the three web jobs, not on docs |
 | `deploy/`, `tools/`, hooks, `apps/coco-js`, `e2e/` | shell scripts parse (`bash -n`), node scripts parse (`node --check`, including `apps/coco-js/coco.js`) |
 
-`e2e.yml` (every pull request): Playwright on the real API, worker, PostgreSQL, Redis and dashboard:
-accounts, orders, returns, reports equal real orders to the piaster, parallel deliveries keep stock and
-amounts exact, store isolation, wrong input and double submit never a server error, and every dashboard and store page on a phone, a tablet and a computer: nothing sticks out of the screen, no serious accessibility fault by axe (`screens.spec.ts`, 2026-12-25) (`e2e/`).
+`e2e.yml` (every pull request): Playwright on the real API, worker, PostgreSQL, Redis, dashboard and store (`e2e/`):
+sign-up, sign-in and sign-out in two tabs; an ended plan closes the dashboard and a renewal opens it; a team member sees
+only what they may; orders, returns and 300 random steps keep every amount exact; parallel deliveries, refunds and
+returns count once; reports equal real orders to the piaster; stores never reach each other; wrong input is never a
+server error; the store checkout with a discount code, the back button and the picture check; every settings step saves;
+live lists; every dashboard and store page on a phone, a tablet and a computer sticks out nowhere and has no serious
+accessibility fault by axe.
 
 ## 2. Other runs
 
