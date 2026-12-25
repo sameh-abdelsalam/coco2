@@ -219,8 +219,8 @@ Settings that `server-setup.sh` alone would not explain, and where the file befo
 Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run everything
 with sudo (a user with only the deploy's commands is the tighter choice).
 
-Unused, the owner decides: PostgreSQL 16 (stopped), the load-test cluster `18/load` (5.9 GB) and `/opt/coco-loadtest`
-(1 GB), `/var/www/coco/store*`, `/root/koko-*` and the old dumps in `/var/backups` and `/var/lib/postgresql`.
+Unused and small, kept (the load-test cluster and `/opt/coco-loadtest`, 6.9 GB, were deleted 2026-12-25): PostgreSQL 16
+(stopped), `/var/www/coco/store*`, `/root/koko-*` and the old dumps in `/var/backups` and `/var/lib/postgresql`.
 
 ### Single points of failure
 
