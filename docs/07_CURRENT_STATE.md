@@ -367,6 +367,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 
 **Orders, customers, shipping**
 - Suspect orders: all stages built in `plans/handoffs/PLAN_suspect_orders.md`.
+- Store cart and order steps reworked (2026-12-25): docs/02 section 3.
 - Products table shows draft or published.
 
 **Security**
