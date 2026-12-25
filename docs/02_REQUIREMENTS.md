@@ -351,6 +351,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Never held: a trusted or good number (store or platform), an order paid in advance, an order made in the dashboard. A failure in the check lets the order through.
 - Page «الطلبات المشكوك فيها»: the reason, the first order, and the decisions «الاثنان مطلوبان / طلب سليم» (confirmation starts), «طلب وهمي» (cancelled, counted nowhere, code use given back, optional block), «إلغاء المكرر»; one or many. Untouched, it goes on by itself after `orderFlow.reviewHours` (default 2, 1 to 72).
 - More than 20 checkout tries in an hour from one address and one browser: held too, never refused.
+- Held for two weak signs together, never for one (`orders/signals.go`): ordered within 5 seconds of opening the cart; a random name or address; 5 mobiles from one address and browser in an hour; the same written address with 3 other mobiles in a day; the same mobile ordering other products within 24 hours. The merchant sees the reason, never the visitor's address or browser.
 - Tab «محاولات لم تكتمل» (`/suspect-orders/attempts`): checkouts refused because the number is blocked or the address passed 300 tries an hour, with the products and amount, a WhatsApp button and the customer's file (to lift the block).
 - Settings (owner only): `reviewOn`, `reviewDuplicates`, `reviewHours`.
 

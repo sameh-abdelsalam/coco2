@@ -417,7 +417,7 @@ func endpoints(writes bool) []endpoint {
 			}
 			_ = json.Unmarshal(b, &cart)
 			in := map[string]any{"customerName": "عميل ضغط", "customerPhone": fmt.Sprintf("010%08d", rng.IntN(100000000)),
-				"governorate": "القاهرة", "address": "شارع تجربة 1", "payment": "cod"}
+				"governorate": "القاهرة", "address": fmt.Sprintf("شارع تجربة %d", rng.IntN(1000000)), "payment": "cod"}
 			code, t2, msg, _ := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
 			return code, t1 + t2, msg
 		}})

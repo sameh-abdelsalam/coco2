@@ -163,6 +163,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			CarrierLabel:        carrier.Name,
 			PaymentPlan:         CODMethod,
 			Suspect:             in.Suspect,
+			CartID:              cartID,
 			PaymentChannel:      "كاش",
 		}
 		if src, label, detail := c.Attribution.OrderSource(); detail != nil {

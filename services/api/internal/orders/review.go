@@ -48,46 +48,54 @@ func Held(o FullOrder) bool {
 	return o.Review != nil && o.Review.State == reviewWaiting && o.DeliveryStatus == "new"
 }
 
-// screen holds a new store order that looks like a duplicate, or one the checkout already found
-// suspect (its reasons). It never holds a number with a good
-// record, an order paid in advance or one made in the dashboard, and a failure in the check itself
-// lets the order through.
-func screen(s *step, suspect []string) error {
+// screen holds a new store order that looks like a duplicate, one the checkout already found suspect
+// (its reasons), or one with enough weak signals. It never holds a number with a good record, an
+// order paid in advance or one made in the dashboard, and a failure in the check itself lets the
+// order through.
+func screen(s *step, suspect []string, cart uuid.UUID) error {
 	o := &s.order
 	rs := s.settings.Review
 	if !rs.On || s.actor.Member || o.Channel != "store" || PaymentPlanOf(*o) != "cod" || goodRecord(*o) {
 		return nil
 	}
-	if rs.Duplicates {
-		if err := screenDuplicate(s); err != nil {
-			return err
-		}
-	}
-	if len(suspect) > 0 && !Held(*o) {
-		s.hold(Review{Kind: "suspect", Reasons: suspect})
-	}
-	return nil
-}
-
-func screenDuplicate(s *step) error {
 	sp, err := s.tx.Begin(s.ctx)
 	if err != nil {
 		return err
 	}
-	first, err := sameOrder(s.ctx, sp, s.tid, s.order, s.now.Add(-24*time.Hour))
+	found, err := suspicion(s, sp, suspect, cart)
 	if err != nil {
-		slog.Error("orders: review check failed, the order goes on", "order", s.order.OrderNumber, "error", err)
+		slog.Error("orders: review check failed, the order goes on", "order", o.OrderNumber, "error", err)
 		return sp.Rollback(s.ctx)
 	}
 	if err := sp.Commit(s.ctx); err != nil {
 		return err
 	}
-	if first == nil {
-		return nil
+	if found != nil {
+		s.hold(*found)
 	}
-	s.hold(Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number,
-		Reasons: []string{fmt.Sprintf("نفس الرقم ونفس المنتجات في الطلب %s خلال 24 ساعة", first.number)}})
 	return nil
+}
+
+// suspicion is why the order should be held, nil when nothing is wrong with it.
+func suspicion(s *step, tx pgx.Tx, suspect []string, cart uuid.UUID) (*Review, error) {
+	if s.settings.Review.Duplicates {
+		first, err := sameOrder(s.ctx, tx, s.tid, s.order, s.now.Add(-24*time.Hour))
+		if err != nil {
+			return nil, err
+		}
+		if first != nil {
+			return &Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number,
+				Reasons: []string{fmt.Sprintf("نفس الرقم ونفس المنتجات في الطلب %s خلال 24 ساعة", first.number)}}, nil
+		}
+	}
+	if len(suspect) == 0 {
+		weak, err := weakSignals(s, tx, cart)
+		if err != nil || len(weak) < weakNeeded {
+			return nil, err
+		}
+		suspect = weak
+	}
+	return &Review{Kind: "suspect", Reasons: suspect}, nil
 }
 
 func goodRecord(o FullOrder) bool {
