@@ -13,7 +13,7 @@ const Row: React.FC<{ label: string; value: string; accent?: boolean }> = ({ lab
 export const OrderSummary: React.FC<{ cart: Cart }> = ({ cart }) => {
   const t = cart.totals;
   const unpriced = !cart.governorate || !!cart.problems.governorate; // the server's 0 is then «no price», not free
-  const shipping = !cart.governorate ? 'تُحسب بعد اختيار المحافظة' : unpriced ? 'لم تُحدد بعد' : t.freeShipping || t.shipping === 0 ? 'مجاني' : formatEGP(t.shipping);
+  const shipping = !cart.governorate ? 'يُحسب بعد اختيار المحافظة' : unpriced ? 'لم يُحدد بعد' : t.freeShipping || t.shipping === 0 ? 'مجاني' : formatEGP(t.shipping);
   return (
     <div className="p-4 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line) space-y-2.5 text-sm text-(--coco-text-2)">
       <Row label="سعر المنتجات" value={formatEGP(t.products)} />
