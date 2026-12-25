@@ -6,6 +6,7 @@ import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
+import { CardBadge } from './CardBadge';
 
 interface ProductItem {
   id: string;
@@ -149,11 +150,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
                       />
 
                       {/* Discount Badge */}
-                      {product.discount && (
-                        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                          خصم {product.discount}
-                        </span>
-                      )}
+                      <CardBadge product={product} className="top-2 left-2" />
 
                       {/* Subtle Like Button */}
                       <button

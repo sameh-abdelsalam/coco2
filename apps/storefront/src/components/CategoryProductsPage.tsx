@@ -4,6 +4,7 @@ import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, Rotate
 import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
+import { CardBadge } from './CardBadge';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
 import { searchText } from '../utils/search-text';
@@ -223,11 +224,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                 />
-                {product.discount && (
-                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                    خصم {product.discount}
-                  </span>
-                )}
+                <CardBadge product={product} className="top-2.5 right-2.5" />
               </div>
 
               {/* Product Info */}

@@ -6,6 +6,7 @@ import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
+import { CardBadge } from './CardBadge';
 
 interface CategoryProductsSectionProps {
   onSelectCategory: (categoryId: string) => void;
@@ -81,11 +82,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                       />
-                      {product.discount && (
-                        <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                          خصم {product.discount}
-                        </span>
-                      )}
+                      <CardBadge product={product} className="top-2.5 right-2.5" />
                     </div>
 
                     {/* Product Details */}
