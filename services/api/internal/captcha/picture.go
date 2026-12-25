@@ -2,12 +2,14 @@ package captcha
 
 import (
 	"bytes"
+	crand "crypto/rand"
 	"encoding/base64"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
 	"math"
+	"math/big"
 	"math/rand/v2"
 )
 
@@ -58,7 +60,14 @@ func rgb(v uint32) color.RGBA {
 	return color.RGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 255} //nolint:gosec // one byte each
 }
 
-func between(a, b int) int { return a + rand.IntN(b-a+1) } //nolint:gosec // math/rand/v2 is seeded by the system and not guessable from a few pictures
+// between is a number from a to b out of the system's secure source: one of them is the puzzle's answer.
+func between(a, b int) int {
+	n, err := crand.Int(crand.Reader, big.NewInt(int64(b-a+1)))
+	if err != nil {
+		panic(err) // the system's source never fails; without it no secret is safe
+	}
+	return a + int(n.Int64())
+}
 
 // drawing is one picture: the background with its hole, the piece, and where the hole is.
 type drawing struct {
@@ -72,15 +81,15 @@ func render(shape int, bright bool) (drawing, error) {
 		c = light
 	}
 	d := drawing{gap: between(gapFrom, gapTo)}
-	band := 4              // the shapes' own rows, which the piece never crosses
-	if rand.IntN(2) == 0 { //nolint:gosec // see between
+	band := 4 // the shapes' own rows, which the piece never crosses
+	if between(0, 1) == 0 {
 		d.top, band = between(4, 10), 58
 	} else {
 		d.top = between(96, 102)
 	}
 	img := image.NewRGBA(image.Rect(0, 0, width*scale, height*scale))
 	draw.Draw(img, img.Bounds(), image.NewUniform(c.ground), image.Point{}, draw.Src)
-	others := rand.Perm(len(shapes)) //nolint:gosec // see between
+	others := rand.Perm(len(shapes)) // #nosec G404 -- the order of the background shapes, not a secret
 	i := 0
 	for _, s := range others {
 		if s == shape || i == 4 {
@@ -94,7 +103,7 @@ func render(shape int, bright bool) (drawing, error) {
 		switch {
 		case i%2 == 1:
 			paint(img, p, color.RGBA{}, c.strong, 3, false)
-		case rand.IntN(2) == 0: //nolint:gosec // see between
+		case between(0, 1) == 0:
 			paint(img, p, c.soft, color.RGBA{}, 0, false)
 		default:
 			paint(img, p, c.strong, color.RGBA{}, 0, false)
