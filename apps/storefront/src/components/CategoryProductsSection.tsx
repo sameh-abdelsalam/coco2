@@ -5,6 +5,7 @@ import { getLiveWebsiteCategories, productsOfCategory } from '../services/catego
 import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
+import { CardLink } from './CardLink';
 
 interface CategoryProductsSectionProps {
   onSelectCategory: (categoryId: string) => void;
@@ -91,7 +92,11 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                     <div className="flex flex-col pt-3 pb-1">
                       <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{product.category}</span>
 
-                      <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{product.title}</h3>
+                      <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
+                        <CardLink to={`/product/${encodeURIComponent(product.id)}`} onOpen={() => onSelectProduct(product.id)}>
+                          {product.title}
+                        </CardLink>
+                      </h3>
 
                       {/* Price Row */}
                       <div className="flex items-baseline gap-1.5 mt-2 pt-2 border-t border-white/5">

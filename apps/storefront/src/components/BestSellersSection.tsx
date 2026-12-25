@@ -5,6 +5,7 @@ import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/p
 import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
+import { CardLink } from './CardLink';
 
 interface ProductItem {
   id: string;
@@ -175,7 +176,11 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
                     <div className="flex flex-col pt-2.5 sm:pt-3.5 pb-0.5">
                       <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{product.category}</span>
 
-                      <h3 className="text-xs sm:text-base font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{product.title}</h3>
+                      <h3 className="text-xs sm:text-base font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
+                        <CardLink to={`/product/${encodeURIComponent(product.id)}`} onOpen={() => onSelectProduct?.(product.id)}>
+                          {product.title}
+                        </CardLink>
+                      </h3>
 
                       {/* Price Row */}
                       <div className="flex items-baseline gap-1.5 mt-2 pt-2 border-t border-white/5">

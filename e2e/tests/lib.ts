@@ -122,3 +122,32 @@ export const order = {
   shippingFee: 50,
   items: [{ name: 'حقيبة', quantity: 2, unitPrice: 200 }],
 };
+
+export const STORE = process.env.STORE_URL || 'http://127.0.0.1:4174';
+
+/** Opens the store with one product in the cart; the store's calls go to the test API. */
+export async function openCart(page: Page) {
+  const s = await readyStore();
+  // The store lists a governorate only when it has a price of its own.
+  const rates = { القاهرة: { ships: true, price: 60, areas: [{ name: 'الدقي', price: 50 }] } };
+  const priced = await s.call('PUT', `/admin/integrations/${s.carrierId}/settings`, { enabled: true, settings: { companyName: 'شركة الاختبار', rates } });
+  expect(priced.status, await priced.clone().text()).toBe(200);
+  const cod = await s.call('POST', '/admin/integrations/cod/install', { kind: 'payment', name: 'الدفع عند الاستلام', settings: {} });
+  expect(cod.status, await cod.clone().text()).toBeLessThan(300);
+  await page.route('**/api/v1/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort(); // never ends, so it would outlive the test
+    const headers = { ...route.request().headers() };
+    delete headers.origin; // the test machine's address is not one of the store's
+    await route.fulfill({ response: await route.fetch({ url: route.request().url().replace(/^.*\/api\/v1/, API), headers }) });
+  });
+  const { publicKey } = await (await fetch(`${API}/stores/${s.slug}`)).json();
+  const call = (path: string, body?: unknown) =>
+    fetch(`${API}/storefront${path}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Store-Key': publicKey }, body: body && JSON.stringify(body) });
+  const product = (await (await call('/products')).json()).data[0];
+  const cart = await call('/carts', { items: [{ productId: product.id, variantId: product.variants[0].id, quantity: 1 }] });
+  expect(cart.status, await cart.clone().text()).toBe(201);
+  const { id } = await cart.json();
+  await page.addInitScript(([key, value]) => localStorage.getItem(key) ?? localStorage.setItem(key, value), [`coco_cart_id:${s.slug}`, id]);
+  await page.goto(`${STORE}/${s.slug}/cart`);
+  return { ...s, cartId: id as string };
+}
