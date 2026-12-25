@@ -61,22 +61,22 @@ Clean: only ports 22, 80 and 443 open, no password sign-in, TLS 1.2 and up, no f
 
 ## Speed stage of the launch review (2026-12-25)
 
-`loadtest.yml`: 1000 stores, 5 of them with 200,000 orders, 100 requests at once for one minute, on one 4-CPU machine shared by the database, one API process and the load tool. Before: run 51730797188. After: run 51740401714.
+`loadtest.yml`: 1000 stores, 5 of them with 200,000 orders, 100 requests at once for one minute, on one 4-CPU machine shared by the database, one API process and the load tool. Before: run 51730797188. After: run 51743017740. GitHub's machines differ: three runs of nearly the same code gave 102, 122 and 138 requests a second.
 
 | | Before p50 / p95 ms | After p50 / p95 ms |
 |---|---|---|
-| Whole mix | 335 / 9583, 61.8 a second | 142 / 1596, 138.2 a second |
-| Orders, first page | 666 / 9921 | 147 / 700 |
-| Orders, needs action | 885 / 10011 | 224 / 776 |
-| Orders, deep page | 2586 / 10072 | 502 / 2680 |
-| Orders, search by name | 2434 / 6510 | 605 / 2129 |
-| Customers, first page | 533 / 7661 | 264 / 964 |
-| Store order (cart and checkout) | 402 / 10038 | 464 / 2896 |
-| Ad sources | 1799 / 7858 | 851 / 2202 |
-| Home report | 2598 / 10193 | 9297 / 30001 |
-| Store report | 10003 / 18334 | 21147 / 30001 |
-| Profit report | 10008 / 24672 | 16008 / 30001 |
+| Whole mix | 335 / 9583, 61.8 a second | 246 / 2247, 121.6 a second |
+| Orders, first page | 666 / 9921 | 283 / 893 |
+| Orders, needs action | 885 / 10011 | 324 / 862 |
+| Orders, deep page | 2586 / 10072 | 755 / 2899 |
+| Orders, search by name | 2434 / 6510 | 733 / 2234 |
+| Customers, first page | 533 / 7661 | 475 / 1231 |
+| Store order (cart and checkout) | 402 / 10038 | 685 / 3240 |
+| Ad sources | 1799 / 7858 | 368 / 2297 |
+| Home report | 2598 / 10193 | 10051 / 20676 |
+| Store report | 10003 / 18334 | 10165 / 27207 |
+| Profit report | 10008 / 24672 | 10056 / 30000 |
 
-- Outside the reports no request was refused (503) after; many were before. The 88 errors left are the tool sending a confirmation the order's state refuses (422), the same as before.
-- Alone on a store of 200,000 orders: home report 569 to 409 ms, store report 1790 to 1081 ms, profit report 1906 to 850 ms.
-- Limit, by design: reports wait for a few places of their own (`db.Slots`, two a store), so a flood of them no longer slows orders and checkout, and they wait longer themselves. In the test 49 of 310 report requests got no answer: 41 passed the tool's 30 seconds and 8 were told to come back. The answer for very large stores is a daily totals table, a design of its own.
+- Outside the reports no request was refused (503) after; before, 136 were. The 63 other errors are the tool sending a confirmation the order's state refuses (422), the same as before.
+- Alone on a store of 200,000 orders: home report 569 to 490 ms, store report 1790 to 1368 ms, profit report 1906 to 1045 ms.
+- Limit, by design: reports wait for a few places of their own (`db.Slots`, two a store), so a flood of them no longer slows orders, and they wait longer themselves. In the test 235 of 309 report requests were answered (131 of 136 before), 69 were told to come back (the dashboard tries again by itself) and 5 passed the tool's 30 seconds. The answer for very large stores is a daily totals table, a design of its own.
