@@ -85,6 +85,7 @@ test('buy now never piles up, and keeps the quantity already in the cart', async
   const buyNow = async () => {
     await row.locator('button:not([aria-hidden])').first().click(); // the product's name opens its page
     await page.locator('[data-coco-part="form-buy"]').click();
+    await page.getByRole('button', { name: ar('الرجوع إلى المنتجات') }).click(); // it opens the delivery step
   };
   const quantity = row.locator('span[aria-live="polite"]');
   await buyNow();
