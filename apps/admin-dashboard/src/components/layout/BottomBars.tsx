@@ -9,11 +9,11 @@ const HOST_ID = 'bottom-bars';
  * content area in `App.tsx`. It sticks to the bottom of the screen and, on a short page, the
  * content area still fills the screen, so the bars are always at the very bottom of the open page
  * (owner, 2026-11-29). It is outside the page wrapper (whose entrance animation would move them),
- * inside the content area (never over the sidebar). Bars stack upwards in the order they mount.
+ * inside the content area (never over the sidebar). Bars share one place, so one that is not shown never lifts another off the bottom.
  */
 export const BottomBarsHost: React.FC = () => (
   <div className="sticky bottom-0 z-30 h-0 pointer-events-none">
-    <div id={HOST_ID} className="absolute bottom-3 inset-x-1.5 sm:inset-x-2 flex flex-col gap-2" />
+    <div id={HOST_ID} className="absolute bottom-3 inset-x-1.5 sm:inset-x-2 grid grid-cols-1 items-end [&>*]:[grid-area:1/1] [&>*]:min-w-0" />
   </div>
 );
 

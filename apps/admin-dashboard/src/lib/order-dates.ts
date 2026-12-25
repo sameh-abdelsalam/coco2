@@ -95,10 +95,12 @@ export const addDaysISO = (iso: string, days: number) => {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 };
 
-/** An order date as the API writes it ("2026/11/28 14:05") shown in 12 hours: "2026/11/28 2:05 PM". */
-export const showOrderDate = (text?: string) =>
-  /\b(AM|PM)\b/.test(text ?? '')
-    ? (text ?? '')
-    : (text ?? '').replace(/(\d{1,2}):(\d{2})(?!\d)/, (whole, h: string, m: string) =>
+/** An order date as the API writes it ("2026/11/28 14:05") shown day first, in 12 hours: "28/11/2026 2:05 PM". */
+export const showOrderDate = (text = '') => {
+  const day = text.replace(/\b(\d{4})\/(\d{2})\/(\d{2})\b/, '$3/$2/$1');
+  return /\b(AM|PM)\b/.test(day)
+    ? day
+    : day.replace(/(\d{1,2}):(\d{2})(?!\d)/, (whole, h: string, m: string) =>
         Number(h) > 23 || Number(m) > 59 ? whole : `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`,
       );
+};

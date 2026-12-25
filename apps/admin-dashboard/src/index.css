@@ -192,7 +192,7 @@ pre,
 body {
   background-color: var(--c-page);
   color: var(--c-text);
-  min-height: 100vh;
+  min-height: 100dvh; /* follows a phone browser hiding its bars, so nothing is left under the page */
   margin: 0;
   font-family: var(--app-font) !important;
 }

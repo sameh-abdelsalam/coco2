@@ -88,10 +88,10 @@ var weekdays = [...]string{"الأحد", "الاثنين", "الثلاثاء", "
 
 var cairo = egypt.Cairo
 
-// Day writes a date as the messages show it, in Cairo time: "يوم الخميس 2027/12/09".
+// Day writes a date as the messages show it, in Cairo time: "يوم الخميس 09/12/2027".
 func Day(t time.Time) string {
 	t = t.In(cairo)
-	return "يوم " + weekdays[t.Weekday()] + " " + t.Format("2006/01/02")
+	return "يوم " + weekdays[t.Weekday()] + " " + t.Format("02/01/2006")
 }
 
 func (s *Sender) send(ctx context.Context, phone, name string, components ...map[string]any) error {

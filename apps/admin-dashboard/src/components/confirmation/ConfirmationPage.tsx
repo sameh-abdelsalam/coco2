@@ -37,7 +37,7 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> =
 };
 
 /** One part of the order confirmation with its draft: a tab of its page, and a part of the guided setup's step. */
-export const ConfirmationBody: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> = ({ way, tab }) => {
+export const ConfirmationBody: React.FC<{ way?: ConfirmWay; tab: ConfirmTab; inSetup?: boolean }> = ({ way, tab, inSetup }) => {
   const { saved, draft, setDraft, partOf } = useSettingsDraft();
   return (
     <ConfirmationSettings
@@ -51,6 +51,7 @@ export const ConfirmationBody: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> =
       waSection={partOf('waMessages')}
       way={way}
       tab={tab}
+      inSetup={inSetup}
     />
   );
 };

@@ -87,7 +87,7 @@ function Payments() {
 const Confirmation = () => (
   <>
     <ConfirmationBody way="official" tab="connect" />
-    <ConfirmationBody way="official" tab="settings" />
+    <ConfirmationBody way="official" tab="settings" inSetup />
   </>
 );
 

@@ -18,10 +18,10 @@ describe('Cairo day arithmetic', () => {
 
 describe('12-hour times (owner, 2026-12-13)', () => {
   it('shows an API order date in 12 hours, once', () => {
-    expect(showOrderDate('2026/11/28 14:05')).toBe('2026/11/28 2:05 PM');
-    expect(showOrderDate('2026/11/28 00:30')).toBe('2026/11/28 12:30 AM');
-    expect(showOrderDate('2026/11/28 2:05 PM')).toBe('2026/11/28 2:05 PM');
-    expect(showOrderDate('2026/11/28 24:05')).toBe('2026/11/28 24:05');
+    expect(showOrderDate('2026/11/28 14:05')).toBe('28/11/2026 2:05 PM');
+    expect(showOrderDate('2026/11/28 00:30')).toBe('28/11/2026 12:30 AM');
+    expect(showOrderDate('2026/11/28 2:05 PM')).toBe('28/11/2026 2:05 PM');
+    expect(showOrderDate('2026/11/28 24:05')).toBe('28/11/2026 24:05');
   });
   it('writes AM / PM on the Cairo clock, never ص / م', () => {
     const text = cairoFormat({ hour: 'numeric', minute: '2-digit' }).format(new Date('2026-12-13T12:30:00Z'));

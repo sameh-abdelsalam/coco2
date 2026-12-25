@@ -46,7 +46,9 @@ export const ConfirmationSettings: React.FC<{
   wa: WAMessages;
   setWa: (p: Partial<WAMessages>) => void;
   waSection: SectionOf<WAMessages>;
-}> = ({ c, was, set, storeName, section, way, tab, wa: waMsgs, setWa, waSection }) => {
+  /** Drawn under the link card in the guided setup: only the settings, without the page's banner, log and link reminder. */
+  inSetup?: boolean;
+}> = ({ c, was, set, storeName, section, way, tab, wa: waMsgs, setWa, waSection, inSetup }) => {
   const navigate = useNavigate();
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
@@ -78,7 +80,7 @@ export const ConfirmationSettings: React.FC<{
 
   return (
     <div className="space-y-3">
-      {way === 'official' && <NoMarkupBanner />}
+      {way === 'official' && !inSetup && <NoMarkupBanner />}
       {tab === 'connect' && way && live && live !== way && (
         <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />
       )}
@@ -118,7 +120,7 @@ export const ConfirmationSettings: React.FC<{
           <DotsSpinner />
         </div>
       )}
-      {tab !== 'connect' && official && live !== way && <ConnectFirst text="اختر رقم واتساب لتأكيد الطلبات من تبويب «الربط»، أو اربط رقمًا من «ربط القنوات»." />}
+      {tab !== 'connect' && !inSetup && official && live !== way && <ConnectFirst text="اختر رقم واتساب لتأكيد الطلبات من تبويب «الربط»، أو اربط رقمًا من «ربط القنوات»." />}
       {tab === 'templates' && live === 'official' && <WATemplatesCards m={waMsgs} set={setWa} section={waSection} />}
       {tab === 'settings' && live && live === way && (
         <>
@@ -135,7 +137,7 @@ export const ConfirmationSettings: React.FC<{
             <ConfirmationRulesCards c={c} was={was.confirmation} set={set} section={section} official={live === 'official'} />
             {live === 'official' && <ConfirmReminderStep m={waMsgs} was={was.waMessages} set={setWa} section={waSection} />}
           </SettingsSteps>
-          <MessageLogCard />
+          {!inSetup && <MessageLogCard />}
           {live === 'quick' && <HowItWorksCard />}
           {live === 'quick' && <LimitsCard />}
         </>

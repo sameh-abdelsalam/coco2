@@ -164,6 +164,7 @@ test('the dashboard works from a phone', async ({ page }) => {
   await page.getByRole('button', { name: ar('إغلاق البحث') }).click();
   await card.locator('td[data-cell="pick"] input').check();
   await expect(page.getByRole('toolbar', { name: ar('إجراءات الجدول') })).toBeVisible();
+  await expect(page.getByRole('button', { name: ar('إكمال تجهيز المتجر') })).toBeHidden(); // it gives its place
   await expect(page.getByRole('button', { name: ar('إغلاق الشريط') })).toBeInViewport();
   await page.getByRole('button', { name: ar('إغلاق الشريط') }).click();
   await card.getByRole('button', { name: ar('معاينة الطلب') }).click();
