@@ -70,3 +70,7 @@ Clean: only ports 22, 80 and 443 open, no password sign-in, TLS 1.2 and up, no f
 - Outside the reports no request was refused (503) after; before, 136 were. The 63 other errors are the tool sending a confirmation the order's state refuses (422), the same as before.
 - Alone on a store of 200,000 orders: home report 569 to 490 ms, store report 1790 to 1368 ms, profit report 1906 to 1045 ms.
 - Limit, by design: reports wait for a few places of their own (`db.Slots`, two a store), so a flood of them no longer slows orders, and they wait longer themselves. In the test 235 of 309 report requests were answered (131 of 136 before), 69 were told to come back (the dashboard tries again by itself) and 5 passed the tool's 30 seconds. The answer for very large stores is a daily totals table, a design of its own.
+
+### The live version measured again (2026-12-25, run 51783713445, main e4e72ce4)
+
+Same test after every fix of the hand walk: 157.6 requests a second, whole mix p50 190 / p95 1532 ms; orders first page p95 597, needs action 588, search by name 1970, customers 851, checkout 2149, incoming transfer 3299 (the slowest write). No request outside the reports was refused or timed out; the 95 other errors are the same refused confirmation (422). Reports: 306 of 351 answered, 43 told to come back, 2 passed 30 seconds. Alone on 200,000 orders: store report 1408 ms, profit report 897 ms. No speed work was done between the two runs, so this proves nothing got slower; the gain itself may be the machine. Restart and deploy drill: run 51783718113, passed.

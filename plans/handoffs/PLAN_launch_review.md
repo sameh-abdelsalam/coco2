@@ -19,7 +19,7 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 - [x] 5. Hand walk, customers and messages: customers, tiers, block, abandoned carts, channels, auto replies, templates, reminders.
 - [x] 6. Hand walk, the rest: ads, design, landing pages, every settings tab, team member with few permissions, password reset, reports by hand.
 - [x] 7. Platform panel: plans, trial, block and unblock, subscription end and return.
-- [ ] 8. Attack tries on staging; heavy load on GitHub only; speed measured again and tuned.
+- [x] 8. Attack tries on staging; heavy load on GitHub only; speed measured again and tuned.
 - [x] 9. Browser tests in CI for what the walk covered and CI does not (permissions, discount, exchange, refusal, loss, plan).
 - [x] 10. Every doc rewritten to what is really there (docs 01 to 18, `PROJECT_MAP.md`, `CLAUDE.md` pointers), old plans and stale lines removed.
 - [ ] 11. Tidy at the very end (owner, 2026-12-25): `D:/koko` equal to GitHub, worktrees and branches whose work is merged removed after looking inside each (nothing uncommitted or unmerged is lost), `NOW.md` trimmed, my finished sessions archived; final report.
@@ -40,3 +40,4 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 - 2026-12-25: by hand on staging, right: password reset, order import (bad rows refused, Arabic digits, formula and script text harmless), bulk confirm / prepare / ship, courier sheet, waybills, export, order edit, every report tab against the money lines. Wording fixed in #242.
 - 2026-12-25: #242 merged (c0bfbef4). #244 `fix/staging-walk-2` open. By hand on staging, right: platform panel (first sign-in, wrong code, stop, restart, hand plan 6+1 and 9+3 months, prices, block, unblock, design request and answer), store settings, confirmation settings, damaged goods with stock back after repair. A second store reached none of the first one's records (17 direct tries: 404, 422 or empty).
 - 2026-12-25: walk finished; faults found in it are in #244. Docs 01 to 18 and the map rewritten or checked against the code, three old plans deleted, docs/03 compared column by column with a real database. New browser tests: discount code in the store, plan end and return (exchange, refusal and loss are covered by the API tests on a real database).
+- 2026-12-25: #244 merged (e4e72ce4). Load again on main (51783713445): nothing slower; restart drill passed (51783718113). Numbers in docs/17.
