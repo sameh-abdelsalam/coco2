@@ -70,9 +70,9 @@ The owner may do everything. A member has only the permissions the owner ticked;
 | `customers.manage` | add, edit and delete customers | yes | | | yes |
 | `discounts.manage` | discount codes | | | | yes |
 | `carts.view` | abandoned carts | yes | | | yes |
-| `ads.manage` | ads and tracking | | | | |
-| `reports.view` | reports and the home page's numbers | | | | |
-| `inbox.reply` | read and answer messages | | | | |
+| `ads.manage` | ads and tracking | | | | yes |
+| `reports.view` | reports and the home page's numbers | | | | yes |
+| `inbox.reply` | read and answer messages | yes | | | yes |
 | `settings.manage` | store settings, payment and shipping methods | | | | |
 
 - A new member with no role starts with `orders.view`, `orders.edit`, `orders.confirm`, `orders.fulfil`, `catalog.view`, `customers.view` (`DefaultMemberPermissions`).
