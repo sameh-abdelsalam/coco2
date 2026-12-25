@@ -259,6 +259,7 @@ func OrderPricingOf(t Totals) *orders.OrderPricing {
 	return &orders.OrderPricing{
 		Products:        t.Products,
 		CodeDiscount:    t.CodeDiscount,
+		CodePercent:     t.CodePercent,
 		PrepaidDiscount: t.PrepaidDiscount,
 		Shipping:        t.Shipping,
 		FreeShipping:    t.FreeShipping,

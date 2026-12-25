@@ -3,6 +3,7 @@ package pricing
 import (
 	"testing"
 
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/money"
@@ -120,5 +121,15 @@ func TestStorePlanFollowsTheMerchant(t *testing.T) {
 	}
 	if tot := plan(&orders.PrepaySettings{Mode: "choice", DepositRule: "shipping", DepositMinOrder: 200000}, "deposit"); tot.Plan != "wallet" {
 		t.Fatalf("choice below the deposit minimum: %+v", tot)
+	}
+}
+
+// An order keeps the percent of a code only when it took something off.
+func TestPriceKeepsCodePercent(t *testing.T) {
+	ten := &discounts.Discount{Code: "TEN", Type: "percent", Value: 1000, Active: true}
+	for products, want := range map[money.Piasters]money.Piasters{400: 0, 40000: 1000} {
+		if got, _ := Price(Input{Products: products, Discount: ten, Today: "2026-12-25"}); got.CodePercent != want {
+			t.Errorf("%v: percent kept %v, want %v", products, got.CodePercent, want)
+		}
 	}
 }

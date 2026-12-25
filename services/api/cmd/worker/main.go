@@ -289,7 +289,11 @@ func main() {
 			}
 		}
 	}()
-	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer)))
+	carriersHandler := carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer))
+	if cfg.CarrierDelivers {
+		carriersHandler.OnDelivered(ordersStore.DeliveredByCarrier)
+	}
+	carrierPoller := carriers.NewPoller(carriersHandler)
 	// Carrier polling runs on its own: a slow shipping company never holds up order timers,
 	// transfers or messages (audit A49).
 	go func() {

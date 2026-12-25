@@ -4,6 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -71,5 +75,45 @@ func TestShipToCourier(t *testing.T) {
 	}
 	if status != "held" {
 		t.Fatalf("after delivery: %s", status)
+	}
+}
+
+// A linked company's delivery moves the order only for this very shipment and the exact cash due.
+func TestDeliveredByCarrier(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	report := func(tracking string, collected *money.Piasters) OrderView {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return s.DeliveredByCarrier(ctx, tx, tid, o.ID, tracking, collected)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		v, err := s.Get(ctx, tid, o.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	due, short := money.Piasters(25000), money.Piasters(20000)
+	if v := report("T1", &due); v.DeliveryStatus != "new" {
+		t.Fatalf("an order not shipped yet moved to %s", v.DeliveryStatus)
+	}
+	o = run(t, s, tid, o.ID, "confirm", ActionInput{})
+	o = run(t, s, tid, o.ID, "process", ActionInput{})
+	o = run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة", TrackingNumber: "T1"})
+	for name, v := range map[string]OrderView{"another shipment": report("T2", &due), "less cash": report("T1", &short), "no amount": report("T1", nil)} {
+		if v.DeliveryStatus != "shipped" {
+			t.Fatalf("%s moved the order to %s", name, v.DeliveryStatus)
+		}
+	}
+	for range 2 { // a repeated report changes nothing
+		if v := report("T1", &due); v.DeliveryStatus != "delivered" || v.MoneySummary.Collected != due || v.MoneySummary.DueOnDelivery != 0 {
+			t.Fatalf("delivered: %s %+v", v.DeliveryStatus, v.MoneySummary)
+		}
 	}
 }

@@ -75,11 +75,12 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   // Editing: the saved amounts, with the shipping price the merchant may change.
   const productsTotal = draft.items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
   const editShipping = Number(shipping) || 0;
-  // The agreed discounts and fees stay on an edit, as the server does (orders/edit.go, 2026-12-02).
+  // The agreed discounts and fees stay on an edit, and a percent code is counted on the new products
+  // in whole pounds, as the server does (orders/edit.go, money.Percent).
   const kept = existing?.pricing;
+  const keptCode = kept?.codePercent ? Math.round((productsTotal * kept.codePercent) / 100) : (existing?.codeDiscount ?? 0);
   const editTotal = existing
-    ? Math.max(productsTotal - (existing.codeDiscount ?? 0) - (kept?.prepaidDiscount ?? 0) + editShipping + (kept?.codFee ?? 0) + (kept?.extraFee ?? 0), 0) +
-      (existing.previousDue ?? 0)
+    ? Math.max(productsTotal - keptCode - (kept?.prepaidDiscount ?? 0) + editShipping + (kept?.codFee ?? 0) + (kept?.extraFee ?? 0), 0) + (existing.previousDue ?? 0)
     : 0;
 
   // The merchant's choice shows at once (owner, 2026-12-01: the buttons waited for the server's
@@ -166,7 +167,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     /** Why the chosen code does nothing now (a minimum not reached yet), told at once and not only on save. */
     couponError: discountCode ? quote?.errors.coupon : undefined,
     setDiscountCode,
-    codeDiscount: existing ? (existing.codeDiscount ?? 0) : (t?.codeDiscount ?? 0),
+    codeDiscount: existing ? keptCode : (t?.codeDiscount ?? 0),
     carried: existing ? (existing.previousDue ?? 0) : (t?.carried ?? 0),
     /** What the customer owes from earlier returns (shown with the choice to add it). */
     owed: quote?.owed ?? 0,

@@ -170,6 +170,12 @@ func TestCustomerTiers(t *testing.T) {
 	seedHistory(t, pool, tid, "01000000009", repeat("delivered", old, 3), repeat("delivery_refused", 3, 2))
 	expect("2 recent refusals", "01000000009", customers.TierCritical, "60")
 
+	// One refusal of a first order: risky (a call), never a deposit; the second is critical.
+	seedHistory(t, pool, tid, "01000000012", repeat("delivery_refused", 3, 1))
+	expect("first order refused", "01000000012", customers.TierRisky, "0")
+	seedHistory(t, pool, tid, "01000000013", repeat("delivery_refused", old, 2))
+	expect("two refused", "01000000013", customers.TierCritical, "0")
+
 	// 2 delivered, 3 refused (old): 40%, critical; processing waits for a deposit.
 	seedHistory(t, pool, tid, "01000000010", repeat("delivered", old, 2), repeat("delivery_refused", old, 3))
 	expect("2/5", "01000000010", customers.TierCritical, "40")

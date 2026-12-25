@@ -241,8 +241,10 @@ func ParseWebhook(raw []byte) (string, carriers.Event, error) {
 		return "", carriers.Event{}, fmt.Errorf("%w: bosta webhook body", carriers.ErrRejected)
 	}
 	st := statusOf(w.State, "")
-	if w.COD != nil && st == carriers.Unknown {
-		st = carriers.Delivered // the file: cod is sent only in the Delivered state
+	if w.COD != nil && *w.COD > 0 && st == carriers.Unknown {
+		// The file: cod is sent only in the Delivered state. A zero proves nothing (a return may carry it):
+		// the next poll reads the state in words.
+		st = carriers.Delivered
 	}
 	return w.TrackingNumber, carriers.Event{At: time.Now().UTC(), Status: st, Raw: strconv.Itoa(w.State), Reason: w.ExceptionReason, Attempts: w.NumberOfAttempts}, nil
 }

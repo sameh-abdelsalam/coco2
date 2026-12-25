@@ -124,17 +124,21 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		collected = nil
 	}
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		var id uuid.UUID
+		var id, orderID uuid.UUID
 		var status string
 		var attempts int
 		var history []byte
-		err := tx.QueryRow(ctx, `SELECT id, status, attempts, events FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 FOR UPDATE`,
-			tid, carrier, tracking).Scan(&id, &status, &attempts, &history)
+		err := tx.QueryRow(ctx, `SELECT id, order_id, status, attempts, events FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 FOR UPDATE`,
+			tid, carrier, tracking).Scan(&id, &orderID, &status, &attempts, &history)
 		if err == pgx.ErrNoRows {
 			return nil // a shipment created outside coco: nothing to update
 		}
 		if err != nil {
 			return err
+		}
+		// A poll may have seen the delivery first; the push that follows is what proves the cash.
+		if push && h.delivered != nil && collected != nil && ev.Status == Delivered && Status(status) == Delivered {
+			return h.delivered(ctx, tx, tid, orderID.String(), tracking, collected)
 		}
 		if ev.Status == Unknown || (Status(status) == ev.Status && ev.Attempts <= attempts) {
 			return nil
@@ -163,6 +167,16 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		}
 		if ev.Status == Delivered && collected != nil {
 			if _, err = tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = NOW(), status = 'collected' WHERE shipment_id = $1 AND status = 'expected'`, id, int64(*collected)); err != nil {
+				return err
+			}
+		}
+		if ev.Status == Delivered && h.delivered != nil {
+			// A poll reads back the amount we asked for, not what the courier took: no proof of cash.
+			paid := collected
+			if !push {
+				paid = nil
+			}
+			if err := h.delivered(ctx, tx, tid, orderID.String(), tracking, paid); err != nil {
 				return err
 			}
 		}

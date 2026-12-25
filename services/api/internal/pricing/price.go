@@ -45,6 +45,7 @@ type Input struct {
 type Totals struct {
 	Products        money.Piasters `json:"products"`
 	CodeDiscount    money.Piasters `json:"codeDiscount"`
+	CodePercent     money.Piasters `json:"codePercent,omitempty"` // of a percent code
 	PrepaidDiscount money.Piasters `json:"prepaidDiscount"`
 	Shipping        money.Piasters `json:"shipping"`
 	FreeShipping    bool           `json:"freeShipping"`
@@ -101,6 +102,9 @@ func Price(in Input) (Totals, Problems) {
 			p.Coupon = reason
 		} else {
 			t.CodeDiscount = discounts.Amount(*in.Discount, t.Products)
+			if in.Discount.Type == "percent" && t.CodeDiscount > 0 { // nothing taken off: the order keeps no code
+				t.CodePercent = in.Discount.Value
+			}
 		}
 	}
 	if strings.TrimSpace(in.Governorate) != "" {

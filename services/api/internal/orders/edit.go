@@ -140,7 +140,13 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			products += it.UnitPrice * money.Piasters(it.Quantity)
 		}
 		o.ItemsSummary = strings.Join(names, " + ")
-		// The saved discounts and fees stay as agreed (the cash on delivery fee, the payment fee, the
+		frozen := IsShipped(o) || o.DeliveryStatus == "cancelled_before_ship"
+		// A percent code is counted again on the new products, at the percent the customer got (owner,
+		// 2026-12-25); a fixed code keeps its amount.
+		if p := o.Pricing; p != nil && p.CodePercent > 0 && itemsChanged && !frozen {
+			o.CodeDiscount = products.Percent(int64(p.CodePercent))
+		}
+		// The other saved discounts and fees stay as agreed (the cash on delivery fee, the payment fee, the
 		// transfer discount: before 2026-12-02 an edit dropped them from the total), no new ones,
 		// and the earlier due stays.
 		var prepaidDiscount, codFee, extraFee money.Piasters
@@ -148,7 +154,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			prepaidDiscount, codFee, extraFee = p.PrepaidDiscount, p.CodFee, p.ExtraFee
 		}
 		newTotal := max(products-o.CodeDiscount-prepaidDiscount+o.ShippingFee+codFee+extraFee, 0) + o.PreviousDue
-		if IsShipped(o) || o.DeliveryStatus == "cancelled_before_ship" {
+		if frozen {
 			// Items and shipping are frozen here, and the total is history: a short collection
 			// lowered it on delivery, and recomputing from the pieces would raise it back.
 			newTotal = o.Total
@@ -170,7 +176,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		}
 		if o.Pricing != nil {
 			p := *o.Pricing
-			p.Products, p.Shipping, p.FreeShipping, p.Total = products, o.ShippingFee, p.FreeShipping && o.ShippingFee == 0, o.Total
+			p.Products, p.CodeDiscount, p.Shipping, p.FreeShipping, p.Total = products, o.CodeDiscount, o.ShippingFee, p.FreeShipping && o.ShippingFee == 0, o.Total
 			o.Pricing = &p
 		}
 
