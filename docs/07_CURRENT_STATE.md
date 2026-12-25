@@ -28,7 +28,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`coco-api` and `coco-api-b`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `coco-worker` and `coco-worker-b` (two copies, one runs each job; timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations to `0125`; the live server checked 2026-12-20), Redis 8, Postfix with DKIM
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations to `0126`; the live server checked 2026-12-20), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health every 15 minutes (and on every receipt), shown per phone on the dashboard (أجهزة CoCo Pay).
 
@@ -366,7 +366,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).
 
 **Orders, customers, shipping**
-- Suspect orders: next stages (refused checkouts, signals, flood, captcha) in `plans/handoffs/PLAN_suspect_orders.md`.
+- Suspect orders: next stages (signals, flood, captcha) in `plans/handoffs/PLAN_suspect_orders.md`.
 - Products table shows draft or published.
 
 **Security**

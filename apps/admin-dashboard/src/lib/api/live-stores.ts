@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api/client';
 import { loadRecord, loadRecords, type RemoteResource } from '@/lib/api/records';
 import { loadSettings } from '@/lib/api/settings-api';
 import { cartsChanged } from '@/lib/abandoned-carts-store';
+import { refusedChanged } from '@/lib/refused-checkouts';
 import { remoteCategories } from '@/lib/categories-store';
 import { collectionsChanged } from '@/lib/collections-store';
 import { customersChanged } from '@/lib/customers-store';
@@ -64,6 +65,7 @@ const follow: Record<string, () => void> = {
   collections: () => collectionsChanged.emit(),
   damaged: () => damagedChanged.emit(),
   carts: () => cartsChanged.emit(),
+  'refused-checkouts': () => refusedChanged.emit(),
 };
 
 /** Areas that move the side menu's counters («يحتاج انتباهك»). */

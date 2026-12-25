@@ -7,9 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/orders"
-	"coco/services/api/internal/platform/money"
 )
 
 // A repeated checkout is held: the store page leaves the ads purchase to the server only when the
@@ -17,15 +15,7 @@ import (
 func TestRepeatedCheckoutIsHeld(t *testing.T) {
 	f := newRecoveryStore(t)
 	ctx := context.Background()
-	apps := integrations.NewPGStore(f.pool)
-	if _, err := apps.Install(ctx, f.tid, "cod", "payment", "الدفع عند الاستلام", integrations.IntegrationSettings{}); err != nil {
-		t.Fatal(err)
-	}
-	price := money.Piasters(6000)
-	if _, err := apps.Install(ctx, f.tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{
-		Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: &price}}}}); err != nil {
-		t.Fatal(err)
-	}
+	f.sells(t)
 	place := func(tracking string) (string, OrderResult) {
 		t.Helper()
 		f.exec(`INSERT INTO store_settings (tenant_id, tracking) VALUES ($1, $2::jsonb) ON CONFLICT (tenant_id) DO UPDATE SET tracking = EXCLUDED.tracking`, tracking)

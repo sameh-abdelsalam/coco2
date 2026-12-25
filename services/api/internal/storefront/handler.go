@@ -1,6 +1,8 @@
 package storefront
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"strconv"
@@ -52,7 +54,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.limit("restore", 60, 10*time.Minute), private).Get("/carts/restore/{token}", h.restoreCart)
 	r.With(private).Get("/carts/{id}", h.getCart)
 	r.With(h.limit("cart", 600, 10*time.Minute), private).Patch("/carts/{id}", h.updateCart)
-	r.With(h.limit("checkout", 20, time.Hour), private).Post("/carts/{id}/checkout", h.checkout)
+	r.With(private).Post("/carts/{id}/checkout", h.checkout)
 	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute), private).Get("/orders/{number}", h.trackOrder)
@@ -252,6 +254,9 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	if !h.checkoutAllowed(w, r, id, &in) {
+		return
+	}
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
 	if err != nil {
 		writeError(w, err)
@@ -284,6 +289,36 @@ func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"message": "تم استلام رقم العملية، وجارٍ التحقق من التحويل."})
+}
+
+// Checkout tries in an hour. Buyers of one mobile carrier share an address (CGNAT), so the address
+// alone is refused only at a number no crowd of buyers reaches; past browserTries from one address
+// and one browser the order is taken and held for the merchant (owner, 2026-12-25).
+const (
+	addressTries = 300
+	browserTries = 20
+)
+
+func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart uuid.UUID, in *CheckoutInput) bool {
+	if h.limiter == nil {
+		return true
+	}
+	ctx, tid := r.Context(), storekeys.TenantID(r)
+	base := tid.String() + ":" + clientIP(r)
+	if ok, _, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour); err == nil && !ok {
+		// Recorded for the merchant, a few an hour: a script must not make each refusal cost a read.
+		if ok, _, _, err := h.limiter.Allow(ctx, "sf:refused:"+base, 20, time.Hour); err == nil && ok {
+			h.svc.refuseBusy(ctx, tid, cart, *in)
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
+		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
+		return false
+	}
+	browser := sha256.Sum256([]byte(r.UserAgent()))
+	if ok, _, _, err := h.limiter.Allow(ctx, "sf:checkout:"+base+":"+hex.EncodeToString(browser[:8]), browserTries, time.Hour); err == nil && !ok {
+		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة من جهاز واحد خلال ساعة")
+	}
+	return true
 }
 
 // phonesPerAddress caps how many different phones one address may put on carts in an hour (F-P1):

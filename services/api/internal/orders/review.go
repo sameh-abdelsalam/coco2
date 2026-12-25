@@ -48,22 +48,35 @@ func Held(o FullOrder) bool {
 	return o.Review != nil && o.Review.State == reviewWaiting && o.DeliveryStatus == "new"
 }
 
-// screen holds a new store order that looks like a duplicate. It never holds a number with a good
+// screen holds a new store order that looks like a duplicate, or one the checkout already found
+// suspect (its reasons). It never holds a number with a good
 // record, an order paid in advance or one made in the dashboard, and a failure in the check itself
 // lets the order through.
-func screen(s *step) error {
+func screen(s *step, suspect []string) error {
 	o := &s.order
 	rs := s.settings.Review
-	if !rs.On || !rs.Duplicates || s.actor.Member || o.Channel != "store" || PaymentPlanOf(*o) != "cod" || goodRecord(*o) {
+	if !rs.On || s.actor.Member || o.Channel != "store" || PaymentPlanOf(*o) != "cod" || goodRecord(*o) {
 		return nil
 	}
+	if rs.Duplicates {
+		if err := screenDuplicate(s); err != nil {
+			return err
+		}
+	}
+	if len(suspect) > 0 && !Held(*o) {
+		s.hold(Review{Kind: "suspect", Reasons: suspect})
+	}
+	return nil
+}
+
+func screenDuplicate(s *step) error {
 	sp, err := s.tx.Begin(s.ctx)
 	if err != nil {
 		return err
 	}
-	first, err := sameOrder(s.ctx, sp, s.tid, *o, s.now.Add(-24*time.Hour))
+	first, err := sameOrder(s.ctx, sp, s.tid, s.order, s.now.Add(-24*time.Hour))
 	if err != nil {
-		slog.Error("orders: review check failed, the order goes on", "order", o.OrderNumber, "error", err)
+		slog.Error("orders: review check failed, the order goes on", "order", s.order.OrderNumber, "error", err)
 		return sp.Rollback(s.ctx)
 	}
 	if err := sp.Commit(s.ctx); err != nil {

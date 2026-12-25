@@ -6,7 +6,8 @@ import "strings"
 // so a new area is never shown to every member by accident.
 var need = map[string]string{
 	"order": "orders.view", "orders": "orders.view", "quote": "orders.view",
-	"inbox": "inbox.reply", "conversations": "inbox.reply",
+	"refused-checkouts": "orders.view",
+	"inbox":             "inbox.reply", "conversations": "inbox.reply",
 	"customers": "customers.view",
 	"products":  "catalog.view", "categories": "catalog.view", "inventory": "catalog.view", "damaged": "catalog.view", "old-links": "catalog.view",
 	"discounts": "discounts.manage",

@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // countLimiter counts in memory, like the Redis limiter without expiry.
@@ -37,5 +39,29 @@ func TestPhonesPerAddress(t *testing.T) {
 	}
 	if !try("01012340000") {
 		t.Fatal("a phone already used must still pass")
+	}
+}
+
+// The 21st checkout of one browser is held, not refused; another browser on the same address (a
+// mobile carrier shares one) is not touched; only a crowd no store has is refused.
+func TestCheckoutLimitHoldsFirst(t *testing.T) {
+	h := &Handler{limiter: countLimiter{}, svc: &Service{}}
+	try := func(browser string) (bool, CheckoutInput) {
+		r := httptest.NewRequest("POST", "/carts/x/checkout", nil)
+		r.RemoteAddr = "41.1.1.1:5000"
+		r.Header.Set("User-Agent", browser)
+		var in CheckoutInput
+		return h.checkoutAllowed(httptest.NewRecorder(), r, uuid.New(), &in), in
+	}
+	for i := range browserTries {
+		if ok, in := try("phone A"); !ok || len(in.Suspect) != 0 {
+			t.Fatalf("try %d: %v %v", i+1, ok, in.Suspect)
+		}
+	}
+	if ok, in := try("phone A"); !ok || len(in.Suspect) != 1 {
+		t.Fatalf("past the soft limit: %v %v", ok, in.Suspect)
+	}
+	if ok, in := try("phone B"); !ok || len(in.Suspect) != 0 {
+		t.Fatalf("another buyer behind the same address: %v %v", ok, in.Suspect)
 	}
 }

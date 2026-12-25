@@ -24,6 +24,7 @@ func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/orders", h.List)
 	r.Post("/orders", h.Create)
+	r.Get("/orders/refused", h.ListRefused)
 	r.Get("/orders/{id}", h.Get)
 	r.Put("/orders/{id}", h.Update)
 	r.Delete("/orders/{id}", h.Delete)

@@ -29,9 +29,11 @@ type CheckoutInput struct {
 	Governorate *string `json:"governorate"`
 	Area        *string `json:"area"`
 	Address     string  `json:"address"`
-	Notes       string  `json:"notes"`
-	Payment     *string `json:"payment"`
-	Plan        *string `json:"plan"`
+	// Suspect: why the visitor's own tries look like a script; the order is held, never refused.
+	Suspect []string `json:"-"`
+	Notes   string   `json:"notes"`
+	Payment *string  `json:"payment"`
+	Plan    *string  `json:"plan"`
 }
 
 // OrderResult is what the store shows after ordering: the number, the money, and what the customer
@@ -106,7 +108,10 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return OrderResult{}, err
 		}
 	}
-	var result OrderResult
+	var (
+		result  OrderResult
+		refused bool
+	)
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCart(ctx, tx, tid, cartID, true)
 		if err != nil {
@@ -136,7 +141,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		if blocked, err := s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
 			return err
 		} else if blocked {
-			problems["phone"] = customers.BlockedMessage
+			problems["phone"], refused = customers.BlockedMessage, true
 		}
 		if len(problems) > 0 {
 			return &CheckoutError{Fields: problems}
@@ -157,6 +162,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			Carrier:             carrier.ID,
 			CarrierLabel:        carrier.Name,
 			PaymentPlan:         CODMethod,
+			Suspect:             in.Suspect,
 			PaymentChannel:      "كاش",
 		}
 		if src, label, detail := c.Attribution.OrderSource(); detail != nil {
@@ -214,6 +220,9 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		result.PayURL, err = payURLOf(ctx, tx, tid, view.ID, result)
 		return err
 	})
+	if refused {
+		s.recordRefused(ctx, tid, in, lines, cart.Totals.Total, orders.RefusedBlocked)
+	}
 	return result, err
 }
 

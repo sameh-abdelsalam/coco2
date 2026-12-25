@@ -370,6 +370,10 @@ func main() {
 						log.Error("notifications cleanup failed", "error", err)
 						done = false
 					}
+					if err := job("refused-checkouts-cleanup", func() error { return orders.CleanupRefused(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("refused checkouts cleanup failed", "error", err)
+						done = false
+					}
 					if done {
 						lastKeysCleanup = time.Now()
 					}
