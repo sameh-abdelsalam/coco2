@@ -1,29 +1,33 @@
 import { PackageSearch } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Field, SectionActions, inputCls, integerDigits } from '@/components/common/form';
+import { Field, UnitInput } from '@/components/common/form';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { useSettingsDraft } from '@/lib/settings-draft';
 
 /** The stock alert (`orderFlow.lowStockAt`, read by catalog/stock_log.go). */
 export function LowStockCard() {
-  const { draft, setDraft, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const now = saved.orderFlow.lowStockAt ?? 3;
   return (
-    <Card
-      icon={PackageSearch}
-      title="تنبيه المخزون"
-      description="يصلك تنبيه في الجرس عندما يصل مخزون أي منتج إلى هذا العدد، وتنبيه آخر عندما ينفد. كل حركة مخزون تظهر في صفحة المنتج."
-    >
-      <Field label="التنبيه عند بقاء" hint="اكتب 0 لإيقاف تنبيه المخزون المنخفض (يبقى تنبيه نفاد المخزون)." className="max-w-xs">
-        <div className="relative">
-          <input
+    <SettingsSteps first="stock">
+      <SettingsStep
+        id="stock"
+        icon={PackageSearch}
+        title="تنبيه قرب نفاد المخزون"
+        description="متى يصل تنبيه بأن كمية المنتج أوشكت على الانتهاء؟"
+        value={now ? `عند بقاء ${now} قطع` : 'متوقف'}
+        example="إذا كان الرقم 3، يصل التنبيه عندما يتبقى 3 قطع من مقاس أو لون، ثم تنبيه آخر عندما ينفد."
+        affects="التنبيهات في الجرس فقط. لا يوقف البيع ولا يغيّر الكمية."
+        section={partOf('orderFlow')('stock', ['lowStockAt'])}
+      >
+        <Field label="التنبيه عند بقاء" hint="اكتب 0 لإيقافه، ويبقى تنبيه نفاد المخزون." className="max-w-sm">
+          <UnitInput
+            integer
+            unit="قطع"
             value={String(draft.orderFlow.lowStockAt ?? 3)}
-            onChange={(e) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, lowStockAt: Number(integerDigits(e.target.value)) || 0 } }))}
-            inputMode="numeric"
-            className={`${inputCls} pl-12`}
+            onChange={(v) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, lowStockAt: Number(v) || 0 } }))}
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">قطع</span>
-        </div>
-      </Field>
-      <SectionActions saveLabel="حفظ تنبيه المخزون" section={partOf('orderFlow')('stock', ['lowStockAt'])} />
-    </Card>
+        </Field>
+      </SettingsStep>
+    </SettingsSteps>
   );
 }

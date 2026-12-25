@@ -266,7 +266,7 @@ const CustomersList: React.FC = () => {
 const TABS = [
   { id: 'list', to: '/customers', label: 'العملاء', icon: UsersRound },
   { id: 'newsletter', to: '/customers?view=newsletter', label: 'النشرة البريدية', icon: Mail },
-  { id: 'settings', to: '/customers?view=settings', label: 'إعدادات العملاء', icon: Settings2 },
+  { id: 'settings', to: '/customers?view=settings', label: 'الإعدادات', icon: Settings2 },
 ] as const;
 
 /** Customers as tabs (owner, 2026-12-09): the list, and every customer rule of the store. */
