@@ -136,6 +136,10 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		if err != nil {
 			return err
 		}
+		// A poll may have seen the delivery first; the push that follows is what proves the cash.
+		if push && h.delivered != nil && collected != nil && ev.Status == Delivered && Status(status) == Delivered {
+			return h.delivered(ctx, tx, tid, orderID.String(), tracking, collected)
+		}
 		if ev.Status == Unknown || (Status(status) == ev.Status && ev.Attempts <= attempts) {
 			return nil
 		}

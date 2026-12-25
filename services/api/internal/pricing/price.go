@@ -102,7 +102,7 @@ func Price(in Input) (Totals, Problems) {
 			p.Coupon = reason
 		} else {
 			t.CodeDiscount = discounts.Amount(*in.Discount, t.Products)
-			if in.Discount.Type == "percent" {
+			if in.Discount.Type == "percent" && t.CodeDiscount > 0 { // nothing taken off: the order keeps no code
 				t.CodePercent = in.Discount.Value
 			}
 		}

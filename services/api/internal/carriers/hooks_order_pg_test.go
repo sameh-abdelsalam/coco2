@@ -70,9 +70,18 @@ func TestLatePushDoesNotMoveStatusBack(t *testing.T) {
 		}
 		return nil
 	})
-	asked := money.Piasters(25000)
-	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, &asked, false); err != nil {
+	cash := money.Piasters(25000)
+	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, &cash, false); err != nil {
 		t.Fatal(err)
+	}
+	// The push that follows the poll carries the cash the courier took: the order hears of it.
+	var paid money.Piasters
+	h.OnDelivered(func(_ context.Context, _ pgx.Tx, _ uuid.UUID, _, _ string, collected *money.Piasters) error {
+		paid = *collected
+		return nil
+	})
+	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, &cash, true); err != nil || paid != cash {
+		t.Fatalf("a push after the poll: %v, paid %d", err, paid)
 	}
 }
 
