@@ -9,6 +9,7 @@ func TestSubdomainSlug(t *testing.T) {
 		"cocoorders.com":           "",
 		"www.cocoorders.com":       "",
 		"dashboard.cocoorders.com": "",
+		"staging.cocoorders.com":   "",
 		"a.b.cocoorders.com":       "",
 		"sam.example.com":          "",
 		"evilcocoorders.com":       "",
