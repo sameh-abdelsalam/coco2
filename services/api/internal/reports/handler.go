@@ -2,6 +2,7 @@ package reports
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -12,6 +13,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -21,9 +23,13 @@ const keepFor = 20 * time.Second
 
 type Handler struct {
 	store *Store
-	slots db.Slots
-	mu    sync.Mutex
-	kept  map[string]keptReport
+	// Two places a store, so one store never holds every report place on this server (slots), and its
+	// reports never hold up its bulk work.
+	share    *fairshare.PerStore
+	slots    db.Slots
+	mu       sync.Mutex
+	kept     map[string]keptReport
+	counting map[string]chan struct{} // reports being counted now; closed when done
 }
 
 type keptReport struct {
@@ -33,12 +39,14 @@ type keptReport struct {
 }
 
 func NewHandler(store *Store) *Handler {
-	return &Handler{store: store, slots: db.NewSlots(store.pool), kept: map[string]keptReport{}}
+	return &Handler{store: store, share: fairshare.NewPerStore(2, auth.TenantID), slots: db.NewSlots(store.pool),
+		kept: map[string]keptReport{}, counting: map[string]chan struct{}{}}
 }
 
 // answer writes one report of the asked period. With keep, the same report asked again (a team with
 // the page open reads it after each change) is counted once while the store's version stays
-// (events.StoreVersion, grown by every write). Without Redis it is counted each time.
+// (events.StoreVersion, grown by every write), also when they ask together. Without Redis it is
+// counted each time.
 func (h *Handler) answer(w http.ResponseWriter, r *http.Request, name string, keep bool,
 	read func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error)) {
 	start, end, ok := h.periodOf(w, r)
@@ -52,30 +60,80 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request, name string, ke
 	if keep {
 		version, known = events.StoreVersion(r.Context(), tid.String())
 	}
+	data, err := h.count(r.Context(), tid, key, version, known, func() (any, error) { return read(r.Context(), tid, start, end) })
+	switch {
+	case errors.Is(err, db.ErrBusy) || r.Context().Err() != nil:
+		db.Busy(w, r)
+	case err != nil:
+		httpx.Internal(w)
+	default:
+		httpx.JSON(w, http.StatusOK, map[string]any{"data": data})
+	}
+}
+
+// count returns the kept report or counts it. Its places are given back before the answer is
+// written, so a slow phone reading it holds none.
+func (h *Handler) count(ctx context.Context, tid uuid.UUID, key, version string, known bool, read func() (any, error)) (any, error) {
 	if known {
-		h.mu.Lock()
-		k, ok := h.kept[key]
-		h.mu.Unlock()
-		if ok && k.version == version && time.Since(k.at) < keepFor {
-			httpx.JSON(w, http.StatusOK, map[string]any{"data": k.data})
-			return
+		if data, ok := h.fresh(key, version); ok {
+			return data, nil
+		}
+		done, err := h.turn(ctx, key)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
+		if data, ok := h.fresh(key, version); ok { // counted by the one before
+			return data, nil
 		}
 	}
-	release, err := h.slots.Take(r.Context())
+	leave, err := h.share.Take(ctx, tid)
 	if err != nil {
-		db.Busy(w, r)
-		return
+		return nil, err
+	}
+	defer leave()
+	release, err := h.slots.Take(ctx)
+	if err != nil {
+		return nil, err
 	}
 	defer release()
-	data, err := read(r.Context(), tid, start, end)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	if known {
+	data, err := read()
+	if err == nil && known {
 		h.keep(key, keptReport{version: version, at: time.Now(), data: data})
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": data})
+	return data, err
+}
+
+func (h *Handler) fresh(key, version string) (any, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	k, ok := h.kept[key]
+	return k.data, ok && k.version == version && time.Since(k.at) < keepFor
+}
+
+// turn lets one request at a time count a report. When the one counting leaves, the next takes over.
+func (h *Handler) turn(ctx context.Context, key string) (done func(), err error) {
+	for {
+		h.mu.Lock()
+		running, busy := h.counting[key]
+		if !busy {
+			mine := make(chan struct{})
+			h.counting[key] = mine
+			h.mu.Unlock()
+			return func() {
+				h.mu.Lock()
+				delete(h.counting, key)
+				h.mu.Unlock()
+				close(mine)
+			}, nil
+		}
+		h.mu.Unlock()
+		select {
+		case <-running:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
 }
 
 func (h *Handler) keep(key string, k keptReport) {

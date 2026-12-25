@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http/httptest"
 	"os"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -51,5 +53,26 @@ func TestReportCountedOncePerChange(t *testing.T) {
 	ask("b", false)
 	if counted != 4 {
 		t.Fatalf("not kept, counted %d", counted)
+	}
+	// Asked by five together: one counts, the others take its answer.
+	events.Publish(uuid.Nil, "orders.changed", nil)
+	var all sync.WaitGroup
+	var together atomic.Int32
+	for range 5 {
+		all.Go(func() {
+			w := httptest.NewRecorder()
+			h.answer(w, httptest.NewRequest("GET", "/?from=2026-12-01&to=2026-12-02", nil), "a", true,
+				func(context.Context, uuid.UUID, time.Time, time.Time) (any, error) {
+					time.Sleep(50 * time.Millisecond)
+					return together.Add(1), nil
+				})
+			if w.Code != 200 {
+				t.Errorf("status %d", w.Code)
+			}
+		})
+	}
+	all.Wait()
+	if n := together.Load(); n != 1 {
+		t.Fatalf("asked by five together, counted %d", n)
 	}
 }

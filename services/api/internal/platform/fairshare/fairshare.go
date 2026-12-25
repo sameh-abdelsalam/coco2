@@ -8,6 +8,7 @@
 package fairshare
 
 import (
+	"context"
 	"net/http"
 	"sync"
 
@@ -38,6 +39,20 @@ func (p *PerStore) slot(id uuid.UUID) chan struct{} {
 	return ch
 }
 
+// Take waits for one of the store's places; release gives it back. It fails only when ctx ends.
+func (p *PerStore) Take(ctx context.Context, id uuid.UUID) (release func(), err error) {
+	if id == uuid.Nil || p.n <= 0 {
+		return func() {}, nil
+	}
+	ch := p.slot(id)
+	select {
+	case ch <- struct{}{}:
+		return func() { <-ch }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
 // Middleware runs next only while fewer than n requests of the same store are already in flight;
 // any beyond that wait for a slot to free, or stop if the caller goes away before one does.
 func (p *PerStore) Middleware(next http.Handler) http.Handler {
@@ -46,18 +61,12 @@ func (p *PerStore) Middleware(next http.Handler) http.Handler {
 		if p.tid != nil {
 			id = p.tid(r)
 		}
-		if id == uuid.Nil || p.n <= 0 {
-			next.ServeHTTP(w, r)
-			return
+		release, err := p.Take(r.Context(), id)
+		if err != nil {
+			return // The caller left before a slot freed; there is no one to answer and nothing to run.
 		}
-		ch := p.slot(id)
-		select {
-		case ch <- struct{}{}:
-			defer func() { <-ch }()
-			next.ServeHTTP(w, r)
-		case <-r.Context().Done():
-			// The caller left before a slot freed; there is no one to answer and nothing to run.
-		}
+		defer release()
+		next.ServeHTTP(w, r)
 	})
 }
 
