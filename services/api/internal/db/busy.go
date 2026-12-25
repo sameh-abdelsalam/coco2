@@ -16,8 +16,8 @@ const busyWait = 10 * time.Second
 
 // BusyGuard answers 503 with Retry-After when every database connection stayed taken for busyWait;
 // the dashboard waits that long and tries again by itself. A free connection passes at once. The
-// pool serves its waiters in turn, so a waiting request never loses its place to a newer one (load
-// test 2026-12-25: looking every 50 ms left it to chance, and some waited the whole 10 s).
+// pool serves its waiters in turn (load test 2026-12-25: looking every 50 ms left it to chance, and
+// some waited the whole 10 s). The handler then takes its own turn for each transaction.
 func BusyGuard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
