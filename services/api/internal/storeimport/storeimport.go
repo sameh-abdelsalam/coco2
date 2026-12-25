@@ -55,6 +55,7 @@ type Variant struct {
 type batch struct {
 	products []Product
 	todo     []string
+	missed   int // products that are there but could not be read now
 }
 
 // reader reads the stores of one platform.

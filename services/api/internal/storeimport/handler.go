@@ -47,6 +47,7 @@ type response struct {
 	Currency string    `json:"currency"`
 	Products []Product `json:"products"`
 	Todo     []string  `json:"todo"`
+	Missed   int       `json:"missed"`
 }
 
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
@@ -179,7 +180,7 @@ func storeCurrency(home string) string {
 }
 
 func answerOf(id, label string, s *site, got batch) response {
-	out := response{Platform: id, Label: label, URL: s.base.String(), Products: got.products, Todo: got.todo}
+	out := response{Platform: id, Label: label, URL: s.base.String(), Products: got.products, Todo: got.todo, Missed: got.missed}
 	if out.Products == nil {
 		out.Products = []Product{}
 	}
