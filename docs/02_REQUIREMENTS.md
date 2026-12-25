@@ -200,7 +200,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
     and any store that publishes its products for search engines. Brings names, prices, variants, pictures (copied to the
     store), description, category and search texts, and saves each old address as an old link. Asked once only when the
     website does not say it: the value of its currency in pounds, and the stock. A website that refuses programs is never
-    worked around: the Excel file is offered. Salla does not publish a product's options, so they are not moved.
+    worked around: the Excel file is offered. Salla does not publish a product's options, so they are not moved. Never silent: pages that did not answer, a product with over 100 options, and a store longer than one reading (5000 new products a time, 10,000 by link) are said to the merchant; a code the store already has gets a number after it.
 - Products (`src/components/products/`): image, name, code (PR-), category, price (one piece, with
   the old price struck through, or "لكل متغير سعر"), stock, variants accordion. Create/edit: images
   uploaded at once to R2 in two WebP sizes (`useImageUpload`), variants switch (main variants with

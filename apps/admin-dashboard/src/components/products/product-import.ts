@@ -44,13 +44,15 @@ const splitAt = (line: string, mark: RegExp): [string, string] => {
 export function readProducts(records: Record<string, string>[]): ImportRow<ImportedProduct>[] {
   const existing = new Set(productsStore.getAll().map((p) => p.name.trim()));
   const groups: { name: string; lines: { line: number; at: (k: ColumnKey) => string }[] }[] = [];
+  let above: (typeof groups)[number] | undefined;
   records.forEach((r, i) => {
     const at = (k: ColumnKey) => (r[COLUMNS[k]] ?? '').trim();
     const name = at('name');
     // The same name again, even further down, is another variant of the same product.
-    const group = name ? groups.find((g) => g.name === name) : groups.at(-1);
-    if (group) group.lines.push({ line: i + 2, at });
-    else groups.push({ name, lines: [{ line: i + 2, at }] });
+    let group = name ? groups.find((g) => g.name === name) : above;
+    if (!group) groups.push((group = { name, lines: [] }));
+    group.lines.push({ line: i + 2, at });
+    above = group;
   });
 
   return groups.map(({ name, lines }, n): ImportRow<ImportedProduct> => {
@@ -145,6 +147,22 @@ const categoryOnce = (name: string) => {
   return now;
 };
 
+/** Pictures copied at once, by all the products being saved: each is a full picture the browser resizes. */
+const PICTURES_AT_ONCE = 5;
+let copying = 0;
+const waiting: (() => void)[] = [];
+async function copyPicture(from: string) {
+  if (copying < PICTURES_AT_ONCE) copying++;
+  else await new Promise<void>((go) => waiting.push(go)); // takes the place of the one that ends
+  try {
+    return await importImage(from);
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else copying--;
+  }
+}
+
 /** Saves one product: its category, its pictures copied to the store, then its old address. */
 export async function saveImported({ product, pictures, variantPictures, oldLinks }: ImportedProduct) {
   if (product.category !== UNCATEGORIZED) {
@@ -155,7 +173,7 @@ export async function saveImported({ product, pictures, variantPictures, oldLink
   const copies = new Map<string, string>();
   await Promise.all(
     wanted.map((from) =>
-      importImage(from).then(
+      copyPicture(from).then(
         (to) => copies.set(from, to),
         () => undefined,
       ),

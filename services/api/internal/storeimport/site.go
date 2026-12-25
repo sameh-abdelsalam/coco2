@@ -96,6 +96,9 @@ func (s *site) do(req *http.Request) (answer, error) {
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests, http.StatusServiceUnavailable:
 		return out, errBlocked
 	default:
+		if res.StatusCode >= 500 {
+			return out, errFailing
+		}
 		return out, errNotStore
 	}
 	if out.body, err = readAll(res.Body); err != nil {

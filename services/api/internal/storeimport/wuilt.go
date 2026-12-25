@@ -75,7 +75,7 @@ func readWuilt(ctx context.Context, s *site, task string) (batch, error) {
 	for _, p := range found {
 		out.add(p)
 	}
-	if page*len(in) < maxProducts {
+	if out.cut = page*len(in) >= maxProducts; !out.cut {
 		out.todo = []string{strconv.Itoa(page + 1)}
 	}
 	return out, nil

@@ -22,7 +22,7 @@ const shopifyQuery = `query($after: String) {
       seo { title description }
       collections(first: 1) { nodes { title } }
       images(first: 10) { nodes { url } }
-      variants(first: 100) { nodes {
+      variants(first: 101) { nodes {
         sku availableForSale weight weightUnit
         image { url } price { amount currencyCode } compareAtPrice { amount }
         selectedOptions { name value }
@@ -189,7 +189,7 @@ func readWoo(ctx context.Context, s *site, task string) (batch, error) {
 	}
 	if page == 1 {
 		total, _ := strconv.Atoi(h.Get("X-WP-TotalPages"))
-		out.todo = pages(2, total, perPage)
+		out.pages(total, perPage)
 	}
 	return out, nil
 }
@@ -214,6 +214,7 @@ func wooRead(ctx context.Context, s *site, w wooProduct) (_ Product, failed bool
 		return p, false
 	}
 
+	p.Cut = len(w.Variations) > maxVariants // the prices below come 100 at a time
 	names := map[int]string{}
 	for _, v := range w.Variations {
 		var parts []string
@@ -322,7 +323,7 @@ func readYouCan(ctx context.Context, s *site, task string) (batch, error) {
 		out.add(p)
 	}
 	if page == 1 {
-		out.todo = pages(2, in.Meta.Pagination.TotalPages, max(in.Meta.Pagination.PerPage, 1))
+		out.pages(in.Meta.Pagination.TotalPages, max(in.Meta.Pagination.PerPage, 1))
 	}
 	return out, nil
 }
@@ -435,7 +436,7 @@ func readZid(ctx context.Context, s *site, task string) (batch, error) {
 		out.add(p)
 	}
 	if page == 1 {
-		out.todo = pages(2, in.Pages, perPage)
+		out.pages(in.Pages, perPage)
 	}
 	return out, nil
 }
@@ -456,9 +457,16 @@ func (b *batch) add(p Product) {
 	}
 }
 
-// number reads a price written as text ("1,250.00"); 0 when it is not one.
+// number reads a price written as text; 0 when it is not one. A last comma before one or two
+// digits is a decimal mark ("99,50", "1.250,00"), any other comma marks thousands ("1,250.00").
 func number(s string) float64 {
-	f, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(s), ",", ""), 64)
+	s = strings.TrimSpace(s)
+	if i := strings.LastIndexByte(s, ','); i >= 0 {
+		if after := s[i+1:]; (len(after) == 1 || len(after) == 2) && !strings.Contains(after, ".") {
+			s = strings.NewReplacer(",", "", ".", "").Replace(s[:i]) + "." + after
+		}
+	}
+	f, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
 	if err != nil {
 		return 0
 	}

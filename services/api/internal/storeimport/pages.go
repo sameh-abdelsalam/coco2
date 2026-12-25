@@ -61,15 +61,15 @@ func readPages(ctx context.Context, s *site, task string) (batch, error) {
 }
 
 func listPages(ctx context.Context, s *site) (batch, error) {
-	links, err := sitemapLinks(ctx, s)
+	links, missed, err := sitemapLinks(ctx, s)
 	if err != nil {
 		return batch{}, err
 	}
-	links = productLinks(links)
+	links, cut := productLinks(links)
 	if len(links) == 0 {
 		return batch{}, errNotStore
 	}
-	var out batch
+	out := batch{missed: missed, cut: cut}
 	for at := 0; at < len(links); at += perLinks {
 		out.todo = append(out.todo, strings.Join(links[at:min(at+perLinks, len(links))], "\n"))
 	}
@@ -85,8 +85,9 @@ type sitemap struct {
 	} `xml:"sitemap"`
 }
 
-// sitemapLinks reads the store's sitemap and the ones it lists (the products' own ones when named).
-func sitemapLinks(ctx context.Context, s *site) ([]string, error) {
+// sitemapLinks reads the store's sitemap and the ones it lists (the products' own ones when named);
+// missed counts the listed ones that did not open.
+func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err error) {
 	start := []string{s.url("/sitemap.xml")}
 	if a, err := s.get(ctx, s.url("/robots.txt")); err == nil {
 		for _, line := range strings.Split(string(a.body), "\n") {
@@ -97,14 +98,17 @@ func sitemapLinks(ctx context.Context, s *site) ([]string, error) {
 	}
 	start = append(start, s.url("/sitemap_index.xml"))
 
-	var links []string
 	failed := errNotStore
 	read, asked := 0, map[string]bool{}
 	var open func(list []string, depth int, stopAtFirst bool)
 	open = func(list []string, depth int, stopAtFirst bool) {
 		for _, l := range list {
 			own, ok := s.own(l)
-			if !ok || asked[own] || read == maxSitemaps || len(links) >= maxProducts*4 || ctx.Err() != nil {
+			if !ok || asked[own] {
+				continue
+			}
+			if read == maxSitemaps || len(links) >= maxProducts*4 || ctx.Err() != nil {
+				missed++
 				continue
 			}
 			asked[own] = true
@@ -113,6 +117,9 @@ func sitemapLinks(ctx context.Context, s *site) ([]string, error) {
 			if err != nil {
 				if err == errBlocked {
 					failed = err
+				}
+				if depth > 0 && err != errNotStore {
+					missed++
 				}
 				continue
 			}
@@ -145,15 +152,15 @@ func sitemapLinks(ctx context.Context, s *site) ([]string, error) {
 	}
 	open(start, 0, true)
 	if len(links) == 0 {
-		return nil, failed
+		return nil, 0, failed
 	}
-	return links, nil
+	return links, missed, nil
 }
 
 // productLinks keeps the links of products, each product once: a store in two languages lists every
 // product twice, and the Arabic page is the one kept. A store whose addresses tell nothing gives
 // them all: a page without a product adds nothing.
-func productLinks(links []string) []string {
+func productLinks(links []string) (out []string, cut bool) {
 	var all, products []string
 	for _, l := range links {
 		u, err := url.Parse(l)
@@ -169,7 +176,6 @@ func productLinks(links []string) []string {
 		products = all
 	}
 
-	out := []string{}
 	place := map[string]int{} // where a product is in out
 	for _, l := range products {
 		key, rank := productKey(l)
@@ -177,12 +183,14 @@ func productLinks(links []string) []string {
 			if len(out) < maxProducts {
 				place[key] = len(out)
 				out = append(out, l)
+			} else {
+				cut = true
 			}
 		} else if _, kept := productKey(out[at]); rank < kept {
 			out[at] = l
 		}
 	}
-	return out
+	return out, cut
 }
 
 // productKey is the address without its language, and how much that language is wanted (0 is first).
