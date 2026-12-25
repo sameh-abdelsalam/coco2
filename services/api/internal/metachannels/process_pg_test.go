@@ -166,7 +166,7 @@ func TestTypedMessageAfterButtonRings(t *testing.T) {
 	tid := uuid.New()
 	ext := "PH-" + tid.String()[:8]
 	for _, q := range []string{
-		`INSERT INTO tenants (id, slug, name) VALUES ($1, 'tb-' || left($1::text, 8), 'متجر')`,
+		`INSERT INTO tenants (id, slug, name) VALUES ($1, 'tb-' || left($1::uuid::text, 8), 'متجر')`,
 		`INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ('` + ext + `', $1)`,
 		`INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token) VALUES ($1, 'whatsapp', '` + ext + `', '\x00')`,
 	} {

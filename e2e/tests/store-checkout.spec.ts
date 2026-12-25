@@ -83,7 +83,7 @@ test('buy now orders the quantity on the screen, however many times it is presse
   await openCart(page);
   const quantity = page.locator('li span[aria-live="polite"]');
   for (const press of [1, 2]) {
-    await page.locator('li button:not([aria-hidden])').first().click(); // the product's name opens its page
+    await page.locator('li', { has: page.locator('span[aria-live="polite"]') }).locator('button:not([aria-hidden])').first().click(); // the product's name opens its page
     await page.locator('[data-coco-part="form-buy"]').click();
     await expect(quantity, `press ${press}`).toHaveText('1');
   }
