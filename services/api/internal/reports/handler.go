@@ -86,9 +86,11 @@ func (h *Handler) count(ctx context.Context, tid uuid.UUID, key, version string,
 	if data, ok := h.fresh(key, version, asked); ok { // counted by one before, while this one waited
 		return data, nil
 	}
-	leave, err := h.share.Take(ctx, tid)
+	wait, cancel := context.WithTimeout(ctx, turnWait)
+	defer cancel()
+	leave, err := h.share.Take(wait, tid)
 	if err != nil {
-		return nil, err
+		return nil, db.ErrBusy
 	}
 	defer leave()
 	release, err := h.slots.Take(ctx)
@@ -114,7 +116,8 @@ func (h *Handler) fresh(key, version string, asked time.Time) (any, bool) {
 	return k.data, ok && (same || k.from.After(asked))
 }
 
-// turnWait bounds the wait for others counting the same report; then the page is told to come back.
+// turnWait bounds the wait for others counting the same report, and the wait for the store's own
+// places; then the page is told to come back.
 const turnWait = 20 * time.Second
 
 type turn struct {
