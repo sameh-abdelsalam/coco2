@@ -31,12 +31,13 @@ export function useOrderCustomer(existing: FullOrder | undefined) {
   /** A known mobile fills the empty fields once the server finds it; typing already done stays. */
   useEffect(() => {
     if (!found) return;
-    setName((v) => v || found.name);
+    // The name a chat brought is only WhatsApp's own; the store's saved name wins over it.
+    setName((v) => (!v || v === chat?.name ? found.name : v));
     setHasWhatsApp(found.hasWhatsApp);
     setGovernorate((v) => v || found.governorate);
     setAddress((v) => v || found.address);
     setKnownCustomer(true);
-  }, [found]);
+  }, [found, chat?.name]);
 
   /** Changing the mobile away from a known customer clears their details. */
   const changePhone = (value: string) => {
