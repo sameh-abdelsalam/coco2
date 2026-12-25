@@ -116,7 +116,7 @@ func main() {
 
 	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
 	limiter := ratelimit.NewRedisLimiter(rdb)
-	// Fairness (plan C6): at most 4 heavy requests (reports and bulk operations) per store run at once
+	// Fairness (plan C6): at most 4 bulk operations per store run at once
 	// per server, so one store cannot hold the shared connections; the rest wait, none is refused.
 	heavy := fairshare.NewPerStore(4, auth.TenantID).Middleware
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
@@ -315,6 +315,8 @@ func main() {
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).WithStore(storeKeys.ByHost).WithOldLinks(oldLinks).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
+		// No browser or proxy keeps an answer unless its route says so (public catalog, guides).
+		r.Use(middleware.SetHeader("Cache-Control", "no-store"))
 		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang
 		payPage.Routes(r)
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
@@ -400,7 +402,7 @@ func main() {
 				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
-				reportsHandler.Routes(r.With(heavy))
+				reportsHandler.Routes(r)
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)

@@ -34,11 +34,13 @@ var duplicateJoin = fmt.Sprintf(`o2.tenant_id = o.tenant_id AND o2.id <> o.id
 // phoneCustomers are the blocked customers with either number of o (main or extra, against the
 // order's two numbers), found through the phone indexes and the tier kept on the row (migration
 // 0047; load test 2026-11-30: the old join rated every customer of the store, 12 s on a big one).
+// COALESCE keeps the tier index out: with it each order read every blocked customer of the store
+// instead of its own two numbers (load test 2026-12-25: the largest share of the database's time).
 var phoneCustomers = fmt.Sprintf(`(SELECT c.phone, c.blocked, c.blocked_reason, c.refused_orders FROM customers c
-		WHERE c.tenant_id = o.tenant_id AND c.tier = 'blocked' AND %[1]s IN (%[3]s, NULLIF(%[4]s, ''))
+		WHERE c.tenant_id = o.tenant_id AND COALESCE(c.tier, '') = 'blocked' AND %[1]s IN (%[3]s, NULLIF(%[4]s, ''))
 	UNION
 	SELECT c.phone, c.blocked, c.blocked_reason, c.refused_orders FROM customers c
-		WHERE c.tenant_id = o.tenant_id AND c.tier = 'blocked' AND c.alt_phone <> '' AND %[2]s IN (%[3]s, NULLIF(%[4]s, '')))`, digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
+		WHERE c.tenant_id = o.tenant_id AND COALESCE(c.tier, '') = 'blocked' AND c.alt_phone_digits <> '' AND %[2]s IN (%[3]s, NULLIF(%[4]s, '')))`, digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
 
 // Conditions of the list filters (customer status), on the orders table aliased as o.
 var (
