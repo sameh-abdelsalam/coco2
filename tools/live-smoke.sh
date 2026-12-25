@@ -19,6 +19,7 @@ check "API health" "https://$D/healthz" 200 '"ok"'
 check "intro page" "https://$D/" 200
 check "privacy page" "https://$D/privacy" 200
 check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
+if curl -sI -m 20 "https://dashboard.$D/" | grep -qi "script-src 'self'"; then echo "ok   dashboard runs its own scripts only"; else echo "FAIL dashboard script rule missing (deploy/server-setup.sh)"; fail=1; fi
 check "dashboard API health" "https://dashboard.$D/healthz" 200
 # Stores live on their own subdomain (2026-12-09); the old /store/ address is closed. An unknown store
 # answers 404 from the server (subdomain routing works); SMOKE_STORE (a real store, repository
@@ -38,6 +39,8 @@ check "pay page" "https://$D/pay/not-a-real-token" 200
 for p in reports/overview reports/money reports/profit reports/insights orders settings customers products; do
   check "no sign-in: $p" "https://dashboard.$D/api/v1/admin/$p" 401
 done
+# Private answers are never kept by a browser or a proxy.
+if curl -s -m 20 -o /dev/null -D - "https://dashboard.$D/api/v1/admin/orders" | grep -qi '^cache-control: no-store'; then echo "ok   private answers not kept"; else echo "FAIL private answers not kept: no-store missing"; fail=1; fi
 # The deployed dashboard is the new build: no old font package, and the profit report is in one of
 # its chunks (pages are split into chunks the main script names).
 js=$(curl -s -m 20 "https://dashboard.$D/" | grep -o 'assets/index-[^"]*\.js' | head -1)

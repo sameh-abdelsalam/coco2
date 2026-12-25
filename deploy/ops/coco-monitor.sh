@@ -35,6 +35,14 @@ rmem=$(redis-cli -a "$rpass" --no-auth-warning info memory 2>/dev/null | awk -F:
 # Server errors in the last 5000 requests: more than 50 and over 5% means something fails.
 read -r total errs < <(tail -n 5000 /var/log/nginx/access.log | awk '{n++; if($9 ~ /^5/) e++} END{print n+0, e+0}')
 [ "$errs" -le 50 ] || [ $(( errs * 100 / (total > 0 ? total : 1) )) -le 5 ] || problems+=("أخطاء من السيرفر: $errs من آخر $total طلب")
+# A job that keeps failing (messages, webhooks, sweeps) answers no visitor, so only the services' own
+# log tells it: the same error in at least 5 of the last hour's 10-minute slots (2026-12-25), so a
+# burst is not a problem and a job run every 5 minutes is seen. Not seen: jobs that run every few
+# hours. A message Meta refuses is the store's matter, shown in its own log.
+stuck=$(journalctl -u coco-api -u coco-api-b -u coco-worker -u coco-worker-b --since '1 hour ago' --no-pager -o cat 2>/dev/null |
+  grep '"level":"ERROR"' | grep -v '"msg":"whatsapp official send failed"' |
+  sed -nE 's/^\{"time":"([0-9-]+T[0-9]+:[0-9]).*"msg":"([^"]*)".*/\1\t\2/p' | sort -u | cut -f2 | sort | uniq -c | awk '$1 >= 5 {sub(/^ *[0-9]+ /, ""); print}' | paste -sd, -)
+[ -z "$stuck" ] || problems+=("خطأ متكرر منذ ساعة في خدمات المنصة: $stuck")
 # Waves of suspect orders in several stores at once (orders/flood.go rings one bell an hour per store).
 waves=$(sudo -u postgres psql -d coco -tAc "SELECT count(DISTINCT tenant_id) FROM notifications WHERE ref LIKE 'flood:%' AND created_at > now() - interval '1 hour'" 2>/dev/null || echo 0)
 [ "${waves:-0}" -lt 3 ] || problems+=("موجات طلبات غير معتادة في $waves متاجر خلال ساعة")

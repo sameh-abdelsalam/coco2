@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -121,7 +122,11 @@ var downUntil atomic.Int64
 const downFor = 5 * time.Second
 
 func publish(tid string, b []byte) {
-	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
+	if rdb == nil {
+		return
+	}
+	if time.Now().UnixMilli() < downUntil.Load() {
+		missed(tid, b)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
@@ -131,13 +136,55 @@ func publish(tid string, b []byte) {
 		grow = "0"
 	}
 	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow).Err(); err != nil {
-		// The change is saved; dashboards see it on their next read or reconnect.
+		// The change is saved; the event goes out once Redis answers.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())
+		missed(tid, b)
 		return
 	}
 	if name, ok := toPlatform[eventName(string(b))]; ok && tid != Platform.String() {
 		publish(Platform.String(), []byte(`{"event":"`+name+`"}`))
+	}
+}
+
+// behind holds, for each store, the events Redis did not take: its pages stayed connected and would
+// show the old data until the next change. They go out again, in order, once Redis answers.
+var (
+	behindMu    sync.Mutex
+	behind      = map[string][][]byte{}
+	behindTimer *time.Timer
+)
+
+// behindMax is how many events are held for one store; past it a reset (read everything again)
+// stands for the rest. StoreStatus is always held: it ends the streams of a stopped store.
+const behindMax = 20
+
+func missed(tid string, b []byte) {
+	behindMu.Lock()
+	defer behindMu.Unlock()
+	if len(behind) == 0 {
+		behindTimer = time.AfterFunc(downFor, tellBehind)
+	}
+	held := behind[tid]
+	if len(held) == behindMax {
+		held = append(held, []byte(`{"event":"reset"}`))
+	}
+	if len(held) < behindMax || eventName(string(b)) == StoreStatus {
+		held = append(held, b)
+	}
+	behind[tid] = held
+}
+
+// tellBehind sends them. One that fails again is held again, so it is tried until Redis answers.
+func tellBehind() {
+	behindMu.Lock()
+	all := behind
+	behind = map[string][][]byte{}
+	behindMu.Unlock()
+	for tid, held := range all {
+		for _, b := range held {
+			publish(tid, b)
+		}
 	}
 }
 

@@ -47,7 +47,7 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 
 ## 4. Not in place yet
 
-- The dashboard has an `oxlint` script (`npm run lint`) but CI does not run it; the store and intro site have no linter. No coverage report; Go has `staticcheck` since 2026-12-07. `/code-review` reviews a change only when run (before every merge); a linter in CI would check every change by itself.
+- No test coverage report. (Since 2026-12-25 CI runs `oxlint` on the dashboard, the store and the intro site with the dashboard's rules; Go has `staticcheck`.)
 - `apps/coco-js` has no test or build job; CI only parses `coco.js` (`node --check`) in the infra job.
-- No Dependabot, CodeQL or secret-scanning workflow in the repo; actions and `govulncheck` are
+- No Dependabot or CodeQL workflow in the repo (GitHub's own secret scanning and push protection are on); actions and `govulncheck` are
   not pinned to a commit. An API-only change does not run the CoCo Pay workflow.
