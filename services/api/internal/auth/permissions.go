@@ -240,25 +240,39 @@ type passwordClock interface {
 // staleSession reports a dashboard sign-in made before the user's last password change: it no longer
 // works (owner, 2026-12-03: a new password signs out every browser). CoCo Pay phone keys are not
 // sign-ins and keep working, so payments keep being confirmed.
-func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool {
+func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) (bool, error) {
 	pc, ok := store.(passwordClock)
 	if !ok || c.DeviceID != "" {
-		return false
+		return false, nil
 	}
 	uid, err := uuid.Parse(c.UserID)
 	if err != nil {
-		return false
+		return false, nil
 	}
 	old, err := pc.SignedInBefore(ctx, tid, uid, c.IssuedAt)
-	// A failed check refuses the session: a password change must never be skipped.
 	if err != nil || old {
-		return true
+		return old, err
 	}
 	if web, ok := store.(webClock); ok && c.Web {
-		elsewhere, err := web.SignedInElsewhere(ctx, tid, uid, c.IssuedAt)
-		return err != nil || elsewhere
+		return web.SignedInElsewhere(ctx, tid, uid, c.IssuedAt)
 	}
-	return false
+	return false, nil
+}
+
+// refuseStale answers a stale sign-in with 401. A failed check refuses the request too (a password
+// change must never be skipped), but as a server error: a 401 would sign the merchant out of every
+// open page for one moment of a database restart.
+func refuseStale(w http.ResponseWriter, req *http.Request, store any, c Claims, tid uuid.UUID) bool {
+	stale, err := staleSession(req.Context(), store, c, tid)
+	switch {
+	case err != nil:
+		httpx.Internal(w)
+	case stale:
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+	default:
+		return false
+	}
+	return true
 }
 
 // passwordChangedMsg is the answer to a sign-in older than the account's last sign-in elsewhere or password change.
@@ -268,8 +282,7 @@ const passwordChangedMsg = "انتهت الجلسة: تم تسجيل الدخو�
 // suspended store, and returns the member's permissions; false means the answer was written.
 func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore) ([]string, bool) {
 	c, _ := ClaimsFromContext(req.Context())
-	if staleSession(req.Context(), store, c, TenantID(req)) {
-		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+	if refuseStale(w, req, store, c, TenantID(req)) {
 		return nil, false
 	}
 	uid, _ := uuid.Parse(c.UserID)
