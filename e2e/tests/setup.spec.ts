@@ -6,7 +6,7 @@ import { ar, signUp } from './lib';
 test('a new store is set up step by step until it can take orders', async ({ page }) => {
   test.setTimeout(180_000);
   await signUp(page);
-  await expect(page).toHaveURL(/\/setup$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/setup\/store$/, { timeout: 20_000 });
   const steps = page.getByRole('navigation', { name: ar('خطوات تجهيز المتجر') });
   await expect(steps.getByRole('button')).toHaveCount(10);
 
