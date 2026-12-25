@@ -112,6 +112,8 @@ test('the dashboard works from a phone', async ({ page }) => {
   await page.locator('input[type="password"]').fill('Strong-pass-123');
   await page.getByRole('button', { name: ar('تسجيل الدخول') }).click();
 
+  await expect(page).toHaveURL(/\/setup\//, { timeout: 20_000 }); // a new store opens on its setup
+
   // The menu closes by itself once a page is chosen from it, the open page too.
   const menu = page.getByRole('dialog', { name: ar('القائمة الجانبية') });
   const choose = async (name: string) => {
