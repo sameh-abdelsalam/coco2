@@ -21,6 +21,7 @@ const PAGE_FILES: Record<string, () => Promise<unknown>> = {
   returns: () => import('@/components/returns/ReturnsManagementPage'),
   damaged: () => import('@/components/damaged/DamagedManagementPage'),
   collections: () => import('@/components/collections/CollectionsManagementPage'),
+  setup: () => import('@/components/setup/SetupPage'),
   settings: () => import('@/components/settings/SettingsPage'),
   ads: () => import('@/components/ads/AdsPage'),
   confirmation: () => import('@/components/confirmation/ConfirmationPage'),

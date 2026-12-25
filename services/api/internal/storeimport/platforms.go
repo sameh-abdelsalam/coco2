@@ -79,7 +79,7 @@ func readShopify(ctx context.Context, s *site, task string) (batch, error) {
 		return batch{}, errAddress
 	}
 	req.Header.Set("Content-Type", "application/json")
-	a, err := s.do(req)
+	a, err := s.do(req, maxPage)
 	if err != nil {
 		return batch{}, err
 	}

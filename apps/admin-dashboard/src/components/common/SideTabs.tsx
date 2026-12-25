@@ -15,7 +15,22 @@ export interface SideTab {
  * A page with an inner side navigation (settings, store design, abandoned carts): the tab is in the
  * address (/<base>/<tab>), so a tab opens from a link and the back button moves between tabs.
  */
-export function SideTabs({ base, tabs, active, label, children }: { base: string; tabs: SideTab[]; active: string; label: string; children: React.ReactNode }) {
+export function SideTabs({
+  base,
+  tabs,
+  active,
+  label,
+  mayLeave,
+  children,
+}: {
+  base: string;
+  tabs: SideTab[];
+  active: string;
+  label: string;
+  /** Asked before another tab opens; false stays (the guided setup, with an edit not saved). */
+  mayLeave?: () => boolean;
+  children: React.ReactNode;
+}) {
   const navigate = useNavigate();
   const row = useActiveInSight<HTMLElement>(active);
   return (
@@ -32,7 +47,7 @@ export function SideTabs({ base, tabs, active, label, children }: { base: string
             <button
               key={t.id}
               type="button"
-              onClick={() => navigate(`/${base}/${t.id}`)}
+              onClick={() => (sel || !mayLeave || mayLeave()) && navigate(`/${base}/${t.id}`)}
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',

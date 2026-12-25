@@ -44,3 +44,31 @@ func TestSaveDashboardKeepsConnectedMeta(t *testing.T) {
 		t.Fatalf("connected Meta lost on save: %s", got.Tracking)
 	}
 }
+
+// The guided setup is saved alone: no other section moves, and saving them never clears it.
+func TestSaveSetup(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "su-"+suffix, "المالك", "", "su-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(pool)
+	if _, err := store.Save(ctx, u.TenantID, Settings{Store: json.RawMessage(`{"phone":"01012345678"}`)}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.SaveDashboard(ctx, u.TenantID, Settings{Setup: json.RawMessage(`{"reviewed":["store"],"hidden":true}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st struct{ Phone string }
+	if json.Unmarshal(got.Store, &st) != nil || st.Phone != "01012345678" {
+		t.Fatalf("store section moved: %s", got.Store)
+	}
+	got, err = store.SaveDashboard(ctx, u.TenantID, Settings{OrderFlow: json.RawMessage(`{"returnWindowDays":7}`)})
+	var su setup
+	if err != nil || json.Unmarshal(got.Setup, &su) != nil || !su.Hidden || len(su.Reviewed) != 1 {
+		t.Fatalf("setup lost: %s %v", got.Setup, err)
+	}
+}
