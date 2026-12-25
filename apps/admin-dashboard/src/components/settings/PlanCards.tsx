@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Check, Gift, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
@@ -29,13 +30,13 @@ export const PlanCards: React.FC<{ plans: Plan[]; value: string; onChange: (id: 
             {formatMoney(p.perMonth)} <span className="text-xs font-normal text-[var(--c-text-2)]">/ شهر</span>
           </span>
           <span className="text-xs text-[var(--c-text-2)]">
-            الإجمالي {formatMoney(p.price)} لمدة {p.months} شهرًا
+            الإجمالي {formatMoney(p.price)} لمدة {countWords(p.months, 'month', true)}
           </span>
           {p.saving > 0 && <span className="text-xs font-medium text-[var(--c-brand)]">توفير {formatMoney(p.saving)}</span>}
           {p.giftMonths > 0 && (
             <span className="flex items-center gap-1 text-xs text-[var(--c-brand)]">
               <Gift className="w-3.5 h-3.5 shrink-0" />
-              {p.giftMonths === 1 ? 'شهر هدية' : `${p.giftMonths} شهور هدية`}
+              {p.giftMonths === 1 ? 'شهر هدية' : `${countWords(p.giftMonths, 'month')} هدية`}
             </span>
           )}
           {p.locksPrice && (

@@ -376,8 +376,8 @@ type Role struct {
 }
 
 var Roles = []Role{
-	{"support", "خدمة العملاء", "يستقبل الطلبات ويؤكدها ويتابع العملاء.",
-		[]string{"orders.view", "orders.edit", "orders.confirm", "customers.view", "customers.manage", "catalog.view", "carts.view"}},
+	{"support", "خدمة العملاء", "يستقبل الطلبات ويؤكدها ويتابع العملاء ويرد على رسائلهم.",
+		[]string{"orders.view", "orders.edit", "orders.confirm", "customers.view", "customers.manage", "catalog.view", "carts.view", "inbox.reply"}},
 	{"warehouse", "المخزن والشحن", "يجهز الطلبات ويشحنها ويستلم المرتجعات ويدير المخزون.",
 		[]string{"orders.view", "orders.fulfil", "returns.view", "returns.manage", "catalog.view", "catalog.manage"}},
 	{"accounting", "المحاسبة", "يتابع التحويلات والتحصيل والتوريد.",
@@ -385,5 +385,5 @@ var Roles = []Role{
 	{"supervisor", "مشرف", "كل ما في المتجر عدا الإعدادات.",
 		[]string{"orders.view", "orders.edit", "orders.confirm", "orders.fulfil", "money.transfers", "money.collections",
 			"returns.view", "returns.manage", "catalog.view", "catalog.manage", "customers.view", "customers.manage",
-			"discounts.manage", "carts.view"}},
+			"discounts.manage", "carts.view", "ads.manage", "reports.view", "inbox.reply"}},
 }

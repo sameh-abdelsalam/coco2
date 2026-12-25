@@ -147,27 +147,6 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	if err != nil || r.PreviousDue != 4000 || r.Total != 98500 || quote(base).Owed != 0 || used() != 1 {
 		t.Fatalf("reopened: due %v total %v %v", r.PreviousDue, r.Total, err)
 	}
-	// Paid by hand while the order was cancelled: the reopened order must not collect it twice.
-	if _, err := store.RunAction(ctx, tid, v.ID, "cancel", orders.ActionInput{Reason: "العميل ألغى"}, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = 'collected' WHERE tenant_id = $1`, tid)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	r, err = store.RunAction(ctx, tid, v.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner)
-	if err != nil || r.PreviousDue != 0 || r.Total != 94500 || r.Pricing.Total != 94500 {
-		t.Fatalf("reopened after it was paid: due %v total %v %v", r.PreviousDue, r.Total, err)
-	}
-	// The rest of the test counts on the 40 still owed and linked.
-	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = 'carried_forward', carried_to_order = $2 WHERE tenant_id = $1`, tid, v.OrderNumber)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 
 	// A typed shipping price and a typed deposit are the merchant's to choose.
 	d := base
@@ -234,5 +213,20 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	}
 	if p := edited.Pricing; p == nil || p.Products != 160000 || p.PrepaidDiscount != 11000 || p.ExtraFee != 500 || p.Total != edited.Total {
 		t.Fatalf("edit pricing: %+v", p)
+	}
+
+	// Paid by hand while the order was cancelled: the reopened order must not collect it twice.
+	if _, err := store.RunAction(ctx, tid, v.ID, "cancel", orders.ActionInput{Reason: "العميل ألغى"}, owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = 'collected' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r, err = store.RunAction(ctx, tid, v.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner)
+	if err != nil || r.PreviousDue != 0 || r.Total != 144500 || r.Pricing.Total != 144500 {
+		t.Fatalf("reopened after it was paid: due %v total %v %v", r.PreviousDue, r.Total, err)
 	}
 }

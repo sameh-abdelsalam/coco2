@@ -40,6 +40,13 @@ func TestRolesUseKnownPermissions(t *testing.T) {
 			t.Errorf("role %s has unknown permissions: %v", r.Key, r.Permissions)
 		}
 	}
+	// The supervisor's line says "everything except the settings": a new permission joins it too.
+	for _, p := range Permissions {
+		sup := Roles[len(Roles)-1]
+		if p.Key != "settings.manage" && !slices.Contains(sup.Permissions, p.Key) {
+			t.Errorf("%s misses %s", sup.Key, p.Key)
+		}
+	}
 	if got := ValidPermissions(DefaultMemberPermissions); len(got) != len(DefaultMemberPermissions) {
 		t.Errorf("defaults have unknown permissions")
 	}
