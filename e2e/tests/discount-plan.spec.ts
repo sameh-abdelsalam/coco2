@@ -29,7 +29,7 @@ test('a discount code typed in the store lowers the order, and a wrong one is re
   await expect(page.getByText(/OR-\d+/).first()).toBeVisible({ timeout: 20_000 });
 
   // One bag 200, less 10%, and 50 for shipping to Dokki.
-  const [o] = (await (await s.call('GET', '/admin/orders?page=1&limit=30')).json()).data;
+  const [o] = (await (await s.call('GET', '/admin/orders?page=1&limit=30')).json()).orders;
   expect(o.total).toBe(230);
   const [d] = (await (await s.call('GET', '/admin/discounts')).json()).data;
   expect(d.used).toBe(1);
