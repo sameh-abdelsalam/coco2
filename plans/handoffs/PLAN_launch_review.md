@@ -30,6 +30,9 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 - Tell him: the supervisor role now has reports, ads and message replies (as its words say), customer service answers messages (#242).
 - Tell him: signing out does not cancel a copied sign-in key on the server; a password change does.
 
+- Editing an order that used a percent code keeps the agreed discount amount (110 stays 110 when the pieces are halved): keep, or count the percent again?
+
 ## Progress log
 - 2026-12-25: S1 to S8 live. Walk so far: sign-up, category, product, shipping, cash on delivery, store order, confirm to deliver, WhatsApp confirm, suspect orders, refuse, return, exchange, lost, collections, refund, receiving pieces; the profit worked out by hand matched (230).
 - 2026-12-25: #241 live. Limited member walked on staging: areas right, server refuses the rest (403); extra buttons hidden in #243.
+- 2026-12-25: by hand on staging, right: password reset, order import (bad rows refused, Arabic digits, formula and script text harmless), bulk confirm / prepare / ship, courier sheet, waybills, export, order edit, every report tab against the money lines. Wording fixed in #242.
