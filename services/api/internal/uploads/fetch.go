@@ -28,17 +28,11 @@ var fetcher = &http.Client{
 	Transport: webhooks.PublicTransport(),
 	Timeout:   20 * time.Second,
 	CheckRedirect: func(r *http.Request, via []*http.Request) error {
-		if len(via) > 4 || !fetchable(r.URL) {
+		if len(via) > 4 || !webhooks.PublicURL(r.URL) {
 			return errNotImage
 		}
 		return nil
 	},
-}
-
-// fetchable accepts a plain web address on the usual ports.
-func fetchable(u *url.URL) bool {
-	return (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil &&
-		(u.Port() == "" || u.Port() == "443" || u.Port() == "80")
 }
 
 // fetch answers POST /admin/uploads/fetch: the picture at an address, for the browser to resize and
@@ -70,7 +64,7 @@ func (h *Handler) fetch(w http.ResponseWriter, r *http.Request) {
 
 func readRemote(ctx context.Context, c *http.Client, raw string) ([]byte, string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || !fetchable(u) {
+	if err != nil || !webhooks.PublicURL(u) {
 		return nil, "", errNotImage
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)

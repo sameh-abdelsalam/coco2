@@ -118,6 +118,7 @@ The owner may do everything. A member has only the permissions the owner ticked;
 - Any address a merchant types is reached through `webhooks.PublicTransport` too: webhook endpoints, asset links, and the Mylerz host (`carriers/mylerz`, 2026-12-13; before it an address could lead to the server's own services). The other carriers have fixed addresses.
 - `coco-api` and `coco-worker` run with no Linux capabilities, no new privileges, a read-only system and closed kernel settings (`deploy/server-setup.sh`, 2026-12-13).
 - `POST /admin/uploads/fetch` reads pictures through `webhooks.PublicTransport` (public addresses only, checked again on each redirect, ports 80 and 443), and answers only bytes that are a JPEG, PNG or WebP. Old links redirect only to the store's own pages (`oldlinks.Target`, and a check on the column).
+- `POST /admin/store-import` reads a merchant's previous store the same way: public addresses only (each redirect checked), 5 MB an answer, 20 seconds a request, 50 a task, 8 tasks at once a server; links found in a page are followed only on the same website. It says who it is in its User-Agent and never passes a bot check.
 - Each webhook endpoint has its own secret, kept encrypted (`webhook_endpoints.secret_sealed`, `webhooks/seal.go` on `platform/seal`, bound to store and endpoint); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`). Carrier credentials, domain keys, manager TOTP secrets and Meta tokens use the same `platform/seal`.
 
 ## 6. Web headers (nginx `coco-headers.conf`)

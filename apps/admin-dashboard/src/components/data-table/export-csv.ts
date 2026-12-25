@@ -1,4 +1,5 @@
 import { countWords } from '@/lib/count-words';
+import { downloadBlob } from '@/lib/download';
 import { notify } from '@/lib/notify';
 import writeXlsxFile from 'write-excel-file/browser';
 import { chooseExportColumns } from '@/components/common/ExportColumnsPrompt';
@@ -42,14 +43,7 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
     notify.error('تعذّر التصدير', { description: 'حاول مرة أخرى.' });
     return;
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${base}.${choice.format}`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  notify.success(`تم تصدير ${countWords(rows.length, 'row', true)}`, { description: a.download });
-  // Revoking in the same moment as the click can cancel the download in some browsers.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const file = `${base}.${choice.format}`;
+  downloadBlob(blob, file);
+  notify.success(`تم تصدير ${countWords(rows.length, 'row', true)}`, { description: file });
 }

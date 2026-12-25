@@ -176,8 +176,17 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 ### 1.3 Catalog, customers and discounts
 
-- Products import (2026-11-28): "استيراد من ملف" reads a CSV (one line per variant, same name = one
-  product, missing categories added), reviewed line by line before saving.
+- Products import (owner, 2026-12-25): "استيراد المنتجات" has two ways only, both reviewed product by product
+  (any one can be left out) before saving; a product whose name is already in the store is skipped, so running it again
+  adds only what is missing. The saving can be stopped half way.
+  - Our Excel file (`product-template.ts`): downloaded, filled, uploaded. Its columns are the fields of the add-product
+    page, with a sheet explaining each and one of examples; the lines pass the same checks as that page
+    (`validateProduct`, `buildProduct`). No column matching: another file is refused. One line per variant.
+  - The previous store's link (`internal/storeimport`): Shopify, WooCommerce, Easy Orders, Wuilt, YouCan, Zid, Salla, Odoo,
+    and any store that publishes its products for search engines. Brings names, prices, variants, pictures (copied to the
+    store), description, category and search texts, and saves each old address as an old link. Asked once only when the
+    website does not say it: the value of its currency in pounds, and the stock. A website that refuses programs is never
+    worked around: the Excel file is offered. Salla does not publish a product's options, so they are not moved.
 - Products (`src/components/products/`): image, name, code (PR-), category, price (one piece, with
   the old price struck through, or "لكل متغير سعر"), stock, variants accordion. Create/edit: images
   uploaded at once to R2 in two WebP sizes (`useImageUpload`), variants switch (main variants with
@@ -427,9 +436,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
     the page it opens now, one by one or from a file. Opening one answers 301 with the ad tags kept. A page of the store
     always wins over an old link, a target that no longer exists answers 404, and a link can never leave the store.
     Works on the same domain only: addresses on another domain must be redirected by that website.
-  - Products import: `روابط الصور` copies up to 10 pictures a product; `الرابط القديم` saves the product's old address (a full
-    address, or the bare name such files carry). Lines that repeat only the product's link join it. A product saved
-    without a picture or its link is listed at the end.
+  - Products import by link (section 1.3) saves each product's old address by itself. A product saved without a picture
+    or its link is listed at the end.
   - Certificate before the switch: a domain that answers another website gets TXT records; once they are in place the certificate is made
     and the status is `ready` («جاهز للنقل»). The store opens the moment the domain's record changes.
   - The platform address and www move (301) to the store's own domain while its record points here.
@@ -493,7 +501,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
   (Redis stream per store to SSE, catch-up by Last-Event-ID), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
   allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
-  `uploads` (images to R2), `mail`, `config`, `db`, `ads`, `carriers`, `domains`, `mcp`, `metachannels`, `msglinks`, `newsletter`, `notify`, `oldlinks`, `platformadmin`, `platformwa`, `pricing`, `reports`, `seo`, `themes`, `webhooks`, `adminnotify`, `attention`, `importtemplates`, `platform` (money in piasters, httpx, idempotency,
+  `uploads` (images to R2), `mail`, `config`, `db`, `ads`, `carriers`, `domains`, `mcp`, `metachannels`, `msglinks`, `newsletter`, `notify`, `oldlinks`, `platformadmin`, `platformwa`, `pricing`, `reports`, `seo`, `storeimport`, `themes`, `webhooks`, `adminnotify`, `attention`, `importtemplates`, `platform` (money in piasters, httpx, idempotency,
   objectstore, testdb).
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,

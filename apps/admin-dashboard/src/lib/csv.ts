@@ -1,3 +1,5 @@
+import { downloadBlob } from '@/lib/download';
+
 /**
  * Reading CSV files the merchant uploads (Excel and Google Sheets save CSV). Handles the UTF-8 BOM,
  * quoted cells with commas and line breaks, and the comma, semicolon or tab separator Excel uses
@@ -102,13 +104,5 @@ export function downloadCsvTemplate(filename: string, headers: string[], rows: s
     return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const text = [headers, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Revoking in the same moment as the click can cancel the download in some browsers.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }), filename);
 }

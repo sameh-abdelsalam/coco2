@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/google/uuid"
@@ -165,6 +166,12 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sen
 			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next)
 		return err
 	})
+}
+
+// PublicURL accepts a plain web address on the usual ports, for reading what a merchant points at.
+func PublicURL(u *url.URL) bool {
+	return (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil &&
+		(u.Port() == "" || u.Port() == "443" || u.Port() == "80")
 }
 
 // PublicTransport connects only to public addresses: the dialer resolves the host itself, so a name
