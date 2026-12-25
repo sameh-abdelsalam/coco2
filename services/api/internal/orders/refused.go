@@ -86,6 +86,7 @@ func (s *Store) Refused(ctx context.Context, tid uuid.UUID, search string, page,
 				COUNT(*) OVER ()
 			FROM refused_checkouts f WHERE f.tenant_id = $1 AND (strpos(f.phone, $2) > 0 OR strpos(lower(f.customer_name), $2) > 0)
 				AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = $1 AND o.customer_phone_digits = f.phone AND o.created_at > f.last_at)
+				AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = $1 AND o.customer_alt_phone_digits = f.phone AND o.customer_alt_phone <> '' AND o.created_at > f.last_at)
 			ORDER BY f.last_at DESC LIMIT $3 OFFSET $4`, tid, strings.ToLower(strings.TrimSpace(search)), limit, (page-1)*limit)
 		if err != nil {
 			return err

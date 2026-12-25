@@ -75,8 +75,16 @@ func TestRefusedCheckoutIsKept(t *testing.T) {
 	if n := f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND status_view = 'under_review' AND review->>'kind' = 'suspect'`, res.OrderNumber); n != 1 {
 		t.Fatal("a suspect checkout must be held")
 	}
+	if n := f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND review ? 'releaseAt'`, res.OrderNumber); n != 0 {
+		t.Fatal("a script's order must wait for the merchant, never go on by itself")
+	}
 	if _, total, err := store.Refused(ctx, f.tid, "", 1, 30); err != nil || total != 0 {
 		t.Fatalf("after the order: %d %v", total, err)
+	}
+	// The review is off, so the order cannot be held: refused as past the limit.
+	f.exec(`INSERT INTO store_settings (tenant_id, order_flow) VALUES ($1, '{"reviewOn": false}') ON CONFLICT (tenant_id) DO UPDATE SET order_flow = EXCLUDED.order_flow`)
+	if _, err := checkout(in); !errors.Is(err, orders.ErrTooManyTries) {
+		t.Fatalf("past the limit with the review off: %v", err)
 	}
 	f.exec(`UPDATE refused_checkouts SET last_at = NOW() - INTERVAL '31 days' WHERE tenant_id = $1`)
 	if err := orders.CleanupRefused(ctx, f.pool); err != nil {

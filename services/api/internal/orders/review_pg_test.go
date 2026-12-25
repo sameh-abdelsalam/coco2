@@ -93,12 +93,17 @@ func TestDuplicateIsHeld(t *testing.T) {
 	if _, err := s.RunAction(ctx, tid, second.ID, "drop_duplicate", ActionInput{}, owner); err == nil {
 		t.Fatal("the customer's only order was dropped")
 	}
+	third := storeOrder(t, s, tid, "01012345601", "حقيبة", "")
 	v := run(t, s, tid, second.ID, "release", ActionInput{})
 	if v.StatusView != "awaiting_confirmation" || outboxCount(t, s, tid, "confirmation") != 3 {
 		t.Fatalf("released: %s", v.StatusView)
 	}
 	if p := list("review=done"); p.Total != 1 || list("").Total != 3 {
 		t.Errorf("after release: done %d", p.Total)
+	}
+	// Another copy stands, so the third one may go even though the very first is cancelled.
+	if v := run(t, s, tid, third.ID, "drop_duplicate", ActionInput{}); v.DeliveryStatus != "cancelled_before_ship" {
+		t.Errorf("third copy: %s", v.DeliveryStatus)
 	}
 }
 

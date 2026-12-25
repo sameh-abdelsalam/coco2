@@ -110,7 +110,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 	}
 	var (
 		result  OrderResult
-		refused bool
+		refused string // the blocked number
 	)
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCart(ctx, tx, tid, cartID, true)
@@ -138,10 +138,10 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		// The customer's details, trimmed once: the order, the merchant's bell and the cart row
 		// all carry the same value.
 		name, phone, altPhone := strings.TrimSpace(in.Name), canonicalMobile(in.Phone), canonicalMobile(in.AltPhone)
-		if blocked, err := s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
+		if refused, err = s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
 			return err
-		} else if blocked {
-			problems["phone"], refused = customers.BlockedMessage, true
+		} else if refused != "" {
+			problems["phone"] = customers.BlockedMessage
 		}
 		if len(problems) > 0 {
 			return &CheckoutError{Fields: problems}
@@ -221,8 +221,8 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		result.PayURL, err = payURLOf(ctx, tx, tid, view.ID, result)
 		return err
 	})
-	if refused {
-		s.recordRefused(ctx, tid, in, lines, cart.Totals.Total, orders.RefusedBlocked)
+	if refused != "" {
+		s.recordRefused(ctx, tid, refused, in, lines, cart.Totals.Total, orders.RefusedBlocked)
 	}
 	return result, err
 }
@@ -285,7 +285,7 @@ func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
 // not one number): any saved customer whose main or extra number is one of the numbers typed at
 // checkout, or a typed number, whose tier is "blocked" (customer_rating: blocked by the merchant, or
 // refusals reaching orderFlow.autoBlockRefusals).
-func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (bool, error) {
+func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (string, error) {
 	var nums []string
 	for _, p := range phones {
 		if n := canonicalMobile(p); n != "" {
@@ -293,25 +293,25 @@ func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID,
 		}
 	}
 	if len(nums) == 0 {
-		return false, nil
+		return "", nil
 	}
-	var blocked bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM customers c `+customers.RatingSQL+`
-		WHERE c.tenant_id = $1 AND (c.phone = ANY($2) OR (c.alt_phone <> '' AND c.alt_phone = ANY($2))) AND r.tier = 'blocked')`,
+	var blocked string
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT CASE WHEN c.phone = ANY($2) THEN c.phone ELSE c.alt_phone END FROM customers c `+customers.RatingSQL+`
+		WHERE c.tenant_id = $1 AND (c.phone = ANY($2) OR (c.alt_phone <> '' AND c.alt_phone = ANY($2))) AND r.tier = 'blocked' LIMIT 1), '')`,
 		tid, nums).Scan(&blocked)
-	if err != nil || blocked {
+	if err != nil || blocked != "" {
 		return blocked, err
 	}
 	for _, n := range nums {
 		r, err := customers.RateWithPlatform(ctx, tx, tid, n) // the store may block numbers the platform rates risky
 		if err != nil {
-			return false, err
+			return "", err
 		}
 		if r.Tier == customers.TierBlocked {
-			return true, nil
+			return n, nil
 		}
 	}
-	return false, nil
+	return "", nil
 }
 
 // ErrCartChanged: the cart was edited (another tab) between pricing and placing the order.

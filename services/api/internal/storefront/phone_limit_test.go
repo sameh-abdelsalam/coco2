@@ -64,4 +64,13 @@ func TestCheckoutLimitHoldsFirst(t *testing.T) {
 	if ok, in := try("phone B"); !ok || len(in.Suspect) != 0 {
 		t.Fatalf("another buyer behind the same address: %v %v", ok, in.Suspect)
 	}
+	// A script that changes its browser name every time is held by the address itself.
+	held := false
+	for i := range addressHolds {
+		_, in := try(fmt.Sprintf("browser %d", i))
+		held = len(in.Suspect) == 1
+	}
+	if !held {
+		t.Fatal("many tries under changing browsers must be held")
+	}
 }

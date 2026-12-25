@@ -258,6 +258,10 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
+	if errors.Is(err, orders.ErrTooManyTries) {
+		h.tooMany(w, r, id, in, time.Hour)
+		return
+	}
 	if err != nil {
 		writeError(w, err)
 		return
@@ -293,9 +297,11 @@ func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 
 // Checkout tries in an hour. Buyers of one mobile carrier share an address (CGNAT), so the address
 // alone is refused only at a number no crowd of buyers reaches; past browserTries from one address
-// and one browser the order is taken and held for the merchant (owner, 2026-12-25).
+// and one browser, or addressHolds from the address whatever the browser says it is, the order is
+// taken and held for the merchant (owner, 2026-12-25).
 const (
 	addressTries = 300
+	addressHolds = 100
 	browserTries = 20
 )
 
@@ -305,20 +311,32 @@ func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart u
 	}
 	ctx, tid := r.Context(), storekeys.TenantID(r)
 	base := tid.String() + ":" + clientIP(r)
-	if ok, _, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour); err == nil && !ok {
-		// Recorded for the merchant, a few an hour: a script must not make each refusal cost a read.
-		if ok, _, _, err := h.limiter.Allow(ctx, "sf:refused:"+base, 20, time.Hour); err == nil && ok {
-			h.svc.refuseBusy(ctx, tid, cart, *in)
-		}
-		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
-		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
+	ok, left, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour)
+	if err != nil {
+		return true // Redis is down: never block a real buyer
+	}
+	if !ok {
+		h.tooMany(w, r, cart, *in, retry)
 		return false
 	}
 	browser := sha256.Sum256([]byte(r.UserAgent()))
 	if ok, _, _, err := h.limiter.Allow(ctx, "sf:checkout:"+base+":"+hex.EncodeToString(browser[:8]), browserTries, time.Hour); err == nil && !ok {
 		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة من جهاز واحد خلال ساعة")
+	} else if addressTries-left > addressHolds {
+		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة جدًا من نفس الشبكة خلال ساعة")
 	}
 	return true
+}
+
+// tooMany refuses a checkout past the limits and records it for the merchant, a few an hour: a
+// script must not make each refusal cost a read.
+func (h *Handler) tooMany(w http.ResponseWriter, r *http.Request, cart uuid.UUID, in CheckoutInput, retry time.Duration) {
+	ctx, tid := r.Context(), storekeys.TenantID(r)
+	if ok, _, _, err := h.limiter.Allow(ctx, "sf:refused:"+tid.String()+":"+clientIP(r), 20, time.Hour); err == nil && ok {
+		h.svc.refuseBusy(ctx, tid, cart, in)
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
+	httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
 }
 
 // phonesPerAddress caps how many different phones one address may put on carts in an hour (F-P1):

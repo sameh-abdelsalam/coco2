@@ -14,10 +14,9 @@ import (
 	"coco/services/api/internal/platform/money"
 )
 
-// recordRefused keeps a refused checkout for the merchant. The customer's answer never waits on it
+// recordRefused keeps a refused checkout for the merchant, under the number that was refused. The customer's answer never waits on it
 // being saved: a failure is only logged.
-func (s *Service) recordRefused(ctx context.Context, tid uuid.UUID, in CheckoutInput, lines []Line, total money.Piasters, reason string) {
-	phone := canonicalMobile(in.Phone)
+func (s *Service) recordRefused(ctx context.Context, tid uuid.UUID, phone string, in CheckoutInput, lines []Line, total money.Piasters, reason string) {
 	if len(lines) == 0 || strings.TrimSpace(in.Name) == "" || !egypt.IsMobile(phone) {
 		return // nobody to contact and nothing to sell
 	}
@@ -44,6 +43,6 @@ func (s *Service) refuseBusy(ctx context.Context, tid, cartID uuid.UUID, in Chec
 		return
 	}
 	if cart, lines, _, _, err := s.priceCart(ctx, tid, c); err == nil {
-		s.recordRefused(ctx, tid, in, lines, cart.Totals.Total, orders.RefusedBusy)
+		s.recordRefused(ctx, tid, canonicalMobile(in.Phone), in, lines, cart.Totals.Total, orders.RefusedBusy)
 	}
 }
