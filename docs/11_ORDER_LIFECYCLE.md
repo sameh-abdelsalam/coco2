@@ -38,7 +38,8 @@ Removed: "مؤجل" (postponed) and "تعذّر التسليم" (failed attempt)
 shown inside the order (its status, tries, reason and the amount collected), live. Refused and lost are always recorded by a
 person, because each asks about money and goods. Delivered too, until `CARRIER_DELIVERS=on` (after a real shipment proved
 the company's amounts): then the order moves to «تم التوصيل» by itself (`orders.DeliveredByCarrier`), only for its own
-tracking number and when the company collected exactly what was due; any other amount waits for a person.
+tracking number and when the company's push says it collected exactly what was due, or nothing was due (tracking polls
+carry only the amount asked for, so they never prove cash); anything else waits for a person.
 
 **Order source:** two fields. The channel (store or manual from the dashboard) and the ad source used by ad
 tracking (Meta, TikTok, Google, Snapchat, WhatsApp, direct). Store orders get it automatically from the store's

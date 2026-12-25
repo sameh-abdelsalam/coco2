@@ -167,7 +167,12 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 			}
 		}
 		if ev.Status == Delivered && h.delivered != nil {
-			if err := h.delivered(ctx, tx, tid, orderID.String(), tracking, collected); err != nil {
+			// A poll reads back the amount we asked for, not what the courier took: no proof of cash.
+			paid := collected
+			if !push {
+				paid = nil
+			}
+			if err := h.delivered(ctx, tx, tid, orderID.String(), tracking, paid); err != nil {
 				return err
 			}
 		}

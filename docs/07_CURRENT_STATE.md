@@ -81,7 +81,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
   YouCan and Salla first; Wuilt, Odoo and Wix after; any other website by its search data (JSON-LD), else by file.
 
 **Before going live**
-- One real shipment with a linked company: when its "delivered" and the amount collected come back right, set `CARRIER_DELIVERS=on` (owner, 2026-12-25), so a delivered shipment moves its order by itself.
+- Two real shipments with a linked company, one paid in full and one paid short: when "delivered" and the amount the courier really took come back right, set `CARRIER_DELIVERS=on` (owner, 2026-12-25), so a delivered shipment moves its order by itself.
 - Move a real domain with a working website (TXT certificate, then the switch).
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.

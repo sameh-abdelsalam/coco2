@@ -90,6 +90,9 @@ func TestWebhookAndStates(t *testing.T) {
 	if ev.Status != carriers.Delivered {
 		t.Fatalf("a webhook with cod is the delivered state, got %s", ev.Status)
 	}
+	if _, ev, _ = ParseWebhook([]byte(`{"trackingNumber":"5108002","state":46,"cod":0}`)); ev.Status != carriers.Unknown {
+		t.Fatalf("an unknown state with no cash is not a delivery, got %s", ev.Status)
+	}
 	if _, _, err := ParseWebhook([]byte(`{}`)); err == nil {
 		t.Fatal("a body without a tracking number must be refused")
 	}

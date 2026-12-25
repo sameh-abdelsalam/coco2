@@ -63,6 +63,17 @@ func TestLatePushDoesNotMoveStatusBack(t *testing.T) {
 	if s := status(); s != string(RTO) {
 		t.Fatalf("a poll must apply whatever the clock, got %s", s)
 	}
+	// A poll's amount is what we asked for, never proof of cash.
+	h.OnDelivered(func(_ context.Context, _ pgx.Tx, _ uuid.UUID, _, _ string, collected *money.Piasters) error {
+		if collected != nil {
+			t.Errorf("a poll told the order of %d collected", *collected)
+		}
+		return nil
+	})
+	asked := money.Piasters(25000)
+	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, &asked, false); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // The COD receivable follows the order's due amount even when the company echoes no COD, and a
