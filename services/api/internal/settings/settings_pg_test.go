@@ -22,6 +22,12 @@ func TestSaveDashboardKeepsConnectedMeta(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := NewStore(pool)
+	// Digits typed in Arabic are saved in English: customers read the store's phone and announcement.
+	digits, err := store.Save(ctx, u.TenantID, Settings{Store: json.RawMessage(`{"phone":"٠١٠١٢٣٤٥٦٧٨","announcement":"خصم ١٠%"}`)})
+	var st struct{ Phone, Announcement string }
+	if err != nil || json.Unmarshal(digits.Store, &st) != nil || st.Phone != "01012345678" || st.Announcement != "خصم 10%" {
+		t.Fatalf("store digits: %s %v", digits.Store, err)
+	}
 	if _, err := store.Save(ctx, u.TenantID, Settings{Tracking: json.RawMessage(
 		`{"meta":{"enabled":true,"id":"42","token":"SECRET","source":"meta"}}`)}); err != nil {
 		t.Fatal(err)

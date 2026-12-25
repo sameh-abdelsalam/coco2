@@ -18,6 +18,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -88,7 +89,7 @@ func (s *Store) save(ctx context.Context, tid uuid.UUID, in Settings, mergeSecre
 				wa_messages = COALESCE($6::jsonb, wa_messages),
 				updated_at = NOW()
 			WHERE tenant_id = $1`,
-			tid, section(in.Store), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages))
+			tid, section(json.RawMessage(egypt.LatinDigits(string(in.Store)))), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages))
 		return err
 	})
 	if err != nil {
