@@ -213,11 +213,12 @@ goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, 
 | `docs/01_ARCHITECTURE.md` | Architecture and the scale principle |
 | `docs/02_REQUIREMENTS.md`, `03_DATABASE_SCHEMA.md`, `04_API_CONTRACTS.md` | Requirements, tables, endpoints |
 | `docs/08_PROJECT_STRUCTURE.md` | Dashboard folders in detail, how to add a module |
-| `docs/05_SECURITY.md` | Sign-in, permissions, store isolation, secrets, headers |
+| `docs/05_SECURITY.md` | Sign-in, who may do what (table), store isolation, secrets, headers |
+| `docs/18_USER_JOURNEYS.md` | What each kind of user does, start to end |
 | `docs/09_ENVIRONMENT.md` | Every setting the services read |
 | `docs/10_SERVER_ACCESS.md` | Server, deploy, backups and monitoring |
 | `docs/12_TROUBLESHOOTING.md` | What to do when something breaks, restore, rebuild the server |
 | `docs/adr/` | Big decisions and why |
 | `docs/11_ORDER_LIFECYCLE.md` | Order statuses, money, refusal, return, exchange |
 | `docs/13_DEVELOPER_GUIDE.md` | Public API, webhooks and MCP for developers; working on this repo (one command per app) |
-| `plans/handoffs/PLAN_*.md` | Long work in progress only (`PLAN_live_cache.md` open on 2026-12-14); every open item is in `docs/07` "Open work" |
+| `plans/handoffs/PLAN_*.md` | Long work in progress only; every open item is in `docs/07` "Open work" |

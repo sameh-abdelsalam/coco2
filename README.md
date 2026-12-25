@@ -9,6 +9,7 @@ merchant, an order engine with WhatsApp confirmation and automatic wallet paymen
 - `CLAUDE.md`: binding rules for working on the project and for the UI.
 - `docs/07_CURRENT_STATE.md`: what is live and built now, known gaps, next steps.
 - `PROJECT_MAP.md`: the whole project in one page, and which document holds what.
+- `docs/18_USER_JOURNEYS.md`: what the customer, the merchant, a team member and the platform admin do, start to end.
 
 ## Layout
 
