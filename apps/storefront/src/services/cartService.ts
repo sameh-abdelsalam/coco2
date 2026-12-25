@@ -121,13 +121,14 @@ const lines = () => (cart?.items || []).map((l) => ({ productId: l.productId, va
 
 const MAX_QUANTITY = 99;
 
-/** Adds pieces of one variant; returns the Arabic problem when the server reports one. */
-export function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
+/** Adds pieces of one variant; returns the Arabic problem when the server reports one. `exact` (buy
+ * now) orders the quantity on the screen: a second press never adds to it, and a lower one is obeyed. */
+export function addToCart(productId: string, variantId: string, quantity: number, exact = false): Promise<string | null> {
   const qty = Math.max(1, Math.min(MAX_QUANTITY, Math.floor(quantity) || 1));
   return inTurn(async () => {
     const items = lines();
     const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
-    if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + qty);
+    if (existing) existing.quantity = exact ? qty : Math.min(MAX_QUANTITY, existing.quantity + qty);
     else items.push({ productId, variantId, quantity: qty });
     const c = await applyPatch({ items });
     const line = c.items.find((l) => l.productId === productId && l.variantId === variantId);

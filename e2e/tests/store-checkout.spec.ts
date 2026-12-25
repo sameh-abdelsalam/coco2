@@ -78,3 +78,13 @@ test('closing the picture keeps the order, held for the merchant', async ({ page
   await expect(page.getByText(/OR-\d+/).first()).toBeVisible({ timeout: 20_000 });
   expect(await orders(s, '&review=waiting')).toBe(1);
 });
+
+test('buy now orders the quantity on the screen, however many times it is pressed', async ({ page }) => {
+  await openCart(page);
+  const quantity = page.locator('li span[aria-live="polite"]');
+  for (const press of [1, 2]) {
+    await page.locator('li button:not([aria-hidden])').first().click(); // the product's name opens its page
+    await page.locator('[data-coco-part="form-buy"]').click();
+    await expect(quantity, `press ${press}`).toHaveText('1');
+  }
+});

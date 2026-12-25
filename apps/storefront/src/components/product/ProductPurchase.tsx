@@ -26,7 +26,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
 
   const labels = variant ? priceLabels(variant.price, variant.compareAtPrice) : product;
 
-  const add = async (): Promise<boolean> => {
+  const add = async (exact: boolean): Promise<boolean> => {
     if (!variant || !buyable) {
       showToast('عفواً، هذا الاختيار غير متوفر حالياً', 'error');
       return false;
@@ -35,7 +35,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
     addingRef.current = true;
     setBusy(true);
     try {
-      const problem = await addToCart(product.id, variant.id, quantity);
+      const problem = await addToCart(product.id, variant.id, quantity, exact);
       if (problem) {
         showToast(problem, 'warning');
         return false;
@@ -51,11 +51,11 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
   };
 
   const handleAddToCart = async () => {
-    if (await add()) showToast('تمت الإضافة للسلة بنجاح', 'success');
+    if (await add(false)) showToast('تمت الإضافة للسلة بنجاح', 'success');
   };
 
   const handleBuyNow = async () => {
-    if (await add()) onOpenCheckout?.();
+    if (await add(true)) onOpenCheckout?.();
   };
 
   const optionRow = (title: string, values: string[], selected: string, available: (v: string) => boolean, select: (v: string) => void) => (
