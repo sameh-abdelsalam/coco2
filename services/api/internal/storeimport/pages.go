@@ -2,7 +2,8 @@ package storeimport
 
 import (
 	"context"
-	"encoding/xml"
+	"errors"
+	"html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -16,6 +17,7 @@ const maxSitemaps = 30
 
 var (
 	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/منتج`)
+	prestaLink  = regexp.MustCompile(`/\d+-[^/]+\.html$`)
 	productID   = regexp.MustCompile(`(?:^|&)product_id=\d`)
 	productMap  = regexp.MustCompile(`(?i)product`)
 	otherMap    = regexp.MustCompile(`(?i)product[-_]?(cat|tag|brand)|categor|image`)
@@ -43,7 +45,7 @@ func readPages(ctx context.Context, s *site, task string) (batch, error) {
 	each(len(links), func(i int) {
 		a, err := s.get(ctx, links[i])
 		if err != nil {
-			refused[i], failed[i] = err == errBlocked, err != errNotStore // a removed page is not a loss
+			refused[i], failed[i] = errors.Is(err, errBlocked), err != errNotStore // a removed page is not a loss
 			return
 		}
 		found[i] = productOf(readPage(a.body), a.at)
@@ -70,20 +72,23 @@ func listPages(ctx context.Context, s *site) (batch, error) {
 		return batch{}, errNotStore
 	}
 	out := batch{missed: missed, cut: cut}
-	for at := 0; at < len(links); at += perLinks {
-		out.todo = append(out.todo, strings.Join(links[at:min(at+perLinks, len(links))], "\n"))
-	}
+	out.tasks(links)
 	return out, nil
 }
 
-type sitemap struct {
-	URLs []struct {
-		Loc string `xml:"loc"`
-	} `xml:"url"`
-	Maps []struct {
-		Loc string `xml:"loc"`
-	} `xml:"sitemap"`
+// tasks adds the pages to read, a few in each task.
+func (b *batch) tasks(links []string) {
+	for part := range slices.Chunk(links, perLinks) {
+		b.todo = append(b.todo, strings.Join(part, "\n"))
+	}
 }
+
+// mapLoc is an address in a sitemap. It is found as text, not read as XML, so a list that is cut or
+// badly written still gives what it has: its prefix (image: is a picture), the CDATA mark, the text.
+var (
+	mapLoc   = regexp.MustCompile(`<(?:([\w.-]+):)?loc>\s*(<!\[CDATA\[)?\s*([^<\]]+)`)
+	mapIndex = regexp.MustCompile(`<(?:[\w.-]+:)?sitemapindex`)
+)
 
 // sitemapLinks reads the store's sitemap and the ones it lists (the products' own ones when named);
 // missed counts the listed ones that did not open.
@@ -113,9 +118,9 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 			}
 			asked[own] = true
 			read++
-			a, err := s.get(ctx, own)
+			a, err := s.getUpTo(ctx, own, maxList)
 			if err != nil {
-				if err == errBlocked {
+				if errors.Is(err, errBlocked) {
 					failed = err
 				}
 				if depth > 0 && err != errNotStore {
@@ -123,23 +128,31 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 				}
 				continue
 			}
-			var m sitemap
-			if xml.Unmarshal(a.body, &m) != nil {
-				continue
+			if a.cut {
+				missed++
 			}
-			for _, u := range m.URLs {
-				if own, ok := s.own(u.Loc); ok {
-					links = append(links, own)
+			isIndex := mapIndex.Match(a.body)
+			var all, products []string
+			for _, m := range mapLoc.FindAllSubmatch(a.body, -1) {
+				if prefix := string(m[1]); prefix == "image" || prefix == "video" {
+					continue
+				}
+				loc := strings.TrimSpace(string(m[3]))
+				if len(m[2]) == 0 { // CDATA is written as it is
+					loc = html.UnescapeString(loc)
+				}
+				if !isIndex {
+					if own, ok := s.own(loc); ok {
+						links = append(links, own)
+					}
+					continue
+				}
+				all = append(all, loc)
+				if productMap.MatchString(loc) && !otherMap.MatchString(loc) {
+					products = append(products, loc)
 				}
 			}
 			if depth < 2 {
-				var all, products []string
-				for _, c := range m.Maps {
-					all = append(all, c.Loc)
-					if productMap.MatchString(c.Loc) && !otherMap.MatchString(c.Loc) {
-						products = append(products, c.Loc)
-					}
-				}
 				if len(products) > 0 {
 					all = products
 				}
@@ -161,7 +174,7 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 // product twice, and the Arabic page is the one kept. A store whose addresses tell nothing gives
 // them all: a page without a product adds nothing.
 func productLinks(links []string) (out []string, cut bool) {
-	var all, products []string
+	var all, products, presta []string
 	for _, l := range links {
 		u, err := url.Parse(l)
 		if err != nil || u.Path == "" || u.Path == "/" {
@@ -170,7 +183,12 @@ func productLinks(links []string) (out []string, cut bool) {
 		all = append(all, l)
 		if productLink.MatchString(u.Path) || productID.MatchString(u.RawQuery) {
 			products = append(products, l)
+		} else if prestaLink.MatchString(u.Path) {
+			presta = append(presta, l)
 		}
+	}
+	if len(products) == 0 && len(presta)*2 >= len(all) {
+		products = presta // PrestaShop; a few such names in another store tell nothing
 	}
 	if len(products) == 0 {
 		products = all
