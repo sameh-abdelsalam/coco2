@@ -366,8 +366,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).
 
 **Orders, customers, shipping**
-- Suspect orders: all stages built in `plans/handoffs/PLAN_suspect_orders.md`.
-- Settings as steps, one last tab «الإعدادات» a page (owner 2026-12-25): `plans/handoffs/PLAN_settings_overhaul.md`.
+- Suspect orders: live since 2026-12-25 (docs/02 section 1.4b). Tune the limits from the merchants' own decisions once real orders come.
 - Products table shows draft or published.
 
 **Security**

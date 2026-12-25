@@ -43,7 +43,7 @@ async function orderAs(page: Page, name: string, address: string) {
   await page.getByRole('option', { name: ar('الدقي') }).click();
   await page.locator('#checkout-address').fill(address);
   await page.getByRole('button', { name: ar('متابعة إلى طريقة الدفع') }).click();
-  await page.getByRole('button', { name: ar('تأكيد وإتمام الطلب') }).click();
+  await page.getByRole('button', { name: 'تأكيد الطلب', exact: true }).click();
 }
 
 const orders = async (s: { call: (m: string, p: string) => Promise<Response> }, query = '') => (await (await s.call('GET', `/admin/orders?page=1&limit=30${query}`)).json()).total as number;
@@ -67,6 +67,22 @@ test('a normal buyer orders without meeting the picture check', async ({ page })
   await orderAs(page, 'منى أحمد', 'شارع التحرير، عمارة 15');
   await expect(page.getByText(/OR-\d+/).first()).toBeVisible({ timeout: 20_000 });
   expect(await orders(s, '&review=waiting')).toBe(0);
+});
+
+test('the browser back button moves between the steps, and the typed details stay', async ({ page }) => {
+  await openCart(page);
+  await page.getByRole('button', { name: ar('متابعة إلى بيانات التوصيل') }).click();
+  await page.getByRole('button', { name: ar('متابعة إلى طريقة الدفع') }).click();
+  await expect(page.locator('#checkout-name')).toBeFocused(); // the first missing field
+  await page.locator('#checkout-address').fill('شارع التحرير، عمارة 15');
+  await page.evaluate(() => (window.location.hash = '#order')); // a jump inside the page keeps the step
+  await expect(page.locator('#checkout-address')).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: ar('منتجات السلة') })).toBeVisible();
+  await page.goForward();
+  await page.reload();
+  await expect(page.locator('#checkout-address')).toHaveValue('شارع التحرير، عمارة 15');
 });
 
 test('a doubted buyer solves the picture and the order goes on', async ({ page }) => {

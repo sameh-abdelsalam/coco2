@@ -25,16 +25,18 @@ export const formLabels = (node: HTMLElement): FormLabels => ({
 
 const Form: React.FC<{ product: WebsiteProduct; onOrderCompleted: (n: string) => void } & FormLabels> = ({ product, onOrderCompleted, ...labels }) => {
   const choice = useVariantChoice(product);
-  const checkout = useCheckout(1, onOrderCompleted);
+  const checkout = useCheckout(1, onOrderCompleted, product.id);
+  // After an order the cart is gone while the browser still remembers the last step.
+  const step = checkout.cart?.items.length ? checkout.step : 1;
   return (
     <div dir="rtl" data-coco-part="order-form" className="w-full text-(--coco-text)">
-      {checkout.step === 1 && <ProductPurchase product={product} choice={choice} onOpenCheckout={() => checkout.setStep(2)} {...labels} />}
-      {checkout.step === 2 && (
+      {step === 1 && <ProductPurchase product={product} choice={choice} onOpenCheckout={() => checkout.setStep(2)} {...labels} />}
+      {step === 2 && (
         <div data-coco-part="form-delivery">
           <DeliveryStep checkout={checkout} />
         </div>
       )}
-      {checkout.step === 3 && (
+      {step === 3 && (
         <div data-coco-part="form-payment">
           <PaymentStep checkout={checkout} />
         </div>

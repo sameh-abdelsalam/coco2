@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, MapPin } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { formatEGP } from '../../coco/money';
 import { searchText } from '../../utils/search-text';
+import { inputCls } from './checkout-ui';
 
 export interface SearchOption {
   name: string;
@@ -15,11 +16,12 @@ interface SearchSelectProps {
   options: SearchOption[];
   placeholder: string;
   emptyText: string;
+  invalid?: boolean;
   onSelect: (name: string) => void;
 }
 
 /** A typed search with a floating list under it (governorates and areas with their shipping price). */
-export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, placeholder, emptyText, onSelect }) => {
+export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, placeholder, emptyText, invalid, onSelect }) => {
   const [search, setSearch] = useState(value);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -50,7 +52,6 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
 
   return (
     <div className="relative" ref={ref}>
-      <MapPin className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
       <input
         id={id}
         type="text"
@@ -59,6 +60,8 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
         aria-controls={listId}
         aria-activedescendant={open && active >= 0 && filtered[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${id}-error` : undefined}
         value={search}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
@@ -83,10 +86,10 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
           setActive(-1);
         }}
         placeholder={placeholder}
-        className="w-full pr-10 pl-9 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
+        className={`${inputCls} pr-3 pl-9`}
       />
       <ChevronDown
-        className={`w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer transition-transform ${open ? 'rotate-180' : ''}`}
+        className={`w-4 h-4 text-(--coco-muted) absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer transition-transform ${open ? 'rotate-180' : ''}`}
         onClick={() => setOpen(!open)}
       />
 
@@ -94,7 +97,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
         <div
           id={listId}
           role="listbox"
-          className="absolute z-50 top-full right-0 left-0 mt-1.5 max-h-56 overflow-y-auto bg-[#171719] border border-white/15 rounded-xl shadow-2xl divide-y divide-white/5 text-xs"
+          className="absolute z-50 top-full right-0 left-0 mt-1.5 max-h-64 overflow-y-auto bg-(--coco-surface) border border-(--coco-line-strong) rounded-(--coco-radius) shadow-2xl divide-y divide-(--coco-line-soft) text-sm"
         >
           {filtered.length > 0 ? (
             filtered.map((o, i) => (
@@ -105,19 +108,19 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
                 aria-selected={value === o.name}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => select(o.name)}
-                className={`p-3 cursor-pointer flex items-center justify-between hover:bg-[#d8f946]/10 hover:text-[#d8f946] transition-colors ${
-                  value === o.name || active === i ? 'bg-[#d8f946]/15 text-[#d8f946] font-bold' : 'text-neutral-200'
+                className={`p-3 cursor-pointer flex items-center justify-between hover:bg-(--coco-accent)/10 hover:text-(--coco-accent) transition-colors ${
+                  value === o.name || active === i ? 'bg-(--coco-accent)/15 text-(--coco-accent) font-medium' : 'text-(--coco-text-2)'
                 }`}
               >
                 <span>{o.name}</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-semibold text-[#d8f946]">{o.price === 0 ? 'الشحن مجاني' : formatEGP(o.price)}</span>
-                  {value === o.name && <Check className="w-3.5 h-3.5 text-[#d8f946]" />}
+                  <span className="text-xs text-(--coco-muted)">{o.price === 0 ? 'الشحن مجاني' : formatEGP(o.price)}</span>
+                  {value === o.name && <Check className="w-4 h-4 text-(--coco-accent)" />}
                 </div>
               </div>
             ))
           ) : (
-            <div className="p-3 text-neutral-400 text-center text-xs">{emptyText}</div>
+            <div className="p-3 text-(--coco-muted) text-center text-sm">{emptyText}</div>
           )}
         </div>
       )}

@@ -158,7 +158,7 @@ goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, 
 `App.tsx` routes; `components/` (home sections, `FullThemePage` (full AI theme), `StoreSearch`, `cart/`, `order/`,
 `product/`); `services/` (cart, category, order, product, settings) call the CoCo Orders storefront API;
 `coco/` holds the CoCo Orders wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
-`paths.ts`, `money.ts`).
+`paths.ts`, `money.ts`, `step-history.ts`).
 
 ## 6. Where to change what
 
