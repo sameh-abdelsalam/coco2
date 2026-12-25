@@ -47,7 +47,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
     const list: FieldErrors = {};
     if (!email.trim()) list.email = 'اكتب البريد الإلكتروني.';
     if (mode === 'login') {
-      if (!password) list.password = 'اكتب كلمة السر.';
+      if (!password) list.password = 'اكتب كلمة المرور.';
       return run(list, async () => onIn((await platformApi.login(email.trim().toLowerCase(), password)).email));
     }
     if (!codeSent)
@@ -56,10 +56,10 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
         setCodeSent(true);
       });
     if (!/^\d{6}$/.test(code.trim())) list.code = 'اكتب الكود المكون من 6 أرقام.';
-    if (password.length < 12) list.password = 'كلمة السر 12 حرفًا على الأقل.';
+    if (password.length < 12) list.password = 'كلمة المرور 12 حرفًا على الأقل.';
     return run(list, async () => {
       const { email: who } = await platformApi.setPassword(email.trim().toLowerCase(), code, password);
-      notify.success('تم تعيين كلمة السر');
+      notify.success('تم تعيين كلمة المرور');
       onIn(who);
     });
   };
@@ -79,7 +79,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
           <h1 className="text-xl font-medium">
             <BrandLogo />
           </h1>
-          <p className="text-xs text-[var(--c-text-2)]">{mode === 'login' ? 'لوحة إدارة المنصة' : 'تعيين كلمة السر بكود يصل إلى البريد'}</p>
+          <p className="text-xs text-[var(--c-text-2)]">{mode === 'login' ? 'لوحة إدارة المنصة' : 'تعيين كلمة المرور بكود يصل إلى البريد'}</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} disabled={codeSent} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -98,7 +98,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
           </Field>
         )}
         {(mode === 'login' || codeSent) && (
-          <Field label={mode === 'login' ? 'كلمة السر' : 'كلمة السر الجديدة'} hint={mode === 'code' ? '12 حرفًا على الأقل.' : undefined} error={errors.password}>
+          <Field label={mode === 'login' ? 'كلمة المرور' : 'كلمة المرور الجديدة'} hint={mode === 'code' ? '12 حرفًا على الأقل.' : undefined} error={errors.password}>
             <input
               type="password"
               dir="ltr"
@@ -110,7 +110,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
           </Field>
         )}
         <button type="submit" disabled={busy} className={primaryBtn}>
-          {busy ? <DotsSpinner /> : mode === 'login' ? 'تسجيل الدخول' : codeSent ? 'حفظ كلمة السر والدخول' : 'إرسال الكود'}
+          {busy ? <DotsSpinner /> : mode === 'login' ? 'تسجيل الدخول' : codeSent ? 'حفظ كلمة المرور والدخول' : 'إرسال الكود'}
         </button>
         {mode === 'code' && codeSent && (
           <button
@@ -129,7 +129,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
         )}
         {mode === 'login' ? (
           <button type="button" onClick={() => switchMode('code')} className={linkBtn}>
-            أول دخول أو نسيت كلمة السر؟
+            أول دخول أو نسيت كلمة المرور؟
           </button>
         ) : (
           <button type="button" onClick={() => switchMode('login')} className={linkBtn}>

@@ -33,11 +33,11 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
         rows={[
           ['المحصَّل من العملاء (بعد المردود)', formatMoney(p.received)],
           ['ما دفعه العملاء على المرتجعات', formatMoney(p.returnCharges)],
-          ['تكلفة البضاعة التي بقيت مع العملاء', `- ${formatMoney(p.goods)}`],
+          ['تكلفة البضاعة المبيعة والمفقودة في الشحن', `- ${formatMoney(p.goods)}`],
           ['الشحن', `- ${formatMoney(p.shipping)}`],
           ['شحن المرتجعات', `- ${formatMoney(p.returnShipping)}`],
           ['رسوم التحصيل والدفع', `- ${formatMoney(p.fees)}`],
-          ['القطع التالفة', `- ${formatMoney(p.damaged)}`],
+          ['القطع التالفة في المخزن', `- ${formatMoney(p.damaged)}`],
           ['الإعلانات', `- ${formatMoney(p.ads)}`],
           [win ? 'صافي المكسب' : 'صافي الخسارة', formatMoney(p.net)],
         ]}

@@ -26,12 +26,12 @@ it('saves imported rows once even on a double press', async () => {
     templateName: 'customers-test',
     read: (records) => records.map((r, i) => ({ line: i + 2, label: r['الاسم'], value: r['الاسم'] })),
     save,
-    noun: 'عميل',
+    noun: 'customer',
   };
   render(<ImportDialog spec={spec} open onClose={() => {}} />);
   const input = document.querySelector('input[type="file"]') as HTMLInputElement;
   await act(async () => fireEvent.change(input, { target: { files: [new File(['x'], 'a.csv')] } }));
-  const button = await screen.findByRole('button', { name: /حفظ 1 عميل/ });
+  const button = await screen.findByRole('button', { name: /حفظ عميل واحد/ });
   fireEvent.click(button);
   fireEvent.click(button);
   expect(save).toHaveBeenCalledOnce();

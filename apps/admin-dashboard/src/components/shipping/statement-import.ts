@@ -42,7 +42,7 @@ export const statementImportSpec = (carrier: string, name: string): ImportSpec<C
   headers: [H.tracking, H.amount, H.fees, H.ref],
   example: [['AWB123456', '1250', '45', 'دفعة 12']],
   templateName: `statement-${carrier}`,
-  noun: 'شحنة',
+  noun: 'shipment',
   synonyms: {
     [H.tracking]: ['رقم التتبع', 'رقم البوليصة', 'كود الشحنة', 'awb', 'awb no', 'tracking', 'tracking number', 'barcode', 'bar code', 'shipment', 'waybill'],
     [H.amount]: ['المبلغ', 'المحصل', 'التحصيل', 'cod', 'cod amount', 'cod value', 'collected', 'collected amount', 'cash', 'amount'],

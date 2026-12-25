@@ -15,11 +15,16 @@ const WORDS = {
   shipment: ['شحنة واحدة', 'شحنتان', 'شحنات', 'شحنة'],
   message: ['رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة'],
   permission: ['صلاحية واحدة', 'صلاحيتان', 'صلاحيات', 'صلاحية'],
+  waybill: ['بوليصة واحدة', 'بوليصتان', 'بوالص', 'بوليصة'],
+  row: ['صف واحد', 'صفان', 'صفوف', 'صفًا'],
+  link: ['رابط واحد', 'رابطان', 'روابط', 'رابطًا'],
   time: ['مرة واحدة', 'مرتان', 'مرات', 'مرة'],
 } as const;
 
+export type CountedWord = keyof typeof WORDS;
+
 /** "ساعتان", "6 ساعات", "24 ساعة"; `genitive` after a preposition: "بعد ساعتين". */
-export function countWords(n: number, word: keyof typeof WORDS, genitive = false) {
+export function countWords(n: number, word: CountedWord, genitive = false) {
   const [one, two, few, many] = WORDS[word];
   if (n === 1) return one;
   if (n === 2) return genitive ? two.replace(/ان$/, 'ين') : two;

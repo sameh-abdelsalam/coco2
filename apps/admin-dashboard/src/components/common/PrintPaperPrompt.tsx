@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { cn } from 'cn';
@@ -70,7 +71,7 @@ export function PrintPaperPrompt() {
           <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center gap-2">
             <Printer className="w-4 h-4 text-[var(--c-brand)]" />
             <h3 id={titleId} className="text-sm font-bold text-[var(--c-text)]">
-              {req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}
+              {req.kind === 'waybill' ? `طباعة ${countWords(req.count, 'waybill', true)}` : 'طباعة كشف المندوب'}
             </h3>
           </header>
           <div className="p-4 space-y-3">

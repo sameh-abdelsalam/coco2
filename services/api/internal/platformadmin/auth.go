@@ -168,7 +168,7 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	email := cleanEmail(req.Email)
 	if len(req.Password) < minPassword || len(req.Password) > 72 {
-		msg := "كلمة السر يجب أن تكون من 12 إلى 72 حرفًا."
+		msg := "كلمة المرور يجب أن تكون من 12 إلى 72 حرفًا."
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"password": msg})
 		return
 	}
@@ -259,7 +259,7 @@ func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 		hash = ""
 	}
 	if hash == "" || !auth.VerifySecret(hash, req.Password) {
-		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة السر غير صحيحة.", nil)
+		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
 	a.signIn(w, r, email, time.Now())

@@ -179,7 +179,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
             step === 'cancel' ? 'bg-rose-600' : 'bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)]',
           )}
         >
-          {picked ? `تطبيق على ${counts[picked.id]} طلب` : 'تطبيق'}
+          {picked ? `تطبيق على ${countWords(counts[picked.id], 'order', true)}` : 'تطبيق'}
         </button>
       </footer>
     </>
