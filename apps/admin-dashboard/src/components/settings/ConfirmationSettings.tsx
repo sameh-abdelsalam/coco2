@@ -10,7 +10,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
-import { WAOptionsCards } from './confirmation/WAMessagesCards';
+import { ConfirmReminderStep } from './confirmation/WAMessagesCards';
+import { SettingsSteps } from '@/components/common/SettingsSteps';
 import { WATemplatesCards } from './confirmation/WATemplatesCards';
 import { NoMarkupBanner } from './confirmation/NoMarkupBanner';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
@@ -31,6 +32,8 @@ type Confirmation = StoreSettings['confirmation'];
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
 export const ConfirmationSettings: React.FC<{
   c: Confirmation;
+  /** What the server holds, for the closed heads of the steps. */
+  was: Pick<StoreSettings, 'confirmation' | 'waMessages'>;
   set: (p: Partial<Confirmation>) => void;
   storeName: string;
   /** Asks the settings page for the save row of one container here. */
@@ -43,7 +46,7 @@ export const ConfirmationSettings: React.FC<{
   wa: WAMessages;
   setWa: (p: Partial<WAMessages>) => void;
   waSection: SectionOf<WAMessages>;
-}> = ({ c, set, storeName, section, way, tab, wa: waMsgs, setWa, waSection }) => {
+}> = ({ c, was, set, storeName, section, way, tab, wa: waMsgs, setWa, waSection }) => {
   const navigate = useNavigate();
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
@@ -119,16 +122,19 @@ export const ConfirmationSettings: React.FC<{
       {tab === 'templates' && live === 'official' && <WATemplatesCards m={waMsgs} set={setWa} section={waSection} />}
       {tab === 'settings' && live && live === way && (
         <>
-          <ConfirmationMessagesCard
-            c={c}
-            set={set}
-            storeName={storeName}
-            connected={live === 'official' || connected}
-            official={live === 'official'}
-            section={section('messages', ['whatsappEnabled', 'autoSend'])}
-          />
-          <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />
-          {live === 'official' && <WAOptionsCards m={waMsgs} set={setWa} section={waSection} />}
+          <SettingsSteps first="messages">
+            <ConfirmationMessagesCard
+              c={c}
+              was={was.confirmation}
+              set={set}
+              storeName={storeName}
+              connected={live === 'official' || connected}
+              official={live === 'official'}
+              section={section('messages', ['whatsappEnabled', 'autoSend'])}
+            />
+            <ConfirmationRulesCards c={c} was={was.confirmation} set={set} section={section} official={live === 'official'} />
+            {live === 'official' && <ConfirmReminderStep m={waMsgs} was={was.waMessages} set={setWa} section={waSection} />}
+          </SettingsSteps>
           <MessageLogCard />
           {live === 'quick' && <HowItWorksCard />}
           {live === 'quick' && <LimitsCard />}

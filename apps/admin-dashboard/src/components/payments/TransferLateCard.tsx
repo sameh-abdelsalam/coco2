@@ -1,29 +1,32 @@
-import { Wallet } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Chips, SectionActions } from '@/components/common/form';
+import { Hourglass } from 'lucide-react';
+import { Chips } from '@/components/common/form';
 import { CouponSelect } from '@/components/common/CouponSelect';
+import { SettingsStep } from '@/components/common/SettingsSteps';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { currentUser } from '@/lib/api/session';
 import type { WAMessages } from '@/lib/settings-store';
 
 /**
  * The prepaid orders, store-wide (`waMessages.paymentDiscountId`, `waMessages.notPaid`): the code in
- * the transfer reminder and what happens when the amount does not arrive in time. It sits next to
- * the transfer channels, whose cards set the waiting time and the reminder (owner, 2026-12-17).
+ * the transfer reminder and what happens when the amount does not arrive in time. It sits after
+ * the channels, whose steps set the waiting time and the reminder (owner, 2026-12-17).
  */
 export function TransferLateCard() {
-  const { draft, setDraft, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
   if (currentUser()?.role !== 'owner') return null;
   const m = draft.waMessages;
   const set = (p: Partial<WAMessages>) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, ...p } }));
   return (
-    <Card icon={Wallet} title="تأخر التحويل" description="كود الخصم في تذكير الدفع، وما يحدث للطلب المدفوع مقدمًا إذا لم يصل المبلغ قبل انتهاء المهلة.">
-      <CouponSelect
-        label="كود خصم مع تذكير الدفع"
-        value={m.paymentDiscountId}
-        onChange={(id) => set({ paymentDiscountId: id })}
-        hint="يظهر في التذكير بقيمته مع زر نسخ الكود. رسالة الكود تُحسب رسالة تسويق."
-      />
+    <SettingsStep
+      id="late"
+      icon={Hourglass}
+      title="تأخر التحويل"
+      description="ماذا يحدث للطلب إذا لم يصل المبلغ قبل انتهاء المهلة؟"
+      value={saved.waMessages.notPaid === 'cancel' ? 'يُلغى الطلب' : 'ينتظر القرار'}
+      example="عميل اختار التحويل ثم لم يحوّل: إما أن يظهر طلبه في «يحتاج إجراء» للاتصال به، أو يُلغى وتعود قطعه إلى المخزون."
+      affects="كل الطلبات المدفوعة مقدمًا بالتحويل، على فودافون كاش وانستا باي معًا."
+      section={partOf('waMessages')('transfer-late', ['paymentDiscountId', 'notPaid'])}
+    >
       <Chips
         label="إذا لم يصل المبلغ قبل الموعد"
         options={[
@@ -33,7 +36,12 @@ export function TransferLateCard() {
         value={m.notPaid ?? ''}
         onChange={(id) => set({ notPaid: id as WAMessages['notPaid'] })}
       />
-      <SectionActions saveLabel="حفظ تأخر التحويل" section={partOf('waMessages')('transfer-late', ['paymentDiscountId', 'notPaid'])} />
-    </Card>
+      <CouponSelect
+        label="كود خصم مع تذكير الدفع (اختياري)"
+        value={m.paymentDiscountId}
+        onChange={(id) => set({ paymentDiscountId: id })}
+        hint="يظهر في التذكير بقيمته مع زر نسخ الكود. رسالة الكود تُحسب رسالة تسويق."
+      />
+    </SettingsStep>
   );
 }

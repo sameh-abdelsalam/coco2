@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { META_AGE } from '@/lib/api/inbox-api';
-import { Card } from '@/components/ui/card';
-import { MessageSquareText } from 'lucide-react';
-import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
-import { BrandTile, WhatsAppIcon } from '@/components/common/BrandIcons';
-import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { MessageSquareText, Send, UsersRound } from 'lucide-react';
+import { ConnectFirst } from '@/components/common/NeedsConnection';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
+import { Field, FieldError, UnitInput, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
-import { QuietHoursCard } from '@/components/settings/QuietHoursCard';
+import { QuietHoursCard } from '@/components/abandoned-carts/QuietHoursCard';
 import { FreeTextCard } from '@/components/abandoned-carts/FreeTextCard';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
@@ -16,6 +15,7 @@ import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api';
 import { errorMessage } from '@/lib/api/client';
+import { formatMoney } from '@/lib/money';
 import { RecoveryMessageBlock } from './RecoveryMessageBlock';
 import { RecoveryOptions } from './RecoveryOptions';
 import { StatusNote } from '@/components/data-table/status-note';
@@ -72,7 +72,7 @@ export const RecoveryMessagesCard: React.FC = () => {
     setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
   };
 
-  // Two cards, one job each (owner, 2026-12-04): the sending rules, and the messages. Each saves only its own fields.
+  // One save a step, each sending only its own fields.
   const section = useSectionSaves<RecoverySettings>({
     saved,
     draft,
@@ -90,52 +90,80 @@ export const RecoveryMessagesCard: React.FC = () => {
       return undefined;
     },
   });
-  const rules = section('rules', (from, onto) => {
-    const { messages: _m, ...own } = from;
-    return { ...onto, ...own, messages: onto.messages };
-  });
-  const texts = section('messages', (from, onto) => ({ ...onto, messages: from.messages }));
+  const part = (id: string, keys: (keyof RecoverySettings)[]) => section(id, (from, onto) => ({ ...onto, ...Object.fromEntries(keys.map((k) => [k, from[k]])) }));
+  const locked = !whatsappConnected || !loaded;
+  const active = saved.messages.filter((m) => m.enabled).length;
 
   return (
-    <>
+    <div className="space-y-3">
       {!whatsappConnected && <ConnectFirst text={WA_NEEDED} />}
-      <Card
-        iconNode={<BrandTile icon={WhatsAppIcon} />}
-        title="قواعد إرسال رسائل الاسترجاع"
-        description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن."
-      >
-        {loadFailed && <StatusNote tone="danger" text="تعذّر تحميل إعدادات رسائل الاسترجاع، فهي مقفولة حتى تُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى." />}
-        <NeedsConnection ok={whatsappConnected && loaded}>
+      {loadFailed && <StatusNote tone="danger" text="تعذّر تحميل إعدادات رسائل الاسترجاع، فهي مقفولة حتى تُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى." />}
+      <SettingsSteps first="sending" team>
+        <SettingsStep
+          id="sending"
+          icon={Send}
+          title="تشغيل رسائل الاسترجاع"
+          description="هل تُرسل رسالة واتساب للعميل الذي ترك سلته؟ ومتى تُعتبر السلة متروكة؟"
+          value={saved.enabled ? `تعمل، بعد ${saved.abandonAfterMinutes} دقيقة` : 'متوقفة'}
+          example="مع 15 دقيقة: عميل كتب رقمه ثم خرج دون إكمال الطلب، فتظهر سلته في الجدول بعد 15 دقيقة وتبدأ رسائلها."
+          affects="كل السلات. تُسجل السلة في الجدول حتى لو كانت الرسائل متوقفة، وتتوقف الرسائل فور إكمال العميل طلبه."
+          section={part('sending', ['enabled', 'abandonAfterMinutes'])}
+          locked={locked}
+        >
           <Switch
             checked={draft.enabled}
             onChange={(v) => set({ enabled: v })}
-            disabled={!whatsappConnected}
-            label="تشغيل الرسائل"
-            description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
+            label="إرسال الرسائل تلقائيًا"
             className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
           />
+          <Field
+            label="تُعتبر السلة متروكة بعد"
+            hint="من آخر نشاط للعميل بعد كتابة رقمه، من 5 دقائق إلى 24 ساعة (1440 دقيقة)."
+            error={errors.abandonAfterMinutes}
+            className="max-w-sm"
+          >
+            <UnitInput integer unit="دقيقة" value={String(draft.abandonAfterMinutes)} onChange={(v) => set({ abandonAfterMinutes: Number(v) || 0 })} />
+          </Field>
+        </SettingsStep>
 
-          <RecoveryOptions draft={draft} set={set} errors={errors} />
-          <SectionActions section={rules} />
-        </NeedsConnection>
-      </Card>
-
-      <QuietHoursCard />
-      <FreeTextCard />
-
-      <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
-        <NeedsConnection ok={whatsappConnected && loaded}>
+        <SettingsStep
+          id="messages"
+          icon={MessageSquareText}
+          title="الرسائل ومواعيدها"
+          description="كم رسالة تُرسل؟ ومتى؟ وهل معها كود خصم؟"
+          value={active ? `عدد الرسائل: ${active}` : 'لا توجد رسالة مفعّلة'}
+          example="الأولى بعد 30 دقيقة بدون خصم، والثانية بعد يوم (1440 دقيقة) مع خصم 5%، والثالثة بعد يومين مع خصم 10%."
+          affects="ما يصل للعميل وتكلفته: كل رسالة تسويق يدفع المتجر مقابلها إلى Meta. النص ثابت ومعتمد من Meta."
+          section={part('messages', ['messages'])}
+          locked={locked}
+        >
           {draft.messages.map((m, i) => (
-            <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
+            <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={locked} />
           ))}
           <FieldError message={errors.messages} />
           <StatusNote
             tone="info"
             text="العميل الذي يصل من إعلان «إرسال رسالة على واتساب» على فيسبوك أو إنستجرام ويراسل المتجر من هاتفه، ثم يرد عليه المتجر خلال 24 ساعة، تصله الرسائل بدون مقابل من Meta لمدة تصل إلى 7 أيام، ومنها رسائل الاسترجاع."
           />
-          <SectionActions section={texts} />
-        </NeedsConnection>
-      </Card>
-    </>
+        </SettingsStep>
+
+        <SettingsStep
+          id="who"
+          icon={UsersRound}
+          title="من تصله الرسائل"
+          description="أي السلات والعملاء تستحق إرسال رسالة؟"
+          value={saved.minCartValue ? `السلات من ${formatMoney(saved.minCartValue)}` : 'كل السلات'}
+          example="مع 200 ج.م و3 رسائل: سلة بقيمة 90 ج.م لا تُرسل لها رسالة، والعميل الذي ترك 5 سلات لا تصله أكثر من 3 رسائل في الأسبوع."
+          affects="رسائل الاسترجاع فقط. السلة التي لا تُرسل لها رسالة تبقى ظاهرة في الجدول."
+          section={part('who', ['minCartValue', 'weeklyLimit', 'skipLowRate', 'minDeliveryRate'])}
+          locked={locked}
+        >
+          <RecoveryOptions draft={draft} set={set} errors={errors} />
+        </SettingsStep>
+
+        <QuietHoursCard />
+        <FreeTextCard />
+      </SettingsSteps>
+    </div>
   );
 };

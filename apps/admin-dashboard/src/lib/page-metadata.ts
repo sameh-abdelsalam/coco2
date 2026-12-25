@@ -66,7 +66,11 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   'ads/events': {
     title: 'الأحداث والتتبع',
-    description: 'الأحداث المرسلة إلى منصات الإعلانات وتوقيتها وسلامة التتبع.',
+    description: 'الأحداث المرسلة إلى منصات الإعلانات وسلامة التتبع.',
+  },
+  'ads/settings': {
+    title: 'إعدادات الإعلانات',
+    description: 'ما يُرسل إلى منصات الإعلانات، ومتى يُحتسب الشراء.',
   },
   collections: {
     title: 'إدارة التحصيلات',
@@ -293,4 +297,5 @@ export const BUILT_PAGES = [
   'ads/platforms',
   'ads/audiences',
   'ads/events',
+  'ads/settings',
 ];

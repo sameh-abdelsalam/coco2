@@ -133,7 +133,7 @@ func PlatformRatingsOf(ctx context.Context, tx pgx.Tx, phones []string) (map[str
 	return out, rows.Err()
 }
 
-// What a store does with a number the platform rates risky (Settings «إعدادات العملاء»,
+// What a store does with a number the platform rates risky (customers page, tab «الإعدادات»,
 // orderFlow.platformRisky): only show it (default), treat it as «خطر جدًا» in this store
 // (a call and a deposit before shipping), or block it.
 const (

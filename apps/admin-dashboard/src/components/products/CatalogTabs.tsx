@@ -5,7 +5,7 @@ import { currentUser } from '@/lib/api/session';
 const TABS = [
   { id: 'categories', to: '/categories', label: 'الفئات', icon: LayoutGrid },
   { id: 'products', to: '/products', label: 'المنتجات', icon: Package },
-  { id: 'settings', to: '/products?view=settings', label: 'إعدادات المخزون', icon: Settings2 },
+  { id: 'settings', to: '/products?view=settings', label: 'الإعدادات', icon: Settings2 },
 ] as const;
 
 /** «المنتجات والفئات» (owner, 2026-12-09): the two catalog lists as tabs of one page, and the stock settings (owner only, 2026-12-17). */

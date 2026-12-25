@@ -1,47 +1,67 @@
-import { ShieldAlert } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { Copy, ShieldAlert, Waves } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
-import { Field, SectionActions, UnitInput } from '@/components/common/form';
-import { currentUser } from '@/lib/api/session';
+import { Field, UnitInput } from '@/components/common/form';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
+import { StatusNote } from '@/components/data-table/status-note';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import type { OrderFlowSettings } from '@/lib/settings-store';
 
 /** What the store holds for review and for how long (`orderFlow.review*`, read by orders/review.go). */
 export function ReviewSettings() {
-  const { draft, setDraft, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
   const f = draft.orderFlow;
+  const was = saved.orderFlow;
   const set = (p: Partial<OrderFlowSettings>) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }));
-  const on = f.reviewOn ?? true;
+  const section = partOf('orderFlow');
+  const on = was.reviewOn ?? true;
+  const needsReview = !on && <StatusNote tone="info" text="المراجعة متوقفة الآن، فلا يعمل هذا الاختيار حتى تشغيلها من «مراجعة الطلبات»." />;
+  const state = (v?: boolean) => (on && (v ?? true) ? 'تعمل' : 'متوقفة');
   return (
-    <Card icon={ShieldAlert} title="مراجعة الطلبات" description="ما يُراجع من طلبات المتجر قبل تأكيده. لا يُرفض أي طلب بسبب المراجعة، والعميل الموثوق والجيد لا تُراجع طلباته.">
-      {currentUser()?.role !== 'owner' ? (
-        <p className="text-xs text-[var(--c-text-2)]">هذه الإعدادات متاحة لمالك المتجر فقط.</p>
-      ) : (
-        <>
-          <Switch checked={on} onChange={(v) => set({ reviewOn: v })} label="مراجعة الطلبات المشكوك فيها" description="عند الإيقاف يبدأ تأكيد كل طلب فور وصوله." />
-          <Collapse open={on}>
-            <div className="space-y-3">
-              <Switch
-                checked={f.reviewDuplicates ?? true}
-                onChange={(v) => set({ reviewDuplicates: v })}
-                label="مراجعة الطلب المكرر"
-                description="طلب ثانٍ من نفس الرقم وبنفس المنتجات خلال 24 ساعة."
-              />
-              <Switch
-                checked={f.reviewFlood ?? true}
-                onChange={(v) => set({ reviewFlood: v })}
-                label="مراجعة موجات الطلبات غير المعتادة"
-                description="عدد كبير ومفاجئ من الطلبات المتشابهة من أرقام جديدة خلال 10 دقائق. تبقى هذه الطلبات قيد المراجعة حتى يُتخذ قرار، ولا تُرسل لها رسائل تأكيد."
-              />
-              <Field label="مدة المراجعة" hint="من 1 إلى 72 ساعة. بعدها يبدأ تأكيد الطلب تلقائيًا إذا لم يُتخذ قرار." className="max-w-sm">
-                <UnitInput integer unit="ساعة" value={String(f.reviewHours ?? 2)} onChange={(v) => set({ reviewHours: Number(v) || 0 })} />
-              </Field>
-            </div>
-          </Collapse>
-          <SectionActions saveLabel="حفظ إعدادات المراجعة" section={partOf('orderFlow')('review', ['reviewOn', 'reviewDuplicates', 'reviewFlood', 'reviewHours'])} />
-        </>
-      )}
-    </Card>
+    <SettingsSteps first="review">
+      <SettingsStep
+        id="review"
+        icon={ShieldAlert}
+        title="مراجعة الطلبات"
+        description="هل يتوقف الطلب المشكوك فيه للمراجعة قبل تأكيده؟"
+        value={on ? `تعمل، لمدة ${was.reviewHours ?? 2} ساعة` : 'متوقفة'}
+        example="طلب باسم وعنوان عشوائيين يتوقف ساعتين. إذا لم يُتخذ قرار خلالهما يبدأ تأكيده تلقائيًا."
+        affects="بدء تأكيد الطلب فقط. لا يُرفض أي طلب بسبب المراجعة، ولا تُراجع طلبات العميل الموثوق والجيد."
+        section={section('review', ['reviewOn', 'reviewHours'])}
+      >
+        <Switch checked={f.reviewOn ?? true} onChange={(v) => set({ reviewOn: v })} label="مراجعة الطلبات المشكوك فيها" description="عند الإيقاف يبدأ تأكيد كل طلب فور وصوله." />
+        <Collapse open={f.reviewOn ?? true}>
+          <Field label="مدة المراجعة" hint="من 1 إلى 72 ساعة." className="max-w-sm">
+            <UnitInput integer unit="ساعة" value={String(f.reviewHours ?? 2)} onChange={(v) => set({ reviewHours: Number(v) || 0 })} />
+          </Field>
+        </Collapse>
+      </SettingsStep>
+      <SettingsStep
+        id="duplicates"
+        icon={Copy}
+        title="الطلب المكرر"
+        description="هل يُراجع الطلب الثاني من نفس الرقم وبنفس المنتجات خلال 24 ساعة؟"
+        value={state(was.reviewDuplicates)}
+        example="عميل ضغط على زر الطلب مرتين فوصل طلبان متطابقان: الأول يكمل، والثاني ينتظر القرار."
+        affects="الطلب الثاني فقط. الطلب بمنتجات مختلفة لا يُعد مكررًا."
+        section={section('duplicates', ['reviewDuplicates'])}
+      >
+        {needsReview}
+        <Switch checked={f.reviewDuplicates ?? true} onChange={(v) => set({ reviewDuplicates: v })} label="مراجعة الطلب المكرر" />
+      </SettingsStep>
+      <SettingsStep
+        id="flood"
+        icon={Waves}
+        title="موجات الطلبات غير المعتادة"
+        description="هل تُراجع الطلبات الكثيرة المتشابهة التي تصل فجأة من أرقام جديدة؟"
+        value={state(was.reviewFlood)}
+        example="متجر يصله 20 طلبًا في اليوم، ثم وصله 40 طلبًا متشابهًا خلال 10 دقائق."
+        affects="طلبات الموجة فقط: تبقى قيد المراجعة حتى يُتخذ قرار، ولا تُرسل لها رسائل تأكيد."
+        section={section('flood', ['reviewFlood'])}
+      >
+        {needsReview}
+        <Switch checked={f.reviewFlood ?? true} onChange={(v) => set({ reviewFlood: v })} label="مراجعة موجات الطلبات" />
+      </SettingsStep>
+    </SettingsSteps>
   );
 }

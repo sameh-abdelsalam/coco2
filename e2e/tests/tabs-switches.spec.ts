@@ -16,6 +16,7 @@ test('top tabs open each part of a module and back returns', async ({ page }) =>
     ['الجماهير والكتالوج', '/ads/audiences'],
     ['روابط الحملات', '/ads/links'],
     ['أداء الإعلانات', '/ads/performance'],
+    ['الإعدادات', '/ads/settings'],
     ['الأحداث والتتبع', '/ads/events'],
   ];
   for (const [label, path] of parts) {
@@ -25,7 +26,7 @@ test('top tabs open each part of a module and back returns', async ({ page }) =>
     await expect(tab).toHaveAttribute('aria-current', 'page');
   }
   await page.goBack();
-  await expect(page).toHaveURL(/\/ads\/performance$/);
+  await expect(page).toHaveURL(/\/ads\/settings$/);
 });
 
 // A payment method's switch saves at once (owner, 2026-12-09) and survives a reload; turned back, it
@@ -55,7 +56,10 @@ test('connections open in one page and old addresses land there', async ({ page 
     await expect(page.getByText(ar(title), { exact: true }).first()).toBeVisible({ timeout: 20_000 });
   }
   await page.goto('/confirmation/settings');
-  await page.getByRole('button', { name: ar('الذهاب إلى ربط القنوات') }).first().click();
+  await page
+    .getByRole('button', { name: ar('الذهاب إلى ربط القنوات') })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/channels$/);
 });
 
@@ -65,7 +69,11 @@ test('every page has its notifications tab', async ({ page }) => {
   await ready(page);
   for (const path of ['/orders', '/abandoned-carts']) {
     await page.goto(path);
-    await page.locator('nav').getByRole('button', { name: ar('الإشعارات') }).first().click();
+    await page
+      .locator('nav')
+      .getByRole('button', { name: ar('الإشعارات') })
+      .first()
+      .click();
     await expect(page).toHaveURL(/notices=1/);
     await expect(page.getByText(ar('لا توجد إشعارات لهذه الصفحة'), { exact: false })).toBeVisible({ timeout: 20_000 });
   }

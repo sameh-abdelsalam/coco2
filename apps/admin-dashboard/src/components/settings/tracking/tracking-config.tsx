@@ -12,6 +12,17 @@ export interface TrackingCardProps {
   section?: Section;
 }
 
+/** Props every step of the ads settings tab receives. */
+export interface TrackingStepProps {
+  t: Tracking;
+  /** The saved settings, for the closed head. */
+  was: Tracking;
+  set: (p: Partial<Tracking>) => void;
+  section: Section;
+  /** No ad platform is connected yet. */
+  locked: boolean;
+}
+
 /** How an order source reads in the ads center (an unknown source shows as it is). */
 const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', whatsapp: 'واتساب', direct: 'مباشر', snapchat: 'سناب شات' };
 export const sourceLabel = (source: string) => SOURCE_LABELS[source] ?? source;
@@ -79,6 +90,7 @@ export const trackingIssues = (t: Tracking, failedEvents = 0): string[] => {
     if (isConnected(v) && t.serverSide && v.serverEvents && !v.token && !v.tokenSaved)
       list.push(`${p.name}: الإرسال من المنصة مفعّل لكن ${p.key === 'google' ? 'سر واجهة القياس' : 'رمز الوصول'} غير محفوظ.`);
   });
+  if (connectedCount > 0 && !t.serverSide && t.purchaseAt !== 'ordered') list.push('لا يُحتسب أي شراء: وقت الاحتساب بعد الطلب، والإرسال من المنصة متوقف.');
   if (t.purchaseAt === 'ordered') list.push('يُحتسب الشراء لحظة الطلب، فتتعلم الإعلانات من طلبات قد تُرفض.');
   if (connectedCount > 0 && !t.serverSide) list.push(`الإرسال من ${PLATFORM_NAME} متوقف، فتضيع أحداث مستخدمي مانعات الإعلانات والآيفون.`);
   if (failedEvents > 0) list.push(RECENT_EVENTS_FAILURE_ISSUE);

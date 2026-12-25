@@ -264,7 +264,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   customers list, its tabs (new tabs خطر جدًا and جدد), the record, the order engine (the tier is logged
   when confirmation starts and kept in `orders.customer_tier`), the store checkout, the orders blocked
   flag and cart recovery all read it; the dashboard only draws it (`lib/customer-tier.ts`, `TierBadge`:
-  "استلم 8 من 10 • 80%"). Customers > إعدادات العملاء holds the numbers (moved 2026-12-09).
+  "استلم 8 من 10 • 80%"). The numbers are on the customers page, tab «الإعدادات» (`CustomerSettings`).
 - Customers: tier tabs, contact
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
@@ -337,8 +337,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   The collections page lists every account that holds money or a debt (`CarrierAccountsCard`).
 - CoCo Pay, the one optional gateway (owner, 2026-12-04): إدارة الدفع shows two methods, الدفع عند
   الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
-  (`/payments/coco_pay`, `CocoPaySettingsPage`) hold one `TransferChannelCard` per channel
-  (Vodafone Cash, InstaPay: numbers, prepay rules, discount, limit, fee, own save) and the phones. The methods page shows each method as a card of one height with one bottom row (owner 2026-12-10): the switch always in the same place, «الإعدادات» only while it is on; shipping companies the same, with delete
+  (`/payments/coco_pay`, `CocoPaySettingsPage`) are steps for each channel (`TransferChannelCard`,
+  Vodafone Cash, InstaPay: accounts, prepaying, transfer time, amounts), a late transfer, and the phones. The methods page shows each method as a card of one height with one bottom row (owner 2026-12-10): the switch always in the same place, «الإعدادات» only while it is on; shipping companies the same, with delete
   (`CoCoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
   linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
   when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
@@ -396,9 +396,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 1.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
-- Store (`StoreSettings`): store link (set at sign-up, `<slug>.cocoorders.com`), storefront
-  on/off, store info, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
-- Settings that belong to one page sit on that page (owner 2026-12-17; the tab «الطلبات والدفع» is gone), owner only, each card saving itself: المنتجات > إعدادات المخزون (`LowStockCard`, `lowStockAt`); المرتجعات > إعدادات المرتجعات (`ReturnWindowCard`, `returnWindowDays`); الشحن > إعدادات الشحن (`PolicyTextCard`, the policy text on product pages); CoCo Pay settings «تأخر التحويل» (`TransferLateCard`, `waMessages.paymentDiscountId|notPaid`); abandoned carts settings «الرسائل المجانية داخل 24 ساعة» (`FreeTextCard`, `waMessages.freeText`); «ساعات الهدوء» (`QuietHoursCard`, `waMessages.quiet`, default 23 to 9) on both the confirmation settings and the abandoned carts settings, one value for confirm reminders and cart messages.
+- Store (`StoreSettings`), as steps: link and own domain (`CustomDomainPanel`, see below), on/off, name and line, logo (also the browser tab's icon), contact (phone, WhatsApp, email, address: shown at the end of every store page), social accounts (written with or without https://), moving announcement line, old links.
+- Settings as steps (owner 2026-12-25): each page has its own last tab «الإعدادات» with only its settings, built from `SettingsSteps` / `SettingsStep` (`components/common/SettingsSteps.tsx`): one step open at a time, `?step=<id>` opens one; the closed head says the saved value or that an edit is not saved; inside, the question, an example, what it affects, and its own save. A setting that affects two things sits with the one it affects most. Pages: products (stock alert, `lowStockAt`), returns (`returnWindowDays`, a warning only), customers (good, trusted, refusals and block, orders counted, platform rating), suspect orders (review, duplicates, waves), confirmation, abandoned carts (sending, messages, who gets them, quiet hours `waMessages.quiet` default 23 to 9 for confirm reminders and cart messages, free messages), shipping (policy text; per company: couriers or details, how it is paid, who pays, prices), payments (cash on delivery: fee, limit; CoCo Pay), ads. «الرد التلقائي» in the messages page is the comment reply. No fake settings: `tools/settings-check.mjs` fails CI when nothing on the server reads a key.
 - Store style (owner 2026-12-07): first a gift card (`StyleGiftCard`, «مجانًا مع أي باقة», both ways), then the AI tools card (connect any AI tool to edit the store's theme,
   `internal/mcp` + `internal/themes`; per tool: edit and publish, or drafts the merchant publishes) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
   link, 1-5 uploaded screenshots and notes (`POST /admin/design-requests`, `billing/design.go`,
@@ -461,11 +460,11 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
 - Ads (side-menu section «الإعلانات» since 2026-12-06, `components/ads/AdsPage.tsx`, cards in
   `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات,
-  أداء الإعلانات; the platforms are connected in «ربط القنوات» (owner 2026-12-10, `/ads/platforms` lands there): Meta only by the
+  أداء الإعلانات, الإعدادات; the platforms are connected in «ربط القنوات» (owner 2026-12-10, `/ads/platforms` lands there): Meta only by the
   automatic connect inside its row (`MetaAutoConnect`, no typed pixel); TikTok, Snapchat and Google by
   pixel id and server key (kept on the server, shown only as saved, test code, server sending on/off,
-  test event button), each row with its own save; when the purchase counts (ordered, confirmed, delivered), quality signals (confirmed,
-  paid online, delivered) and each store event on/off, the real event log with health and retry,
+  test event button), each row with its own save; «الإعدادات» `/ads/settings` as steps: sending from the server, when the purchase counts
+  (ordered, confirmed, delivered), signals of real orders (confirmed, prepaid, delivered) and each store event on/off; the real event log with health and retry,
   performance per platform and campaign on delivered orders (cost per delivered order, return on
   spend) with spend per month and campaign, campaign links with short links and click counts, and
   the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
@@ -475,9 +474,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   (owner 2026-12-08: CoCo Done parked), three top tabs (`PageTabs`, owner 2026-12-10):
   «الربط» `/confirmation` (`/confirmation/official` and `/quick` open it too): an official number
   chosen from those connected in «ربط القنوات» (or a `ConnectFirst` notice when none), whether sending works, Meta prices in US dollars (`lib/meta-prices.ts`),
-  «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings`: confirmation on/off and auto send, the
-  rules (reply time, auto cancel, call amount, trusted rate), the confirm reminder, the prepaid payment
-  (reminder code, cancel or «يحتاج إجراء» when not paid), the message log. «القوالب»
+  «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings` as steps: messages on/off and auto send, no
+  reply (reply time, auto cancel), calls (big orders, risky customers), the confirm reminder. «القوالب»
   `/confirmation/templates` (`WATemplatesCards.tsx`, owner 2026-12-10): first «ملخص القوالب» (`TemplatesSummary.tsx`, owner 2026-12-14: totals approved / waiting / refused or paused, a table per type) and «قوالب تحتاج انتباهك» (each unapproved one with Meta's reason and what to do); then four cards, قوالب تأكيد الطلب,
   الدفع المقدم, حالة الطلب, السلات المتروكة, each with one line on Meta's review of its messages; every
   message a same-size tile: review and reason on top, «يُرسل للعميل الآن» (base, custom or nothing yet),

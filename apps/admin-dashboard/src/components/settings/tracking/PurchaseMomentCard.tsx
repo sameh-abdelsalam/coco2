@@ -1,15 +1,52 @@
-import { SectionActions } from '@/components/common/form';
-import { Clock } from 'lucide-react';
+import { Clock, Server } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { Card } from '@/components/ui/card';
-import { PLATFORM_NAME, PURCHASE_MOMENTS, type TrackingCardProps } from './tracking-config';
+import { StatusNote } from '@/components/data-table/status-note';
+import { SettingsStep } from '@/components/common/SettingsSteps';
+import { PLATFORM_NAME, PURCHASE_MOMENTS, type TrackingStepProps } from './tracking-config';
 
-/** Card 2: when a purchase counts (order, confirmation, delivery) and server-side sending. */
-export function PurchaseMomentCard({ t, set, section }: TrackingCardProps) {
+/** Sending from the platform's server, not only from the buyer's browser. */
+export function ServerSendingStep({ t, was, set, section, locked }: TrackingStepProps) {
   return (
-    <Card icon={Clock} title="متى يُحتسب الشراء؟" description="في الدفع عند الاستلام تُرفض بعض الطلبات. إذا احتُسب الشراء لحظة الطلب فستتعلم الإعلانات جلب أشخاص يطلبون ثم يرفضون.">
-      <div role="radiogroup" aria-label="متى يُحتسب الشراء" className="grid grid-cols-1 md:grid-cols-3 gap-2">
+    <SettingsStep
+      id="sending"
+      icon={Server}
+      title="الإرسال من المنصة"
+      description="هل تُرسل الأحداث من المنصة أيضًا، أم من متصفح العميل فقط؟"
+      value={was.serverSide ? 'يعمل' : 'متوقف'}
+      example="عميل على هاتفه مانع إعلانات: متصفحه لا يرسل الشراء، فترسله المنصة."
+      affects="كل ما يصل إلى منصات الإعلانات. عند الإيقاف لا تُرسل إشارات الطلبات، ولا يُحتسب الشراء إلا لحظة الطلب."
+      section={section}
+      locked={locked}
+    >
+      <Switch
+        checked={t.serverSide}
+        onChange={(on) => set({ serverSide: on })}
+        label={`إرسال الأحداث من ${PLATFORM_NAME}`}
+        description="يلزم حفظ رمز الوصول لكل منصة من «ربط القنوات»."
+      />
+      {!t.serverSide && was.purchaseAt !== 'ordered' && (
+        <StatusNote tone="danger" text="الشراء يُحتسب بعد الطلب، فلن يصل أي شراء إلى المنصات أثناء الإيقاف. اختر «لحظة الطلب» من «وقت احتساب الشراء» أولًا." />
+      )}
+    </SettingsStep>
+  );
+}
+
+/** When a purchase counts: at the order, its confirmation or its delivery. */
+export function PurchaseMomentCard({ t, was, set, section, locked }: TrackingStepProps) {
+  return (
+    <SettingsStep
+      id="moment"
+      icon={Clock}
+      title="وقت احتساب الشراء"
+      description="متى يُقال لمنصة الإعلانات إن الإعلان جاء بعملية شراء؟"
+      value={PURCHASE_MOMENTS.find(([id]) => id === was.purchaseAt)?.[1] ?? ''}
+      example="100 طلب رُفض منها 30: عند اختيار التسليم يُحتسب 70 شراء فقط."
+      affects="تقارير الشراء في منصات الإعلانات، ونوع العملاء الذين تبحث عنهم إعلاناتك."
+      section={section}
+      locked={locked}
+    >
+      <div role="radiogroup" aria-label="وقت احتساب الشراء" className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {PURCHASE_MOMENTS.map(([id, label, hint]) => {
           const active = t.purchaseAt === id;
           return (
@@ -30,15 +67,7 @@ export function PurchaseMomentCard({ t, set, section }: TrackingCardProps) {
           );
         })}
       </div>
-      <Switch
-        checked={t.serverSide}
-        onChange={(on) => set({ serverSide: on })}
-        label={`الإرسال من المنصة (${PLATFORM_NAME})`}
-        description={t.serverSide ? 'مفعّل: يُرسل الشراء من المنصة أيضًا، فلا يضيع مع مانعات الإعلانات.' : 'متوقف: يُرسل الشراء من متصفح العميل فقط.'}
-        className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
-      />
-
-      {section && <SectionActions saveLabel="حفظ لحظة الشراء" section={section} />}
-    </Card>
+      {!was.serverSide && t.purchaseAt !== 'ordered' && <StatusNote tone="danger" text="«الإرسال من المنصة» متوقف، فلن يُحتسب أي شراء بهذا الاختيار. شغّله أولًا." />}
+    </SettingsStep>
   );
 }

@@ -1,25 +1,33 @@
 import { Undo2 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Field, SectionActions, inputCls, integerDigits } from '@/components/common/form';
+import { Field, UnitInput } from '@/components/common/form';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { useSettingsDraft } from '@/lib/settings-draft';
 
 /** The return window (`orderFlow.returnWindowDays`): older cases show a warning in the return wizard. */
 export function ReturnWindowCard() {
-  const { draft, setDraft, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const now = saved.orderFlow.returnWindowDays;
   return (
-    <Card icon={Undo2} title="مدة المرتجع" description="بعد هذه المدة من التوصيل يظهر تنبيه عند تسجيل مرتجع أو استبدال.">
-      <Field label="مدة المرتجع المسموحة" hint="اكتب 0 لعدم تحديد مدة." className="max-w-xs">
-        <div className="relative">
-          <input
+    <SettingsSteps first="window">
+      <SettingsStep
+        id="window"
+        icon={Undo2}
+        title="مدة المرتجع والاستبدال"
+        description="كم يومًا بعد التوصيل يُقبل المرتجع أو الاستبدال؟"
+        value={now ? `${now} يوم` : 'بدون مدة'}
+        example="إذا كانت المدة 14 يومًا وتم توصيل الطلب قبل 20 يومًا، يظهر تنبيه بتجاوز المدة عند تسجيل المرتجع."
+        affects="تسجيل المرتجع والاستبدال من لوحة التحكم. يظهر تنبيه فقط، ويمكن إكمال التسجيل."
+        section={partOf('orderFlow')('returns', ['returnWindowDays'])}
+      >
+        <Field label="المدة المسموحة" hint="اكتب 0 لعدم تحديد مدة." className="max-w-sm">
+          <UnitInput
+            integer
+            unit="يوم"
             value={String(draft.orderFlow.returnWindowDays)}
-            onChange={(e) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, returnWindowDays: Number(integerDigits(e.target.value)) || 0 } }))}
-            inputMode="numeric"
-            className={`${inputCls} pl-12`}
+            onChange={(v) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, returnWindowDays: Number(v) || 0 } }))}
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">يوم</span>
-        </div>
-      </Field>
-      <SectionActions saveLabel="حفظ مدة المرتجع" section={partOf('orderFlow')('returns', ['returnWindowDays'])} />
-    </Card>
+        </Field>
+      </SettingsStep>
+    </SettingsSteps>
   );
 }

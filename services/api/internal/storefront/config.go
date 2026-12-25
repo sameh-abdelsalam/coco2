@@ -201,6 +201,28 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 	return info
 }
 
+// accountHome is where a bare account name lives on each platform.
+var accountHome = map[string]string{"facebook": "https://facebook.com/", "instagram": "https://instagram.com/", "tiktok": "https://tiktok.com/@"}
+
+// accountLink is an account as a link: merchants write «facebook.com/yourstore» or only «@yourstore»,
+// and the store page shows an icon for a full link alone.
+func accountLink(platform, v string) string {
+	v = strings.TrimSpace(v)
+	switch {
+	case v == "" || strings.Contains(v, "://"):
+		return v
+	case strings.ContainsAny(v, " \t"):
+		return ""
+	case strings.Contains(v, "/"):
+		return "https://" + v
+	}
+	home, name := accountHome[platform], strings.TrimPrefix(v, "@")
+	if home == "" || name == "" {
+		return ""
+	}
+	return home + name
+}
+
 func buildConfig(s settings.Settings, slug, tenantName string, apps []integrations.Integration) Config {
 	var st rawStore
 	_ = json.Unmarshal(s.Store, &st)
@@ -216,8 +238,8 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 	if len(st.Social) > 0 {
 		info.Social = map[string]string{}
 		for k, v := range st.Social {
-			if strings.TrimSpace(v) != "" {
-				info.Social[k] = strings.TrimSpace(v)
+			if link := accountLink(k, v); link != "" {
+				info.Social[k] = link
 			}
 		}
 	}

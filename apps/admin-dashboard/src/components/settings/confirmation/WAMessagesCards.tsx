@@ -1,72 +1,60 @@
 import React from 'react';
 import { BellRing } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
-import { Chips, FieldError, SectionActions, UnitInput } from '@/components/common/form';
+import { Chips, Field, UnitInput } from '@/components/common/form';
 import { CouponSelect } from '@/components/common/CouponSelect';
-import { QuietHoursCard } from '@/components/settings/QuietHoursCard';
+import { SettingsStep } from '@/components/common/SettingsSteps';
 import type { SectionOf } from '@/lib/section-save';
 import type { WAMessages } from '@/lib/settings-store';
 
-const boxCls = 'p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]';
+const COUNTS = ['بدون تذكير', 'تذكير واحد', 'تذكيران'];
 
-type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
-
-/** Reminders of an unanswered confirmation request. */
-const ConfirmReminderCard: React.FC<Props> = ({ m, set, section }) => {
+/** Reminders of an unanswered confirmation request (the official way only; orders/reminders.go). */
+export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> }> = ({
+  m,
+  was,
+  set,
+  section,
+}) => {
   const [error, setError] = React.useState('');
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
+  const now = was.confirmReminder;
   return (
-    <Card icon={BellRing} title="تذكير التأكيد" description="يذكّر العميل الذي لم يرد على طلب التأكيد، قبل انتهاء مهلة الرد.">
-      <Chips
-        label="عدد التذكيرات"
-        options={[
-          { id: '0', label: 'بدون تذكير' },
-          { id: '1', label: 'تذكير واحد' },
-          { id: '2', label: 'تذكيران' },
-        ]}
-        value={String(r.count)}
-        onChange={(id) => setR({ count: Number(id) })}
-      />
+    <SettingsStep
+      id="reminder"
+      icon={BellRing}
+      title="تذكير العميل بالتأكيد"
+      description="هل تُرسل رسالة تذكير للعميل الذي لم يرد؟"
+      value={now.count ? `${COUNTS[now.count]}، بعد ${now.afterHours} ساعة` : COUNTS[0]}
+      example="تذكيران بعد ساعتين: طلب وصل الساعة 12 PM يصل تذكيره الأول الساعة 2 PM والثاني الساعة 4 PM، ما لم يرد العميل."
+      affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في إعدادات «السلات المتروكة»."
+      section={section('reminder', ['confirmReminder'], () => {
+        const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى 48 ساعة.' : '';
+        setError(bad);
+        return !bad;
+      })}
+    >
+      <Chips label="عدد التذكيرات" options={COUNTS.map((label, i) => ({ id: String(i), label }))} value={String(r.count)} onChange={(id) => setR({ count: Number(id) })} />
       <Collapse open={r.count > 0} innerClassName="space-y-3">
-        <label className="flex flex-col gap-1.5 max-w-sm">
-          <span className="text-xs font-bold text-[var(--c-text-2)]">يُرسل بعد وصول طلب التأكيد بمدة</span>
-          <UnitInput value={String(r.afterHours)} onChange={(v) => (setR({ afterHours: Number(v) || 0 }), setError(''))} unit="ساعة" />
-          <span className="text-[11px] text-[var(--c-muted)]">من نصف ساعة إلى 48 ساعة، والتذكير الثاني بعد نفس المدة. اجعلها أقل من مهلة الرد.</span>
-        </label>
+        <Field label="يُرسل بعد طلب التأكيد بمدة" hint="من نصف ساعة إلى 48 ساعة، والتذكير الثاني بعد نفس المدة. اجعلها أقل من مهلة الرد." error={error} className="max-w-sm">
+          <UnitInput value={String(r.afterHours)} onChange={(v) => setR({ afterHours: Number(v) || 0 })} unit="ساعة" />
+        </Field>
         <Switch
           checked={r.showDeadline}
           onChange={(v) => setR({ showDeadline: v })}
           label="إظهار آخر موعد للتأكيد"
           description="يُضاف سطر بموعد انتهاء مهلة الرد، أو الإلغاء التلقائي إن كان مفعلًا."
-          className={boxCls}
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
         <CouponSelect
-          label="كود خصم للطلب القادم"
+          label="كود خصم للطلب القادم (اختياري)"
           value={r.discountId}
           onChange={(id) => setR({ discountId: id })}
           hint="يشجع العميل على التأكيد، ويظهر في الرسالة بقيمته مع زر نسخ الكود. رسالة الكود تُحسب رسالة تسويق."
         />
       </Collapse>
-      <FieldError message={error} />
-      <SectionActions
-        saveLabel="حفظ تذكير التأكيد"
-        section={section('reminder', ['confirmReminder'], () => {
-          const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى 48 ساعة.' : '';
-          setError(bad);
-          return !bad;
-        })}
-      />
-    </Card>
+    </SettingsStep>
   );
 };
-
-/** The official way's message settings on the «الإعدادات» tab. */
-export const WAOptionsCards: React.FC<Props> = (p) => (
-  <>
-    <ConfirmReminderCard {...p} />
-    <QuietHoursCard />
-  </>
-);

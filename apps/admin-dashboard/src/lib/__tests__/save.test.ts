@@ -60,13 +60,14 @@ describe('manual saving only', () => {
     // Pages of settings whose containers must each carry their own save.
     const owners = [
       join(SRC, 'components', 'settings', 'StoreSettings.tsx'),
-      join(SRC, 'components', 'settings', 'QuietHoursCard.tsx'),
+      join(SRC, 'components', 'abandoned-carts', 'QuietHoursCard.tsx'),
       join(SRC, 'components', 'returns', 'ReturnWindowCard.tsx'),
       join(SRC, 'components', 'products', 'LowStockCard.tsx'),
       join(SRC, 'components', 'shipping', 'PolicyTextCard.tsx'),
       join(SRC, 'components', 'payments', 'TransferLateCard.tsx'),
       join(SRC, 'components', 'abandoned-carts', 'FreeTextCard.tsx'),
-      join(SRC, 'components', 'settings', 'CustomerTiersCard.tsx'),
+      join(SRC, 'components', 'customers', 'CustomerSettings.tsx'),
+      join(SRC, 'components', 'suspect-orders', 'ReviewSettings.tsx'),
       join(SRC, 'components', 'settings', 'AccountChangeCards.tsx'),
       join(SRC, 'components', 'shipping', 'ShippingPolicies.tsx'),
       join(SRC, 'components', 'shipping', 'ShippingPricing.tsx'),
@@ -77,9 +78,8 @@ describe('manual saving only', () => {
       join(SRC, 'components', 'settings', 'tracking', 'PlatformsCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'ConversionSignalsCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'PurchaseMomentCard.tsx'),
-      join(SRC, 'components', 'settings', 'tracking', 'IphoneReadinessCard.tsx'),
     ];
-    for (const f of owners) expect(read(f), f).toMatch(/<(Section|Form)Actions/);
+    for (const f of owners) expect(read(f), f).toMatch(/<(SectionActions|FormActions|SettingsStep)/);
   });
 
   it('leaves no save row loose on a settings page', () => {

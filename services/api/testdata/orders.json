@@ -48,9 +48,7 @@
       "purchaseAt": "ordered",
       "serverSide": false,
       "confirmedOrders": true,
-      "onlinePaidOrders": true,
-      "domainVerified": false,
-      "eventsPrioritized": false
+      "onlinePaidOrders": true
     },
     "confirmation": {
       "whatsappEnabled": false,
