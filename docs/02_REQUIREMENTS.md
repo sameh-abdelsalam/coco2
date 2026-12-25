@@ -230,7 +230,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   before, the governorate's method was priced even when another company carried the order. A
   shipment with no price for its address says so in the order's log instead of a silent zero cost.
   The customer tier is colored text with no background or frame everywhere.
-- Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
+- Categories: shown or hidden (a hidden one hides its products from the store too), store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
   `orders/engine_delivery.go`, `orders/edit.go`, `orders/external.go`, `damaged/damaged.go`): stock is

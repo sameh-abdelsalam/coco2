@@ -62,7 +62,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
               <div className="py-10 px-6 rounded-3xl bg-[#171719] border border-white/[0.08] text-center text-neutral-400 my-4">
                 <Layers className="w-10 h-10 text-neutral-500 mx-auto mb-2 opacity-50" />
                 <p className="text-xs sm:text-sm font-semibold text-neutral-300">لا توجد منتجات مضافة حالياً تحت فئة "{category.name}"</p>
-                <p className="text-[11px] text-neutral-500 mt-1">سيتم عرض المنتجات هنا فور ربطها بالفئة من لوحة التحكم.</p>
+                <p className="text-[11px] text-neutral-500 mt-1">ستظهر المنتجات هنا فور إضافتها.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6">
