@@ -1,7 +1,7 @@
 # 05. Security
 
 > How CoCo Orders protects accounts, stores' data and secrets, as the code does it today (checked against
-> the code 2026-12-14). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
+> the code 2026-12-25). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)
 
@@ -17,7 +17,7 @@
   another site cannot add a custom header, so a forged form or link never acts as the merchant.
   The platform admin pages need it too on every write (`platformadmin/auth.go`, review 2026-12-08).
 - A CSV export prefixes a cell that starts with = + - @ or a tab with an apostrophe (`escapeCell`), so a spreadsheet never runs it as a formula.
-- A carrier push older than the last recorded event of its shipment never moves the order back (`carriers/hooks.go`).
+- A carrier push older than the last recorded event of its shipment never moves the shipment back (`carriers/hooks.go`).
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
 - CoCo Pay phones do not use the sign-in token: each phone gets its own device key (header

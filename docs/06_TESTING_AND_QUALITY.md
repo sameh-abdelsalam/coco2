@@ -1,6 +1,6 @@
 # 06. Testing and quality
 
-What is checked, where, and when (checked against `.github/workflows/` 2026-12-14). Tests run on
+What is checked, where, and when (checked against `.github/workflows/` 2026-12-25). Tests run on
 GitHub, never on the owner's computer (owner, 2026-12-09): push the branch, open a draft pull
 request, and CI runs the jobs below. Whether a red check blocks the merge is a GitHub branch
 setting, not something in this repo; merging into `main` deploys.
@@ -12,7 +12,7 @@ setting, not something in this repo; merging into `main` deploys.
 | `services/api` | `go build`, `go vet`, `staticcheck` (v0.8.2; `staticcheck.conf`), `gofmt`, `go test -count=1 -p 1 ./...` on real PostgreSQL 18 and Redis 8 (no `-race` job), `govulncheck` (unpinned, `@latest`) |
 | `services/coco-done` | `go build`, `go vet`, `staticcheck`, `gofmt`, `go test`, `govulncheck` |
 | `apps/admin-dashboard` | Prettier, `npm audit` (high, shipped packages), `tsc --noEmit -p tsconfig.app.json`, unit tests (Vitest), copy rules (`tools/copy-rules.mjs`: forbidden words, digits, emoji, name, tatweel), `npm run build` |
-| `apps/storefront` | Prettier, `npm audit`, `tsc --noEmit`, unit tests (Vitest), copy rules, `npm run build` |
+| `apps/storefront` | Prettier, `npm audit`, `tsc --noEmit` (strict, React types on since 2026-12-25), unit tests (Vitest), copy rules, `npm run build` |
 | `apps/landing-site` | Prettier, `npm audit`, `tsc --noEmit`, copy rules, `npm run build` (no unit tests) |
 | docs (every pull request) | `node tools/docs-check.mjs` only; copy rules run in the three web jobs, not on docs |
 | `deploy/`, `tools/`, hooks, `apps/coco-js`, `e2e/` | shell scripts parse (`bash -n`), node scripts parse (`node --check`, including `apps/coco-js/coco.js`) |
@@ -23,12 +23,13 @@ amounts exact, store isolation, wrong input and double submit never a server err
 
 ## 2. Other runs
 
+- `no-downtime.yml`: steady requests, saves and a live stream while two APIs and nginx restart; any failed request fails it.
+- `uptime.yml`: every 15 minutes, the live site from outside; mails the owner on a failure.
 - `loadtest.yml` (run on demand): many stores with big and small catalogs and order counts, requests in
   flight at once, every query slower than a set time logged with its plan (`cmd/loadtest`).
 - After every deploy, `deploy.yml` job `live-check` runs `tools/live-smoke.sh`, a read-only check of the
   live site.
 - CoCo Pay: `flutter analyze`, `flutter test` and a debug APK build in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml` only when the app or that workflow changes (no iOS build).
-
 - `deep-checks.yml` (weekly, by hand, and when that file changes): the Go suites under the race
   detector, and `gosec` (high severity) on both services.
 - `attack.yml` (weekly, by hand, and when it or `tools/attack/` changes; 2026-12-20): starts a throwaway
@@ -47,7 +48,7 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 
 ## 4. Not in place yet
 
-- No test coverage report. (Since 2026-12-25 CI runs `oxlint` on the dashboard, the store and the intro site with the dashboard's rules; Go has `staticcheck`.)
+- No test coverage report. (`oxlint` runs on the three web apps, `staticcheck` on Go.)
 - `apps/coco-js` has no test or build job; CI only parses `coco.js` (`node --check`) in the infra job.
 - No Dependabot or CodeQL workflow in the repo (GitHub's own secret scanning and push protection are on); actions and `govulncheck` are
   not pinned to a commit. An API-only change does not run the CoCo Pay workflow.
