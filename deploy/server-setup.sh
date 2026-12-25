@@ -304,8 +304,8 @@ server {
     include /etc/nginx/snippets/coco-api.conf;
     root /var/www/coco/dashboard;
     location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/coco-headers.conf; }
-    # Only the dashboard's own scripts run here, beside the general policy (blob: is the Excel import's worker).
-    location / { try_files $uri /index.html =404; add_header Cache-Control "no-cache"; add_header Content-Security-Policy "script-src 'self'; worker-src 'self' blob:" always; include /etc/nginx/snippets/coco-headers.conf; }
+    # Only the dashboard's own scripts run here, beside the general policy (and Cloudflare's visitor counter; blob: is the Excel import's worker).
+    location / { try_files $uri /index.html =404; add_header Cache-Control "no-cache"; add_header Content-Security-Policy "script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:" always; include /etc/nginx/snippets/coco-headers.conf; }
 }
 EOF
 # Stores on their own domains (custom domains, 2026-11-28). Any host that is not one of coco's own

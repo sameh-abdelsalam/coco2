@@ -26,7 +26,7 @@ export default defineConfig({
     },
   },
   // The live server's script rule (deploy/server-setup.sh), so the browser tests run under it.
-  preview: { headers: { 'Content-Security-Policy': "script-src 'self'; worker-src 'self' blob:" } },
+  preview: { headers: { 'Content-Security-Policy': "script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:" } },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
