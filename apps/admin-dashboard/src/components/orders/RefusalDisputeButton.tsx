@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/data-table';
 import { disputeRefusal } from '@/lib/api/orders-api';
 import { errorMessage } from '@/lib/api/client';
 import { reportFailure } from '@/lib/api/records';
+import { can } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
 import type { FullOrder } from '@/types';
 
@@ -15,7 +16,7 @@ import type { FullOrder } from '@/types';
 export function RefusalDisputeButton({ order }: { order: FullOrder }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (order.deliveryStatus !== 'delivery_refused') return null;
+  if (order.deliveryStatus !== 'delivery_refused' || !can('orders.fulfil')) return null;
   const disputed = !!order.refusalDisputed;
   const run = () => {
     setOpen(false);

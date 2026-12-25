@@ -209,7 +209,8 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   A newer rclone from rclone.org would likely end it; not done (owner's call).
 - Security headers (2026-12-03, quality S03): `coco-headers.conf` also sends
   `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
-  not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,
+  not limited: the store loads ad pixels and themes; the dashboard's own block adds
+  `script-src 'self'; worker-src 'self' blob:`, 2026-12-25) and a `Permissions-Policy` turning off camera,
   microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-coco.conf`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`

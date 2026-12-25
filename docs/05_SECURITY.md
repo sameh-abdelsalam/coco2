@@ -93,7 +93,8 @@ sequenceDiagram
 `Strict-Transport-Security` (one year, subdomains), `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,
 `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are not
-limited because stores load ad pixels and themes), and a `Permissions-Policy` that turns off camera,
+limited because stores load ad pixels and themes; the dashboard's pages also send
+`script-src 'self'; worker-src 'self' blob:`, so only its own files run there, 2026-12-25), and a `Permissions-Policy` that turns off camera,
 microphone, location, payment and USB.
 
 ## 7. Checks in CI (path-filtered, not every job on every pull request)

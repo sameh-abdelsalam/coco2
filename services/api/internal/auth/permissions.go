@@ -112,6 +112,7 @@ var rules = []rule{
 	ruleOf("PUT", "/orders"+idSeg, "orders.edit"),
 	ruleOf("DELETE", "/orders"+idSeg, "orders.edit"),
 	ruleOf("POST", "/orders"+idSeg+"/resend", "orders.edit"),
+	ruleOf("POST", "/orders"+idSeg+"/refusal-disputed", "orders.fulfil"), // who records a refusal corrects it
 	ruleOf("POST", "/orders/bulk/ship", "orders.fulfil"),
 	ruleOf("POST", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil"),
 	ruleOf("GET", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil", "orders.view"),
