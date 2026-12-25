@@ -62,7 +62,7 @@ const ACTIONS: Record<string, string> = {
   refunded: 'استرداد مبلغ',
 };
 const PAY_STATUS: Record<string, string> = { paid: 'مدفوع', pending: 'بانتظار الدفع', abandoned: 'لم يكتمل' };
-const ROLE: Record<string, string> = { owner: 'المالك', admin: 'مدير', staff: 'موظف' };
+const ROLE: Record<string, string> = { owner: 'المالك', admin: 'مدير', employee: 'عضو فريق' };
 const STATE = { open: 'يعمل', paused: 'منتهي الاشتراك', closed: 'مغلق' };
 
 /** The details of one store under its row: from the panel's memory, read again when the platform changes. */

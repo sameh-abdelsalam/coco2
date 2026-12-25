@@ -66,7 +66,8 @@ type StoreRow struct {
 // storeFilters are the panel's store tabs.
 var storeFilters = map[string]string{
 	"all":       "TRUE",
-	"paid":      "t.paid_until > NOW()",
+	"paid":      "t.paid_until > NOW() AND t.period_kind <> 'trial'",
+	"trial":     "t.paid_until > NOW() AND t.period_kind = 'trial'",
 	"unpaid":    "(t.paid_until IS NULL OR t.paid_until <= NOW())",
 	"suspended": "t.status = 'suspended'",
 }
@@ -108,10 +109,11 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 
 // StoreCounts are the numbers on the store tabs.
 func (s *Store) StoreCounts(ctx context.Context) (map[string]int, error) {
-	var all, paid, suspended int
-	err := s.pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE paid_until > NOW()), COUNT(*) FILTER (WHERE status = 'suspended')
-		FROM tenants`).Scan(&all, &paid, &suspended)
-	return map[string]int{"all": all, "paid": paid, "unpaid": all - paid, "suspended": suspended}, err
+	var all, paid, trial, suspended int
+	err := s.pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE `+storeFilters["paid"]+`), COUNT(*) FILTER (WHERE `+storeFilters["trial"]+`),
+			COUNT(*) FILTER (WHERE `+storeFilters["suspended"]+`)
+		FROM tenants t`).Scan(&all, &paid, &trial, &suspended)
+	return map[string]int{"all": all, "paid": paid, "trial": trial, "unpaid": all - paid - trial, "suspended": suspended}, err
 }
 
 var ErrNoStore = errors.New("billing: no such store")
@@ -252,7 +254,8 @@ func (s *Store) PaymentCounts(ctx context.Context) (map[string]int, error) {
 // Overview is the panel's first page.
 type Overview struct {
 	Stores        int            `json:"stores"`
-	Subscribed    int            `json:"subscribed"`
+	Subscribed    int            `json:"subscribed"` // paid or activated by hand, never a free trial
+	Trials        int            `json:"trials"`
 	Suspended     int            `json:"suspended"`
 	NewThisMonth  int            `json:"newThisMonth"`
 	EndingIn30    int            `json:"endingIn30"`
@@ -273,10 +276,10 @@ const (
 func (s *Store) Overview(ctx context.Context) (Overview, error) {
 	var o Overview
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE paid_until > NOW()), COUNT(*) FILTER (WHERE status = 'suspended'),
-				COUNT(*) FILTER (WHERE created_at >= `+monthStart+`),
-				COUNT(*) FILTER (WHERE paid_until > NOW() AND paid_until <= NOW() + INTERVAL '30 days')
-			FROM tenants`).Scan(&o.Stores, &o.Subscribed, &o.Suspended, &o.NewThisMonth, &o.EndingIn30)
+		err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE `+storeFilters["paid"]+`), COUNT(*) FILTER (WHERE `+storeFilters["trial"]+`),
+				COUNT(*) FILTER (WHERE `+storeFilters["suspended"]+`), COUNT(*) FILTER (WHERE t.created_at >= `+monthStart+`),
+				COUNT(*) FILTER (WHERE `+storeFilters["paid"]+` AND t.paid_until <= NOW() + INTERVAL '30 days')
+			FROM tenants t`).Scan(&o.Stores, &o.Subscribed, &o.Trials, &o.Suspended, &o.NewThisMonth, &o.EndingIn30)
 		if err != nil {
 			return err
 		}

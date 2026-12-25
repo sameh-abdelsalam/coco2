@@ -27,6 +27,15 @@ func TestPlatformPanel(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
+	// A new store is on its free trial: in its own tab, not among the subscribed.
+	for tab, want := range map[string]int{"trial": 1, "paid": 0, "unpaid": 0} {
+		if _, n, err := s.Stores(ctx, tab, suffix, 1); err != nil || n != want {
+			t.Fatalf("%s tab during the trial: %d, want %d (%v)", tab, n, want, err)
+		}
+	}
+	if o, err := s.Overview(ctx); err != nil || o.Trials < 1 {
+		t.Fatalf("overview trials: %+v %v", o, err)
+	}
 	pid, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	if err != nil || amount < 1 {
 		t.Fatal(err, amount)

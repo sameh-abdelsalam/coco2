@@ -20,10 +20,11 @@ import { useList } from './use-list';
 import { ONE_LINE_ROW, OpenLink, RowAction, shortStoreName, storeUrl } from './cells';
 import { StoreDetailsPanel, type StorePanel } from './StoreDetailsPanel';
 
-type Tab = 'all' | 'paid' | 'unpaid' | 'suspended';
+type Tab = 'all' | 'paid' | 'trial' | 'unpaid' | 'suspended';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'all', label: 'الكل' },
   { id: 'paid', label: 'مشتركة' },
+  { id: 'trial', label: 'تجربة مجانية' },
   { id: 'unpaid', label: 'غير مشتركة' },
   { id: 'suspended', label: 'موقوفة' },
 ];

@@ -53,6 +53,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 export interface Overview {
   stores: number;
   subscribed: number;
+  trials: number;
   suspended: number;
   newThisMonth: number;
   endingIn30: number;
@@ -144,7 +145,7 @@ export const platformApi = {
   setPassword: (email: string, code: string, password: string) => call<{ email: string }>('POST', '/auth/password', { email, code, password }),
   logout: () => call<void>('POST', '/auth/logout'),
   overview: () => call<Overview>('GET', '/overview'),
-  stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
+  stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'trial' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
   store: (id: string) => call<StoreDetails>('GET', `/stores/${id}`),
   refund: (id: string, pid: string, amount: number) => call<{ full: boolean }>('POST', `/stores/${id}/payments/${pid}/refund`, { amount }),
   setStatus: (id: string, status: 'active' | 'suspended') => call<{ status: string }>('POST', `/stores/${id}/status`, { status }),
