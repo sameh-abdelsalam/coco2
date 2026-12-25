@@ -1,4 +1,4 @@
-import { api } from '@/lib/api/client';
+import { api, ApiError } from '@/lib/api/client';
 
 /**
  * Product and category images (services/api internal/uploads, storefront plan S1b). The browser
@@ -35,7 +35,9 @@ export const importImage = async (url: string) => uploadImage(await api<Blob>('P
 
 /** Uploads one picked image and returns the address to save on the product or category. */
 export async function uploadImage(file: Blob): Promise<string> {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new ApiError(422, 'invalid_image', 'الملف ليس صورة سليمة. اختر صورة JPG أو PNG أو WebP.');
+  });
   try {
     const [large, small] = await Promise.all([resized(bitmap, LARGE_SIDE), resized(bitmap, SMALL_SIDE)]);
     const form = new FormData();

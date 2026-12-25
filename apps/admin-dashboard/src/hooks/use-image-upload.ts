@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MAX_IMAGE_MB, isAcceptedImage } from '@/lib/images';
 import { errorMessage } from '@/lib/api/client';
 import { uploadImage } from '@/lib/api/uploads-api';
+import { countWords } from '@/lib/count-words';
 import { notify } from '@/lib/notify';
 
 /**
@@ -23,7 +24,7 @@ export function useImageUpload() {
       if (!isAcceptedImage(f)) skipped++;
       return isAcceptedImage(f);
     });
-    if (skipped) notify.warning(`تم تجاهل ${skipped} ملف`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
+    if (skipped) notify.warning(`تم تجاهل ${countWords(skipped, 'file', true)}`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
     setUploading((n) => n + accepted.length);
     const urls: string[] = [];
     for (const file of accepted) {

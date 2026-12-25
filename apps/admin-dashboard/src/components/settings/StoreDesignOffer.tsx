@@ -4,12 +4,12 @@ import { cn } from 'cn';
 import { FieldError, inputCls, textareaCls } from '@/components/common/form';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
+import { useImageUpload } from '@/hooks/use-image-upload';
+import { IMAGE_ACCEPT } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
-import { uploadImage } from '@/lib/api/uploads-api';
 import { formatCairoTime } from '@/lib/order-dates';
 import { fetchDesignRequests, fetchSubscription, sendDesignRequest, type DesignRequest } from '@/lib/api/subscription-api';
 
@@ -33,7 +33,7 @@ export const StoreDesignOffer: React.FC = () => {
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
   const [shots, setShots] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(0);
+  const { upload, uploading } = useImageUpload();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -44,19 +44,8 @@ export const StoreDesignOffer: React.FC = () => {
   const locked = !subscribed || !!open;
 
   const addFiles = async (files: FileList | null) => {
-    const picked = Array.from(files ?? [])
-      .filter(isAcceptedImage)
-      .slice(0, MAX_SHOTS - shots.length - uploading);
-    if (!picked.length) return;
-    setUploading((n) => n + picked.length);
-    await Promise.all(
-      picked.map((f) =>
-        uploadImage(f)
-          .then((url) => setShots((prev) => [...prev, url].slice(0, MAX_SHOTS)))
-          .catch((e) => notify.error('تعذر رفع الصورة', { description: errorMessage(e) }))
-          .finally(() => setUploading((n) => n - 1)),
-      ),
-    );
+    const urls = await upload(Array.from(files ?? []).slice(0, MAX_SHOTS - shots.length - uploading));
+    setShots((prev) => [...prev, ...urls].slice(0, MAX_SHOTS));
   };
 
   const send = async () => {

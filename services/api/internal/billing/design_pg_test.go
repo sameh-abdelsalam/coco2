@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -31,8 +33,17 @@ func TestDesignRequests(t *testing.T) {
 	if err != nil || len(all) != 1 || all[0].ID != d.ID {
 		t.Fatalf("panel list: %v %+v", err, all)
 	}
-	if err := s.AnswerDesignRequest(ctx, u.TenantID, d.ID, "done", "تم"); err != nil {
-		t.Fatal(err)
+	// The answer rings the store's bell once; saving the same answer again rings nothing.
+	for range 2 {
+		if err := s.AnswerDesignRequest(ctx, u.TenantID, d.ID, "done", "تم"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var rings int
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'design' AND link = '/design/request'`, u.TenantID).Scan(&rings)
+	}); err != nil || rings != 1 {
+		t.Fatalf("design notices: %d, want 1 (%v)", rings, err)
 	}
 	mine, err := s.DesignRequests(ctx, u.TenantID)
 	if err != nil || len(mine) != 1 || mine[0].Status != "done" || mine[0].Reply != "تم" {
