@@ -252,6 +252,25 @@ func TestPagesOfOtherStores(t *testing.T) {
 	}
 }
 
+// A store without a sitemap: the products come from Easy Orders' own list, page after page.
+func TestEasyOrdersList(t *testing.T) {
+	page := func(name string) string {
+		return `<script id="__NEXT_DATA__">{"props":{"pageProps":{"product":{"name":"` + name + `","price":60}}}}</script>`
+	}
+	list := "/api/v1/products?fields=slug,hidden&limit=100&sort=created_at,asc&page="
+	h := web(map[string]string{
+		"/":           `<img src="https://cdn.easy-orders.net/x">`,
+		list + "1":    `{"data":[{"slug":"a"},{"slug":"secret","hidden":true}],"totalPages":2}`,
+		list + "2":    `{"data":[{"slug":"كوب"}],"totalPages":2}`,
+		"/products/a": page("A"), "/products/كوب": page("كوب"), "/products/secret": page("no"),
+	})
+	out, all := readAllOf(t, h, "old.example")
+	if out.Platform != "easyorders" || out.Label != "Easy Orders" {
+		t.Errorf("read as %q %q", out.Platform, out.Label)
+	}
+	wantLines(t, all, "A: =60<0 x?", "كوب: =60<0 x?")
+}
+
 func TestProductPages(t *testing.T) {
 	at, _ := url.Parse("https://old.example/products/x")
 	cases := map[string]struct{ page, want string }{

@@ -178,7 +178,7 @@ func inOrder(home string) []reader {
 	for _, r := range readers {
 		if r.signed(home) {
 			named = append(named, r)
-		} else {
+		} else if !r.namedOnly {
 			others = append(others, r)
 		}
 	}

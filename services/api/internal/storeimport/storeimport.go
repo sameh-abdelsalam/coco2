@@ -68,16 +68,19 @@ type reader struct {
 	signs []string
 	// read does one task; the empty task is the first.
 	read func(ctx context.Context, s *site, task string) (batch, error)
+	// namedOnly: asked only about a store whose home page names it.
+	namedOnly bool
 }
 
 // readers in the order they are tried when the home page tells nothing.
 var readers = []reader{
-	{"shopify", "Shopify", []string{"cdn.shopify.com", "myshopify.com"}, readShopify},
-	{"woocommerce", "WooCommerce", []string{"wp-content/", "wp-json"}, readWoo},
-	{"youcan", "YouCan", []string{"youcan.shop", "youcanshop", "Youcan."}, readYouCan},
-	{"zid", "Zid", []string{"zid.store", "media.zid."}, readZid},
-	{"wuilt", "Wuilt", []string{"wuiltstore.com", "wuiltweb.com"}, readWuilt},
-	{"pages", "", nil, readPages},
+	{"shopify", "Shopify", []string{"cdn.shopify.com", "myshopify.com"}, readShopify, false},
+	{"woocommerce", "WooCommerce", []string{"wp-content/", "wp-json"}, readWoo, false},
+	{"youcan", "YouCan", []string{"youcan.shop", "youcanshop", "Youcan."}, readYouCan, false},
+	{"zid", "Zid", []string{"zid.store", "media.zid."}, readZid, false},
+	{"wuilt", "Wuilt", []string{"wuiltstore.com", "wuiltweb.com"}, readWuilt, false},
+	{"easyorders", "Easy Orders", []string{"easy-orders.net"}, readEasy, true},
+	{"pages", "", nil, readPages, false},
 }
 
 // pageLabels name the platforms read page by page.

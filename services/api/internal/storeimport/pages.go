@@ -72,10 +72,15 @@ func listPages(ctx context.Context, s *site) (batch, error) {
 		return batch{}, errNotStore
 	}
 	out := batch{missed: missed, cut: cut}
-	for at := 0; at < len(links); at += perLinks {
-		out.todo = append(out.todo, strings.Join(links[at:min(at+perLinks, len(links))], "\n"))
-	}
+	out.tasks(links)
 	return out, nil
+}
+
+// tasks adds the pages to read, a few in each task.
+func (b *batch) tasks(links []string) {
+	for part := range slices.Chunk(links, perLinks) {
+		b.todo = append(b.todo, strings.Join(part, "\n"))
+	}
 }
 
 // mapLoc is an address in a sitemap. It is found as text, not read as XML, so a list that is cut or
