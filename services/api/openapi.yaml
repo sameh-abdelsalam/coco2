@@ -87,6 +87,7 @@ components:
         notes: { type: string }
         payment: { type: string }
         plan: { type: string }
+        check: { type: string, enum: [ask, skipped], description: "ask: this page can show the picture check; skipped: the buyer did not finish it" }
     OrderResult:
       type: object
       properties:
@@ -231,7 +232,26 @@ paths:
       requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Checkout" } } } }
       responses:
         "201": { description: The order, content: { application/json: { schema: { $ref: "#/components/schemas/OrderResult" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
+  /storefront/carts/{id}/check:
+    post:
+      summary: "A picture check for a checkout that answered check_needed (only when it was sent with check: ask)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { light: { type: boolean } } } } } }
+      responses:
+        "201": { description: "{id, picture, piece, top, workBits}; the pictures are PNG data addresses, 300 x 150 units" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /storefront/carts/{id}/check/{check}:
+    post:
+      summary: One try at a picture
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: check, in: path, required: true, schema: { type: string } }
+      requestBody: { content: { application/json: { schema: { type: object, required: [x, nonce], properties: { x: { type: integer }, nonce: { type: string } } } } } }
+      responses:
+        "200": { description: "{passed, left}" }
+        "410": { $ref: "#/components/responses/Problem" }
   /storefront/orders/{number}:
     get:
       summary: "Track an order by its number; the phone is optional (when given it must be the order's and is shown in full, otherwise masked)"

@@ -1,6 +1,9 @@
 package storefront
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"strconv"
@@ -10,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"coco/services/api/internal/captcha"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/httpx"
@@ -22,6 +26,7 @@ type Handler struct {
 	svc     *Service
 	limiter ratelimit.Limiter
 	hub     *events.Hub
+	check   *captcha.Checker
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
@@ -52,7 +57,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(h.limit("restore", 60, 10*time.Minute), private).Get("/carts/restore/{token}", h.restoreCart)
 	r.With(private).Get("/carts/{id}", h.getCart)
 	r.With(h.limit("cart", 600, 10*time.Minute), private).Patch("/carts/{id}", h.updateCart)
-	r.With(h.limit("checkout", 20, time.Hour), private).Post("/carts/{id}/checkout", h.checkout)
+	r.With(private).Post("/carts/{id}/checkout", h.checkout)
+	r.With(h.limit("check", 120, 10*time.Minute), private).Post("/carts/{id}/check", h.checkPicture)
+	r.With(h.limit("check", 120, 10*time.Minute), private).Post("/carts/{id}/check/{check}", h.checkAnswer)
 	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute), private).Get("/orders/{number}", h.trackOrder)
@@ -90,7 +97,7 @@ func private(next http.Handler) http.Handler {
 func (h *Handler) limit(name string, n int, window time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if h.limiter != nil {
+			if h.limiter != nil && visitorIP(r) != "" {
 				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + clientIP(r) // address only: the port changes every connection
 				if ok, _, retry, err := h.limiter.Allow(r.Context(), key, n, window); err == nil && !ok {
 					w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
@@ -122,6 +129,8 @@ func writeError(w http.ResponseWriter, err error) {
 		httpx.Error(w, http.StatusConflict, "cart_changed", "تغيّرت السلة أثناء إتمام الطلب، راجعها وأكمل الطلب مرة أخرى.", nil)
 	case errors.Is(err, ErrCartOrdered):
 		httpx.Error(w, http.StatusConflict, "cart_ordered", "تم إرسال هذه السلة كطلب بالفعل، ابدأ سلة جديدة.", nil)
+	case errors.Is(err, orders.ErrCheckNeeded):
+		httpx.Error(w, http.StatusConflict, "check_needed", "أكمل خطوة التحقق لإتمام الطلب.", nil)
 	case errors.Is(err, ErrStoreClosed):
 		httpx.Error(w, http.StatusServiceUnavailable, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
 	default:
@@ -193,7 +202,7 @@ func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent(), h.svc.timedCart(r))
 	httpx.JSON(w, http.StatusCreated, c)
 }
 
@@ -238,7 +247,7 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent(), h.svc.timedCart(r))
 	httpx.JSON(w, http.StatusOK, c)
 }
 
@@ -252,7 +261,15 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	in.Check = h.buyerCheck(r, id, in.Check)
+	if !h.checkoutAllowed(w, r, id, &in) {
+		return
+	}
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
+	if errors.Is(err, orders.ErrTooManyTries) {
+		h.tooMany(w, r, id, in, time.Hour)
+		return
+	}
 	if err != nil {
 		writeError(w, err)
 		return
@@ -286,6 +303,70 @@ func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]string{"message": "تم استلام رقم العملية، وجارٍ التحقق من التحويل."})
 }
 
+// Checkout tries in an hour. Buyers of one mobile carrier share an address (CGNAT), so the address
+// alone is refused only at a number no crowd of buyers reaches; past browserTries from one address
+// and one browser, or addressHolds from the address whatever the browser says it is, the order is
+// taken and held for the merchant (owner, 2026-12-25).
+const (
+	addressTries = 300
+	addressHolds = 100
+	browserTries = 20
+)
+
+func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart uuid.UUID, in *CheckoutInput) bool {
+	if h.limiter == nil || visitorIP(r) == "" {
+		return true
+	}
+	ctx, tid := r.Context(), storekeys.TenantID(r)
+	base := tid.String() + ":" + clientIP(r)
+	ok, _, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour)
+	if err != nil {
+		return true // Redis is down: never block a real buyer
+	}
+	if !ok {
+		h.tooMany(w, r, cart, *in, retry)
+		return false
+	}
+	// These two count carts, not calls: a buyer who meets the picture check sends the order twice.
+	first, _, _, err := h.limiter.Allow(ctx, "sf:checkout:cart:"+tid.String()+":"+cart.String(), 1, time.Hour)
+	if err != nil {
+		return true
+	}
+	browser := sha256.Sum256([]byte(r.UserAgent()))
+	if h.carts(ctx, "sf:checkout:"+base+":"+hex.EncodeToString(browser[:8]), first) > browserTries {
+		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة من جهاز واحد خلال ساعة")
+	} else if h.carts(ctx, "sf:checkout:carts:"+base, first) > addressHolds {
+		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة جدًا من نفس الشبكة خلال ساعة")
+	}
+	return true
+}
+
+// carts reads how many carts a counter saw this hour, after adding this one when it is new.
+func (h *Handler) carts(ctx context.Context, key string, add bool) int {
+	if add {
+		_, _, _, _ = h.limiter.Allow(ctx, key, addressTries, time.Hour)
+	}
+	c, ok := h.limiter.(interface {
+		Count(context.Context, string) (int, error)
+	})
+	if !ok {
+		return 0
+	}
+	n, _ := c.Count(ctx, key) // Redis is down: never doubt a real buyer
+	return n
+}
+
+// tooMany refuses a checkout past the limits and records it for the merchant, a few an hour: a
+// script must not make each refusal cost a read.
+func (h *Handler) tooMany(w http.ResponseWriter, r *http.Request, cart uuid.UUID, in CheckoutInput, retry time.Duration) {
+	ctx, tid := r.Context(), storekeys.TenantID(r)
+	if ok, _, _, err := h.limiter.Allow(ctx, "sf:refused:"+tid.String()+":"+clientIP(r), 20, time.Hour); err == nil && ok {
+		h.svc.refuseBusy(ctx, tid, cart, in)
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
+	httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
+}
+
 // phonesPerAddress caps how many different phones one address may put on carts in an hour (F-P1):
 // each phone may later get a recovery message at the store's Meta cost, so a script typing other
 // people's numbers stops here. Mobile carriers share addresses (CGNAT), hence a generous number.
@@ -293,7 +374,7 @@ const phonesPerAddress = 30
 
 // phoneAllowed counts a phone the first time this address uses it in the hour; false answers 429.
 func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPatch) bool {
-	if h.limiter == nil || p.Phone == nil || strings.TrimSpace(*p.Phone) == "" {
+	if h.limiter == nil || visitorIP(r) == "" || p.Phone == nil || strings.TrimSpace(*p.Phone) == "" {
 		return true
 	}
 	base := "sf:cartphone:" + storekeys.TenantID(r).String() + ":" + clientIP(r)
@@ -306,4 +387,13 @@ func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPat
 		return false
 	}
 	return true
+}
+
+// visitorIP is the buyer's address, or "" when the store's own server calls with its secret key:
+// all its buyers would share that one address, so it is never counted against them.
+func visitorIP(r *http.Request) string {
+	if c, _ := storekeys.FromContext(r.Context()); c.Kind == storekeys.Secret {
+		return ""
+	}
+	return clientIP(r)
 }

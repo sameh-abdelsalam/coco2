@@ -53,7 +53,8 @@ func TestCheckoutAndRecoveryUseTheTier(t *testing.T) {
 	}
 
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		blocked, err := svc.customerBlocked(ctx, tx, tid, "01011110000")
+		number, err := svc.customerBlocked(ctx, tx, tid, "01011110000")
+		blocked := number != ""
 		if err != nil || !blocked {
 			t.Fatalf("3 refusals not blocked at checkout: %v %v", blocked, err)
 		}

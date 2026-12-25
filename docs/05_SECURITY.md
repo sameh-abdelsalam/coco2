@@ -69,6 +69,7 @@ sequenceDiagram
   the payment page; 30 wrong store keys a minute stop that address before the database is asked;
   120 AI tool (`/mcp`) calls a minute per store. nginx also limits the API to 100 requests a second
   per address.
+- Script orders: tries past the checkout's soft limits, waves of alike orders and weak signs only hold an order (`orders/review.go`); our own picture check (`internal/captcha`) keeps the right place on the server, one use, tied to the store and cart. Calls with a store's secret key are its own server: never counted by address. Known limit: a bot written for these pictures can solve them.
 - The visitor's address (`httpx.RealIP`): only `X-Real-IP` written by nginx, trusted only on a
   request from the machine itself; `X-Forwarded-For` and `True-Client-IP` are ignored, so a forged
   address cannot escape a limit (2026-12-07).

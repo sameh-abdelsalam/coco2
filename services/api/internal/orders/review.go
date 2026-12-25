@@ -31,7 +31,27 @@ type Review struct {
 	DuplicateOfNumber string `json:"duplicateOfNumber,omitempty"`
 	// ReleaseAt: the order goes on by itself then; empty waits for the merchant.
 	ReleaseAt string `json:"releaseAt,omitempty"`
+	// Flood: held in a wave of orders (flood.go), so it rings no bell of its own.
+	Flood bool `json:"flood,omitempty"`
+
+	stays bool // never goes on by itself: a script's orders wait for the merchant
 }
+
+// ErrTooManyTries refuses a store order past the checkout's limits that cannot be held instead: the
+// store turned the review off, or the order waits for a transfer.
+var ErrTooManyTries = errors.New("too many checkout tries")
+
+// ErrCheckNeeded asks the buyer for the picture check before a doubted order is saved.
+var ErrCheckNeeded = errors.New("buyer check needed")
+
+// BuyerCheck is where the buyer stands with the picture check at the order button.
+type BuyerCheck string
+
+const (
+	CheckAsk     BuyerCheck = "ask"     // the page can show it
+	CheckPassed  BuyerCheck = "passed"  // solved
+	CheckSkipped BuyerCheck = "skipped" // failed, closed or could not see it: the order is held
+)
 
 const (
 	reviewWaiting   = "waiting"
@@ -48,20 +68,28 @@ func Held(o FullOrder) bool {
 	return o.Review != nil && o.Review.State == reviewWaiting && o.DeliveryStatus == "new"
 }
 
-// screen holds a new store order that looks like a duplicate. It never holds a number with a good
-// record, an order paid in advance or one made in the dashboard, and a failure in the check itself
-// lets the order through.
-func screen(s *step) error {
+// screen holds a new store order that looks like a duplicate, one the checkout already found suspect
+// (its reasons), or one with enough weak signals. It never holds a number with a good record, an
+// order paid in advance or one made in the dashboard, and a failure in the check itself lets the
+// order through. A page with the picture check asks the buyer first: solving it lifts the weak signals
+// only, a strong one still holds the order.
+func screen(s *step, suspect []string, check BuyerCheck, cart uuid.UUID) error {
 	o := &s.order
 	rs := s.settings.Review
-	if !rs.On || !rs.Duplicates || s.actor.Member || o.Channel != "store" || PaymentPlanOf(*o) != "cod" || goodRecord(*o) {
+	if s.actor.Member || o.Channel != "store" || goodRecord(*o) {
+		return nil
+	}
+	if !rs.On || PaymentPlanOf(*o) != "cod" {
+		if len(suspect) > 0 {
+			return ErrTooManyTries
+		}
 		return nil
 	}
 	sp, err := s.tx.Begin(s.ctx)
 	if err != nil {
 		return err
 	}
-	first, err := sameOrder(s.ctx, sp, s.tid, *o, s.now.Add(-24*time.Hour))
+	found, err := suspicion(s, sp, suspect, cart)
 	if err != nil {
 		slog.Error("orders: review check failed, the order goes on", "order", o.OrderNumber, "error", err)
 		return sp.Rollback(s.ctx)
@@ -69,12 +97,61 @@ func screen(s *step) error {
 	if err := sp.Commit(s.ctx); err != nil {
 		return err
 	}
-	if first == nil {
-		return nil
+	if found != nil && found.Kind == "suspect" {
+		switch check {
+		case CheckAsk:
+			return ErrCheckNeeded
+		case CheckPassed:
+			if !found.stays {
+				return nil
+			}
+			found.Reasons = append(found.Reasons, "أتم العميل خطوة التحقق بالصورة")
+		}
 	}
-	s.hold(Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number,
-		Reasons: []string{fmt.Sprintf("نفس الرقم ونفس المنتجات في الطلب %s خلال 24 ساعة", first.number)}})
+	if found != nil {
+		s.hold(*found)
+		if found.Flood {
+			return tellFlood(s)
+		}
+	}
 	return nil
+}
+
+// suspicion is why the order should be held, nil when nothing is wrong with it.
+func suspicion(s *step, tx pgx.Tx, suspect []string, cart uuid.UUID) (*Review, error) {
+	// A script's tries and a wave wait for the merchant, whatever else is found.
+	strong, flood := suspect, false
+	if s.settings.Review.Flood && len(suspect) == 0 {
+		var err error
+		if flood, err = inFlood(s, tx); err != nil {
+			return nil, err
+		}
+		if flood {
+			strong = []string{"وصل ضمن موجة طلبات غير معتادة من أرقام جديدة"}
+		}
+	}
+	if s.settings.Review.Duplicates {
+		first, err := sameOrder(s.ctx, tx, s.tid, s.order)
+		if err != nil {
+			return nil, err
+		}
+		if first != nil {
+			reason := "نفس الرقم ونفس المنتجات في الطلب %s خلال 24 ساعة"
+			if first.otherQuantity {
+				reason = "نفس الرقم ونفس المنتجات لكن بكمية مختلفة عن الطلب %s خلال 24 ساعة"
+			}
+			return &Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number,
+				Reasons: append([]string{fmt.Sprintf(reason, first.number)}, strong...), Flood: flood, stays: len(strong) > 0}, nil
+		}
+	}
+	if len(strong) > 0 {
+		return &Review{Kind: "suspect", Reasons: strong, Flood: flood, stays: true}, nil
+	}
+	weak, err := weakSignals(s, tx, cart)
+	if err != nil || len(weak) < weakNeeded {
+		return nil, err
+	}
+	return &Review{Kind: "suspect", Reasons: weak}, nil
 }
 
 func goodRecord(o FullOrder) bool {
@@ -85,20 +162,27 @@ func goodRecord(o FullOrder) bool {
 // hold keeps the order out of the normal flow until the merchant decides or its time ends.
 func (s *step) hold(r Review) {
 	r.State = reviewWaiting
-	r.ReleaseAt = s.now.Add(time.Duration(s.settings.Review.HoldHours) * time.Hour).UTC().Format(time.RFC3339)
+	if !r.stays {
+		r.ReleaseAt = s.now.Add(time.Duration(s.settings.Review.HoldHours) * time.Hour).UTC().Format(time.RFC3339)
+	}
 	s.order.Review = &r
 	s.note("message", "الطلب قيد المراجعة: "+strings.Join(r.Reasons, "، "))
 }
 
-type earlierOrder struct{ id, number string }
+type earlierOrder struct {
+	id, number    string
+	otherQuantity bool
+}
 
-// sameOrder finds the customer's first order since the given time with exactly the same products.
-func sameOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, since time.Time) (*earlierOrder, error) {
+// sameOrder finds the customer's first standing order within a day of this one with the same products.
+func sameOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder) (*earlierOrder, error) {
 	rows, err := tx.Query(ctx, `SELECT o2.id::text, o2.order_number,
-			ARRAY(SELECT DISTINCT i.name || '|' || i.variant FROM order_items i WHERE i.tenant_id = $1 AND i.order_id = o2.id)
-		FROM orders o2 WHERE o2.tenant_id = $1 AND o2.customer_phone_digits IN ($2, '2' || $2) AND o2.created_at > $3
-			AND o2.id <> $4::uuid AND o2.delivery_status <> 'cancelled_before_ship' ORDER BY o2.created_at LIMIT 20`,
-		tid, customers.NormalizePhone(o.CustomerPhone), since, o.ID)
+			ARRAY(SELECT i.name || '|' || i.variant || '|' || SUM(i.quantity) FROM order_items i WHERE i.tenant_id = $1 AND i.order_id = o2.id GROUP BY i.name, i.variant)
+		FROM orders o2 WHERE o2.tenant_id = $1 AND o2.customer_phone_digits IN ($2, '2' || $2) AND o2.id <> $3::uuid
+			AND o2.created_at BETWEEN (SELECT created_at FROM orders WHERE tenant_id = $1 AND id = $3::uuid) - INTERVAL '1 day'
+				AND (SELECT created_at FROM orders WHERE tenant_id = $1 AND id = $3::uuid) + INTERVAL '1 day'
+			AND o2.delivery_status <> 'cancelled_before_ship' ORDER BY o2.created_at LIMIT 20`,
+		tid, customers.NormalizePhone(o.CustomerPhone), o.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,20 +196,36 @@ func sameOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, since
 			return nil, err
 		}
 		slices.Sort(keys)
-		if found == nil && slices.Equal(keys, want) {
+		if found == nil && slices.Equal(products(keys), products(want)) {
+			e.otherQuantity = !slices.Equal(keys, want)
 			found = &e
 		}
 	}
 	return found, rows.Err()
 }
 
+// itemKeys is each product of an order with its quantity: "name|variant|quantity", sorted.
 func itemKeys(items []OrderItem) []string {
-	keys := make([]string, 0, len(items))
+	count := map[string]int{}
 	for _, it := range items {
-		keys = append(keys, it.Name+"|"+it.Variant)
+		count[it.Name+"|"+it.Variant] += it.Quantity
+	}
+	keys := make([]string, 0, len(count))
+	for k, n := range count {
+		keys = append(keys, fmt.Sprintf("%s|%d", k, n))
 	}
 	slices.Sort(keys)
-	return slices.Compact(keys)
+	return keys
+}
+
+// products drops the quantities of itemKeys.
+func products(keys []string) []string {
+	out := make([]string, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, k[:strings.LastIndexByte(k, '|')])
+	}
+	slices.Sort(out)
+	return out
 }
 
 // stepRelease: the order is real, so its normal confirmation starts now.
@@ -160,6 +260,13 @@ func stepDropDuplicate(s *step, _ ActionInput) error {
 	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE tenant_id = $1 AND id = coco_uuid($2)
 		AND delivery_status <> 'cancelled_before_ship')`, s.tid, s.order.Review.DuplicateOf).Scan(&stands); err != nil {
 		return err
+	}
+	if !stands { // another copy may still stand for the customer
+		other, err := sameOrder(s.ctx, s.tx, s.tid, s.order)
+		if err != nil {
+			return err
+		}
+		stands = other != nil
 	}
 	if !stands {
 		return refuse("الطلب الأول أُلغي أو حُذف، فهذا هو الطلب الوحيد للعميل.")

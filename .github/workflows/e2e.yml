@@ -83,6 +83,14 @@ jobs:
           nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/dashboard.log" 2>&1 &
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
 
+      - name: Build and serve the store
+        working-directory: apps/storefront
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          nohup npx vite preview --host 127.0.0.1 --port 4174 --strictPort >"$RUNNER_TEMP/store.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:4174/ >/dev/null && break; sleep 1; done
+
       - name: Install Playwright
         working-directory: e2e
         run: |

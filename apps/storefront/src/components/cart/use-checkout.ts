@@ -206,14 +206,12 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const result = await checkoutCart({
-        customerName: fullName.trim(),
-        customerPhone: normalizeEgyptianPhone(phone),
-        governorate,
-        area,
-        address: address.trim(),
-        payment,
-        plan,
+      const order = { customerName: fullName.trim(), customerPhone: normalizeEgyptianPhone(phone), governorate, area, address: address.trim(), payment, plan };
+      // An order the server doubts asks for the picture check first; the same order then goes again.
+      const result = await checkoutCart({ ...order, check: 'ask' }).catch(async (err) => {
+        if (!(err instanceof CocoError) || err.code !== 'check_needed') throw err;
+        const check = await import('../check/OrderCheck').then((m) => m.askOrderCheck(cart.id)).catch(() => 'skipped' as const);
+        return checkoutCart({ ...order, check });
       });
       if (!result.purchaseLater)
         trackPurchase(

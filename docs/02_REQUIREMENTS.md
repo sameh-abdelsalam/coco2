@@ -91,7 +91,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
 | Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
 | Abandoned carts | `/abandoned-carts` | - |
-| Suspect orders | `/suspect-orders`, `/suspect-orders/settings` | - |
+| Suspect orders | `/suspect-orders`, `/suspect-orders/attempts`, `/suspect-orders/settings` | - |
 | Returns (refusal, return, exchange) | `/returns` | floating window, no route |
 | Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
 | Collections (cash on delivery) | `/collections` | - |
@@ -350,7 +350,13 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - A second store order from the same mobile with the same products within 24 hours is saved with its number and held: shown status «قيد المراجعة», no confirmation message, out of the orders lists, counters, reports, webhooks and ads events. The customer sees the normal thank-you page.
 - Never held: a trusted or good number (store or platform), an order paid in advance, an order made in the dashboard. A failure in the check lets the order through.
 - Page «الطلبات المشكوك فيها»: the reason, the first order, and the decisions «الاثنان مطلوبان / طلب سليم» (confirmation starts), «طلب وهمي» (cancelled, counted nowhere, code use given back, optional block), «إلغاء المكرر»; one or many. Untouched, it goes on by itself after `orderFlow.reviewHours` (default 2, 1 to 72).
-- Settings (owner only): `reviewOn`, `reviewDuplicates`, `reviewHours`.
+- The same products in another quantity are held too, and the reason says so.
+- More than 20 checkout tries in an hour from one address and one browser, or 100 from one address: held until the merchant decides (never goes on by itself). Refused as past the limit only when it cannot be held: the review is off, or the order waits for a transfer.
+- Held for two weak signs together, never for one (`orders/signals.go`): ordered within 5 seconds of opening the cart; a random name or address; 5 mobiles from one address and browser in an hour; the same written address with 3 other mobiles in a day; the same mobile ordering other products within 24 hours. The merchant sees the reason, never the visitor's address or browser.
+- Tab «محاولات لم تكتمل» (`/suspect-orders/attempts`): checkouts refused because the number is blocked or the address passed 300 tries an hour, with the products and amount, a WhatsApp button and the customer's file (to lift the block).
+- A wave (`orders/flood.go`): 30 or more store orders in 10 minutes from numbers that never received one, 8 times the store's usual or more, and alike (half share a device, a third share a written address, or a third ordered within 15 seconds, not counted on a merchant's own site): held until the merchant decides, one bell an hour for the whole wave. A campaign's varied buyers never count as one. The monitor emails the platform owner when 3 stores have a wave in one hour.
+- The picture check (our own, no outside service; `internal/captcha`, `apps/storefront/src/components/check/`): a doubted order, and only that, first asks the buyer to slide a piece into its place. Passing lifts the weak signs; a wave or a script's many tries stay held, with a note that the buyer passed. Three failed pictures, closing it, no answer for 2 minutes, a buyer who cannot see it (keyboard: «إكمال الطلب بدون الصورة») or a page without it (`coco.js`, the store's own server): the order is saved and held, never refused.
+- Settings (owner only): `reviewOn`, `reviewDuplicates`, `reviewFlood`, `reviewHours`.
 
 ### 1.5 Returns, damaged goods, collections, abandoned carts
 

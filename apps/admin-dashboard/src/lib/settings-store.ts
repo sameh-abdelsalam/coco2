@@ -159,6 +159,7 @@ export interface OrderFlowSettings {
   /** Suspect orders (server default on): hold them, hold the second copy of an order, and for how many hours (default 2). */
   reviewOn?: boolean;
   reviewDuplicates?: boolean;
+  reviewFlood?: boolean;
   reviewHours?: number;
 }
 

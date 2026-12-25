@@ -89,7 +89,7 @@ func TestAdTracking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc.setCartClient(ctx, tid, cart.ID, "41.1.1.1", "Mozilla/5.0")
+	svc.setCartClient(ctx, tid, cart.ID, "41.1.1.1", "Mozilla/5.0", true)
 	if err := svc.RecordEvent(ctx, tid, StoreEvent{Name: ads.AddToCart, EventID: "atc-1", CartID: cart.ID, Value: 300,
 		Items: []ads.Item{{ID: prod.ID, Price: 300, Quantity: 1}}}, "41.1.1.1", "Mozilla/5.0"); err != nil {
 		t.Fatal(err)

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/platform/money"
 )
@@ -56,6 +58,12 @@ type CreateRequest struct {
 	PaymentPlan    string         `json:"paymentPlan"` // cod | wallet | deposit
 	PaymentChannel string         `json:"paymentChannel"`
 	DepositAmount  money.Piasters `json:"depositAmount"`
+	// Suspect: reasons the store's checkout already found; the order is held for review (review.go).
+	Suspect []string `json:"-"`
+	// Check is where the buyer stands with the picture check (captcha): "" the store page has none.
+	Check BuyerCheck `json:"-"`
+	// CartID is the store cart the order came from, for the check's signals (signals.go).
+	CartID uuid.UUID `json:"-"`
 	// Transfer is set for wallet and deposit plans: the wallet used, and whether the money has
 	// already arrived (then Reference is the transaction number).
 	Transfer *TransferInput `json:"transfer"`

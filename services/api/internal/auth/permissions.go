@@ -105,6 +105,7 @@ var rules = []rule{
 	openRule("DELETE", "/manager-auth(/.*)?"),
 	ruleOf("GET", "/orders"+idSeg+"/pay-link", "orders.view"),
 	ruleOf("GET", "/orders", "orders.view"),
+	ruleOf("GET", "/orders/refused", "orders.view"),
 	ruleOf("GET", "/orders"+idSeg, "orders.view"),
 	ruleOf("POST", "/orders", "orders.edit"),
 	ruleOf("POST", "/orders/quote", "orders.edit"), // the create page asks the server for the order's money
