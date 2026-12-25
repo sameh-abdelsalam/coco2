@@ -7,6 +7,7 @@ import { CardLink } from './CardLink';
 import { CardBadge } from './CardBadge';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
+import { countProducts } from '../utils/count-products';
 import { searchText } from '../utils/search-text';
 
 interface CategoryProductsPageProps {
@@ -118,7 +119,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           </div>
 
           <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-xs font-bold text-[#d8f946] shrink-0 w-fit">
-            عرض {filteredProducts.length} قطعة من التشكيلة
+            {countProducts(filteredProducts.length)}
           </div>
         </div>
       </div>

@@ -244,9 +244,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   damaged goods page, and a piece damaged in the warehouse leaves the stock. A lost shipment returns
   nothing. An exchange holds the replacement pieces. A product is deleted outright (its old orders keep
   the name). Every change goes to the stock log.
-- Known gaps in stock (2026-12-01, not fixed): "low stock" has two numbers: the products list and the
-  store badge use a fixed 5 (`LOW_STOCK_LIMIT`, `catalog.LowStockLimit`), the bell uses the store
-  setting (3 by default). An order line whose product is not in the catalog any more (or never was,
+- "Low stock" in the products list and the bell is the store's own limit (`orderFlow.lowStockAt`, 3 by
+  default); the store's own badge for customers keeps a fixed 5 (`catalog.LowStockLimit`).
+- Known gaps in stock (2026-12-01): an order line whose product is not in the catalog any more (or never was,
   for example a typed or imported name) passes the stock check and holds nothing, without a warning.
   Two customers may both order the last piece from the store; the second one is stopped only at
   confirmation.

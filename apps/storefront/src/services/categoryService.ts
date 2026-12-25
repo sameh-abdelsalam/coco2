@@ -1,5 +1,6 @@
 // Published categories from the coco catalog, with the real count of their products.
 
+import { countProducts } from '../utils/count-products';
 import { apiCategories } from '../coco/store-data';
 import { getLiveWebsiteProducts } from './productService';
 
@@ -31,7 +32,7 @@ export function getLiveWebsiteCategories(): WebsiteCategory[] {
           id: c.id,
           name: c.name,
           tag: c.name,
-          itemsCount: `${count} منتج`,
+          itemsCount: countProducts(count),
           image: c.image || products.find((p) => p.category === c.name)?.images[0] || '',
           description: c.description || '',
           slug: c.slug || c.id,
@@ -48,7 +49,7 @@ export const ALL_PRODUCTS = 'all';
 export function getWebsiteCategoryById(id: string): WebsiteCategory | undefined {
   if (id === ALL_PRODUCTS) {
     const n = getLiveWebsiteProducts().length;
-    return { id: ALL_PRODUCTS, name: 'كل المنتجات', tag: 'كل المنتجات', itemsCount: `${n} منتج`, image: '', description: '', slug: ALL_PRODUCTS };
+    return { id: ALL_PRODUCTS, name: 'كل المنتجات', tag: 'كل المنتجات', itemsCount: countProducts(n), image: '', description: '', slug: ALL_PRODUCTS };
   }
   const key = id.toLowerCase();
   return getLiveWebsiteCategories().find((c) => c.id === id || c.slug.toLowerCase() === key);
