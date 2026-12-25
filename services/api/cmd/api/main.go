@@ -194,6 +194,9 @@ func main() {
 			return collectionsStore.RemitOrderTx(ctx, tx, tid, orderID, arrived, fees, ref, orders.Actor{Name: by})
 		})
 	carriersHandler.SetHooks(cfg.PublicURL, cfg.AppSecret)
+	if cfg.CarrierDelivers {
+		carriersHandler.OnDelivered(ordersStore.DeliveredByCarrier)
+	}
 	carriersHandler.SetOrders(func(ctx context.Context, tid uuid.UUID, id string) (carriers.ShipOrder, error) {
 		o, err := ordersStore.Get(ctx, tid, id)
 		if err != nil {

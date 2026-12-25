@@ -27,6 +27,9 @@ type Config struct {
 	// CoCoDone turns the unofficial WhatsApp service back on (COCO_DONE=on). Off by default: CoCo Orders
 	// sends through official Meta numbers only (owner, 2026-12-08); the code is parked, not deleted.
 	CoCoDone bool
+	// CarrierDelivers lets a linked shipping company's "delivered" move the order (CARRIER_DELIVERS=on).
+	// Off until a real shipment proved the companies' amounts (owner, 2026-12-25).
+	CarrierDelivers bool
 	// Meta app (WhatsApp Cloud API, Messenger, Instagram): webhook signature secret and subscription token.
 	MetaAppSecret   string
 	MetaVerifyToken string
@@ -137,6 +140,7 @@ func Load() (Config, error) {
 		WAAddr:             envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:            strings.TrimSpace(os.Getenv("WA_TOKEN")),
 		CoCoDone:           os.Getenv("COCO_DONE") == "on",
+		CarrierDelivers:    os.Getenv("CARRIER_DELIVERS") == "on",
 		MetaAppSecret:      strings.TrimSpace(os.Getenv("META_APP_SECRET")),
 		MetaVerifyToken:    strings.TrimSpace(os.Getenv("META_VERIFY_TOKEN")),
 		MetaAppID:          os.Getenv("META_APP_ID"),

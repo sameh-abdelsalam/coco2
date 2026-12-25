@@ -19,7 +19,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0128`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0129`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. The CoCo Pay Android app (`apps/coco-pay`) uses
 the same API.
 
@@ -67,17 +67,13 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Real shipping prices and the real catalog (owner).
 
 **Waiting on the owner's decision**
-- Phone alerts (push or sound) for a new order: today only the bell and the tab title.
-- Editing an order that used a percent code keeps the agreed discount amount; keep it, or count the percent again?
-- A linked shipping company's "delivered" updates the shipment only; a person moves the order. Should it move by itself?
-- Deleting the second staging test store (link `hazf`).
 - The puzzle check at checkout has not been tried by a person yet.
 - Guided setup in `/settings`: one page that walks a new merchant through the settings in order (the settings themselves became steps on 2026-12-25).
-- Should the return rate change the customer tier; should one refused first order make a customer critical.
+- Should the return rate change the customer tier.
 - A daily totals table for reports of very big stores.
 - Second server (F-1136) and the Google Play release key and account (F-1016).
 - Old dumps on the server (`/var/backups/coco-before-rename`, `/var/backups/before-*.dump`) and fareda's reset dump (after filming): keep or delete.
-- Unused on the server, 7 GB: the load-test database (`18/load`, 5.9 GB; load tests run on GitHub now) and `/opt/coco-loadtest` (1 GB), PostgreSQL 16 of the first install (stopped since 2026-11-22), `/var/www/coco/store*`, old setting copies in `/root/koko-*`: delete or keep.
+- Kept on the server, small (72 MB): PostgreSQL 16 of the first install (stopped), `/var/www/coco/store*`, old setting copies in `/root/koko-*`.
 - Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).
 
 **Approved, postponed until the owner says (2026-12-13)**
@@ -85,6 +81,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
   YouCan and Salla first; Wuilt, Odoo and Wix after; any other website by its search data (JSON-LD), else by file.
 
 **Before going live**
+- One real shipment with a linked company: when its "delivered" and the amount collected come back right, set `CARRIER_DELIVERS=on` (owner, 2026-12-25), so a delivered shipment moves its order by itself.
 - Move a real domain with a working website (TXT certificate, then the switch).
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.

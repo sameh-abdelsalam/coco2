@@ -152,8 +152,10 @@ type FullOrder struct {
 // page shows each one). Products, shipping, code discount and the carried amount are also kept in
 // their own columns; this adds what was lost before.
 type OrderPricing struct {
-	Products        money.Piasters `json:"products"`
-	CodeDiscount    money.Piasters `json:"codeDiscount,omitempty"`
+	Products     money.Piasters `json:"products"`
+	CodeDiscount money.Piasters `json:"codeDiscount,omitempty"`
+	// CodePercent is the percent a percent code gave (10 = 10%), so an edit counts it on the new products.
+	CodePercent     money.Piasters `json:"codePercent,omitempty"`
 	PrepaidDiscount money.Piasters `json:"prepaidDiscount,omitempty"`
 	Shipping        money.Piasters `json:"shipping"`
 	FreeShipping    bool           `json:"freeShipping,omitempty"`

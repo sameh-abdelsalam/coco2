@@ -37,7 +37,14 @@ type Handler struct {
 	orders    OrderSource
 	publicURL string
 	appSecret string
+	delivered DeliveredFunc
 }
+
+// DeliveredFunc tells the order its shipment was delivered, in the transaction that recorded it.
+type DeliveredFunc func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, tracking string, collected *money.Piasters) error
+
+// OnDelivered sets what a delivered shipment does to its order; unset, a person records it.
+func (h *Handler) OnDelivered(f DeliveredFunc) { h.delivered = f }
 
 func NewHandler(pool *pgxpool.Pool, reg *Registry, store *Store) *Handler {
 	return &Handler{pool: pool, reg: reg, store: store}

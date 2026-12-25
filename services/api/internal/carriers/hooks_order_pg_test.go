@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -35,8 +36,20 @@ func TestLatePushDoesNotMoveStatusBack(t *testing.T) {
 		}
 		return s
 	}
-	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, nil, true); err != nil {
-		t.Fatal(err)
+	told := 0
+	h.OnDelivered(func(_ context.Context, _ pgx.Tx, _ uuid.UUID, _, tracking string, _ *money.Piasters) error {
+		if tracking == "T1" {
+			told++
+		}
+		return nil
+	})
+	for range 2 {
+		if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now, Status: Delivered}, nil, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if told != 1 {
+		t.Fatalf("the order was told of its delivery %d times, want once", told)
 	}
 	if err := h.recordEvent(ctx, tid, "pushy", "T1", Event{At: now.Add(-time.Hour), Status: InTransit}, nil, true); err != nil {
 		t.Fatal(err)

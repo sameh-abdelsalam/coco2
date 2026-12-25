@@ -52,6 +52,8 @@ export interface Product {
 export interface OrderPricing {
   products: number;
   codeDiscount?: number;
+  /** The percent a percent code gave (10 = 10%): an edit counts it on the new products. */
+  codePercent?: number;
   /** Discount for paying the whole amount by transfer. */
   prepaidDiscount?: number;
   shipping: number;

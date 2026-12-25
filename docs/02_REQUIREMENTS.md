@@ -202,7 +202,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   transfer discounts, shipping or free shipping, cash on delivery fee, method fee, carried amount, total, then what is paid
   ahead and what is left at the door. The carried amount is owed again when the order is cancelled, refused, lost or
   deleted, except when the store keeps a full payment (`orders/carried.go`); a cancelled order gives its discount code's
-  use back. An edit keeps the agreed discounts and fees. Making a shipment at a company holds a lock from the check to
+  use back. An edit keeps the agreed discounts and fees, but a percent code is counted again on the new products (owner, 2026-12-25). Making a shipment at a company holds a lock from the check to
   the save, so two taps never make two billed shipments.
 - The trip back of a refusal, return or exchange is priced by the company that carried the order, else the governorate's
   method, and charged to that company (`returns/money.go` `suggestShipping`). A shipment with no price for its address
@@ -230,12 +230,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - The tier is kept on the customer's row (`customers.tier`), refreshed by triggers and by the worker once a day
   (`customers.RefreshTiers`), so lists and filters stay fast; the page rates in full only the rows it shows.
 - Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in Customers > إعدادات العملاء (`/customers?view=settings`). The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
-- Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034, changed in 0054 and 0089), rates every
+- Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034, changed in 0054, 0089 and 0129), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
   `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
   and decides the tier: new (عميل جديد, no percent), trusted (موثوق: 3+ received and the trust rate,
   auto-confirmed under the call amount, 1000 EGP by default), good (جيد, WhatsApp), risky (خطر,
-  WhatsApp and a call), critical (خطر جدًا: under 50% or 2 refusals in 30 days; call and a deposit,
+  WhatsApp and a call), critical (خطر جدًا: 2+ refusals and under 50%, or 2 refusals in 30 days; one refusal alone is only risky, owner 2026-12-25; call and a deposit,
   processing refused until one is recorded), blocked (محظور: by hand or 3 refusals by default). The
   customers list, its tabs (new tabs خطر جدًا and جدد), the record, the order engine (the tier is logged
   when confirmation starts and kept in `orders.customer_tier`), the store checkout, the orders blocked

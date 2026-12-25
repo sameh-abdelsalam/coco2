@@ -33,6 +33,11 @@ test('a discount code typed in the store lowers the order, and a wrong one is re
   expect(o.total).toBe(230);
   const [d] = (await (await s.call('GET', '/admin/discounts')).json()).data;
   expect(d.used).toBe(1);
+
+  // The order becomes two bags: 400, less 10% of the new amount, and the same shipping.
+  const edited = await s.call('PUT', `/admin/orders/${o.id}`, { ...o, items: [{ ...o.items[0], quantity: 2 }] });
+  expect(edited.status, await edited.clone().text()).toBe(200);
+  expect((await edited.json()).data.total).toBe(410);
 });
 
 test('an ended free week closes the dashboard, and a renewed plan opens it again', async ({ page }) => {

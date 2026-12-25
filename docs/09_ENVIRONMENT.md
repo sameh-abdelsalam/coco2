@@ -25,6 +25,7 @@
 | `MAIL_FROM`, `MAIL_FROM_NAME` | no | `no-reply@<BASE_DOMAIN>`, `CoCo Orders` | Sender of the code emails |
 | `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of CoCo Done (WhatsApp) |
 | `COCO_DONE` | no | empty (off) | `on` turns CoCo Done back on (quick link, sending, its events); off since 2026-12-08: official Meta only |
+| `CARRIER_DELIVERS` | no | empty (off) | `on` (API and worker): a linked shipping company's "delivered" with the exact amount due moves the order by itself; on only after a real shipment proved the amounts (owner 2026-12-25) |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | no | empty | Meta app secret (checks `X-Hub-Signature-256` on `/api/v1/webhooks/meta`) and the subscription token set in the Meta app; empty refuses every Meta call |
 | `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP`, `META_CONFIG_ADS` | no | empty | Meta app id and its three Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup; ads) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
 | `META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID` | no | empty | CoCo's permanent Meta system user token and its id: sends WhatsApp for connected numbers (`metachannels/send.go`); empty stops WhatsApp sending on the official way |

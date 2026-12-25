@@ -17,6 +17,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/testdb"
 )
@@ -290,6 +291,37 @@ func TestUpdateAndDelete(t *testing.T) {
 	}
 	if _, err := s.Get(ctx, tid, o.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("deleted order still found: %v", err)
+	}
+}
+
+// A percent code follows the products of an edit, at the percent the customer got; a fixed one stays.
+func TestEditCountsPercentCodeAgain(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	s.SetPricer(keepPricer{})
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	codes := discounts.NewPGStore(pool)
+	for _, c := range []struct {
+		code, kind     string
+		value, percent money.Piasters
+		off, after     money.Piasters
+	}{{"TEN", "percent", 1000, 1000, 10000, 5000}, {"FIFTY", "fixed", 5000, 0, 5000, 5000}} {
+		if _, err := codes.Create(ctx, tid, discounts.Discount{Code: c.code, Type: c.kind, Value: c.value, Active: true}); err != nil {
+			t.Fatal(err)
+		}
+		req := CreateRequest{CustomerName: "سارة", CustomerPhone: "01112345678", CustomerGovernorate: "الجيزة", CustomerAddress: "الهرم",
+			Items: []OrderItem{{Name: "شنطة", Quantity: 2, UnitPrice: 50000}}, Total: 100000 - c.off, DiscountCode: c.code, Carrier: "bosta", PaymentPlan: "cod",
+			Pricing: &OrderPricing{Products: 100000, CodeDiscount: c.off, CodePercent: c.percent, Total: 100000 - c.off}}
+		o, err := s.Create(ctx, tid, req, "المالك")
+		if err != nil || o.CodeDiscount != c.off {
+			t.Fatalf("%s: create %v, discount %v", c.code, err, o.CodeDiscount)
+		}
+		o, err = s.Update(ctx, tid, o.ID, UpdateRequest{CustomerName: "سارة", CustomerPhone: "01112345678", CustomerGovernorate: "الجيزة",
+			CustomerAddress: "الهرم", Items: []OrderItem{{Name: "شنطة", Quantity: 1, UnitPrice: 50000}}}, "المالك")
+		if err != nil || o.CodeDiscount != c.after || o.Pricing.CodeDiscount != c.after || o.Total != 50000-c.after {
+			t.Fatalf("%s: edit %v, discount %v, total %v", c.code, err, o.CodeDiscount, o.Total)
+		}
 	}
 }
 
