@@ -76,11 +76,13 @@ test('every store page fits every screen and can be used by everyone', async ({ 
     await page.goto(`${STORE}/${s.slug}${path}`);
     await look(`store ${path || 'home'}`);
   }
-  await page.goto(`${STORE}/${s.slug}/products`);
-  if (await product.count()) {
-    await page.goto(new URL((await product.getAttribute('href'))!, page.url()).href);
-    await look('store product');
-  } else found.push('store products: a product is not a link');
+  await page.goto(`${STORE}/${s.slug}/search`);
+  await expect(product, 'a product card is a link').toBeVisible({ timeout: 15_000 });
+  await look('store all products');
+  await product.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/product\//);
+  await look('store product');
   await page.goto(`${STORE}/${s.slug}/cart`);
   await page.getByRole('button', { name: ar('متابعة إلى بيانات التوصيل') }).click();
   await look('store delivery details');
