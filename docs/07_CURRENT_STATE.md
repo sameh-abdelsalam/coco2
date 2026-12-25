@@ -67,6 +67,11 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Real shipping prices and the real catalog (owner).
 
 **Waiting on the owner's decision**
+- Phone alerts (push or sound) for a new order: today only the bell and the tab title.
+- Editing an order that used a percent code keeps the agreed discount amount; keep it, or count the percent again?
+- A linked shipping company's "delivered" updates the shipment only; a person moves the order. Should it move by itself?
+- Deleting the second staging test store (link `hazf`).
+- The puzzle check at checkout has not been tried by a person yet.
 - Guided setup in `/settings`: one page that walks a new merchant through the settings in order (the settings themselves became steps on 2026-12-25).
 - Should the return rate change the customer tier; should one refused first order make a customer critical.
 - A daily totals table for reports of very big stores.
