@@ -43,8 +43,10 @@ describe('CoCo Pay', () => {
         .map((s) => s.id);
     expect(done([wallet(true, [' '])], [])).toEqual([]); // on without a number is not on for customers
     expect(done([wallet(false, ['01012345678'])], [dev({ setupAt: null })])).toEqual(['accounts', 'phone']);
-    expect(done([wallet(false, [])], [dev({ revoked: true, health: { lastReceiptAt: '2026-12-04T11:00:00Z' } })])).toEqual([]);
-    expect(done([wallet(true, ['01012345678'])], [dev({ health: { lastReceiptAt: '2026-12-04T11:00:00Z' } })])).toEqual(['accounts', 'phone', 'app', 'on', 'trial']);
+    expect(done([wallet(false, [])], [dev({ revoked: true, confirmed: true })])).toEqual([]);
+    expect(done([wallet(true, ['01012345678'])], [dev({ confirmed: true })])).toEqual(['accounts', 'phone', 'app', 'on', 'trial']);
+    // A message the phone read that paid no order is not a trial.
+    expect(done([wallet(true, ['01012345678'])], [dev({ health: { lastReceiptAt: '2026-12-04T11:00:00Z' } })])).not.toContain('trial');
   });
 
   it('warns about a silent phone, a closed permission and a stopped reader', () => {

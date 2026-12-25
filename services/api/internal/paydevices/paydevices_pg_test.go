@@ -113,12 +113,24 @@ func TestDeviceSetupHealthReceipts(t *testing.T) {
 	for _, d := range list {
 		var h Health
 		_ = json.Unmarshal(d.Health, &h)
-		if d.ID == first.ID && (d.HealthAt == nil || d.SetupAt == nil || h.Waiting != 2 || !h.Permissions["sms"]) {
+		if d.ID == first.ID && (d.HealthAt == nil || d.SetupAt == nil || d.Confirmed || h.Waiting != 2 || !h.Permissions["sms"]) {
 			t.Fatalf("list health: %+v", d)
 		}
 	}
 	if got, err := s.receipts(ctx, u.TenantID, []string{uuid.NewString()}); err != nil || len(got) != 0 {
 		t.Fatalf("unknown receipts: %+v %v", got, err)
+	}
+	// A transfer that paid an order marks the store's trial step; one that matched nothing does not.
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `WITH o AS (INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone)
+				VALUES ($1, 'OR-T1', '2026-12-26', 'عميل', '01012345678') RETURNING id)
+			INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, received_at, order_id) SELECT $1, 'vodafone_cash', 45000, '111222', NOW(), id FROM o`, u.TenantID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := s.List(ctx, u.TenantID); err != nil || len(list) != 2 || !list[0].Confirmed {
+		t.Fatalf("paid transfer not shown: %+v %v", list, err)
 	}
 	// A revoked phone's templates must not seed its replacement: they decide how wallet
 	// messages are read, so a lost phone could otherwise poison the next one's matching.

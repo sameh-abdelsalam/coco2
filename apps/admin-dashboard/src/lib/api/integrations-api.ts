@@ -107,8 +107,7 @@ export function installCocoPay(): Promise<Result> {
     for (const id of TRANSFER_IDS) {
       const a = integrationsStore.get(id)!;
       if (a.installed) continue;
-      await api('POST', `/admin/integrations/${id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
-      await api('PUT', `/admin/integrations/${id}/settings`, { enabled: false });
+      await api('POST', `/admin/integrations/${id}/install`, { kind: a.kind, name: a.name, enabled: false, settings: a.settings });
     }
   });
 }

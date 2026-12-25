@@ -99,6 +99,11 @@ func readTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integ
 }
 
 func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name string, settings IntegrationSettings) (Integration, error) {
+	return s.InstallAs(ctx, tid, id, kind, name, true, settings)
+}
+
+// InstallAs installs a method on or off: CoCo Pay stays off until its start steps are done.
+func (s *PGStore) InstallAs(ctx context.Context, tid uuid.UUID, id, kind, name string, enabled bool, settings IntegrationSettings) (Integration, error) {
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// Installing again keeps the company account (balance, amount owed) the row already holds:
@@ -128,7 +133,7 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 		// Installing turns the method on at once, so the one-method-per-governorate rule is
 		// refused here too, not only on a settings save: a hand-made request must not be able to
 		// enable a method over a governorate another enabled method already serves.
-		if kind == "shipping" {
+		if kind == "shipping" && enabled {
 			candidate := Integration{ID: id, Kind: kind, Name: name, Installed: true, Enabled: true, Settings: settings}
 			if err := checkCoverage(ctx, tx, tid, candidate); err != nil {
 				return err
@@ -137,10 +142,10 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 		raw, _ := json.Marshal(settings)
 		_, err := tx.Exec(ctx,
 			`INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings, updated_at)
-			 VALUES ($1, $2, $3, $4, true, true, $5::jsonb, NOW())
+			 VALUES ($1, $2, $3, $4, true, $6, $5::jsonb, NOW())
 			 ON CONFLICT (tenant_id, id) DO UPDATE
-			 SET installed = true, enabled = true, name = EXCLUDED.name, settings = EXCLUDED.settings, updated_at = NOW()`,
-			id, tid, kind, name, string(raw),
+			 SET installed = true, enabled = EXCLUDED.enabled, name = EXCLUDED.name, settings = EXCLUDED.settings, updated_at = NOW()`,
+			id, tid, kind, name, string(raw), enabled,
 		)
 		if err != nil {
 			return err
@@ -153,7 +158,8 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 // Uninstall turns an app off and clears its settings. A shipping method is uninstalled only when
 // everything is closed: no order being prepared or on its way, and a company account with no
 // money and no debt (owner, 2026-12-01). A transfer channel is uninstalled only when no order waits
-// for a transfer: its pay page would lose the number to send to.
+// for a transfer (a late one may be reminded with a new deadline until it ships): its pay page would
+// lose the number to send to.
 func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
 	open := 0
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -179,7 +185,8 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 		}
 		if id == "vodafone_cash" || id == "instapay" {
 			if err := tx.QueryRow(ctx,
-				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('awaiting', 'checking')`,
+				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND delivery_status <> 'cancelled_before_ship' AND (transfer->>'state' IN ('awaiting', 'checking')
+				 OR (transfer->>'state' = 'failed' AND delivery_status NOT IN ('shipped', 'delivered', 'delivery_refused', 'partial_return', 'full_return', 'exchanged', 'lost')))`,
 				tid,
 			).Scan(&open); err != nil {
 				return err

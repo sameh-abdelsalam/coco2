@@ -68,7 +68,7 @@ export function startSteps(channels: Integration[], devices: PayDevice[]): Start
       id: 'trial',
       title: 'تحويل تجريبي',
       how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر. يتأكد الطلب تلقائيًا عند وصول الرسالة.',
-      done: live.some((d) => !!d.health?.lastReceiptAt),
+      done: live.some((d) => d.confirmed),
     },
   ];
 }

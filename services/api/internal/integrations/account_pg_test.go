@@ -300,9 +300,12 @@ func TestUninstallTransferChannel(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, waiting := range []string{"awaiting", "checking"} {
+	for _, waiting := range []string{"awaiting", "checking", "failed"} {
 		state(waiting)
 		for _, id := range []string{"vodafone_cash", "instapay"} {
+			if it, err := s.Get(ctx, tid, id); err != nil || !it.Installed {
+				t.Fatal(it, err)
+			}
 			if open, err := s.Uninstall(ctx, tid, id); !errors.Is(err, ErrOpenTransfers) || open != 1 {
 				t.Fatalf("%s removed while an order is %s: %d %v", id, waiting, open, err)
 			}
@@ -310,6 +313,12 @@ func TestUninstallTransferChannel(t *testing.T) {
 	}
 	state("confirmed")
 	for _, id := range []string{"vodafone_cash", "instapay"} {
+		if _, err := s.Uninstall(ctx, tid, id); err != nil {
+			t.Fatal(err)
+		}
+		if it, err := s.InstallAs(ctx, tid, id, "payment", id, false, IntegrationSettings{}); err != nil || !it.Installed || it.Enabled {
+			t.Fatalf("%s installed off: %+v %v", id, it, err)
+		}
 		if _, err := s.Uninstall(ctx, tid, id); err != nil {
 			t.Fatal(err)
 		}

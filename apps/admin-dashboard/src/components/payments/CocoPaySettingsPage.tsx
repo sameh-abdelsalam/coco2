@@ -41,6 +41,8 @@ export const CocoPaySettingsPage: React.FC = () => {
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
+      {/* An install cut half-way: one channel is still missing. */}
+      {channels.length < TRANSFER_IDS.length && <CocoPayIntro />}
       <CocoPayStartCard channels={channels} />
       <SettingsSteps first={`${channels[0].id}-accounts`} team>
         {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
