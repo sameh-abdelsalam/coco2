@@ -201,6 +201,16 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 	return info
 }
 
+// accountLink is an account's address as a link: merchants write it the way the settings show it,
+// «facebook.com/yourstore», and without https:// the store page shows no icon for it.
+func accountLink(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.Contains(v, "://") {
+		return v
+	}
+	return "https://" + v
+}
+
 func buildConfig(s settings.Settings, slug, tenantName string, apps []integrations.Integration) Config {
 	var st rawStore
 	_ = json.Unmarshal(s.Store, &st)
@@ -216,8 +226,8 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 	if len(st.Social) > 0 {
 		info.Social = map[string]string{}
 		for k, v := range st.Social {
-			if strings.TrimSpace(v) != "" {
-				info.Social[k] = strings.TrimSpace(v)
+			if link := accountLink(v); link != "" {
+				info.Social[k] = link
 			}
 		}
 	}

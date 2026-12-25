@@ -1,17 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { Collapse } from '@/components/ui/collapse';
-import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Link2, Megaphone, Phone, Power, Store, X, type LucideIcon } from 'lucide-react';
+import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Link2, Megaphone, Phone, Power, Share2, Store, X } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import type { StoreSettings as Settings } from '@/lib/settings-store';
-import { Field, SectionActions, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
 import type { SectionOf } from '@/lib/section-save';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { IMAGE_ACCEPT } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { Card } from '@/components/ui/card';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { CustomDomainPanel } from './CustomDomainPanel';
 import { OldLinksPanel } from './OldLinksPanel';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
@@ -20,33 +20,6 @@ type StoreData = Settings['store'];
 
 const ltr = cn(inputCls, 'text-right');
 const NO_ERRORS: FieldErrors = {};
-
-/** A settings section that opens like an accordion; the status on the right summarizes it. */
-const Section: React.FC<{
-  id: string;
-  open: string | null;
-  setOpen: (id: string | null) => void;
-  icon: LucideIcon;
-  title: string;
-  hint: string;
-  status?: React.ReactNode;
-  children: React.ReactNode;
-}> = ({ id, open, setOpen, icon: Icon, title, hint, status, children }) => {
-  const isOpen = open === id;
-  return (
-    <Card
-      icon={Icon}
-      title={title}
-      description={hint}
-      aside={status}
-      open={isOpen}
-      onToggle={() => setOpen(isOpen ? null : id)}
-      className={isOpen ? 'border-[var(--c-brand)]/40' : undefined}
-    >
-      {children}
-    </Card>
-  );
-};
 
 const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok, okText, badText }) => (
   <span
@@ -59,24 +32,20 @@ const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok
   </span>
 );
 
-/** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
+const filled = (...values: string[]) => values.filter((v) => v.trim()).length;
+
+/** Store settings tab: one step for each thing the customer sees of the store. */
 export const StoreSettings: React.FC<{
   s: StoreData;
+  /** The saved settings, for the closed heads. */
+  was: StoreData;
   set: (p: Partial<StoreData>) => void;
   errors?: FieldErrors;
   /** Asks the settings page for the save row of one container here. */
   section: SectionOf<StoreData>;
   validateInfo: () => boolean;
   validateContact: () => boolean;
-}> = ({ s, set, errors = NO_ERRORS, section, validateInfo, validateContact }) => {
-  // A save error opens the section that holds its field, so the error shows under it.
-  const errorSection = errors.storeName ? 'info' : errors.phone || errors.whatsapp || errors.email ? 'contact' : null;
-  const [open, setOpen] = useState<string | null>(errorSection);
-  const [seenErrors, setSeenErrors] = useState(errors);
-  if (errors !== seenErrors) {
-    setSeenErrors(errors);
-    if (errorSection) setOpen(errorSection);
-  }
+}> = ({ s, was, set, errors = NO_ERRORS, section, validateInfo, validateContact }) => {
   // The store's own domain is saved through its own route (custom domains), not the page's button.
   const { domain, setDomain } = useStoreDomain();
   const { copy, isCopied } = useCopyToClipboard();
@@ -85,28 +54,25 @@ export const StoreSettings: React.FC<{
   const { upload, uploading } = useImageUpload();
   const url = `https://${storeAddress(s.link, domain)}`;
   const onOwnDomain = domain?.status === 'active';
-  const socialCount = [s.phone, s.whatsapp, s.email, s.social.facebook, s.social.instagram, s.social.tiktok].filter((x) => x.trim()).length;
 
   // One save per container (owner, 2026-12-04): each sits at the end of its own container.
   const runSection = section('run', ['active']);
-  const infoSection = section('info', ['name', 'bio', 'announcementEnabled', 'announcement'], validateInfo);
+  const infoSection = section('info', ['name', 'bio'], validateInfo);
+  const announcementSection = section('announcement', ['announcementEnabled', 'announcement']);
   const logoSection = section('logo', ['logo']);
-  const contactSection = section('contact', ['phone', 'whatsapp', 'email', 'social', 'address'], validateContact);
+  const contactSection = section('contact', ['phone', 'whatsapp', 'email', 'address'], validateContact);
+  const socialSection = section('social', ['social']);
 
   return (
-    <div className="space-y-3">
-      {/* Storefront on/off and link */}
-      <Card
-        icon={Power}
-        title="تشغيل المتجر"
-        description="رابط متجرك ونطاقك الخاص، وتشغيل المتجر أو إيقافه."
-        aside={
-          <span
-            className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-rose-50 text-rose-700')}
-          >
-            {s.active ? 'يعمل' : 'متوقف'}
-          </span>
-        }
+    <SettingsSteps first="link">
+      <SettingsStep
+        id="link"
+        icon={Globe}
+        title="رابط المتجر"
+        description="أين يفتح العميل متجرك؟"
+        value={storeAddress(s.link, domain)}
+        example="بعد ربط نطاقك الخاص يفتح المتجر من mystore.com بدل الرابط الأساسي."
+        affects="العنوان الذي يراه العميل في المتصفح وفي الرسائل المرسلة إليه."
       >
         <div className="space-y-2">
           <span className="block text-xs font-bold text-[var(--c-text-2)]">رابط متجرك</span>
@@ -149,14 +115,6 @@ export const StoreSettings: React.FC<{
           </p>
         </div>
 
-        <Switch
-          checked={s.active}
-          onChange={(v) => set({ active: v })}
-          label="المتجر الإلكتروني يعمل"
-          description="إذا أوقفته فسيُظهر الرابط أن المتجر غير موجود، وتتوقف الطلبات الجديدة. الطلبات السابقة لا تتأثر."
-          className={cn('p-3 rounded-container border', s.active ? 'bg-[var(--c-surface-2)] border-[var(--c-line)]' : 'bg-rose-50 border-rose-200')}
-        />
-
         {/* The store's own domain sits with its link: once it works it becomes the link above. */}
         <div className="space-y-3 pt-3 border-t border-[var(--c-line)]">
           <div className="flex items-center gap-2">
@@ -170,55 +128,50 @@ export const StoreSettings: React.FC<{
           </div>
           <CustomDomainPanel domain={domain} setDomain={setDomain} />
         </div>
-
-        <SectionActions saveLabel="حفظ تشغيل المتجر" section={runSection} />
-      </Card>
-
-      <Section
-        id="old-links"
-        open={open}
-        setOpen={setOpen}
-        icon={Link2}
-        title="الروابط القديمة"
-        hint="لمن نقل متجره من موقع آخر: من يفتح رابطًا قديمًا من جوجل أو إعلان ينتقل إلى صفحته هنا."
+      </SettingsStep>
+      <SettingsStep
+        id="run"
+        icon={Power}
+        title="تشغيل المتجر"
+        description="هل يستقبل المتجر الطلبات الآن؟"
+        value={was.active ? 'يعمل' : 'متوقف'}
+        example="أوقفه أثناء الجرد أو الإجازة، ثم شغّله من هنا."
+        affects="صفحات المتجر والطلبات الجديدة منه. الطلبات السابقة لا تتأثر."
+        section={runSection}
       >
-        <OldLinksPanel />
-      </Section>
-
-      <Section id="info" open={open} setOpen={setOpen} icon={Store} title="بيانات المتجر" hint="الاسم والنبذة وشريط الإعلان التي تظهر لعملائك.">
+        <Switch
+          checked={s.active}
+          onChange={(v) => set({ active: v })}
+          label="المتجر الإلكتروني يعمل"
+          description="عند الإيقاف يُظهر الرابط أن المتجر غير موجود."
+          className={cn('p-3 rounded-container border', s.active ? 'bg-[var(--c-surface-2)] border-[var(--c-line)]' : 'bg-rose-50 border-rose-200')}
+        />
+      </SettingsStep>
+      <SettingsStep
+        id="info"
+        icon={Store}
+        title="اسم المتجر ونبذته"
+        description="ما اسم متجرك، وماذا يبيع؟"
+        value={was.name || 'غير مكتوب'}
+        example="اسم «بيت الجلود»، ونبذة «حقائب ومحافظ جلد طبيعي»."
+        affects="أعلى المتجر وأسفله ونتائج البحث، ورسائل العميل التي تحمل اسم المتجر."
+        section={infoSection}
+      >
         <Field label="اسم المتجر" error={errors.storeName}>
           <input value={s.name} onChange={(e) => set({ name: e.target.value })} className={inputCls} />
         </Field>
         <Field label="نبذة عن المتجر (اختياري)" hint="سطر أو سطران يعرّفان عملاءك بمتجرك.">
           <textarea value={s.bio} onChange={(e) => set({ bio: e.target.value })} rows={2} className={textareaCls} />
         </Field>
-        <Switch
-          checked={s.announcementEnabled}
-          onChange={(v) => set({ announcementEnabled: v })}
-          label="شريط الإعلان"
-          description="شريط صغير أعلى المتجر لعرض عرض أو معلومة مهمة."
-          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
-        />
-        <Collapse open={!!s.announcementEnabled} innerClassName="pt-3">
-          <Field label="نص شريط الإعلان">
-            <div className="relative">
-              <Megaphone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-brand)]" />
-              <input value={s.announcement} onChange={(e) => set({ announcement: e.target.value })} placeholder="شحن مجاني للطلبات فوق 1000 ج.م" className={cn(inputCls, 'pr-9')} />
-            </div>
-          </Field>
-        </Collapse>
-
-        <SectionActions saveLabel="حفظ بيانات المتجر" section={infoSection} />
-      </Section>
-
-      <Section
+      </SettingsStep>
+      <SettingsStep
         id="logo"
-        open={open}
-        setOpen={setOpen}
         icon={ImagePlus}
         title="الشعار"
-        hint="يظهر أعلى المتجر وفي تبويب المتصفح."
-        status={<Status ok={!!s.logo} okText="موجود" badText="غير موجود" />}
+        description="ما الشعار الذي يظهر أعلى المتجر؟"
+        value={was.logo ? 'مضاف' : 'غير مضاف'}
+        affects="أعلى المتجر وأيقونة تبويب المتصفح."
+        section={logoSection}
       >
         <div className="flex items-center gap-3">
           {uploading > 0 ? (
@@ -260,18 +213,16 @@ export const StoreSettings: React.FC<{
             }}
           />
         </div>
-
-        <SectionActions saveLabel="حفظ الشعار" section={logoSection} />
-      </Section>
-
-      <Section
+      </SettingsStep>
+      <SettingsStep
         id="contact"
-        open={open}
-        setOpen={setOpen}
         icon={Phone}
-        title="التواصل والسوشيال"
-        hint="أرقام وروابط تظهر للعميل ليتواصل معك."
-        status={<Status ok={socialCount > 0} okText={`${socialCount} مضافة`} badText="غير مضافة" />}
+        title="بيانات التواصل"
+        description="كيف يصل إليك العميل؟"
+        value={`${filled(was.phone, was.whatsapp, was.email, was.address)} من 4 مضافة`}
+        example="رقم واتساب 01012345678 يظهر في المتجر، فيبدأ العميل المحادثة منه."
+        affects="أسفل كل صفحات المتجر."
+        section={contactSection}
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="رقم الهاتف" error={errors.phone}>
@@ -287,6 +238,20 @@ export const StoreSettings: React.FC<{
             <input value={s.email} onChange={(e) => set({ email: e.target.value })} dir="ltr" inputMode="email" placeholder="hello@store.com" className={ltr} />
           </Field>
         </div>
+        <Field label="عنوان المتجر (اختياري)">
+          <input value={s.address} onChange={(e) => set({ address: e.target.value })} className={inputCls} />
+        </Field>
+      </SettingsStep>
+      <SettingsStep
+        id="social"
+        icon={Share2}
+        title="حسابات التواصل الاجتماعي"
+        description="ما روابط حساباتك؟"
+        value={`${filled(was.social.facebook, was.social.instagram, was.social.tiktok)} من 3 مضافة`}
+        example="facebook.com/yourstore يظهر أيقونة فيسبوك أسفل المتجر."
+        affects="أيقونات الحسابات في المتجر فقط. ربط الحسابات لاستقبال الرسائل من «ربط القنوات»."
+        section={socialSection}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(
             [
@@ -303,12 +268,44 @@ export const StoreSettings: React.FC<{
             </Field>
           ))}
         </div>
-        <Field label="عنوان المتجر (اختياري)">
-          <input value={s.address} onChange={(e) => set({ address: e.target.value })} className={inputCls} />
-        </Field>
-
-        <SectionActions saveLabel="حفظ بيانات التواصل" section={contactSection} />
-      </Section>
-    </div>
+      </SettingsStep>
+      <SettingsStep
+        id="announcement"
+        icon={Megaphone}
+        title="شريط الإعلان"
+        description="هل تريد عرض سطر متحرك لعملائك في المتجر؟"
+        value={was.announcementEnabled ? 'ظاهر' : 'مخفي'}
+        example="شحن مجاني للطلبات فوق 1000 ج.م."
+        affects="المتجر فقط. النص للعرض ولا يطبّق الخصم أو الشحن المجاني بنفسه."
+        section={announcementSection}
+      >
+        <Switch
+          checked={s.announcementEnabled}
+          onChange={(v) => set({ announcementEnabled: v })}
+          label="شريط الإعلان"
+          description="يظهر النص في الشريط المتحرك وأعلى الصفحة الرئيسية."
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
+        />
+        <Collapse open={!!s.announcementEnabled} innerClassName="pt-3">
+          <Field label="نص شريط الإعلان">
+            <div className="relative">
+              <Megaphone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-brand)]" />
+              <input value={s.announcement} onChange={(e) => set({ announcement: e.target.value })} placeholder="شحن مجاني للطلبات فوق 1000 ج.م" className={cn(inputCls, 'pr-9')} />
+            </div>
+          </Field>
+        </Collapse>
+      </SettingsStep>
+      <SettingsStep
+        id="old-links"
+        icon={Link2}
+        title="الروابط القديمة"
+        description="هل نقلت متجرك من موقع آخر؟"
+        value="اختياري"
+        example="من يفتح رابط منتج قديم من جوجل ينتقل إلى المنتج نفسه هنا."
+        affects="زوار الروابط القديمة فقط."
+      >
+        <OldLinksPanel />
+      </SettingsStep>
+    </SettingsSteps>
   );
 };

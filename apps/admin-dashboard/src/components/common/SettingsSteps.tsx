@@ -62,7 +62,8 @@ export function SettingsStep({
   value: string;
   example?: string;
   affects: string;
-  section: Section;
+  /** Its save; none when what is inside saves itself (a domain, a link). */
+  section?: Section;
   /** Readable but not editable: what it works through is not connected yet. */
   locked?: boolean;
   children: ReactNode;
@@ -76,17 +77,22 @@ export function SettingsStep({
       description={description}
       open={open}
       onToggle={() => steps?.toggle(id)}
-      aside={section.dirty ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : <span className="text-xs font-medium text-[var(--c-brand)]">{value}</span>}
+      aside={section?.dirty ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : <span className="text-xs font-medium text-[var(--c-brand)]">{value}</span>}
     >
       <NeedsConnection ok={!locked}>{children}</NeedsConnection>
-      <dl className="space-y-1.5 text-xs text-[var(--c-text-2)]">
-        {example && <Line icon={Lightbulb} name="مثال" text={example} />}
-        <Line icon={Workflow} name="يؤثر على" text={affects} />
-      </dl>
-      {!locked && <SectionActions section={section} />}
+      <SettingFacts example={example} affects={affects} />
+      {!locked && section && <SectionActions section={section} />}
     </Card>
   );
 }
+
+/** The example of a setting and what it affects, under its fields. */
+export const SettingFacts = ({ example, affects }: { example?: string; affects: string }) => (
+  <dl className="space-y-1.5 text-xs text-[var(--c-text-2)]">
+    {example && <Line icon={Lightbulb} name="مثال" text={example} />}
+    <Line icon={Workflow} name="يؤثر على" text={affects} />
+  </dl>
+);
 
 const Line = ({ icon: Icon, name, text }: { icon: LucideIcon; name: string; text: string }) => (
   <div className="flex items-start gap-1.5">

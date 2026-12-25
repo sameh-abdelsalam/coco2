@@ -199,6 +199,7 @@ export function PageContent({
     case 'ads/links':
     case 'ads/audiences':
     case 'ads/events':
+    case 'ads/settings':
       return <AdsPage page={page.split('/')[1] as AdsPageId} />;
     case 'confirmation':
     case 'confirmation/quick':

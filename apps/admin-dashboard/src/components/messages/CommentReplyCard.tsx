@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Field, FormActions, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
+import { SettingFacts } from '@/components/common/SettingsSteps';
 import { NeedsConnection } from '@/components/common/NeedsConnection';
 import { fetchChannels, fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
 import { ApiError, errorMessage } from '@/lib/api/client';
@@ -98,6 +99,10 @@ export function CommentReplyCard() {
                 </Field>
               </div>
             </Collapse>
+            <SettingFacts
+              example="كلمة «السعر» محفوظة، وكتب أحدهم «السعر كام؟»: يصله الرد أسفل تعليقه ورسالة خاصة بالتفاصيل."
+              affects="التعليقات الجديدة على كل المنشورات، إلا منشورًا له رد خاص من «الرد حسب المنشور»."
+            />
             <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
           </NeedsConnection>
         </div>

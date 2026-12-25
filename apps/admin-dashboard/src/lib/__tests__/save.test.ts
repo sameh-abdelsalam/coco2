@@ -78,7 +78,6 @@ describe('manual saving only', () => {
       join(SRC, 'components', 'settings', 'tracking', 'PlatformsCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'ConversionSignalsCard.tsx'),
       join(SRC, 'components', 'settings', 'tracking', 'PurchaseMomentCard.tsx'),
-      join(SRC, 'components', 'settings', 'tracking', 'IphoneReadinessCard.tsx'),
     ];
     for (const f of owners) expect(read(f), f).toMatch(/<(SectionActions|FormActions|SettingsStep)/);
   });
