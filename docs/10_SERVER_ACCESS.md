@@ -180,7 +180,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
 - Security headers (2026-12-03, quality S03): `coco-headers.conf` also sends
   `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
   not limited: the store loads ad pixels and themes; the dashboard's own block adds
-  `script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:` and the platform panel's block the same `script-src`, both 2026-12-25; the files before: `/root/coco-nginx-before-script-lock-20251225`, `/root/coco-platform-before-csp-20251225.conf`) and a `Permissions-Policy` turning off camera,
+  `script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:` and the platform panel's block the same `script-src`, both 2026-12-25) and a `Permissions-Policy` turning off camera,
   microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-coco.conf`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`
@@ -194,7 +194,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
 - Its own: Linux user `coco-staging`, `/etc/coco-staging`, `/opt/coco-staging`, `/var/lib/coco-staging`, `/var/www/coco-staging`, database and role `coco_staging` (55 connections at most), Redis on 6479, services `coco-staging-*` in `coco-staging.slice` (2 processors, 2 GB).
 - Nothing leaves the server (`IPAddressDeny`): `standins.py` answers for Meta, mail and the picture storage and writes every message and code to `/var/lib/coco-staging/out/`.
 - Different from live: no Cloudflare in front, no EasyKash payment, no real message or Meta link, pictures on the server.
-- Test accounts: `.access/staging-accounts.env` (outside git). nginx before it: `/root/coco-nginx-before-staging-20251225.tgz`.
+- Test accounts: `.access/staging-accounts.env` (outside git).
 
 ## Accounts
 
@@ -204,23 +204,24 @@ email). The old open `/api/v1/auth/register` route is gone.
 
 ## Changes from a fresh install
 
-Settings that `server-setup.sh` alone would not explain, and where the file before each one is.
+Settings that `server-setup.sh` alone would not explain, and how to undo each. The files from before were deleted 2026-12-25; the hourly
+`coco-config-*.tgz` in `/var/backups/coco` holds the settings since 2026-12-10.
 
-| Change | Why | Old copy |
+| Change | Why | Undo |
 | --- | --- | --- |
-| Certificates' hook `reload-nginx.sh` | a renewed certificate was not used until a restart | `/root/server-pro-20261221` |
-| Host image's hourly `free` and `fstrim` off | they emptied the disk cache every hour; `fstrim.timer` trims weekly | same |
-| Updates at 03:45 | they restart nginx, PostgreSQL and Redis; the quietest hour | same |
+| Certificates' hook `reload-nginx.sh` | a renewed certificate was not used until a restart | remove the hook |
+| Host image's hourly `free` and `fstrim` off | they emptied the disk cache every hour; `fstrim.timer` trims weekly | from the settings backup |
+| Updates at 03:45 | they restart nginx, PostgreSQL and Redis; the quietest hour | from the settings backup |
 | `snapd`, `multipathd`, `open-iscsi`, `fwupd`, `motd-news.timer` off | nothing uses them | `systemctl enable --now <name>` |
-| Script lock on the dashboard and the panel | only our own scripts run there | `/root/coco-nginx-before-script-lock-20251225`, `/root/coco-platform-before-csp-20251225.conf` |
-| Monitor also mails on a repeating error in the log | errors were only in the log | `/root/coco-monitor-before-20251225-2.sh` |
-| Staging site | see "Staging copy" | `/root/coco-nginx-before-staging-20251225.tgz` |
+| Script lock on the dashboard and the panel | only our own scripts run there | remove `script-src` from the two policies |
+| Monitor also mails on a repeating error in the log | errors were only in the log | git history of `deploy/ops` |
+| Staging site | see "Staging copy" | remove the `coco-staging` site |
 
 Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run everything
 with sudo (a user with only the deploy's commands is the tighter choice).
 
 Cleaned 2026-12-25 with the owner's yes: PostgreSQL 16, the load-test cluster and `/opt/coco-loadtest`, `/var/www/coco/store*`, the old
-copies in `/root` and the dumps from before 2026-12-10. Only PostgreSQL 18 is installed; one release back is kept (`.old`).
+copies in `/root` and the dumps up to 2026-12-10. Only PostgreSQL 18 is installed; one release back is kept (`.old`).
 
 ### Single points of failure
 
