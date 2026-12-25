@@ -48,6 +48,19 @@ async function faults(page: Page, where: string) {
     .map((v) => `${where}: ${v.id} x${v.nodes.length}: ${v.nodes.slice(0, 2).map((n) => `${n.html.slice(0, 170)} ${n.any[0]?.message ?? ''}`).join(' || ')}`);
 }
 
+/** On a phone nothing is drawn as a table (owner, 2026-12-25): every row is a card whose values carry their titles. */
+async function tables(page: Page, where: string) {
+  const bad = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLTableElement>('table')]
+      .filter((t) => t.checkVisibility())
+      .flatMap((t) => [...t.tBodies].flatMap((b) => [...b.rows]).flatMap((r) => [r, ...r.cells]))
+      .filter((e) => getComputedStyle(e).display.startsWith('table') || (e.matches('td:not([colspan])') && !(e as HTMLElement).dataset.cell))
+      .slice(0, 2)
+      .map((e) => e.outerHTML.slice(0, 160)),
+  );
+  return bad.map((x) => `${where}: still a table ${x}`);
+}
+
 /** The open page on each screen; the phone and the computer show different menus and layouts, so both are read for faults. */
 async function look(page: Page, where: string) {
   const out: string[] = [];
@@ -55,6 +68,7 @@ async function look(page: Page, where: string) {
     await page.setViewportSize({ width: s.width, height: s.height });
     await page.waitForTimeout(400);
     out.push(...(await tooWide(page, `${where} (${s.name})`)));
+    if (s.name === 'phone') out.push(...(await tables(page, where)));
     if (s.name !== 'tablet') out.push(...(await faults(page, `${where} (${s.name})`)));
   }
   return out;
@@ -84,6 +98,68 @@ test('every dashboard page fits every screen and can be used by everyone', async
     found.push(...(await look(page, id)));
   }
   console.log(`SCREENS dashboard ${found.length}\n${found.join('\n')}`);
+  expect(found).toEqual([]);
+});
+
+test('the dashboard works from a phone', async ({ page }) => {
+  test.setTimeout(120_000);
+  const s = await readyStore();
+  const made = await s.call('POST', '/admin/orders', order);
+  expect(made.status, await made.clone().text()).toBe(201);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await page.locator('input[type="tel"]').fill(s.phone);
+  await page.locator('input[type="password"]').fill('Strong-pass-123');
+  await page.getByRole('button', { name: ar('تسجيل الدخول') }).click();
+
+  // The menu closes by itself once a page is chosen from it, the open page too.
+  const menu = page.getByRole('dialog', { name: ar('القائمة الجانبية') });
+  const choose = async (name: string) => {
+    await page.locator('header [data-sidebar="trigger"]').click({ timeout: 20_000 });
+    await menu.getByRole('link', { name: ar(name) }).click();
+    await expect(menu).toBeHidden();
+  };
+  await choose('إدارة الطلبات');
+  await expect(page).toHaveURL(/\/orders$/);
+  await choose('إدارة الطلبات');
+
+  // The order is a card: its number as the title, its values under their titles, buttons for a finger.
+  const card = page.locator('.data-table > tbody > tr').filter({ hasText: 'منى أحمد' }).first();
+  await expect(card.locator('td[data-cell="head"]')).toContainText('OR-');
+  await expect(card.locator('td[data-label="الإجمالي"]')).toContainText('450');
+  const edit = card.getByRole('button', { name: ar('تعديل الطلب') });
+  expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  const found = await tables(page, 'orders');
+
+  // What opens under the card, the filters, the search, the bar and a window all fit.
+  await card.locator('td[data-label="المنتجات"] button').click();
+  await page.waitForTimeout(500);
+  found.push(...(await tables(page, 'order products')), ...(await tooWide(page, 'order products')));
+  const filters = page.getByRole('button', { name: ar('فلاتر الطلبات') });
+  await expect(filters).toHaveAttribute('aria-expanded', 'false');
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
+  await page.waitForTimeout(500);
+  found.push(...(await tooWide(page, 'filters')));
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: ar('فتح البحث') }).click();
+  await expect(page.getByRole('searchbox', { name: ar('البحث العام') })).toBeFocused();
+  found.push(...(await tooWide(page, 'search')));
+  await page.getByRole('button', { name: ar('إغلاق البحث') }).click();
+  await card.locator('td[data-cell="pick"] input').check();
+  await expect(page.getByRole('toolbar', { name: ar('إجراءات الجدول') })).toBeVisible();
+  await expect(page.getByRole('button', { name: ar('إغلاق الشريط') })).toBeInViewport();
+  await page.getByRole('button', { name: ar('إغلاق الشريط') }).click();
+  await card.getByRole('button', { name: ar('معاينة الطلب') }).click();
+  await expect(page).toHaveURL(/\/orders\/[^/]+$/);
+  await page.waitForTimeout(1000);
+  found.push(...(await tooWide(page, 'one order')), ...(await tables(page, 'one order')));
+  // The phone's back button leaves the page with the menu closed.
+  await page.locator('header [data-sidebar="trigger"]').click();
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(menu).toBeHidden();
   expect(found).toEqual([]);
 });
 

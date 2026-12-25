@@ -1,8 +1,9 @@
 import { notify, openPage } from '@/lib/notify';
 import { pageOfNumber, parseNumber } from '@/lib/record-numbers';
 import { latinDigits } from '@/lib/csv';
-import { useState } from 'react';
-import { ArrowRight, Moon, Search, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from 'cn';
+import { ArrowRight, Moon, Search, Sun, X } from 'lucide-react';
 import { useColorMode } from '@/lib/color-mode';
 import { NotificationsBell } from './NotificationsBell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -16,6 +17,12 @@ import type { PageMeta } from '@/lib/page-metadata';
  */
 export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: string) => void }) {
   const [searchTerm, setSearchTerm] = useState('');
+  // On a phone there is no room beside the title: a button opens the search in a line of its own.
+  const [searching, setSearching] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (searching) field.current?.focus();
+  }, [searching]);
   const { light, toggle } = useColorMode();
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--c-line)] bg-[var(--c-surface)] px-3 sm:px-4">
@@ -32,7 +39,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
           </button>
         )}
         {/* On mobile the sidebar is a hidden sheet, so the header keeps a button to open it. */}
-        <SidebarTrigger className="md:hidden -mr-1 text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control" />
+        <SidebarTrigger className="md:hidden size-10 -mr-1 text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control" />
         <Separator orientation="vertical" className="md:hidden h-6 bg-[var(--c-line)]" />
         <div className="flex min-w-0 flex-col justify-center text-right">
           <h1 className="truncate text-sm sm:text-base font-bold text-[var(--c-text)] leading-tight">{meta.title}</h1>
@@ -41,9 +48,26 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <div className="relative w-36 min-[420px]:w-44 sm:w-64 lg:w-80">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
+        <button
+          type="button"
+          onClick={() => setSearching(!searching)}
+          aria-expanded={searching}
+          aria-label={searching ? 'إغلاق البحث' : 'فتح البحث'}
+          className="sm:hidden motion-micro motion-press w-9 h-9 shrink-0 rounded-icon border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] flex items-center justify-center cursor-pointer"
+        >
+          {searching ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+        </button>
+        <div
+          className={cn(
+            'sm:relative sm:block sm:w-64 lg:w-80',
+            searching
+              ? 'motion-enter max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:border-b max-sm:border-[var(--c-line)] max-sm:bg-[var(--c-surface)] max-sm:p-2'
+              : 'hidden',
+          )}
+        >
+          <Search className="absolute right-3 max-sm:right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
           <input
+            ref={field}
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -57,6 +81,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
               if (!page) return void notify.info('لا توجد صفحة لهذا الرقم', { description: number ?? term });
               openPage(page);
               setSearchTerm('');
+              setSearching(false);
             }}
             placeholder="ابحث برقم أي عملية (OR-10401، CU-1001) أو عن طلب"
             aria-label="البحث العام"

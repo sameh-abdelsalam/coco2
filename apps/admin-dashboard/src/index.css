@@ -587,3 +587,166 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* THE PHONE (owner, 2026-12-25): under 768px no table is drawn as a table. `DataTable` writes each
+   cell's column title and place (pick, head, field, actions) on it, and every row is a card here. */
+@media (max-width: 767px) {
+  .data-table,
+  .data-table > thead,
+  .data-table > thead > tr,
+  .data-table > tbody,
+  .data-table > tbody > tr:has(> td[colspan]),
+  .data-table > tbody > tr > td {
+    display: block;
+    width: auto;
+  }
+  .data-table > thead {
+    display: none;
+  }
+  /* A table with ticks keeps one line above its cards: tick all. */
+  .data-table > thead:has(input) {
+    display: block;
+  }
+  .data-table > thead > tr {
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-icon);
+  }
+  .data-table > thead > tr > th {
+    display: none;
+  }
+  .data-table > thead > tr > th:has(input) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: auto;
+    padding: 0.625rem 0;
+  }
+  .data-table > thead > tr > th:has(input)::after {
+    content: attr(data-label);
+  }
+  .data-table > tbody > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0.625rem;
+    padding-bottom: 0.375rem;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-icon);
+  }
+  .data-table:not(:has(> thead input)):not([data-plain]) > tbody > tr:first-child {
+    margin-top: 0;
+  }
+  .data-table > tbody > tr > td {
+    min-width: 0;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    box-shadow: none;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .data-table > tbody > tr > td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    direction: rtl;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--c-muted);
+  }
+  .data-table > tbody > tr > td[data-wide] {
+    grid-column: 1 / -1;
+  }
+  .data-table > tbody > tr > td[data-cell='head'] {
+    grid-column: 1 / -1;
+    padding: 0.625rem 2.75rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--c-line);
+    font-size: 0.875rem;
+  }
+  .data-table > tbody > tr > td[data-cell='picture'] {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+  .data-table > tbody > tr > td[data-cell='picture']::before,
+  .data-table > tbody > tr > td[data-cell='head']::before,
+  .data-table > tbody > tr > td[data-cell='actions']::before {
+    display: none !important;
+  }
+  .data-table > tbody > tr > td[data-cell='head'] button {
+    font-size: 0.875rem;
+  }
+  .data-table > tbody > tr > td[data-cell='pick'] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    padding: 0.625rem 0;
+  }
+  .data-table input[type='checkbox'] {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .data-table > tbody > tr > td[data-cell='actions'] {
+    grid-column: 1 / -1;
+    order: 1;
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--c-line);
+  }
+  /* A finger needs about 40px. */
+  .data-table > tbody > tr > td[data-cell='actions'] :is(a, button):not([role='switch']) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.5rem;
+  }
+  .data-table > tbody > tr > td[data-cell='field'] button:not([role='switch']) {
+    min-height: 2rem;
+  }
+  /* What opens under a record (details, a warning) stays joined to its card. */
+  .data-table > tbody > tr:has(> td[colspan]) {
+    padding-bottom: 0;
+  }
+  .data-table > tbody > tr:has(+ tr > td[colspan]) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .data-table > tbody > tr + tr:has(> td[colspan]) {
+    margin-top: 0;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .data-table > tbody > tr > td.p-0[colspan] {
+    padding: 0;
+  }
+  /* The loading and empty rows keep their words in the middle of their height. */
+  .data-table > tbody > tr > td.align-middle[colspan] {
+    display: grid;
+    place-items: center;
+  }
+  /* A details table is inside a card already: lines between its rows, no boxes. */
+  .data-table[data-plain] > tbody > tr {
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .data-table[data-plain] > tbody > tr + tr {
+    border-top: 1px solid var(--c-line);
+  }
+
+  /* An iPhone zooms the whole page into a field whose text is under 16px. */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  /* A window taller than the screen scrolls inside itself; dvh leaves out the browser's own bar. */
+  .motion-dialog {
+    max-height: calc(100dvh - 2rem);
+  }
+  .motion-dialog:not(.flex) {
+    overflow-y: auto;
+  }
+}

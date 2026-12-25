@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { useActiveInSight } from '@/hooks/use-active-in-sight';
 
 export interface SideTab {
   id: string;
@@ -16,9 +17,11 @@ export interface SideTab {
  */
 export function SideTabs({ base, tabs, active, label, children }: { base: string; tabs: SideTab[]; active: string; label: string; children: React.ReactNode }) {
   const navigate = useNavigate();
+  const row = useActiveInSight<HTMLElement>(active);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       <nav
+        ref={row}
         aria-label={label}
         className="lg:sticky lg:top-20 bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto"
       >

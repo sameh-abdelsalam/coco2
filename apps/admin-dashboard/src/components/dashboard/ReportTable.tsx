@@ -1,5 +1,5 @@
 import type React from 'react';
-import { NotAvailable } from '@/components/data-table';
+import { DataTable, NotAvailable } from '@/components/data-table';
 
 /**
  * A report's table in the orders table look (owner, 2026-12-14): inside the card's padding with its
@@ -8,8 +8,8 @@ import { NotAvailable } from '@/components/data-table';
  */
 export function ReportTable({ headers, rows }: { headers: React.ReactNode[]; rows: React.ReactNode[][] }) {
   return (
-    <div className="motion-enter w-full overflow-hidden rounded-icon border border-[var(--c-line)]">
-      <table className="even-cols w-full text-center table-auto border-collapse">
+    <div className="motion-enter w-full overflow-hidden rounded-icon border border-[var(--c-line)] max-md:border-0 max-md:overflow-visible">
+      <DataTable className="even-cols w-full text-center table-auto border-collapse">
         <thead>
           <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
             {headers.map((h, i) => (
@@ -30,7 +30,7 @@ export function ReportTable({ headers, rows }: { headers: React.ReactNode[]; row
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }

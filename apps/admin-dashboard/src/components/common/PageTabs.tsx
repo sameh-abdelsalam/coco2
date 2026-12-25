@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { NoticesList } from './NoticesList';
+import { useActiveInSight } from '@/hooks/use-active-in-sight';
 import { useRegisterOwnTabs } from './page-notices';
 import { noticePage, useNotices } from '@/lib/notices';
 
@@ -31,6 +32,7 @@ export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonl
   const page = noticePage(pathname);
   const notices = useNotices(page);
   const open = new URLSearchParams(search).has(NOTICES);
+  const row = useActiveInSight<HTMLElement>(open ? NOTICES : active);
   // Home holds every notification, so its count is all the unread ones.
   const count = page === 'home' ? notices.unread : (notices.byPage[page] ?? 0);
   const go = (to: string) => startTransition(() => void navigate(to, { state: { tab: true } }));
@@ -42,7 +44,7 @@ export function PageTabs({ tabs, active, label, shell = false }: { tabs: readonl
   const all = [...tabs.map((t) => ({ ...t, sel: !open && t.id === active, to: t.to })), { id: NOTICES, label: 'الإشعارات', icon: Bell, to: noticesTo(), sel: open }];
   return (
     <>
-      <nav aria-label={label} data-notices-open={open || undefined} className="flex items-end gap-1 border-b border-[var(--c-line-strong)] overflow-x-auto px-1">
+      <nav ref={row} aria-label={label} data-notices-open={open || undefined} className="flex items-end gap-1 border-b border-[var(--c-line-strong)] overflow-x-auto px-1">
         {all.map((t) => {
           const Icon = t.icon;
           return (

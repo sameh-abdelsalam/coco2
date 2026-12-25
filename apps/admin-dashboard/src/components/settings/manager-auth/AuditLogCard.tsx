@@ -1,4 +1,4 @@
-import { EmptyTableRow, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { DataTable, EmptyTableRow, TABLE_PAGE_SIZE } from '@/components/data-table';
 import { formatCairoTime } from '@/lib/order-dates';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, ScrollText } from 'lucide-react';
@@ -68,7 +68,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
       }
     >
       <CardTable>
-        <table className="table-auto w-full text-xs text-center">
+        <DataTable className="table-auto w-full text-xs text-center">
           <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line)] text-[var(--c-text-2)]">
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
@@ -99,7 +99,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
             ))}
             {!rows.length && <EmptyTableRow colSpan={6} loading={loading} filtered={false} empty="لا توجد طلبات موافقة بعد." noMatch="لا توجد طلبات موافقة بعد." />}
           </tbody>
-        </table>
+        </DataTable>
         <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={total} noun="طلب موافقة" />
       </CardTable>
     </Card>

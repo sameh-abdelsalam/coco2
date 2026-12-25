@@ -1,5 +1,6 @@
 import type React from 'react';
 import { cn } from 'cn';
+import { DataTable } from './data-table';
 
 /**
  * A small bordered table for details (owner, 2026-11-29): an outer border with the 7px radius, a
@@ -19,7 +20,7 @@ export function DetailsTable({
 }) {
   return (
     <div className={cn('motion-enter w-full overflow-hidden rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)]', className)}>
-      <table className="even-cols w-full table-auto border-collapse text-center text-xs">
+      <DataTable plain className="even-cols w-full table-auto border-collapse text-center text-xs">
         <thead>
           <tr className="bg-[var(--c-brand-soft)] text-[11px] text-[var(--c-text-2)]">
             {headers.map((h, i) => (
@@ -49,7 +50,7 @@ export function DetailsTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }

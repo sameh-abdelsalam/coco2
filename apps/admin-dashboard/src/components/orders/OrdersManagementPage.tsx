@@ -14,6 +14,7 @@ import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { usePinGate } from '@/components/common/PinGate';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import {
+  DataTable,
   useRowSelection,
   useRowAccordion,
   exportToCsv,
@@ -213,7 +214,7 @@ export const OrdersManagementPage: React.FC = () => {
 
       <div className={TABLE_CARD}>
         <div className="w-full">
-          <table className="even-cols w-full text-center table-auto border-collapse">
+          <DataTable className="even-cols w-full text-center table-auto border-collapse">
             <OrdersTableHead state={selection.headerState} onToggle={selection.togglePage} />
             <tbody className="divide-y divide-[var(--c-line)] text-xs">
               {list.loading || pageOrders.length === 0 ? (
@@ -269,7 +270,7 @@ export const OrdersManagementPage: React.FC = () => {
                 ))
               )}
             </tbody>
-          </table>
+          </DataTable>
         </div>
 
         <TablePagination

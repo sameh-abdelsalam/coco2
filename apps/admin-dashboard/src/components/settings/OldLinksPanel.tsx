@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { CardTable } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { ConfirmDialog, EmptyTableRow, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { DataTable, ConfirmDialog, EmptyTableRow, TABLE_PAGE_SIZE } from '@/components/data-table';
 import { Field, inputCls } from '@/components/common/form';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { SearchSelect } from '@/components/common/SearchSelect';
@@ -124,7 +124,7 @@ export function OldLinksPanel() {
         <ImportButton spec={OLD_LINKS_IMPORT} />
       </div>
       <CardTable>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['الرابط القديم', 'الصفحة الجديدة', 'إجراءات'].map((h) => (
@@ -166,7 +166,7 @@ export function OldLinksPanel() {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
       </CardTable>
       {total > TABLE_PAGE_SIZE && <TablePagination page={Math.min(page, totalPages)} totalPages={totalPages} onPage={setPage} shown={rows.length} total={total} noun="رابط" />}
 
