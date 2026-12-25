@@ -18,8 +18,8 @@ const (
 	box           = 44 // every shape fills the same square
 	pad           = 2  // room for the piece's white line
 	scale         = 2  // pixels per unit, sharp on a phone
-	gapFrom       = 110
-	gapTo         = 235
+	gapFrom       = 60 // past the piece's start, wide so a blind guess rarely lands
+	gapTo         = 250
 	circleSides   = 40
 )
 

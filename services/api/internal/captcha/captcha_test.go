@@ -104,7 +104,7 @@ func TestCheck(t *testing.T) {
 	if _, err := c.Check(ctx, cart, p.ID, gap, nonce); !errors.Is(err, ErrGone) {
 		t.Fatalf("used twice: %v", err)
 	}
-	for range pictures - 2 {
+	for range pictures - 2 { // two were made above
 		picture()
 	}
 	if _, err := c.Picture(ctx, cart, false); !errors.Is(err, ErrEnough) {

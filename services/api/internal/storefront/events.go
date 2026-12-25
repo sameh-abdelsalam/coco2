@@ -109,16 +109,27 @@ func cut(s string, n int) string {
 	return s
 }
 
-// setCartClient keeps the browser of the cart's last visit (Meta needs it for server events).
-func (s *Service) setCartClient(ctx context.Context, tid uuid.UUID, cartID string, ip, ua string) {
+// setCartClient keeps the browser of the cart's last visit (Meta needs it for server events), and
+// whether the cart's speed is the buyer's (timedCart).
+func (s *Service) setCartClient(ctx context.Context, tid uuid.UUID, cartID string, ip, ua string, timed bool) {
 	id, err := uuid.Parse(cartID)
 	if err != nil {
 		return
 	}
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE storefront_carts SET client_ip = $3, user_agent = $4 WHERE tenant_id = $1 AND id = $2`, tid, id, cut(ip, 64), cut(ua, 400))
+		_, err := tx.Exec(ctx, `UPDATE storefront_carts SET client_ip = $3, user_agent = $4, timed = $5 WHERE tenant_id = $1 AND id = $2`, tid, id, cut(ip, 64), cut(ua, 400), timed)
 		return err
 	})
+}
+
+// timedCart: on the store's page here, or a call with no page at all, the time from the cart to the
+// order is the buyer's. A merchant's own site or server may make the cart as it orders.
+func (s *Service) timedCart(r *http.Request) bool {
+	if visitorIP(r) == "" {
+		return false
+	}
+	origin := r.Header.Get("Origin")
+	return origin == "" || strings.HasSuffix(origin, "/"+s.storeHost) || strings.HasSuffix(origin, "."+s.storeHost)
 }
 
 // clientIP is the visitor's address (RealIP already put the forwarded one in RemoteAddr, bare).

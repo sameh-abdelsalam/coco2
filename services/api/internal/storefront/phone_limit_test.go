@@ -18,6 +18,8 @@ func (c countLimiter) Allow(_ context.Context, key string, limit int, _ time.Dur
 	return c[key] <= limit, limit - c[key], time.Minute, nil
 }
 
+func (c countLimiter) Count(_ context.Context, key string) (int, error) { return c[key], nil }
+
 // One address may use 30 different phones an hour; the same phone again never counts twice.
 func TestPhonesPerAddress(t *testing.T) {
 	h := &Handler{limiter: countLimiter{}}
@@ -63,6 +65,17 @@ func TestCheckoutLimitHoldsFirst(t *testing.T) {
 	}
 	if ok, in := try("phone B"); !ok || len(in.Suspect) != 0 {
 		t.Fatalf("another buyer behind the same address: %v %v", ok, in.Suspect)
+	}
+	// A buyer sends one cart twice (the picture check): it counts once.
+	cart := uuid.New()
+	for range browserTries * 2 {
+		r := httptest.NewRequest("POST", "/carts/x/checkout", nil)
+		r.RemoteAddr = "41.1.1.1:5000"
+		r.Header.Set("User-Agent", "phone C")
+		var in CheckoutInput
+		if ok := h.checkoutAllowed(httptest.NewRecorder(), r, cart, &in); !ok || len(in.Suspect) != 0 {
+			t.Fatalf("the same cart again: %v %v", ok, in.Suspect)
+		}
 	}
 	// A script that changes its browser name every time is held by the address itself.
 	held := false

@@ -119,6 +119,17 @@ func screen(s *step, suspect []string, check BuyerCheck, cart uuid.UUID) error {
 
 // suspicion is why the order should be held, nil when nothing is wrong with it.
 func suspicion(s *step, tx pgx.Tx, suspect []string, cart uuid.UUID) (*Review, error) {
+	// A script's tries and a wave wait for the merchant, whatever else is found.
+	strong, flood := suspect, false
+	if s.settings.Review.Flood && len(suspect) == 0 {
+		var err error
+		if flood, err = inFlood(s, tx); err != nil {
+			return nil, err
+		}
+		if flood {
+			strong = []string{"وصل ضمن موجة طلبات غير معتادة من أرقام جديدة"}
+		}
+	}
 	if s.settings.Review.Duplicates {
 		first, err := sameOrder(s.ctx, tx, s.tid, s.order)
 		if err != nil {
@@ -129,27 +140,18 @@ func suspicion(s *step, tx pgx.Tx, suspect []string, cart uuid.UUID) (*Review, e
 			if first.otherQuantity {
 				reason = "نفس الرقم ونفس المنتجات لكن بكمية مختلفة عن الطلب %s خلال 24 ساعة"
 			}
-			return &Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number, Reasons: []string{fmt.Sprintf(reason, first.number)}}, nil
+			return &Review{Kind: "duplicate", DuplicateOf: first.id, DuplicateOfNumber: first.number,
+				Reasons: append([]string{fmt.Sprintf(reason, first.number)}, strong...), Flood: flood, stays: len(strong) > 0}, nil
 		}
 	}
-	stays := len(suspect) > 0
-	if !stays && s.settings.Review.Flood {
-		flood, err := inFlood(s, tx)
-		if err != nil {
-			return nil, err
-		}
-		if flood {
-			return &Review{Kind: "suspect", Reasons: []string{"وصل ضمن موجة طلبات غير معتادة من أرقام جديدة"}, Flood: true, stays: true}, nil
-		}
+	if len(strong) > 0 {
+		return &Review{Kind: "suspect", Reasons: strong, Flood: flood, stays: true}, nil
 	}
-	if !stays {
-		weak, err := weakSignals(s, tx, cart)
-		if err != nil || len(weak) < weakNeeded {
-			return nil, err
-		}
-		suspect = weak
+	weak, err := weakSignals(s, tx, cart)
+	if err != nil || len(weak) < weakNeeded {
+		return nil, err
 	}
-	return &Review{Kind: "suspect", Reasons: suspect, stays: stays}, nil
+	return &Review{Kind: "suspect", Reasons: weak}, nil
 }
 
 func goodRecord(o FullOrder) bool {

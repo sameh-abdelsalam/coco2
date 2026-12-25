@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -24,16 +25,15 @@ const (
 )
 
 // weakSignals returns the reasons found, in the merchant's words: never the visitor's address or
-// browser. A cart with no address came from the store's own server (a secret key): how fast it
-// ordered says nothing about the buyer.
+// browser. The cart's speed counts only where it is the buyer's own (storefront_carts.timed).
 func weakSignals(s *step, tx pgx.Tx, cart uuid.UUID) ([]string, error) {
 	o := &s.order
 	phone := customers.NormalizePhone(o.CustomerPhone)
 	var fast bool
 	var visitPhones, placePhones int
 	var again bool
-	err := tx.QueryRow(s.ctx, `WITH c AS (SELECT created_at, client_ip, user_agent FROM storefront_carts WHERE tenant_id = $1 AND id = $2)
-		SELECT COALESCE((SELECT client_ip <> '' AND NOW() - created_at < $3::interval FROM c), false),
+	err := tx.QueryRow(s.ctx, `WITH c AS (SELECT created_at, client_ip, user_agent, timed FROM storefront_carts WHERE tenant_id = $1 AND id = $2)
+		SELECT COALESCE((SELECT timed AND NOW() - created_at < $3::interval FROM c), false),
 			(SELECT COUNT(DISTINCT x.customer_phone) FROM storefront_carts x JOIN c ON x.client_ip = c.client_ip AND x.user_agent = c.user_agent
 				WHERE x.tenant_id = $1 AND x.order_id IS NOT NULL AND x.client_ip <> '' AND x.updated_at > NOW() - INTERVAL '1 hour' AND x.customer_phone <> $4),
 			(SELECT COUNT(DISTINCT o2.customer_phone_digits) FROM orders o2 WHERE o2.tenant_id = $1 AND o2.channel = 'store'
@@ -63,21 +63,24 @@ func weakSignals(s *step, tx pgx.Tx, cart uuid.UUID) ([]string, error) {
 var keyboardRows = []string{"ضصثقفغعهخحجد", "شسيبلاتنمكط", "ئءؤرلاىةوزظ", "qwertyuiop", "asdfghjkl", "zxcvbnm"}
 
 // gibberish says a name or an address was not written by a person: no letters at all, one letter
-// repeated, a slide on the keyboard, or Latin letters no word has.
+// repeated, a slide on the keyboard, or Latin letters no word has. Runs are counted inside one word:
+// «Bldg 5, Str 10» is a real address.
 func gibberish(text string) bool {
-	letters := []rune{}
-	for _, r := range strings.ToLower(text) {
-		if unicode.IsLetter(r) {
-			letters = append(letters, r)
-		}
-	}
-	if len(letters) == 0 {
+	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) })
+	if len(words) == 0 {
 		return strings.TrimSpace(text) != ""
 	}
-	distinct := map[rune]bool{}
+	if slices.ContainsFunc(words, oddWord) {
+		return true
+	}
+	letters := []rune(strings.Join(words, ""))
+	return len(letters) >= 3 && !slices.ContainsFunc(letters, func(r rune) bool { return r != letters[0] })
+}
+
+func oddWord(word string) bool {
+	letters := []rune(word)
 	same, consonants := 0, 0
 	for i, r := range letters {
-		distinct[r] = true
 		if i > 0 && letters[i-1] == r {
 			same++
 		} else {
@@ -99,5 +102,5 @@ func gibberish(text string) bool {
 			}
 		}
 	}
-	return len(letters) >= 3 && len(distinct) == 1
+	return false
 }

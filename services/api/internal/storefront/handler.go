@@ -201,7 +201,7 @@ func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent(), h.svc.timedCart(r))
 	httpx.JSON(w, http.StatusCreated, c)
 }
 
@@ -246,7 +246,7 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent(), h.svc.timedCart(r))
 	httpx.JSON(w, http.StatusOK, c)
 }
 
@@ -260,10 +260,10 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	in.Check = h.buyerCheck(r, id, in.Check)
 	if !h.checkoutAllowed(w, r, id, &in) {
 		return
 	}
-	in.Check = h.buyerCheck(r, id, in.Check)
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
 	if errors.Is(err, orders.ErrTooManyTries) {
 		h.tooMany(w, r, id, in, time.Hour)
@@ -318,7 +318,7 @@ func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart u
 	}
 	ctx, tid := r.Context(), storekeys.TenantID(r)
 	base := tid.String() + ":" + clientIP(r)
-	ok, left, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour)
+	ok, _, retry, err := h.limiter.Allow(ctx, "sf:checkout:"+base, addressTries, time.Hour)
 	if err != nil {
 		return true // Redis is down: never block a real buyer
 	}
@@ -326,13 +326,33 @@ func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart u
 		h.tooMany(w, r, cart, *in, retry)
 		return false
 	}
+	// These two count carts, not calls: a buyer who meets the picture check sends the order twice.
+	first, _, _, err := h.limiter.Allow(ctx, "sf:checkout:cart:"+tid.String()+":"+cart.String(), 1, time.Hour)
+	if err != nil {
+		return true
+	}
 	browser := sha256.Sum256([]byte(r.UserAgent()))
-	if ok, _, _, err := h.limiter.Allow(ctx, "sf:checkout:"+base+":"+hex.EncodeToString(browser[:8]), browserTries, time.Hour); err == nil && !ok {
+	if h.carts(ctx, "sf:checkout:"+base+":"+hex.EncodeToString(browser[:8]), first) > browserTries {
 		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة من جهاز واحد خلال ساعة")
-	} else if addressTries-left > addressHolds {
+	} else if h.carts(ctx, "sf:checkout:carts:"+base, first) > addressHolds {
 		in.Suspect = append(in.Suspect, "محاولات طلب كثيرة جدًا من نفس الشبكة خلال ساعة")
 	}
 	return true
+}
+
+// carts reads how many carts a counter saw this hour, after adding this one when it is new.
+func (h *Handler) carts(ctx context.Context, key string, add bool) int {
+	if add {
+		_, _, _, _ = h.limiter.Allow(ctx, key, addressTries, time.Hour)
+	}
+	c, ok := h.limiter.(interface {
+		Count(context.Context, string) (int, error)
+	})
+	if !ok {
+		return 0
+	}
+	n, _ := c.Count(ctx, key) // Redis is down: never doubt a real buyer
+	return n
 }
 
 // tooMany refuses a checkout past the limits and records it for the merchant, a few an hour: a

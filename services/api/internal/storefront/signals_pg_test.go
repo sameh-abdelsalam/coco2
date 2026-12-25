@@ -28,7 +28,7 @@ func TestWeakSignals(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.svc.setCartClient(ctx, f.tid, cart.ID, ip, "browser")
+		f.svc.setCartClient(ctx, f.tid, cart.ID, ip, "browser", true)
 		if !fast {
 			f.exec(`UPDATE storefront_carts SET created_at = NOW() - INTERVAL '3 minutes' WHERE tenant_id = $1 AND id = $2`, cart.ID)
 		}
@@ -78,7 +78,7 @@ func TestFloodIsHeld(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.svc.setCartClient(ctx, f.tid, cart.ID, fmt.Sprintf("41.1.0.%d", i%11), "browser") // a few devices, each under the hourly phones sign
+		f.svc.setCartClient(ctx, f.tid, cart.ID, fmt.Sprintf("41.1.0.%d", i%11), "browser", true) // a few devices, each under the hourly phones sign
 		f.exec(`UPDATE storefront_carts SET created_at = NOW() - INTERVAL '3 minutes' WHERE tenant_id = $1 AND id = $2`, cart.ID)
 		res, err := f.svc.Checkout(ctx, f.tid, uuid.MustParse(cart.ID), CheckoutInput{Name: "منى سمير", Phone: fmt.Sprintf("0112234%04d", i), Address: fmt.Sprintf("شارع رقم %d، مدينة نصر", i)})
 		if err != nil {
@@ -119,7 +119,7 @@ func TestBuyerCheck(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.svc.setCartClient(ctx, f.tid, cart.ID, "41.0.0.9", "browser")
+		f.svc.setCartClient(ctx, f.tid, cart.ID, "41.0.0.9", "browser", true)
 		res, err := f.svc.Checkout(ctx, f.tid, uuid.MustParse(cart.ID), CheckoutInput{Name: "asdfgh", Phone: fmt.Sprintf("0111235%04d", i),
 			Address: fmt.Sprintf("شارع النيل %d، الزمالك", i), Check: c.check, Suspect: c.suspect})
 		if c.asked {

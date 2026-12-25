@@ -86,9 +86,14 @@ function OrderCheck({ cartId, light, onDone }: { cartId: string; light: boolean;
   }, [cartId, light, finish]);
 
   useEffect(() => {
-    dialog.current?.showModal();
+    try {
+      dialog.current?.showModal();
+    } catch {
+      finish('skipped'); // a browser too old for dialogs: the order goes on
+      return;
+    }
     load();
-  }, [load]);
+  }, [load, finish]);
 
   // A picture left alone until it ends never keeps the order waiting.
   useEffect(() => {

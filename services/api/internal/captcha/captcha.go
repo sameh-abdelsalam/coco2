@@ -1,8 +1,8 @@
 // Package captcha is coco's own check at the order button (owner 2026-12-25): the buyer slides a
 // piece into the empty place of a picture. Only an order the review doubts meets it
 // (orders/review.go), and failing it never refuses an order. The right place stays on the server.
-// shortcut: a bot written for these pictures can find the hole, so it is one more layer on top of
-// the review, never the only one.
+// shortcut: a bot written for these pictures can find the hole, and blind guessing passes under half
+// the carts, so a pass lifts weak signs only (orders/review.go) and is never the only layer.
 package captcha
 
 import (
@@ -22,8 +22,8 @@ const (
 	passLives  = 10 * time.Minute // from the right answer to the order
 	countLives = time.Hour
 	tries      = 3  // on one picture
-	pictures   = 6  // for one cart in an hour
-	near       = 5  // units off the right place still counts
+	pictures   = 4  // for one cart in an hour: three to fail and one to change
+	near       = 4  // units off the right place still counts
 	workBits   = 14 // about 16,000 hashes: a blink for one buyer, a cost for a script's thousands
 )
 

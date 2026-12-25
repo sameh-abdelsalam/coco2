@@ -78,6 +78,13 @@ func TestRefusedCheckoutIsKept(t *testing.T) {
 	if n := f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND review ? 'releaseAt'`, res.OrderNumber); n != 0 {
 		t.Fatal("a script's order must wait for the merchant, never go on by itself")
 	}
+	// The same order again from the same script is a duplicate, and still waits for the merchant.
+	if res, err = checkout(in); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND review->>'kind' = 'duplicate' AND NOT review ? 'releaseAt'`, res.OrderNumber); n != 1 {
+		t.Fatal("a script's repeated order must not go on by itself")
+	}
 	if _, total, err := store.Refused(ctx, f.tid, "", 1, 30); err != nil || total != 0 {
 		t.Fatalf("after the order: %d %v", total, err)
 	}

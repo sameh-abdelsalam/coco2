@@ -190,6 +190,7 @@ erDiagram
 - `0124_job_due_lists`: **`webhooks_due`** and **`ads_due`** (`tenant_id` PK, `since`; no row security): stores with a webhook delivery or an ad event waiting. Lock-free triggers add a store on `webhook_deliveries` and `ad_events` inserts, on an endpoint switched on, on a store-channel order change and on a tracking settings change; the worker reads only these lists (`db.DueList`) instead of opening every store each pass.
 - `0125_order_review`: `orders.review`, generated `orders.uncounted` (left out of reports, ads events and the platform rating), `under_review` in the `status_view` CHECK, `sweep_due` also true for a held order with a release time, partial index `idx_orders_review`; `coco_track_outcome()` skips uncounted orders.
 - `0126_refused_checkouts`: **`refused_checkouts`** (`id` PK, `day`, `phone`, `customer_name`, `products`, `value_piasters`, `reason` blocked | busy, `tries`, `last_at`; `UNIQUE (tenant_id, day, phone)`; row security): checkouts the store refused, at most 500 rows a store a day, deleted after 30 days (worker).
+- `0128_cart_timed`: `storefront_carts.timed`: the time from the cart to the order counts as the buyer's (false for a merchant's own site or server).
 - `0127_review_signals`: indexes for the suspect order check: `idx_storefront_carts_visitor` (address, last hour, ordered carts), `idx_orders_same_address` (hash of the written address, store orders).
 
 ### 3.10 Table inventory (96 live tables at `0127`, plus `schema_migrations`)

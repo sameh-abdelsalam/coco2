@@ -14,9 +14,9 @@ import (
 // ad or a famous post brings many buyers too, each with their own device, address and pace, so the
 // number alone never decides.
 const (
-	floodFloor = 30 // fewer in ten minutes is never a flood, however quiet the store
-	floodTimes = 8  // times the store's usual ten minutes
-	floodPace  = 30 * time.Second
+	floodFloor = 30               // fewer in ten minutes is never a flood, however quiet the store
+	floodTimes = 8                // times the store's usual ten minutes
+	floodPace  = 15 * time.Second // nobody types a name, a phone and an address faster
 	usualDays  = 14
 )
 
@@ -29,7 +29,7 @@ func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	}
 	var n, devices, places, fast int
 	if err := tx.QueryRow(s.ctx, `SELECT COUNT(*), COUNT(DISTINCT CASE WHEN c.client_ip = '' THEN c.id::text ELSE c.client_ip || ' ' || c.user_agent END), COUNT(DISTINCT o.customer_address),
-			COUNT(*) FILTER (WHERE c.client_ip <> '' AND o.created_at - c.created_at < $2::interval)
+			COUNT(*) FILTER (WHERE c.timed AND o.created_at - c.created_at < $2::interval)
 		FROM storefront_carts c JOIN orders o ON o.tenant_id = $1 AND o.id = c.order_id
 		WHERE c.tenant_id = $1 AND c.order_id IS NOT NULL AND c.updated_at > NOW() - INTERVAL '10 minutes'
 			AND COALESCE(o.customer_delivered_orders, 0) = 0`, s.tid, floodPace).Scan(&n, &devices, &places, &fast); err != nil {
