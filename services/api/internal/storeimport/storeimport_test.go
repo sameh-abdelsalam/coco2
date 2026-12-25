@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -271,6 +272,28 @@ func TestEasyOrdersList(t *testing.T) {
 	wantLines(t, all, "A: =60<0 x?", "كوب: =60<0 x?")
 }
 
+// The platform's list fails: what was read is kept, a busy one leaves the store's own sitemap, and
+// with nothing else the merchant is told to try again, not that the store is empty.
+func TestEasyOrdersListFails(t *testing.T) {
+	list := "/api/v1/products?fields=slug,hidden&limit=100&sort=created_at,asc&page="
+	home := `<img src="https://cdn.easy-orders.net/x">`
+	ask := func(answers map[string]string) (response, error) {
+		answers["/"] = home
+		return web(answers).run(context.Background(), request{URL: "old.example"})
+	}
+	if out, err := ask(map[string]string{list + "1": `{"data":[{"slug":"a"}],"totalPages":3}`, list + "2": "500"}); err != nil || len(out.Todo) != 1 || out.Missed != 1 {
+		t.Errorf("half a list: %+v %v", out, err)
+	}
+	if out, err := ask(map[string]string{list + "1": "429", "/sitemap.xml": "<urlset><url><loc>https://old.example/products/a</loc></url></urlset>"}); err != nil || out.Platform != "pages" || len(out.Todo) != 1 {
+		t.Errorf("busy with a sitemap: %+v %v", out, err)
+	}
+	for _, answer := range []string{"429", "500"} {
+		if _, err := ask(map[string]string{list + "1": answer}); !errors.Is(err, errFailing) {
+			t.Errorf("list answers %s: %v", answer, err)
+		}
+	}
+}
+
 func TestProductPages(t *testing.T) {
 	at, _ := url.Parse("https://old.example/products/x")
 	cases := map[string]struct{ page, want string }{
@@ -389,6 +412,15 @@ func TestRealStoreSurprises(t *testing.T) {
 	links, _ := productLinks([]string{"https://old.example/en/brand/3-x", "https://old.example/en/mouse/3907-a-b.html", "https://old.example/ar/mouse/3907-a-b.html", "https://old.example/en/12-mice"})
 	if len(links) != 1 || links[0] != "https://old.example/ar/mouse/3907-a-b.html" {
 		t.Errorf("PrestaShop links %q", links)
+	}
+	links, _ = productLinks([]string{"https://old.example/12-piece-dinner-set.html", "https://old.example/blue-mug.html", "https://old.example/steel-pan.html"})
+	if len(links) != 3 {
+		t.Errorf("a name that starts with a number hid the others: %q", links)
+	}
+	h = web(map[string]string{"/": "x", "/sitemap.xml": `<ns0:sitemapindex><ns0:sitemap><ns0:loc>https://old.example/m.xml</ns0:loc></ns0:sitemap></ns0:sitemapindex>`,
+		"/m.xml": `<ns0:url><ns0:loc>https://old.example/i.php?product_id=5&amp;x=1</ns0:loc><image:loc>https://old.example/products/a.jpg</image:loc></ns0:url><loc><![CDATA[https://old.example/i.php?product_id=6&currency=EGP]]></loc>`})
+	if out, err := h.run(context.Background(), request{URL: "old.example"}); err != nil || !slices.Equal(out.Todo, []string{"https://old.example/i.php?product_id=5&x=1\nhttps://old.example/i.php?product_id=6&currency=EGP"}) {
+		t.Errorf("prefixed list: %q %v", out.Todo, err)
 	}
 	if got := oneLine("خضار\u200b  \u2068وفاكهة\u2069 "); got != "خضار وفاكهة" {
 		t.Errorf("unseen marks stay: %q", got)

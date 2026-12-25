@@ -1,7 +1,6 @@
 package storeimport
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"html"
@@ -17,7 +16,8 @@ import (
 const maxSitemaps = 30
 
 var (
-	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/\d+-[^/]+\.html$|/منتج`)
+	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/منتج`)
+	prestaLink  = regexp.MustCompile(`/\d+-[^/]+\.html$`)
 	productID   = regexp.MustCompile(`(?:^|&)product_id=\d`)
 	productMap  = regexp.MustCompile(`(?i)product`)
 	otherMap    = regexp.MustCompile(`(?i)product[-_]?(cat|tag|brand)|categor|image`)
@@ -84,8 +84,11 @@ func (b *batch) tasks(links []string) {
 }
 
 // mapLoc is an address in a sitemap. It is found as text, not read as XML, so a list that is cut or
-// badly written still gives what it has.
-var mapLoc = regexp.MustCompile(`<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)`)
+// badly written still gives what it has: its prefix (image: is a picture), the CDATA mark, the text.
+var (
+	mapLoc   = regexp.MustCompile(`<(?:([\w.-]+):)?loc>\s*(<!\[CDATA\[)?\s*([^<\]]+)`)
+	mapIndex = regexp.MustCompile(`<(?:[\w.-]+:)?sitemapindex`)
+)
 
 // sitemapLinks reads the store's sitemap and the ones it lists (the products' own ones when named);
 // missed counts the listed ones that did not open.
@@ -128,10 +131,16 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 			if a.cut {
 				missed++
 			}
-			isIndex := bytes.Contains(a.body, []byte("<sitemapindex"))
+			isIndex := mapIndex.Match(a.body)
 			var all, products []string
 			for _, m := range mapLoc.FindAllSubmatch(a.body, -1) {
-				loc := html.UnescapeString(strings.TrimSpace(string(m[1])))
+				if prefix := string(m[1]); prefix == "image" || prefix == "video" {
+					continue
+				}
+				loc := strings.TrimSpace(string(m[3]))
+				if len(m[2]) == 0 { // CDATA is written as it is
+					loc = html.UnescapeString(loc)
+				}
 				if !isIndex {
 					if own, ok := s.own(loc); ok {
 						links = append(links, own)
@@ -165,7 +174,7 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 // product twice, and the Arabic page is the one kept. A store whose addresses tell nothing gives
 // them all: a page without a product adds nothing.
 func productLinks(links []string) (out []string, cut bool) {
-	var all, products []string
+	var all, products, presta []string
 	for _, l := range links {
 		u, err := url.Parse(l)
 		if err != nil || u.Path == "" || u.Path == "/" {
@@ -174,7 +183,12 @@ func productLinks(links []string) (out []string, cut bool) {
 		all = append(all, l)
 		if productLink.MatchString(u.Path) || productID.MatchString(u.RawQuery) {
 			products = append(products, l)
+		} else if prestaLink.MatchString(u.Path) {
+			presta = append(presta, l)
 		}
+	}
+	if len(products) == 0 && len(presta)*2 >= len(all) {
+		products = presta // PrestaShop; a few such names in another store tell nothing
 	}
 	if len(products) == 0 {
 		products = all

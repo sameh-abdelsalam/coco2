@@ -138,7 +138,7 @@ func open(ctx context.Context, s *site) (response, error) {
 			if errors.Is(err, errLimited) {
 				return response{}, err
 			}
-			if errors.Is(err, errBlocked) && r.signed(body) {
+			if (errors.Is(err, errBlocked) || errors.Is(err, errFailing)) && r.signed(body) {
 				failed = err
 			}
 			continue

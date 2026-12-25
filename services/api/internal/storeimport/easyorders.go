@@ -2,6 +2,7 @@ package storeimport
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -24,10 +25,6 @@ func readEasy(ctx context.Context, s *site, task string) (batch, error) {
 			return batch{}, err
 		}
 		req.Header.Set("Origin", s.base.String())
-		a, err := s.do(req, maxPage)
-		if err != nil {
-			return batch{}, err
-		}
 		var in struct {
 			Data []struct {
 				Slug   string
@@ -35,8 +32,19 @@ func readEasy(ctx context.Context, s *site, task string) (batch, error) {
 			} `json:"data"`
 			Pages int `json:"totalPages"`
 		}
-		if err := decode(a.body, &in); err != nil {
+		a, err := s.do(req, maxPage)
+		if err == nil {
+			err = decode(a.body, &in)
+		}
+		if err != nil && len(links) > 0 {
+			out.missed++ // what was read is kept, and the merchant is told it is not all
+			break
+		}
+		if err == errNotStore || err == errBlocked {
 			return batch{}, err
+		}
+		if err != nil {
+			return batch{}, errFailing // busy or slow is the platform's own server, not the store: its sitemap is still tried
 		}
 		for _, p := range in.Data {
 			if p.Slug != "" && !p.Hidden {
