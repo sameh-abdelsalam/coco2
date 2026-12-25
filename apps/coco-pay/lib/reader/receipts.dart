@@ -119,7 +119,7 @@ class Receipt {
 
 /// A message from a chosen sender that no template reads (the wording is new or changed).
 class Unread {
-  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms', this.subId = -1});
+  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms', this.subId = -1, this.late = false});
   final String sender;
   final String body;
   final DateTime receivedAt;
@@ -131,10 +131,10 @@ class Unread {
   /// The SIM an SMS arrived on (-1 for a notification or when the phone does not say).
   final int subId;
 
-  /// The same message caught twice (a notification posted again) is one waiting message.
-  String get key => '$sender|$source|${receivedAt.millisecondsSinceEpoch}|$body';
+  /// Read from the phone's own SMS inbox, not as it arrived.
+  final bool late;
 
-  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId};
+  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId, if (late) 'late': true};
   factory Unread.fromJson(Map m) => Unread(
         sender: '${m['sender']}',
         body: '${m['body']}',
@@ -142,16 +142,22 @@ class Unread {
         center: '${m['center'] ?? ''}',
         source: '${m['source'] ?? 'sms'}',
         subId: (m['subId'] as num?)?.toInt() ?? -1,
+        late: m['late'] == true,
       );
 }
 
 class ReceiptLog {
   static const _receiptsKey = 'coco_receipts';
   static const _unreadKey = 'coco_unread';
+  static const _seenKey = 'coco_sms_seen';
   static const _max = 300;
 
   List<Receipt> receipts = [];
   List<Unread> unread = [];
+
+  /// Up to when the phone's own SMS inbox was read; set at the first pass, so nothing older than
+  /// the sign-in is ever read. null only before that pass.
+  DateTime? seenTo;
 
   /// Reads both lists fresh from the phone (the other isolate may have written them).
   static Future<ReceiptLog> load() async {
@@ -181,6 +187,8 @@ class ReceiptLog {
 
     log.receipts = entries(p.getString(_receiptsKey), Receipt.fromJson);
     log.unread = entries(p.getString(_unreadKey), Unread.fromJson);
+    final seen = p.getInt(_seenKey);
+    log.seenTo = seen == null ? null : DateTime.fromMillisecondsSinceEpoch(seen);
     return log;
   }
 
@@ -197,12 +205,14 @@ class ReceiptLog {
     if (unread.length > _max) unread = unread.sublist(unread.length - _max);
     await p.setString(_receiptsKey, jsonEncode(receipts.map((x) => x.toJson()).toList()));
     await p.setString(_unreadKey, jsonEncode(unread.map((x) => x.toJson()).toList()));
+    if (seenTo != null) await p.setInt(_seenKey, seenTo!.millisecondsSinceEpoch);
   }
 
   static Future<void> clear() async {
     final p = await SharedPreferences.getInstance();
     await p.remove(_receiptsKey);
     await p.remove(_unreadKey);
+    await p.remove(_seenKey);
   }
 }
 

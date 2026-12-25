@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coco_pay/api/api_client.dart';
 import 'package:coco_pay/reader/background.dart';
@@ -89,12 +92,12 @@ void main() {
     final known = <String>{};
     final reader = Reader(readAuth: () async => null);
     // The wallet SIM was replaced: subId 9 is not the chosen SIM.
-    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026), subId: 9), 'vodafone_cash'), isTrue);
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026), subId: 9)), isTrue);
     expect(log.receipts.single.suspect, isTrue);
     expect(log.receipts.single.channel, 'vodafone_cash');
     // A bank app notification never takes the wallet SIM's channel.
     expect(
-      reader.takeReceipt(setup, log, known, Unread(sender: 'CIB', body: body, receivedAt: DateTime.utc(2026), source: 'notification'), 'vodafone_cash'),
+      reader.takeReceipt(setup, log, known, Unread(sender: 'CIB', body: body, receivedAt: DateTime.utc(2026), source: 'notification')),
       isTrue,
     );
     expect(log.receipts.last.channel, 'instapay');
@@ -120,9 +123,89 @@ void main() {
       ];
     final known = {for (final r in log.receipts) r.key};
     final reader = Reader(readAuth: () async => null);
-    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026)), 'vodafone_cash'), isTrue);
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026))), isTrue);
     expect(log.receipts.single.state, ReceiptState.waiting);
     expect(log.receipts.single.error, '');
+  });
+
+  const received = 'تم استلام مبلغ 450.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه';
+  SetupStore marked({String center = ''}) {
+    final t = tokenize(received);
+    return SetupStore()
+      ..senders = const ['VF-Cash']
+      ..templates = [
+        ReceiptTemplate.fromTaps('VF-Cash', received, t.indexOf('450.00'), t.indexOf('012345678901'), t.indexOf('01012345678'), center)!,
+      ];
+  }
+
+  test('a message read again from the phone inbox counts once and never clears a suspect receipt', () {
+    final setup = marked(center: '+201099900000');
+    final reader = Reader(readAuth: () async => null);
+    final log = ReceiptLog();
+    final known = <String>{};
+    Unread sms(String center, {bool late = true}) => Unread(sender: 'VF-Cash', body: received, receivedAt: DateTime.utc(2026), center: center, late: late);
+    // Arrived through another message center, then read again with none and with the right one.
+    reader.takeReceipt(setup, log, known, sms('+201288800000', late: false));
+    reader.takeReceipt(setup, log, known, sms(''));
+    reader.takeReceipt(setup, log, known, sms('+201099900000'));
+    expect(log.receipts.single.suspect, isTrue);
+    // Missed as it arrived: trusted with its center, suspect without one.
+    final missed = ReceiptLog(), blind = ReceiptLog();
+    reader.takeReceipt(setup, missed, {}, sms('00201099900000'));
+    reader.takeReceipt(setup, blind, {}, sms(''));
+    expect(missed.receipts.single.suspect, isFalse);
+    expect(blind.receipts.single.suspect, isTrue);
+    // The same when it first waited for its template, saved and read back in between.
+    final waited = ReceiptLog();
+    reader.takeReceipt(setup, waited, {}, Unread.fromJson(sms('').toJson()));
+    expect(waited.receipts.single.suspect, isTrue);
+    // A wording no template reads waits once, whatever time each copy carries.
+    final odd = ReceiptLog();
+    for (final at in [DateTime.utc(2026), DateTime.utc(2026, 2)]) {
+      reader.addUnread(odd, Unread(sender: 'VF-Cash', body: 'رسالة جديدة 55', receivedAt: at));
+    }
+    expect(odd.unread, hasLength(1));
+  });
+
+  test('a pass saves what it read before the queue lets it go, and reads what was missed', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final setup = marked();
+    SharedPreferences.setMockInitialValues({});
+    await setup.chooseSenders(setup.senders);
+    await setup.addTemplate(setup.templates.single);
+    final asked = <String>[];
+    var savedAtDrop = '';
+    List<Map> inbox = [], missed = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('coco/bg'), (call) async {
+      asked.add(call.method);
+      switch (call.method) {
+        case 'readInbox':
+          return inbox;
+        case 'dropInbox':
+          expect((call.arguments as Map)['ids'], ['m1']);
+          savedAtDrop = (await SharedPreferences.getInstance()).getString('coco_receipts') ?? '';
+          inbox = [];
+          return null;
+        case 'smsSince':
+          return missed;
+      }
+      return null;
+    });
+    Map sms(String id, String ref) =>
+        {'id': id, 'address': 'VF-Cash', 'body': received.replaceFirst('012345678901', ref), 'date': DateTime.now().millisecondsSinceEpoch, 'source': 'sms'};
+    final reader = Reader(readAuth: () async => null);
+    inbox = [sms('m1', '012345678901')];
+    await reader.run();
+    expect(savedAtDrop, contains('012345678901'));
+    expect(asked, isNot(contains('smsSince'))); // the first pass reads nothing older than the sign-in
+    missed = [sms('', '012345678901'), sms('', '999988887777')];
+    await reader.run();
+    final log = await ReceiptLog.load();
+    expect(log.receipts.map((r) => r.reference), unorderedEquals(['012345678901', '999988887777']));
+  });
+
+  test('the version sent to the server is the one built', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
   });
 
   test('one damaged saved entry does not stop the log loading', () async {
