@@ -52,7 +52,9 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
   };
 
   const handleAddToCart = async () => {
-    if (await add('add')) showToast('تمت الإضافة للسلة بنجاح', 'success');
+    if (!(await add('add'))) return;
+    setPicked(null); // that choice is in the cart now: buy now after it keeps the cart's quantity
+    showToast('تمت الإضافة للسلة بنجاح', 'success');
   };
 
   const handleBuyNow = async () => {

@@ -94,4 +94,12 @@ test('buy now never piles up, and keeps the quantity already in the cart', async
   await expect(quantity).toHaveText('2');
   await buyNow();
   await expect(quantity).toHaveText('2');
+  // Two more chosen on the product page and added, then buy now there: 4 stay 4, not 2.
+  await row.locator('button:not([aria-hidden])').first().click();
+  await page.locator('button[aria-label="زيادة الكمية"]').click();
+  await page.locator('[data-coco-part="form-add"]').click();
+  await expect(page.getByText(ar('تمت الإضافة للسلة بنجاح'))).toBeVisible();
+  await page.locator('[data-coco-part="form-buy"]').click();
+  await page.getByRole('button', { name: ar('الرجوع إلى المنتجات') }).click();
+  await expect(quantity).toHaveText('4');
 });

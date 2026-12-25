@@ -20,6 +20,7 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
+import { settingsStore } from '@/lib/settings-store';
 import { categoriesStore, deleteCategories, type Category, type CategoryStatus } from '@/lib/categories-store';
 import { productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
@@ -32,6 +33,7 @@ export const CategoriesManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const [categories] = useCollection(categoriesStore);
   const [products] = useCollection(productsStore);
+  useCollection(settingsStore); // the low stock limit lives there: redraw when it changes
 
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
