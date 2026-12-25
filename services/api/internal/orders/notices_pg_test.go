@@ -43,3 +43,33 @@ func TestOrderNoticesOnlyWithoutMember(t *testing.T) {
 		t.Fatalf("a member's cancel made %d notices", n)
 	}
 }
+
+// Every change that happens without a member rings its own kind once; the same status again rings nothing.
+func TestOrderNoticeOfEveryKind(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ring := func(before, after FullOrder) {
+		t.Helper()
+		if err := db.WithTenantTx(context.Background(), pool, tid, func(tx pgx.Tx) error {
+			return orderNotices(context.Background(), tx, tid, Actor{Name: "الشحن"}, false, before, after)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for view, kind := range map[string]string{"cancelled_auto": "order_cancelled", "delivered": "order_delivered",
+		"delivery_refused": "order_returned", "lost": "order_failed"} {
+		after := FullOrder{ID: "o1", OrderNumber: "OR-1", StatusView: view}
+		ring(FullOrder{StatusView: "shipped"}, after)
+		ring(after, after)
+		if n := noticeCount(t, s, tid, kind); n != 1 {
+			t.Errorf("%s: %d notices of %s, want 1", view, n, kind)
+		}
+	}
+	paid := FullOrder{ID: "o1", OrderNumber: "OR-1", StatusView: "delivered", PaymentStatus: "paid"}
+	ring(FullOrder{StatusView: "delivered", PaymentStatus: "unpaid"}, paid)
+	ring(paid, paid)
+	if n := noticeCount(t, s, tid, "order_paid"); n != 1 {
+		t.Errorf("%d paid notices, want 1", n)
+	}
+}
