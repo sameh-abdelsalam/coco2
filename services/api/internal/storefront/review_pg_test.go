@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"context"
+	"net/url"
 	"testing"
 	"time"
 
@@ -53,7 +54,7 @@ func TestRepeatedCheckoutIsHeld(t *testing.T) {
 		t.Fatal("a held order's cart was counted as recovered")
 	}
 	store := orders.NewStore(f.pool)
-	list, err := store.List(ctx, f.tid, orders.ListParams{Review: "waiting", Number: res.OrderNumber, Page: 1, Limit: 10})
+	list, err := store.List(ctx, f.tid, orders.ParseListParams(url.Values{"review": {"waiting"}, "number": {res.OrderNumber}}, time.Now(), time.UTC))
 	if err != nil || len(list.Orders) != 1 {
 		t.Fatalf("held order: %d %v", len(list.Orders), err)
 	}
