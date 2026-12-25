@@ -19,7 +19,7 @@ setting, not something in this repo; merging into `main` deploys.
 
 `e2e.yml` (every pull request): Playwright on the real API, worker, PostgreSQL, Redis and dashboard:
 accounts, orders, returns, reports equal real orders to the piaster, parallel deliveries keep stock and
-amounts exact, store isolation, wrong input and double submit never a server error (`e2e/`).
+amounts exact, store isolation, wrong input and double submit never a server error, and every dashboard and store page on a phone, a tablet and a computer: nothing sticks out of the screen, no serious accessibility fault by axe (`screens.spec.ts`, 2026-12-25) (`e2e/`).
 
 ## 2. Other runs
 
