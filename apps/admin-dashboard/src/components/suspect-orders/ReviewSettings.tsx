@@ -28,12 +28,18 @@ export function ReviewSettings() {
                 label="مراجعة الطلب المكرر"
                 description="طلب ثانٍ من نفس الرقم وبنفس المنتجات خلال 24 ساعة."
               />
+              <Switch
+                checked={f.reviewFlood ?? true}
+                onChange={(v) => set({ reviewFlood: v })}
+                label="مراجعة موجات الطلبات غير المعتادة"
+                description="عدد كبير ومفاجئ من الطلبات المتشابهة من أرقام جديدة خلال 10 دقائق. تبقى هذه الطلبات قيد المراجعة حتى يُتخذ قرار، ولا تُرسل لها رسائل تأكيد."
+              />
               <Field label="مدة المراجعة" hint="من 1 إلى 72 ساعة. بعدها يبدأ تأكيد الطلب تلقائيًا إذا لم يُتخذ قرار." className="max-w-sm">
                 <UnitInput integer unit="ساعة" value={String(f.reviewHours ?? 2)} onChange={(v) => set({ reviewHours: Number(v) || 0 })} />
               </Field>
             </div>
           </Collapse>
-          <SectionActions saveLabel="حفظ إعدادات المراجعة" section={partOf('orderFlow')('review', ['reviewOn', 'reviewDuplicates', 'reviewHours'])} />
+          <SectionActions saveLabel="حفظ إعدادات المراجعة" section={partOf('orderFlow')('review', ['reviewOn', 'reviewDuplicates', 'reviewFlood', 'reviewHours'])} />
         </>
       )}
     </Card>

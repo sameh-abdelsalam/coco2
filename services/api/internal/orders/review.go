@@ -31,6 +31,8 @@ type Review struct {
 	DuplicateOfNumber string `json:"duplicateOfNumber,omitempty"`
 	// ReleaseAt: the order goes on by itself then; empty waits for the merchant.
 	ReleaseAt string `json:"releaseAt,omitempty"`
+	// Flood: held in a wave of orders (flood.go), so it rings no bell of its own.
+	Flood bool `json:"flood,omitempty"`
 
 	stays bool // never goes on by itself: a script's orders wait for the merchant
 }
@@ -84,6 +86,9 @@ func screen(s *step, suspect []string, cart uuid.UUID) error {
 	}
 	if found != nil {
 		s.hold(*found)
+		if found.Flood {
+			return tellFlood(s)
+		}
 	}
 	return nil
 }
@@ -104,6 +109,15 @@ func suspicion(s *step, tx pgx.Tx, suspect []string, cart uuid.UUID) (*Review, e
 		}
 	}
 	stays := len(suspect) > 0
+	if !stays && s.settings.Review.Flood {
+		flood, err := inFlood(s, tx)
+		if err != nil {
+			return nil, err
+		}
+		if flood {
+			return &Review{Kind: "suspect", Reasons: []string{"وصل ضمن موجة طلبات غير معتادة من أرقام جديدة"}, Flood: true, stays: true}, nil
+		}
+	}
 	if !stays {
 		weak, err := weakSignals(s, tx, cart)
 		if err != nil || len(weak) < weakNeeded {

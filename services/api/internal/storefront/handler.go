@@ -92,7 +92,7 @@ func private(next http.Handler) http.Handler {
 func (h *Handler) limit(name string, n int, window time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if h.limiter != nil {
+			if h.limiter != nil && visitorIP(r) != "" {
 				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + clientIP(r) // address only: the port changes every connection
 				if ok, _, retry, err := h.limiter.Allow(r.Context(), key, n, window); err == nil && !ok {
 					w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
@@ -195,7 +195,7 @@ func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent())
 	httpx.JSON(w, http.StatusCreated, c)
 }
 
@@ -240,7 +240,7 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, visitorIP(r), r.UserAgent())
 	httpx.JSON(w, http.StatusOK, c)
 }
 
@@ -306,7 +306,7 @@ const (
 )
 
 func (h *Handler) checkoutAllowed(w http.ResponseWriter, r *http.Request, cart uuid.UUID, in *CheckoutInput) bool {
-	if h.limiter == nil {
+	if h.limiter == nil || visitorIP(r) == "" {
 		return true
 	}
 	ctx, tid := r.Context(), storekeys.TenantID(r)
@@ -346,7 +346,7 @@ const phonesPerAddress = 30
 
 // phoneAllowed counts a phone the first time this address uses it in the hour; false answers 429.
 func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPatch) bool {
-	if h.limiter == nil || p.Phone == nil || strings.TrimSpace(*p.Phone) == "" {
+	if h.limiter == nil || visitorIP(r) == "" || p.Phone == nil || strings.TrimSpace(*p.Phone) == "" {
 		return true
 	}
 	base := "sf:cartphone:" + storekeys.TenantID(r).String() + ":" + clientIP(r)
@@ -359,4 +359,13 @@ func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPat
 		return false
 	}
 	return true
+}
+
+// visitorIP is the buyer's address, or "" when the store's own server calls with its secret key:
+// all its buyers would share that one address, so it is never counted against them.
+func visitorIP(r *http.Request) string {
+	if c, _ := storekeys.FromContext(r.Context()); c.Kind == storekeys.Secret {
+		return ""
+	}
+	return clientIP(r)
 }

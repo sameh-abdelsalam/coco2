@@ -205,9 +205,11 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		if orders.Held(view.FullOrder) {
 			title, link = "طلب قيد المراجعة: ", "/suspect-orders"
 		}
-		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, title+view.OrderNumber,
-			name+"، "+cart.Totals.Total.Format(), link, "order:"+view.ID+":created"); err != nil {
-			return err
+		if view.Review == nil || !view.Review.Flood { // a wave rings once, for all of it
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, title+view.OrderNumber,
+				name+"، "+cart.Totals.Total.Format(), link, "order:"+view.ID+":created"); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
 			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, step = 'payment', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,

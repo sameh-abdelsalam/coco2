@@ -61,3 +61,35 @@ func TestWeakSignals(t *testing.T) {
 }
 
 const phonesOneVisitTest = 6 // one past orders.phonesOneVisit
+
+// A wave of alike orders from new numbers is held for the merchant, with one bell for all of it.
+func TestFloodIsHeld(t *testing.T) {
+	f := newRecoveryStore(t)
+	f.sells(t)
+	f.exec(`UPDATE product_variants SET stock = 1000 WHERE tenant_id = $1`)
+	ctx := context.Background()
+	last := ""
+	for i := range 32 {
+		items, gov := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}, "القاهرة"
+		cart, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Governorate: &gov})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.svc.setCartClient(ctx, f.tid, cart.ID, fmt.Sprintf("41.1.0.%d", i%11), "browser") // a few devices, each under the hourly phones sign
+		f.exec(`UPDATE storefront_carts SET created_at = NOW() - INTERVAL '3 minutes' WHERE tenant_id = $1 AND id = $2`, cart.ID)
+		res, err := f.svc.Checkout(ctx, f.tid, uuid.MustParse(cart.ID), CheckoutInput{Name: "منى سمير", Phone: fmt.Sprintf("0112234%04d", i), Address: fmt.Sprintf("شارع رقم %d، مدينة نصر", i)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = res.OrderNumber
+		if i == 28 && f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND review IS NOT NULL`) != 0 {
+			t.Fatal("held before the wave")
+		}
+	}
+	if f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND status_view = 'under_review' AND review->>'flood' = 'true' AND review->>'releaseAt' IS NULL`, last) != 1 {
+		t.Fatal("the wave's last order must wait for the merchant")
+	}
+	if n := f.count(`SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND ref LIKE 'flood:%'`); n < 1 || n > 2 { // two when the hour turns
+		t.Fatalf("flood bells %d", n)
+	}
+}

@@ -35,6 +35,9 @@ rmem=$(redis-cli -a "$rpass" --no-auth-warning info memory 2>/dev/null | awk -F:
 # Server errors in the last 5000 requests: more than 50 and over 5% means something fails.
 read -r total errs < <(tail -n 5000 /var/log/nginx/access.log | awk '{n++; if($9 ~ /^5/) e++} END{print n+0, e+0}')
 [ "$errs" -le 50 ] || [ $(( errs * 100 / (total > 0 ? total : 1) )) -le 5 ] || problems+=("أخطاء من السيرفر: $errs من آخر $total طلب")
+# Waves of suspect orders in several stores at once (orders/flood.go rings one bell an hour per store).
+waves=$(sudo -u postgres psql -d coco -tAc "SELECT count(DISTINCT tenant_id) FROM notifications WHERE ref LIKE 'flood:%' AND created_at > now() - interval '1 hour'" 2>/dev/null || echo 0)
+[ "${waves:-0}" -lt 3 ] || problems+=("موجات طلبات غير معتادة في $waves متاجر خلال ساعة")
 disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 [ "$disk" -lt 85 ] || problems+=("مساحة القرص ممتلئة بنسبة $disk%")
 [ "$(age /var/backups/coco/LAST_OK)" -lt 10800 ] || problems+=("لم تنجح نسخة احتياطية منذ أكثر من 3 ساعات")

@@ -23,7 +23,9 @@ const (
 	placeLetters   = 12              // a shorter address («الدقي») is many people's
 )
 
-// weakSignals returns the reasons found, in the merchant's words: never the visitor's address or browser.
+// weakSignals returns the reasons found, in the merchant's words: never the visitor's address or
+// browser. A cart with no address came from the store's own server (a secret key): how fast it
+// ordered says nothing about the buyer.
 func weakSignals(s *step, tx pgx.Tx, cart uuid.UUID) ([]string, error) {
 	o := &s.order
 	phone := customers.NormalizePhone(o.CustomerPhone)
@@ -31,7 +33,7 @@ func weakSignals(s *step, tx pgx.Tx, cart uuid.UUID) ([]string, error) {
 	var visitPhones, placePhones int
 	var again bool
 	err := tx.QueryRow(s.ctx, `WITH c AS (SELECT created_at, client_ip, user_agent FROM storefront_carts WHERE tenant_id = $1 AND id = $2)
-		SELECT COALESCE((SELECT NOW() - created_at < $3::interval FROM c), false),
+		SELECT COALESCE((SELECT client_ip <> '' AND NOW() - created_at < $3::interval FROM c), false),
 			(SELECT COUNT(DISTINCT x.customer_phone) FROM storefront_carts x JOIN c ON x.client_ip = c.client_ip AND x.user_agent = c.user_agent
 				WHERE x.tenant_id = $1 AND x.order_id IS NOT NULL AND x.client_ip <> '' AND x.updated_at > NOW() - INTERVAL '1 hour' AND x.customer_phone <> $4),
 			(SELECT COUNT(DISTINCT o2.customer_phone_digits) FROM orders o2 WHERE o2.tenant_id = $1 AND o2.channel = 'store'
