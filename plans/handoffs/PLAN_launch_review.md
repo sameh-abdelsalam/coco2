@@ -32,7 +32,10 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 
 - Editing an order that used a percent code keeps the agreed discount amount (110 stays 110 when the pieces are halved): keep, or count the percent again?
 
+- May I delete the second staging test store (link `hazf`, made by me to prove two stores cannot reach each other)? The delete window was opened and cancelled; the delete itself has tests.
+
 ## Progress log
 - 2026-12-25: S1 to S8 live. Walk so far: sign-up, category, product, shipping, cash on delivery, store order, confirm to deliver, WhatsApp confirm, suspect orders, refuse, return, exchange, lost, collections, refund, receiving pieces; the profit worked out by hand matched (230).
 - 2026-12-25: #241 live. Limited member walked on staging: areas right, server refuses the rest (403); extra buttons hidden in #243.
 - 2026-12-25: by hand on staging, right: password reset, order import (bad rows refused, Arabic digits, formula and script text harmless), bulk confirm / prepare / ship, courier sheet, waybills, export, order edit, every report tab against the money lines. Wording fixed in #242.
+- 2026-12-25: #242 merged (c0bfbef4). #244 `fix/staging-walk-2` open. By hand on staging, right: platform panel (first sign-in, wrong code, stop, restart, hand plan 6+1 and 9+3 months, prices, block, unblock, design request and answer), store settings, confirmation settings, damaged goods with stock back after repair. A second store reached none of the first one's records (17 direct tries: 404, 422 or empty).
