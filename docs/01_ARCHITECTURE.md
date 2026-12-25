@@ -134,7 +134,7 @@ Orders, stock in a cart or checkout, payments and permissions are never answered
 | Store page memory | Settings, categories, products (`coco/store-data.ts`) | the visit | a live event, or every 2 minutes without a connection |
 | API memory | Store's public catalog and settings (`storefront/cache.go`) | 1 minute at most; 10 seconds while Redis is down | the store's version in Redis grows |
 | API memory | Store key and address (`storekeys`) | 30 seconds | time |
-| API memory | Home, money and store reports (`reports/handler.go`); never the profit report | 1 minute at most; not kept while Redis is down | the store's version in Redis grows |
+| API memory | Home and store reports (`reports/handler.go`); never the money or profit report | 20 seconds at most; not kept while Redis is down | the store's version in Redis grows |
 | API memory | A store's usual number of orders (`orders/flood.go`) | 10 minutes | time |
 | Redis | Rate limits, sign-up codes, live event streams, store versions | their own expiry | expiry |
 
