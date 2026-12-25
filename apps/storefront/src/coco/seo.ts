@@ -83,11 +83,19 @@ function breadcrumbLd(items: { name: string; url: string }[]) {
   };
 }
 
+/** The store's logo is the icon of the browser tab. */
+function setIcon(logo: string | undefined) {
+  if (!logo) return;
+  const link = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }));
+  link.href = absolute(logo);
+}
+
 /** Sets the description, canonical address, link preview and structured data of the open page. */
 export function applyPageSeo(view: StoreView, productId: string | null, categoryId: string | null, homeUrl: string) {
   const cfg = storeConfig();
   const store = cfg?.store.name || 'المتجر';
   const url = canonicalHere();
+  setIcon(cfg?.store.logo);
   const home = { name: store, url: homeUrl };
   // Only what this store really offers: no cash-on-delivery or every-governorate promise
   // for a store that never turned them on.
@@ -149,6 +157,7 @@ export function applyLandingSeo(title: string, description: string, productId: s
   const cfg = storeConfig();
   const store = cfg?.store.name || 'المتجر';
   const url = canonicalHere();
+  setIcon(cfg?.store.logo);
   const p = productId ? byIdOrSlug(apiProducts(), productId) : undefined;
   const text = clip(description || p?.storePage?.seoDescription || p?.description || cfg?.store.bio || title);
   document.title = `${title} | ${store}`;

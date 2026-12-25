@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Building2, Plus, Settings2, Trash2 } from 'lucide-react';
+import { AlertTriangle, Building2, Phone, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
 import { cocoPayApp, isTransferId } from '@/lib/coco-pay';
@@ -89,6 +89,16 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
               الإعدادات
             </button>
           )}
+          {app.settings.contactPhone && (
+            <a
+              href={`tel:${app.settings.contactPhone}`}
+              title={`اتصال: ${app.settings.contactPhone}`}
+              aria-label={`الاتصال: ${app.name}`}
+              className="motion-micro w-9 h-9 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] flex items-center justify-center"
+            >
+              <Phone className="w-4 h-4" />
+            </a>
+          )}
           {onDelete && app.installed && (
             <button
               type="button"
@@ -126,7 +136,7 @@ export const PaymentAppsPage: React.FC = () => {
 
 const SHIPPING_TABS = [
   { id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 },
-  { id: 'settings', to: '/shipping?view=settings', label: 'إعدادات الشحن', icon: Settings2 },
+  { id: 'settings', to: '/shipping?view=settings', label: 'الإعدادات', icon: Settings2 },
 ] as const;
 
 /** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. A settings tab holds the policy text (2026-12-17). */

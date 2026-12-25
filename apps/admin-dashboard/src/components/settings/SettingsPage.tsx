@@ -28,7 +28,7 @@ const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /** Settings with an inner side navigation; the tab comes from the URL (/settings/<tab>). */
 export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
-  const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, errors, show, partOf } = useSettingsDraft();
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
     void prefetchApprovalStatus();
@@ -51,6 +51,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         <StoreSettings
           errors={errors}
           s={draft.store}
+          was={saved.store}
           set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
           section={partOf('store')}
           validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}

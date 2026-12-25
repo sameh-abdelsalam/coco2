@@ -13,7 +13,8 @@ const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
 describe('settings drafts survive the server read', () => {
   it('recovery messages stay locked until the server setting is read', () => {
     const s = read('components/abandoned-carts/RecoveryMessagesCard.tsx');
-    expect(s).toContain('ok={whatsappConnected && loaded}');
+    expect(s).toContain('const locked = !whatsappConnected || !loaded;');
+    expect(s.match(/locked={locked}/g)).toHaveLength(3);
     expect(s).toContain('if (!touched.current) setDraft');
   });
 

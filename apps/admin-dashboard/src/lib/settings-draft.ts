@@ -53,11 +53,26 @@ export function useSettingsDraft() {
     },
   });
 
+  /** A container whose fields sit in more than one group (the trusted customer: `confirmation` and `orderFlow`). */
+  const partsOf = (id: string, parts: { [G in keyof Settings]?: (keyof Settings[G])[] }, validate?: () => boolean) =>
+    sectionSave(
+      id,
+      (from, onto) => {
+        const next = { ...onto } as Record<string, unknown>;
+        for (const [group, keys] of Object.entries(parts)) {
+          const source = from[group as keyof Settings] as unknown as Record<string, unknown>;
+          next[group] = { ...(next[group] as object), ...Object.fromEntries((keys as string[]).map((k) => [k, source[k]])) };
+        }
+        return next as unknown as Settings;
+      },
+      validate,
+    );
+
   /** A container inside one group of the settings (`store`, `tracking`, `orderFlow`, `confirmation`). */
   const partOf =
     <G extends keyof Settings>(group: G): SectionOf<Settings[G]> =>
     (id, keys, validate) =>
-      sectionSave(`${group}:${id}`, (from, onto) => ({ ...onto, [group]: { ...(onto[group] as object), ...Object.fromEntries(keys.map((k) => [k, from[group][k]])) } }), validate);
+      partsOf(`${group}:${id}`, { [group]: keys } as Parameters<typeof partsOf>[1], validate);
 
-  return { saved, draft, setDraft, errors, show, partOf };
+  return { saved, draft, setDraft, errors, show, partOf, partsOf };
 }

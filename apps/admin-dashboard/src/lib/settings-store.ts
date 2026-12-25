@@ -80,9 +80,6 @@ export interface StoreSettings {
     deliveredOrders?: boolean;
     /** Which store events are sent (all on when never saved). */
     events?: TrackingEventSwitches;
-    /** iPhone readiness steps. */
-    domainVerified: boolean;
-    eventsPrioritized: boolean;
   };
   confirmation: {
     /** Is the linked number old (real chats for months) or new? Decides the sending limits. */
@@ -193,8 +190,6 @@ export const settingsStore = createCollection<StoreSettings>([
       serverSide: false,
       confirmedOrders: true,
       onlinePaidOrders: true,
-      domainVerified: false,
-      eventsPrioritized: false,
     },
     confirmation: { whatsappEnabled: false, autoSend: true, replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
     orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },

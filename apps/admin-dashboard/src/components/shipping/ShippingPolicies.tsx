@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
 import { ChevronDown, Scale } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
-import { decimalDigits, SectionActions } from '@/components/common/form';
+import { decimalDigits } from '@/components/common/form';
+import { SettingsStep } from '@/components/common/SettingsSteps';
 import type { Section } from '@/lib/section-save';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 import { formatMoney } from '@/lib/money';
@@ -119,10 +119,24 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 };
 
 /** Shipping cost policies: free shipping threshold, COD fee, and who pays refusals, returns and exchanges. */
-export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void; section?: Section }> = ({ value, onChange, section }) => {
+export const ShippingPoliciesSection: React.FC<{
+  value: Policies;
+  onChange: (v: Policies) => void;
+  /** What the server holds, for the closed head. */ was: Policies;
+  section: Section;
+}> = ({ value, onChange, was, section }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
-    <Card icon={Scale} title="الشحن المجاني ومن يدفع المصاريف" description="الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.">
+    <SettingsStep
+      id="policies"
+      icon={Scale}
+      title="الشحن المجاني ومن يدفع المصاريف"
+      description="من يتحمل الشحن عند رفض الاستلام أو المرتجع أو الاستبدال؟"
+      value={was.freeShippingFrom ? `شحن مجاني من ${formatMoney(was.freeShippingFrom)}` : was.freeShippingFrom === 0 ? 'الشحن مجاني دائمًا' : 'بدون شحن مجاني'}
+      example="مع شحن مجاني من 1000 ج.م: سلة بقيمة 1200 ج.م يظهر شحنها 0، وسلة بقيمة 800 ج.م يدفع العميل شحنها."
+      affects="إجمالي الطلب في المتجر، وحساب المرتجع والاستبدال ورفض الاستلام للطلبات المشحونة مع هذه الشركة."
+      section={section}
+    >
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
         <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3">
@@ -154,8 +168,6 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
           onChange={(v) => set({ storeFault: v })}
         />
       </div>
-
-      {section && <SectionActions saveLabel="حفظ قواعد المصاريف" section={section} />}
-    </Card>
+    </SettingsStep>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Card } from '@/components/ui/card';
+import { SettingsStep } from '@/components/common/SettingsSteps';
 import { Copy, MapPin, Search, Wand2 } from 'lucide-react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
@@ -7,7 +7,6 @@ import { Switch } from '@/components/ui/switch';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 import { PRICE_FIELDS, ShippingRatesTable } from './ShippingRatesTable';
-import { SectionActions } from '@/components/common/form';
 import type { Section } from '@/lib/section-save';
 
 export type Rates = Record<string, GovernorateRate>;
@@ -50,8 +49,10 @@ export const ShippingPricingSection: React.FC<{
   takenBy?: Record<string, string>;
   errors?: Record<string, string>;
   /** The save row of this container; it saves the prices only. */
-  section?: Section;
-}> = ({ rates, onChange, copySources, takenBy, errors, section }) => {
+  section: Section;
+  /** What the server holds, for the closed head. */
+  was: Rates;
+}> = ({ rates, was, onChange, copySources, takenBy, errors, section }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -89,10 +90,20 @@ export const ShippingPricingSection: React.FC<{
     setTimeout(() => setAppliedNote(''), 2500);
   };
 
+  const served = Object.values(was).filter((r) => r.ships && r.price != null).length;
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
-    <Card icon={MapPin} title="أسعار الشحن حسب المحافظة" description="حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.">
+    <SettingsStep
+      id="pricing"
+      icon={MapPin}
+      title="أسعار الشحن حسب المحافظة"
+      description="كم يدفع العميل للشحن إلى كل محافظة؟ وكم يكلّف المتجر؟"
+      value={served ? `تشحن إلى ${served} محافظة` : 'لا توجد أسعار بعد'}
+      example="القاهرة بسعر 60 ج.م وتكلفة 45 ج.م: يدفع العميل 60، وتأخذ الشركة 45. ويمكن كتابة سعر مختلف لمنطقة معينة."
+      affects="الشحن الظاهر للعميل في المتجر. المحافظة بدون سعر لا يستطيع العميل الطلب إليها."
+      section={section}
+    >
       {copySources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-bold text-[var(--c-text-2)] ml-1">انسخ الأسعار من:</span>
@@ -201,8 +212,6 @@ export const ShippingPricingSection: React.FC<{
           errors={errors}
         />
       </div>
-
-      {section && <SectionActions saveLabel="حفظ الأسعار" section={section} />}
-    </Card>
+    </SettingsStep>
   );
 };

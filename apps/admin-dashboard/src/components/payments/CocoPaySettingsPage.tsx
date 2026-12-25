@@ -10,6 +10,7 @@ import { RecordNotFound } from '@/components/common/form';
 import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
 import { TransferLateCard } from '@/components/payments/TransferLateCard';
+import { SettingsSteps } from '@/components/common/SettingsSteps';
 
 /** What stops CoCo Pay confirming transfers, shown while it is on (nothing until the phones are read). */
 export const CocoPayWarnings: React.FC = () => {
@@ -30,7 +31,7 @@ export const CocoPayWarnings: React.FC = () => {
   );
 };
 
-/** CoCo Pay settings: one card per transfer channel, the late-transfer rules, then the phones that confirm transfers. */
+/** CoCo Pay settings: the steps of each transfer channel, the late-transfer rules, then the phones that confirm transfers. */
 export const CocoPaySettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const [apps] = useCollection(integrationsStore);
@@ -42,15 +43,17 @@ export const CocoPaySettingsPage: React.FC = () => {
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
-      {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
-      {loaded ? (
-        channels.map((app) => <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />)
-      ) : (
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
-      )}
-      <TransferLateCard />
+      <SettingsSteps first={`${channels[0].id}-accounts`} team>
+        {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
+        {loaded ? (
+          channels.map((app) => <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />)
+        ) : (
+          <div className="flex justify-center py-6">
+            <DotsSpinner />
+          </div>
+        )}
+        <TransferLateCard />
+      </SettingsSteps>
       <CocoPayDevicesCard />
     </div>
   );

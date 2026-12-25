@@ -21,7 +21,7 @@ const TABS = [
  * confirmations, the messages, the rules and the log, in one place apart from the inbox channels.
  */
 export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> = ({ way, tab }) => {
-  const { draft, setDraft, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
   // Saving these settings is the owner's (the API refuses others), as it was in Settings.
   if (currentUser()?.role !== 'owner')
     return (
@@ -34,6 +34,7 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> =
       <PageTabs tabs={TABS} active={tab} label="أقسام تأكيد الطلبات" />
       <ConfirmationSettings
         c={draft.confirmation}
+        was={saved}
         set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
         storeName={draft.store.name}
         section={partOf('confirmation')}

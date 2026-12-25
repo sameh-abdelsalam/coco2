@@ -85,6 +85,7 @@ jobs:
         with:
           node-version: 24
       - run: node tools/docs-check.mjs
+      - run: node tools/settings-check.mjs
 
   api:
     name: Go API (PostgreSQL + Redis)

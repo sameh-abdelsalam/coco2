@@ -121,17 +121,29 @@ export const Footer: React.FC = () => {
               </ul>
             </div>
 
-            {/* Identity Column */}
-            <div>
-              <h4 className="text-white font-semibold text-xs sm:text-[13px] tracking-wide mb-2.5 sm:mb-3">هوية {brand}</h4>
-              <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
-                <li>
-                  <a href="#about" onClick={goSection} className="hover:text-[#d8f946] transition-colors">
-                    من نحن
-                  </a>
-                </li>
-              </ul>
-            </div>
+            {/* The store's contact details, only what the merchant wrote in its settings */}
+            {(storeSettings.brandPhone || storeSettings.email || storeSettings.brandAddress) && (
+              <div>
+                <h4 className="text-white font-semibold text-xs sm:text-[13px] tracking-wide mb-2.5 sm:mb-3">بيانات التواصل</h4>
+                <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
+                  {storeSettings.brandPhone && (
+                    <li>
+                      <a href={`tel:${storeSettings.brandPhone}`} dir="ltr" className="hover:text-[#d8f946] transition-colors">
+                        {storeSettings.brandPhone}
+                      </a>
+                    </li>
+                  )}
+                  {storeSettings.email && (
+                    <li>
+                      <a href={`mailto:${storeSettings.email}`} dir="ltr" className="break-all hover:text-[#d8f946] transition-colors">
+                        {storeSettings.email}
+                      </a>
+                    </li>
+                  )}
+                  {storeSettings.brandAddress && <li className="leading-relaxed">{storeSettings.brandAddress}</li>}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
