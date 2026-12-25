@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Building2, Plus, Settings2, Trash2 } from 'lucide-react';
+import { AlertTriangle, Building2, Phone, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
 import { cocoPayApp, isTransferId } from '@/lib/coco-pay';
@@ -88,6 +88,16 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
               <Settings2 className="w-4 h-4" />
               الإعدادات
             </button>
+          )}
+          {app.settings.contactPhone && (
+            <a
+              href={`tel:${app.settings.contactPhone}`}
+              title={`اتصال: ${app.settings.contactPhone}`}
+              aria-label={`الاتصال بـ ${app.name}`}
+              className="motion-micro w-9 h-9 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] flex items-center justify-center"
+            >
+              <Phone className="w-4 h-4" />
+            </a>
           )}
           {onDelete && app.installed && (
             <button
