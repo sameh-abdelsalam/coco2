@@ -8,6 +8,10 @@ import { captureAttribution } from '../coco/attribution';
 import { initTracking } from '../coco/tracking';
 import { SplashScreen } from './SplashScreen';
 
+/** The store draws with its font, so no line moves when it arrives; a slow font never holds it for long. */
+const font = () =>
+  Promise.race([Promise.allSettled([400, 500].map((w) => document.fonts.load(`${w} 16px "Thmanyah Sans"`, 'كوكو 0123'))), new Promise((done) => window.setTimeout(done, 1500))]);
+
 type State = { kind: 'loading' } | { kind: 'ready' } | { kind: 'missing' } | { kind: 'closed'; name: string } | { kind: 'paused' } | { kind: 'error'; message: string };
 
 /**
@@ -19,6 +23,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
+    const fontIn = font();
     try {
       if (onOwnDomain) {
         // The merchant's own domain: the store is the one this host is connected to.
@@ -34,7 +39,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
       initTracking(storeConfig()?.tracking);
       const store = storeConfig()?.store;
       if (store && !store.active) return setState({ kind: 'closed', name: store.name });
-      await restoreCart();
+      await Promise.all([restoreCart(), fontIn]);
       setState({ kind: 'ready' });
     } catch (err) {
       if (err instanceof CocoError && err.status === 404) return setState({ kind: 'missing' });

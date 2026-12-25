@@ -4,6 +4,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { PageFrame } from '@/components/layout/PageFrame';
 import { PageContent, PageLoading } from '@/components/layout/PageContent';
 import { PageNoticesHost } from '@/components/common/page-notices';
 import { preloadPages } from '@/components/layout/page-files';
@@ -20,9 +21,13 @@ import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
 import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
+/** What a list starts with (a search, a status) rebuilds the page; anything else in the address
+ * (an open chat, the notifications tab, a settings step) is followed by the page as it stands. */
+const startsWith = (search: string) => ['q', 'search', 'tab'].map((k) => new URLSearchParams(search).get(k) ?? '').join('|');
+
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
- * The page wrapper is keyed by the page id so every page plays the motion-page entrance.
+ * The page frame is keyed by the page, so every page plays its entrance (PageFrame).
  */
 export function App() {
   const navigate = useNavigate();
@@ -66,11 +71,11 @@ export function App() {
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
-          <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+          <PageFrame key={`${activePage}|${startsWith(location.search)}`} still={!!(location.state as { tab?: boolean } | null)?.tab}>
             <PageNoticesHost title={currentMeta.title}>
               <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
             </PageNoticesHost>
-          </div>
+          </PageFrame>
         </Suspense>
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
