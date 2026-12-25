@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Store } from 'lucide-react';
 import { findStore, hasStoreKey, CocoError } from '../coco/client';
-import { bySlug, onOwnDomain, routePath, storeSlug } from '../coco/paths';
+import { bySlug, onOwnDomain, storeSlug } from '../coco/paths';
 import { loadStoreData, storeConfig } from '../coco/store-data';
 import { restoreCart } from '../services/cartService';
 import { captureAttribution } from '../coco/attribution';
@@ -35,7 +35,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
         return setState({ kind: 'error', message: 'مفتاح المتجر غير مضبوط في إعدادات النشر.' });
       }
       captureAttribution();
-      await loadStoreData(window.location.hash ? undefined : routePath());
+      await loadStoreData();
       initTracking(storeConfig()?.tracking);
       const store = storeConfig()?.store;
       if (store && !store.active) return setState({ kind: 'closed', name: store.name });

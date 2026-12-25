@@ -1,9 +1,8 @@
 // Loads the store's settings, categories and published products once at start-up, so every page
-// reads them synchronously. The app renders only after loadStoreData() resolves; a big catalog is
-// then completed behind the open page.
+// reads them synchronously. The app renders only after loadStoreData() resolves.
 
 import { useSyncExternalStore } from 'react';
-import { coco, CocoError } from './client';
+import { coco } from './client';
 import { follow } from './live';
 import type { ApiCategory, ApiProduct, ApiProductPage, ApiStoreConfig } from './types';
 
@@ -11,14 +10,15 @@ let config: ApiStoreConfig | null = null;
 let categories: ApiCategory[] = [];
 let products: ApiProduct[] = [];
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 500;
 
 // The first page tells how many there are; the other pages are read four at a time, so a big
-// catalog (10,000 products = 100 pages) never fires a hundred requests at a phone at once.
-const page = (n: number) => coco.get<ApiProductPage>(`/products?limit=${PAGE_SIZE}&page=${n}`);
-async function allProducts(first: ApiProductPage): Promise<ApiProduct[]> {
-  const pages = Math.ceil(first.total / PAGE_SIZE);
-  if (first.data.length < PAGE_SIZE || pages <= 1) return first.data;
+// catalog (10,000 products = 20 pages) never fires them all at a phone at once.
+async function loadAllProducts(): Promise<ApiProduct[]> {
+  const page = (n: number) => coco.get<ApiProductPage>(`/products?limit=${PAGE_SIZE}&page=${n}`);
+  const first = await page(1);
+  const pages = Math.ceil(first.total / first.limit);
+  if (pages <= 1) return first.data;
   const rest: ApiProductPage[] = [];
   for (let start = 2; start <= pages; start += 4) {
     const batch = Array.from({ length: Math.min(4, pages - start + 1) }, (_, i) => page(start + i));
@@ -27,60 +27,15 @@ async function allProducts(first: ApiProductPage): Promise<ApiProduct[]> {
   return [first.data, ...rest.map((r) => r.data)].flat();
 }
 
-/** Pages that list or search the whole catalog. */
-const LISTS = /^\/(products|categories|category|search)(\/|$)/;
-
-let latest = 0;
-
-/**
- * Reads the store. `path` is the page being opened: a home, product, cart or landing page shows with
- * the first products (and its own product) and the rest arrive behind it, so a store of 10,000
- * products opens as fast as a small one. Without it, or on a page that lists products, all are read.
- */
-export async function loadStoreData(path?: string): Promise<void> {
-  const mine = ++latest;
-  const [cfg, cats, first] = await Promise.all([coco.get<ApiStoreConfig>('/config'), coco.get<{ data: ApiCategory[] }>('/categories'), page(1)]);
-  const partial = path !== undefined && !LISTS.test(path) && first.total > first.data.length;
-  const list = partial ? await withOpenProduct(first.data, path) : await allProducts(first);
-  if (mine !== latest) return; // a newer read has the store's data
+export async function loadStoreData(): Promise<void> {
+  const [cfg, cats, prods] = await Promise.all([coco.get<ApiStoreConfig>('/config'), coco.get<{ data: ApiCategory[] }>('/categories'), loadAllProducts()]);
   config = cfg;
   categories = cats.data;
-  products = list;
-  if (partial) void addTheRest(first, mine);
-}
-
-/** The product a visitor's link opens may be far down the catalog. */
-async function withOpenProduct(list: ApiProduct[], path: string): Promise<ApiProduct[]> {
-  const ref = /^\/product\/([^/]+)/.exec(path)?.[1];
-  if (!ref) return list;
-  try {
-    const one = await coco.get<ApiProduct>(`/products/${ref}`);
-    return list.some((p) => p.id === one.id) ? list : [...list, one];
-  } catch (err) {
-    if (err instanceof CocoError && err.status === 404) return list;
-    throw err;
-  }
-}
-
-const RETRY_MS = 15_000;
-
-async function addTheRest(first: ApiProductPage, mine: number): Promise<void> {
-  try {
-    const all = await allProducts(first);
-    if (mine !== latest) return;
-    products = all;
-    changed();
-  } catch {
-    setTimeout(() => mine === latest && void addTheRest(first, mine), RETRY_MS);
-  }
+  products = prods;
 }
 
 let version = 0;
 const listeners = new Set<() => void>();
-const changed = () => {
-  version++;
-  listeners.forEach((l) => l());
-};
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -105,7 +60,8 @@ export function followStoreData(onRead: () => void): () => void {
     last = Date.now();
     try {
       await loadStoreData();
-      changed();
+      version++;
+      listeners.forEach((l) => l());
       onRead();
     } catch {
       // The page keeps what it shows; the next change or look reads again.

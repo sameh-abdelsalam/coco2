@@ -181,6 +181,10 @@ func searchText(p catalog.Product) string {
 	return strings.Join(parts, " ")
 }
 
+// maxPage is the most products one answer carries: our store reads its whole catalog when it opens,
+// so a store of 10,000 products takes 20 requests, not 100.
+const maxPage = 500
+
 func listProducts(products []catalog.Product, categories []catalog.Category, q ProductQuery) ProductPage {
 	hidden := hiddenCategoryNames(categories)
 	catName := ""
@@ -213,7 +217,7 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 	}
 	if q.all {
 		q.Limit = max(len(list), 1)
-	} else if q.Limit < 1 || q.Limit > 100 {
+	} else if q.Limit < 1 || q.Limit > maxPage {
 		q.Limit = 24
 	}
 	if q.Page < 1 {
