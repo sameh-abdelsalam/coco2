@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -42,6 +43,14 @@ func TestOrderNoticesOnlyWithoutMember(t *testing.T) {
 	if n := noticeCount(t, s, tid, "order_cancelled"); n != 0 {
 		t.Fatalf("a member's cancel made %d notices", n)
 	}
+	newCodOrder(t, s, tid, "حقيبة", 1)
+	if ok, err := s.CustomerReply(ctx, tid, "201012345678", ReplyCancel, ""); err != nil || !ok {
+		t.Fatalf("cancel reply: %v %v", ok, err)
+	}
+	var body string
+	if err := pool.QueryRow(ctx, `SELECT body FROM notifications WHERE tenant_id = $1 AND kind = 'order_cancelled'`, tid).Scan(&body); err != nil || !strings.Contains(body, "طلب العميل الإلغاء عبر واتساب") {
+		t.Fatalf("cancel notice %q (%v)", body, err)
+	}
 }
 
 // Every change that happens without a member rings its own kind once; the same status again rings nothing.
@@ -52,19 +61,24 @@ func TestOrderNoticeOfEveryKind(t *testing.T) {
 	ring := func(before, after FullOrder) {
 		t.Helper()
 		if err := db.WithTenantTx(context.Background(), pool, tid, func(tx pgx.Tx) error {
-			return orderNotices(context.Background(), tx, tid, Actor{Name: "الشحن"}, false, before, after)
+			return orderNotices(context.Background(), tx, tid, Actor{Name: "الشحن"}, false, before, after, "سبب التغيير")
 		}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for view, kind := range map[string]string{"cancelled_auto": "order_cancelled", "delivered": "order_delivered",
 		"delivery_refused": "order_returned", "lost": "order_failed"} {
-		after := FullOrder{ID: "o1", OrderNumber: "OR-1", StatusView: view}
+		after := FullOrder{ID: "o1", OrderNumber: "OR-1", CustomerName: "منى", StatusView: view}
 		ring(FullOrder{StatusView: "shipped"}, after)
 		ring(after, after)
 		if n := noticeCount(t, s, tid, kind); n != 1 {
 			t.Errorf("%s: %d notices of %s, want 1", view, n, kind)
 		}
+	}
+	// The notice says why it happened.
+	var body string
+	if err := pool.QueryRow(context.Background(), `SELECT body FROM notifications WHERE tenant_id = $1 AND kind = 'order_returned'`, tid).Scan(&body); err != nil || body != "منى: سبب التغيير" {
+		t.Errorf("notice text %q (%v)", body, err)
 	}
 	paid := FullOrder{ID: "o1", OrderNumber: "OR-1", StatusView: "delivered", PaymentStatus: "paid"}
 	ring(FullOrder{StatusView: "delivered", PaymentStatus: "unpaid"}, paid)

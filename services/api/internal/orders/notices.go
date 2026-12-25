@@ -27,7 +27,8 @@ var noticeKinds = map[string]string{
 
 // orderNotices adds the bell notifications for one saved step. Only a real change makes one (a carrier
 // sending the same status twice changes nothing), so a status that comes back later is told again.
-func orderNotices(ctx context.Context, tx pgx.Tx, tid uuid.UUID, actor Actor, created bool, before, after FullOrder) error {
+// why is what the order waits for, or this step's line in the activity log.
+func orderNotices(ctx context.Context, tx pgx.Tx, tid uuid.UUID, actor Actor, created bool, before, after FullOrder, why string) error {
 	// A new order is announced by its own notice (store_order), never again as a status change.
 	if actor.Member || created {
 		return nil
@@ -36,7 +37,11 @@ func orderNotices(ctx context.Context, tx pgx.Tx, tid uuid.UUID, actor Actor, cr
 	body := after.CustomerName
 	if kind, ok := noticeKinds[after.StatusView]; ok && after.StatusView != before.StatusView {
 		title := StatusViewLabels[after.StatusView] + ": " + after.OrderNumber
-		if err := notify.AddInTx(ctx, tx, tid, kind, title, body, link, ""); err != nil {
+		text := body
+		if why != "" {
+			text += ": " + why
+		}
+		if err := notify.AddInTx(ctx, tx, tid, kind, title, text, link, ""); err != nil {
 			return err
 		}
 	}
