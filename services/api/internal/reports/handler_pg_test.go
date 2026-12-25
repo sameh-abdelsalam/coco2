@@ -75,4 +75,25 @@ func TestReportCountedOncePerChange(t *testing.T) {
 	if n := together.Load(); n != 1 {
 		t.Fatalf("asked by five together, counted %d", n)
 	}
+	// A store that changes all the time, and a report that is not kept: those who waited share the
+	// count that began after they asked.
+	together.Store(0)
+	for range 8 {
+		all.Go(func() {
+			events.Publish(uuid.Nil, "orders.changed", nil)
+			w := httptest.NewRecorder()
+			h.answer(w, httptest.NewRequest("GET", "/?from=2026-12-01&to=2026-12-02", nil), "b", false,
+				func(context.Context, uuid.UUID, time.Time, time.Time) (any, error) {
+					time.Sleep(200 * time.Millisecond)
+					return together.Add(1), nil
+				})
+			if w.Code != 200 {
+				t.Errorf("status %d", w.Code)
+			}
+		})
+	}
+	all.Wait()
+	if n := together.Load(); n > 2 {
+		t.Fatalf("eight together, counted %d", n)
+	}
 }
