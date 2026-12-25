@@ -10,7 +10,7 @@ export const PriceCell = ({ p }: { p: Product }) => {
   if (!x) return <span className="text-xs font-bold text-[var(--c-text-2)]">{PER_VARIANT}</span>;
   const { price, before } = x;
   return (
-    <span className="inline-flex flex-col items-center leading-tight">
+    <span className="inline-flex flex-col items-center max-md:items-start leading-tight">
       <span className="font-bold text-[var(--c-text)]">{money(price)}</span>
       {before !== undefined && <span className="text-[11px] text-[var(--c-muted)] line-through">{money(before)}</span>}
     </span>

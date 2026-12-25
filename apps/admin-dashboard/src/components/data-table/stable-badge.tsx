@@ -34,7 +34,7 @@ export function StableBadge({
   return (
     <span className={cn('inline-grid text-center leading-tight max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[var(--c-text)]')}>
       {[...new Set([...labels, label])].map((l, i) => (
-        <span key={`${l}-${i}`} aria-hidden="true" className="invisible [grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal">
+        <span key={`${l}-${i}`} aria-hidden="true" className="invisible max-md:hidden [grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal">
           {l}
           {arrow(false)}
         </span>
