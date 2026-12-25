@@ -358,13 +358,14 @@ h6 {
    the server) fades in from its first frame. `@starting-style` runs only when the element is
    inserted, never on a re-render, so nothing flickers while typing. `:where` keeps it weaker than
    any class and it sits in the base layer, so an element with its own transition or animation keeps it. Opacity only here;
+   a page that is still entering fades as one piece, never block by block (`data-settled`, PageFrame);
    `.motion-appear` adds a small rise for notes. */
 @layer base {
-  :where(main, [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
+  :where(main:not([data-slot='sidebar-inset']), [data-settled], [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
     transition: opacity var(--motion-row) var(--ease-motion-out);
   }
   @starting-style {
-    :where(main, [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
+    :where(main:not([data-slot='sidebar-inset']), [data-settled], [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
       opacity: 0;
     }
   }
@@ -576,8 +577,9 @@ tr[data-leaving] {
   pointer-events: none;
 }
 
-/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row. */
-[data-notices-open] ~ :not(.notices-panel) {
+/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row, and its floating bar. */
+[data-notices-open] ~ :not(.notices-panel),
+body:has([data-notices-open]) #bottom-bars {
   display: none !important;
 }
 /* Edge's own eye on password boxes shows only while typing; PasswordInput (form.tsx) has its own, always there. */

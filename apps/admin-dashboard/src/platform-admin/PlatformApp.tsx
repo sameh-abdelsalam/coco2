@@ -1,3 +1,4 @@
+import { PageFrame } from '@/components/layout/PageFrame';
 import { useEffect, useState } from 'react';
 import { CreditCard, LayoutDashboard, Palette, Settings, Store, type LucideIcon } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
@@ -129,13 +130,13 @@ export function PlatformApp() {
                 <p className="text-[11px] text-[var(--c-text-2)] leading-tight hidden md:block mt-0.5">{meta.hint}</p>
               </div>
             </header>
-            <div key={page} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+            <PageFrame key={page}>
               {page === 'overview' && <OverviewPage onOpen={setPage} />}
               {page === 'stores' && <StoresPage />}
               {page === 'payments' && <PaymentsPage />}
               {page === 'design' && <DesignRequestsPage />}
               {page === 'settings' && <SettingsPage />}
-            </div>
+            </PageFrame>
           </SidebarInset>
         </SidebarProvider>
       )}

@@ -15,7 +15,7 @@ src/
   hooks/                   Generic React hooks (no module knowledge)
   lib/                     Data stores (filled from the API) and pure helpers (no JSX)
   components/
-    layout/                App shell pieces: AppHeader, PageContent (page switch), NotBuiltPage
+    layout/                App shell pieces: AppHeader, PageFrame (the page entrance), PageContent (page switch), NotBuiltPage
     app-sidebar.tsx        The side menu; nav-main.tsx (its sections), nav-user.tsx (account and sign-out),
                            platform-brand.tsx (platform name and the open/close button)
     ui/                    Low-level primitives (shadcn/Radix based, plus our own)

@@ -27,8 +27,7 @@ export function useMetaReturn(onDone: () => void): boolean {
     if (started.current === key) return;
     started.current = key;
     const kind = state.split('.')[1];
-    // The new address opens a fresh page (App.tsx keys pages by address), so it is opened only once
-    // the connect is saved: opened earlier, it read the channels before the connect and showed none.
+    // Opened only once the connect is saved, so the page never reads the channels before it.
     const land = () => navigate(kind === 'ads' ? '/channels?platform=meta' : '/channels', { replace: true });
     if (!code) {
       land();
