@@ -1,3 +1,4 @@
+import { isSocialAccount } from '@/lib/social-account';
 import React, { useEffect } from 'react';
 import { CreditCard, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { SideTabs, type SideTab } from '@/components/common/SideTabs';
@@ -55,6 +56,15 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
           set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
           section={partOf('store')}
           validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}
+          validateSocial={() =>
+            show(
+              Object.fromEntries(
+                Object.entries(draft.store.social)
+                  .filter(([k, v]) => !isSocialAccount(k, v))
+                  .map(([k]) => [k, 'اكتب اسم الحساب أو رابطه على نفس المنصة.']),
+              ),
+            )
+          }
           validateContact={() => {
             const e: FieldErrors = {};
             if (!isMobile(draft.store.phone)) e.phone = PHONE_ERROR;

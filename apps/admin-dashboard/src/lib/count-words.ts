@@ -1,5 +1,6 @@
 /** One, two, three to ten, eleven and more: the four shapes a counted Arabic word takes. */
 const WORDS = {
+  minute: ['دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'],
   hour: ['ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة'],
   day: ['يوم واحد', 'يومان', 'أيام', 'يومًا'],
   month: ['شهر واحد', 'شهران', 'شهور', 'شهرًا'],

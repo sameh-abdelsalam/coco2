@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Card } from '@/components/ui/card';
 import { Collapse } from '@/components/ui/collapse';
@@ -69,8 +70,8 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                   </Collapse>
                   <Collapse open={!p.arrived} innerClassName="pt-1">
                     <p className="text-[11px] text-[var(--c-muted)]">
-                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل التحويل» مع
-                      خطوات واضحة.
+                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {countWords(p.transferTimeoutMinutes, 'minute')} حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر
+                      «فشل التحويل» مع خطوات واضحة.
                     </p>
                   </Collapse>
                 </>

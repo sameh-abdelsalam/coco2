@@ -377,7 +377,7 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusGone, "code_expired", "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا.", map[string]string{"code": "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا."})
 			return
 		}
-		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-attempts)
+		msg := fmt.Sprintf("الكود غير صحيح. المحاولات الباقية: %d.", codeMaxAttempts-attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}

@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { cn } from 'cn';
 import { Field, FieldError, inputCls } from '@/components/common/form';
 import { RETURN_TYPES } from '@/lib/returns-store';
@@ -31,7 +32,8 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
       <FieldError message={w.errors.type} />
       {w.lateReturn && (
         <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">
-          وصل الطلب للعميل منذ {w.lateReturn.days} يومًا، ومدة المرتجع في الإعدادات {w.lateReturn.limit} يومًا. يمكنك التسجيل إذا وافقت على الاستثناء.
+          وصل الطلب للعميل منذ {countWords(w.lateReturn.days, 'day', true)}، ومدة المرتجع في الإعدادات {countWords(w.lateReturn.limit, 'day')}. يمكنك التسجيل إذا وافقت على
+          الاستثناء.
         </p>
       )}
 

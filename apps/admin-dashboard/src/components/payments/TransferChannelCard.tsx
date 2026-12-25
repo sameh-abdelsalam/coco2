@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { CircleDollarSign, Clock, Plus, Smartphone, Trash2, WalletCards } from 'lucide-react';
 import { cn } from 'cn';
@@ -128,7 +129,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         icon={Clock}
         title="مهلة التحويل والتذكير"
         description="كم دقيقة ينتظر الطلب وصول التحويل؟ وهل يُذكَّر العميل؟"
-        value={`${saved.wait.timeoutMinutes} دقيقة${saved.wait.reminderAuto ? `، تذكير بعد ${saved.wait.reminderMinutes}` : '، بدون تذكير'}`}
+        value={`${countWords(saved.wait.timeoutMinutes, 'minute')}${saved.wait.reminderAuto ? `، تذكير بعد ${saved.wait.reminderMinutes}` : '، بدون تذكير'}`}
         example="مع 30 و10: عميل طلب الساعة 5:00 PM يصله تذكير الساعة 5:10 PM، وإذا لم يصل المبلغ حتى 5:30 PM يُعد تحويلًا لم يصل."
         affects="الطلبات التي تنتظر تحويلًا. ما يحدث بعد انتهاء المهلة في خطوة «تأخر التحويل»."
         section={step('wait', ['wait'], () => only(validatePrepay(prepay), ['timeoutMinutes', 'reminderMinutes']))}

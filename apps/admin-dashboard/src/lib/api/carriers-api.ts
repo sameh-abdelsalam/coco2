@@ -47,7 +47,8 @@ export async function sendCarrierStatement(carrier: string, lines: CarrierStatem
     const unknown = (data?.unknown ?? []).length;
     notify.success(`تمت مطابقة ${countWords(matched.length, 'shipment', true)} من الكشف`, {
       description:
-        [gaps ? `${gaps} بفرق في المبلغ تحتاج مراجعتك` : '', unknown ? `${unknown} سطر لا يطابق شحنة في CoCo Orders` : ''].filter(Boolean).join('، ') || 'كل المبالغ مطابقة.',
+        [gaps ? `${gaps} بفرق في المبلغ تحتاج مراجعتك` : '', unknown ? `${unknown} من السطور بلا شحنة مطابقة في CoCo Orders` : ''].filter(Boolean).join('، ') ||
+        'كل المبالغ مطابقة.',
     });
     return undefined;
   } catch (e) {
