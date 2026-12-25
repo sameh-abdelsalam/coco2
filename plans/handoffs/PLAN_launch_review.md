@@ -1,43 +1,33 @@
 # PLAN: full platform review and launch readiness (owner, 2026-12-25)
 
-Worktree `D:/koko-wt-launch`, branch `feat/launch-review` (S1). Owner's words: `D:/koko/NOW.md`, lane "Full platform review".
-Method: check what earlier reviews proved (docs/17, PRs 205, 222, 225, 227), then only what is open. Each stage: own PR,
-CI green, `/code-review` and `/ponytail-review`, docs, live check. No feature or data is deleted; a big design, cost or
-data decision goes to the owner first. Every number below is measured, never assumed.
+The owner's words: no stopping, also after a limit; every page, button and figure; full tests, load, attack, user
+experience, best speed; the whole notifications system; tidy, nothing old left, every doc updated. What needs his
+decision is collected under "For the owner" and asked once at the end; what is plainly right is done at once.
+The last answer is «المنصة جاهزة للانطلاق», only with proof for every line below.
 
-## Measured before (2026-12-25)
+Each stage: own PR, CI green, `/code-review` and `/ponytail-review`, docs, live check. Numbers before and after: `docs/17`.
 
-| What | Before |
-| --- | --- |
-| Dashboard first file | 671 KB, 212 KB compressed (`index-*.js`) |
-| Store first file | 421 KB, 121 KB compressed, one file |
-| Fonts | two files, 157 KB; store and dashboard ask for them only after their code has loaded |
-| Server | 6 cores, 12 GB (780 MB used), load 0.24, disk 15% |
-| Load test 2026-12-09, 1000 stores, 2M orders | dashboard p50 2.4 s, checkout p95 14 s in the mixed run |
+## Done and live
+S1 steady screens (#234), S2 speed (#235), S3 cache map (#236), S4 security (#237), S5 live updates and money (#238),
+S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Found by measuring, fixed, load test repeated.
 
-## Stages
+## Left, in this order
+- [ ] 1. Staging copy (PR #241): review, merge.
+- [ ] 2. Hand walk, orders and money (PR #242): faults fixed as found; review, merge, live check, staging updated.
+- [ ] 3. Notifications: an opened record reads its own notices; an answered chat too; every kind rung once on staging, right page, right member, live in two tabs, phone width.
+- [ ] 4. Hand walk, catalog and store: products, categories, import, stock, discounts, damaged, store on a phone, search, tracking, newsletter, contact.
+- [ ] 5. Hand walk, customers and messages: customers, tiers, block, abandoned carts, channels, auto replies, templates, reminders.
+- [ ] 6. Hand walk, the rest: ads, design, landing pages, every settings tab, team member with few permissions, password reset, reports by hand.
+- [ ] 7. Platform panel: plans, trial, block and unblock, subscription end and return.
+- [ ] 8. Attack tries on staging; heavy load on GitHub only; speed measured again and tuned.
+- [ ] 9. Browser tests in CI for what the walk covered and CI does not (permissions, discount, exchange, refusal, loss, plan).
+- [ ] 10. Every doc read against the code, old plans and stale lines removed; final report.
 
-- [x] S1 (PR #234, live 2026-12-25) Screen steady: fonts and redraws (the owner's named problem).
-- [x] S2 (PR #235) Speed: size of the first files, slow API answers and queries, the load test again.
-- [ ] S3 Cache: one map (browser, Cloudflare, API, Redis): what, how long, when dropped; each entry checked in the code.
-- [ ] S4 Security: every route against its permission and store, uploads, outgoing requests, secrets, audit trail; `attack.yml` again.
-- [ ] S5 Live updates and money: reconnect, lost and repeated events, double submit, retries.
-- [ ] S6 Reliability and growth: single points of failure, restore time, second server, what the owner must decide.
-- [ ] S7 Code: dead and repeated code, linter in CI, dependencies.
-- [ ] S8 Screens: small screens, keyboard, empty and error states.
-- [ ] S9 Docs match the code (`docs/14` says fonts are preloaded in the dashboard: they are not) and the final report.
-
-## S1 findings (read in the code)
-
-1. `App.tsx` keys the page by `activePage + location.search`: any change of the address after `?` (opening a chat
-   `?c=`, the «الإشعارات» tab, a settings step) destroys the page and builds it again. This is the redraw.
-2. Every block inside a page fades in by itself while the page fades in too, so text is drawn at many changing
-   opacities on every move.
-3. The store shows its page before its font is in, then every line changes.
-4. The dashboard asks for its fonts only after its code ran: a longer blank start.
-Accept: opening a chat or a tab keeps the same page element; no nested fade while a page enters; fonts asked for by the
-HTML itself; the store draws with its font. Checked by a browser test in CI.
+## For the owner (asked once at the end)
+- Phone alerts (push or sound) for a new order: today the bell and the tab title only.
+- The human check puzzle must be tried by a person.
+- Supervisor role lacks reports, ads and message replies, though described as everything but settings.
+- Old worktrees and branches of merged work: delete them?
 
 ## Progress log
-- 2026-12-25: plan written from the code and the live server. Next: S1.
-- 2026-12-25: S1 merged and live. S2: load test before and after in `docs/17`; reports under a flood still wait for their turn. S3 is PR #236, S4 is PR #237.
+- 2026-12-25: S1 to S8 live. Walk so far: sign-up, category, product, shipping, cash on delivery, store order, confirm to deliver, WhatsApp confirm, suspect orders, refuse, return, exchange, lost, collections, refund, receiving pieces; the profit worked out by hand matched (230).
