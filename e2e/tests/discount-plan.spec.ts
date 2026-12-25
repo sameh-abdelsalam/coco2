@@ -35,7 +35,10 @@ test('a discount code typed in the store lowers the order, and a wrong one is re
   expect(d.used).toBe(1);
 
   // The order becomes two bags: 400, less 10% of the new amount, and the same shipping.
-  const edited = await s.call('PUT', `/admin/orders/${o.id}`, { ...o, items: [{ ...o.items[0], quantity: 2 }] });
+  const edited = await s.call('PUT', `/admin/orders/${o.id}`, {
+    customerName: o.customerName, customerPhone: o.customerPhone, customerGovernorate: o.customerGovernorate, customerArea: o.customerArea,
+    customerAddress: o.customerAddress, shippingFee: o.shippingFee, items: [{ ...o.items[0], quantity: 2 }],
+  });
   expect(edited.status, await edited.clone().text()).toBe(200);
   expect((await edited.json()).data.total).toBe(410);
 });

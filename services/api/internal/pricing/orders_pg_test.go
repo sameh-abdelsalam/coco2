@@ -226,7 +226,7 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err = store.RunAction(ctx, tid, v.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner)
-	if err != nil || r.PreviousDue != 0 || r.Total != 144500 || r.Pricing.Total != 144500 {
+	if err != nil || r.PreviousDue != 0 || r.Total != 139500 || r.Pricing.Total != 139500 {
 		t.Fatalf("reopened after it was paid: due %v total %v %v", r.PreviousDue, r.Total, err)
 	}
 

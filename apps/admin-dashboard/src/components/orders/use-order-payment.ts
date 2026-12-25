@@ -80,8 +80,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const kept = existing?.pricing;
   const keptCode = kept?.codePercent ? Math.round((productsTotal * kept.codePercent) / 100) : (existing?.codeDiscount ?? 0);
   const editTotal = existing
-    ? Math.max(productsTotal - keptCode - (kept?.prepaidDiscount ?? 0) + editShipping + (kept?.codFee ?? 0) + (kept?.extraFee ?? 0), 0) +
-      (existing.previousDue ?? 0)
+    ? Math.max(productsTotal - keptCode - (kept?.prepaidDiscount ?? 0) + editShipping + (kept?.codFee ?? 0) + (kept?.extraFee ?? 0), 0) + (existing.previousDue ?? 0)
     : 0;
 
   // The merchant's choice shows at once (owner, 2026-12-01: the buttons waited for the server's
