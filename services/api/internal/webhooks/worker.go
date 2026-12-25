@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -198,6 +199,9 @@ func PublicTransport() *http.Transport {
 			host, port, err := net.SplitHostPort(addr)
 			if err != nil {
 				return nil, err
+			}
+			if net.ParseIP(host) == nil && !strings.HasSuffix(host, ".") {
+				host += "." // the whole name: without the dot a name that does not exist is tried under the server's own domain
 			}
 			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 			if err != nil {
