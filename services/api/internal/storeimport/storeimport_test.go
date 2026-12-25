@@ -261,16 +261,28 @@ func TestEasyOrdersList(t *testing.T) {
 		"/": `<img src="https://cdn.easy-orders.net/x">`,
 		easyList + "1": `{"data":[{"name":"secret","slug":"secret","price":1,"hidden":true},{"name":"كيبورد","slug":"a","price":1400,"sale_price":850,"categories":[{"name":"كمبيوتر"}],"track_stock":true,"disable_orders_for_no_stock":true,
 			"variations":[{"name":"اللون","props":[{"name":"أسود","value":"https://x.example/b.jpg"}]}],
-			"variants":[{"price":1400,"sale_price":850,"quantity":3,"taager_code":"K-1","variation_props":[{"variation":"اللون","variation_prop":"أسود"}]},{"price":1500,"quantity":0,"variation_props":[{"variation":"اللون","variation_prop":"أبيض"}]}]}],"totalPages":2}`,
-		easyList + "2": `{"data":[{"name":"كوب","slug":"كوب","price":60,"variants":null,"categories":null}],"totalPages":2}`,
-		"/products/a":  `<meta property="product:price:currency" content="SAR">`,
+			"variants":[{"price":1400,"sale_price":850,"quantity":3,"taager_code":"K-1","variation_props":[{"variation":"اللون","variation_prop":"أسود"}]},{"price":1500,"quantity":0,"variation_props":[{"variation":"اللون","variation_prop":"أبيض"}]}]},{"name":"طبق","slug":"b","price":20}],"totalPages":3}`,
+		easyList + "2": `{"data":[{"name":"كوب","slug":"كوب","price":60,"variants":null,"categories":null}],"totalPages":3}`,
+		easyList + "3": "429",
+		// The first page opened for the currency is refused, the next one writes it carelessly.
+		"/products/a": "500",
+		"/products/b": `<meta property="product:price:currency" content="sar ">`,
 	})
-	out, all := readAllOf(t, h, "old.example")
-	if out.Platform != "easyorders" || out.Label != "Easy Orders" || !slices.Equal(out.Todo, []string{"2 SAR"}) {
-		t.Errorf("read as %q %q, then %q", out.Platform, out.Label, out.Todo)
+	out, err := h.run(context.Background(), request{URL: "old.example"})
+	if err != nil || out.Platform != "easyorders" || out.Label != "Easy Orders" || !slices.Equal(out.Todo, []string{"2 SAR", "3 SAR"}) {
+		t.Fatalf("read as %q %q, then %q, %v", out.Platform, out.Label, out.Todo, err)
 	}
-	wantLines(t, all, "كيبورد: أسود=850<1400 x3; أبيض=1500<0 x0", "كوب: =60<0 x?")
-	if p := all[0]; p.Category != "كمبيوتر" || p.Currency != "SAR" || all[1].Currency != "SAR" || p.Variants[0].Code != "K-1" || p.Variants[0].Picture == "" || p.Link != "https://old.example/products/a" {
+	next, err := h.run(context.Background(), request{URL: out.URL, Platform: out.Platform, Task: "2 SAR"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := append(out.Products, next.Products...)
+	// Asked to slow down half way: said as it is, so the dashboard asks nothing more.
+	if _, err := h.run(context.Background(), request{URL: out.URL, Platform: out.Platform, Task: "3 SAR"}); !errors.Is(err, errLimited) {
+		t.Errorf("a limited page: %v", err)
+	}
+	wantLines(t, all, "كيبورد: أسود=850<1400 x3; أبيض=1500<0 x0", "طبق: =20<0 x?", "كوب: =60<0 x?")
+	if p := all[0]; p.Category != "كمبيوتر" || p.Currency != "SAR" || all[2].Currency != "SAR" || p.Variants[0].Code != "K-1" || p.Variants[0].Picture == "" || p.Link != "https://old.example/products/a" {
 		t.Errorf("details %+v", p)
 	}
 	for _, task := range []string{"0", "x", "2 sar", "2\nhttps://old.example/", "99999"} {
