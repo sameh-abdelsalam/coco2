@@ -16,7 +16,7 @@ import type { FullOrder } from '@/types';
 export function RefusalDisputeButton({ order }: { order: FullOrder }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (order.deliveryStatus !== 'delivery_refused' || !can('orders.fulfil')) return null;
+  if (order.deliveryStatus !== 'delivery_refused' || !can('returns.manage')) return null;
   const disputed = !!order.refusalDisputed;
   const run = () => {
     setOpen(false);
