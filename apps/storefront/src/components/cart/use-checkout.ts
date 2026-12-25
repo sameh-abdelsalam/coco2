@@ -89,7 +89,10 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     setFieldErrors(errors);
   };
   /** A field being fixed stops showing its old problem. */
-  const typed = (field: string) => setFieldErrors((e) => (e[field] ? { ...e, [field]: '' } : e));
+  const typed = (field: string) => {
+    setSubmitError(null);
+    setFieldErrors((e) => (e[field] ? { ...e, [field]: '' } : e));
+  };
 
   const paymentMethod = payments.find((p) => p.id === payment);
   const governorateAreas = governorates.find((g) => g.name === governorate)?.areas || [];
@@ -222,6 +225,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
 
   const goToPayment = () => {
     if (!validateDelivery()) return;
+    setSubmitError(null);
     setStep(3);
     if (cart) track('AddPaymentInfo', { cartId: cart.id, value: cart.totals.total });
     // Name and phone reach the cart, so an unfinished order can be followed up from the dashboard.

@@ -75,6 +75,9 @@ test('the browser back button moves between the steps, and the typed details sta
   await page.getByRole('button', { name: ar('متابعة إلى طريقة الدفع') }).click();
   await expect(page.locator('#checkout-name')).toBeFocused(); // the first missing field
   await page.locator('#checkout-address').fill('شارع التحرير، عمارة 15');
+  await page.evaluate(() => (window.location.hash = '#order')); // a jump inside the page keeps the step
+  await expect(page.locator('#checkout-address')).toBeVisible();
+  await page.goBack();
   await page.goBack();
   await expect(page.getByRole('heading', { name: ar('منتجات السلة') })).toBeVisible();
   await page.goForward();

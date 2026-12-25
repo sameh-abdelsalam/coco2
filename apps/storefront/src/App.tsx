@@ -106,8 +106,8 @@ export default function App() {
     }
   };
 
+  const seenPage = useRef('');
   const parseUrlRoute = () => {
-    track('PageView');
     let hash = window.location.hash;
     let path = routePath();
 
@@ -120,8 +120,12 @@ export default function App() {
       else if (hash.startsWith('#product-')) path = '/product/' + hash.replace('#product-', '');
       else if (hash === '#fonts') path = '/fonts';
       // The query stays: it may carry the ad source or a cart recovery token.
-      window.history.replaceState(null, '', appPath(path) + window.location.search);
+      window.history.replaceState(window.history.state, '', appPath(path) + window.location.search);
     }
+    // The cart's steps move back and forward on one address: that is one page seen, not several.
+    const page = window.location.pathname + window.location.search;
+    if (page !== seenPage.current) track('PageView');
+    seenPage.current = page;
 
     if (path === '/' || path === '') {
       setViewMode('home');
@@ -295,9 +299,15 @@ export default function App() {
         {/* Dynamic View Rendering */}
         <main data-coco-part="main" className="relative z-10 flex flex-col w-full">
           {viewMode === 'cart' ? (
-            <CartPage onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)} onContinueShopping={navigateToCategories} onSelectProduct={navigateToProductDetails} />
+            <CartPage
+              key="cart"
+              onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
+              onContinueShopping={navigateToCategories}
+              onSelectProduct={navigateToProductDetails}
+            />
           ) : viewMode === 'checkout' ? (
             <CartPage
+              key="checkout"
               initialStep={2}
               onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
               onContinueShopping={navigateToCategories}

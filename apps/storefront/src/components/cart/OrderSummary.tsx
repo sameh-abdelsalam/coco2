@@ -12,7 +12,8 @@ const Row: React.FC<{ label: string; value: string; accent?: boolean }> = ({ lab
 /** The order's money exactly as the server priced it, the same in every step. */
 export const OrderSummary: React.FC<{ cart: Cart }> = ({ cart }) => {
   const t = cart.totals;
-  const shipping = !cart.governorate ? 'تُحسب بعد اختيار المحافظة' : t.freeShipping || t.shipping === 0 ? 'مجاني' : formatEGP(t.shipping);
+  const unpriced = !cart.governorate || !!cart.problems.governorate; // the server's 0 is then «no price», not free
+  const shipping = !cart.governorate ? 'تُحسب بعد اختيار المحافظة' : unpriced ? 'لم تُحدد بعد' : t.freeShipping || t.shipping === 0 ? 'مجاني' : formatEGP(t.shipping);
   return (
     <div className="p-4 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line) space-y-2.5 text-sm text-(--coco-text-2)">
       <Row label="سعر المنتجات" value={formatEGP(t.products)} />
@@ -22,7 +23,7 @@ export const OrderSummary: React.FC<{ cart: Cart }> = ({ cart }) => {
       {t.codFee > 0 && <Row label="رسوم الدفع عند الاستلام" value={formatEGP(t.codFee)} />}
       {t.extraFee > 0 && <Row label="رسوم وسيلة الدفع" value={formatEGP(t.extraFee)} />}
       <div className="flex justify-between gap-3 pt-2.5 border-t border-(--coco-line) text-lg font-bold text-(--coco-text)">
-        <span>{cart.governorate ? 'الإجمالي' : 'الإجمالي قبل الشحن'}</span>
+        <span>{unpriced ? 'الإجمالي قبل الشحن' : 'الإجمالي'}</span>
         <span className="text-(--coco-accent)">{formatEGP(t.total)}</span>
       </div>
       {t.payNow > 0 && (

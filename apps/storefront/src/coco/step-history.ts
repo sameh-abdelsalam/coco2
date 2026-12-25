@@ -6,14 +6,18 @@ import { useCallback, useEffect, useState } from 'react';
  * two forms on one page apart.
  */
 export function useStepHistory<T extends number>(name: string, initial: T): [T, (next: T) => void] {
-  const read = useCallback((): T => window.history.state?.[name] ?? initial, [name, initial]);
-  const [step, setStep] = useState<T>(read);
+  const [step, setStep] = useState<T>(() => window.history.state?.[name] ?? initial);
 
   useEffect(() => {
-    const onBack = () => setStep(read());
+    // The first entry says its step too, so an entry without one is a jump to a #part of the page.
+    if (!window.history.state?.[name]) window.history.replaceState({ ...window.history.state, [name]: initial }, '');
+    const onBack = () => {
+      const at = window.history.state?.[name];
+      if (at) setStep(at);
+    };
     window.addEventListener('popstate', onBack);
     return () => window.removeEventListener('popstate', onBack);
-  }, [read]);
+  }, [name, initial]);
 
   const go = useCallback(
     (next: T) => {
