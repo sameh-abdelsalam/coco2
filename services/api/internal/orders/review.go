@@ -41,6 +41,18 @@ type Review struct {
 // store turned the review off, or the order waits for a transfer.
 var ErrTooManyTries = errors.New("too many checkout tries")
 
+// ErrCheckNeeded asks the buyer for the picture check before a doubted order is saved.
+var ErrCheckNeeded = errors.New("buyer check needed")
+
+// BuyerCheck is where the buyer stands with the picture check at the order button.
+type BuyerCheck string
+
+const (
+	CheckAsk     BuyerCheck = "ask"     // the page can show it
+	CheckPassed  BuyerCheck = "passed"  // solved
+	CheckSkipped BuyerCheck = "skipped" // failed, closed or could not see it: the order is held
+)
+
 const (
 	reviewWaiting   = "waiting"
 	reviewReleased  = "released"
@@ -59,8 +71,9 @@ func Held(o FullOrder) bool {
 // screen holds a new store order that looks like a duplicate, one the checkout already found suspect
 // (its reasons), or one with enough weak signals. It never holds a number with a good record, an
 // order paid in advance or one made in the dashboard, and a failure in the check itself lets the
-// order through.
-func screen(s *step, suspect []string, cart uuid.UUID) error {
+// order through. A page with the picture check asks the buyer first: solving it lifts the weak signals
+// only, a strong one still holds the order.
+func screen(s *step, suspect []string, check BuyerCheck, cart uuid.UUID) error {
 	o := &s.order
 	rs := s.settings.Review
 	if s.actor.Member || o.Channel != "store" || goodRecord(*o) {
@@ -83,6 +96,17 @@ func screen(s *step, suspect []string, cart uuid.UUID) error {
 	}
 	if err := sp.Commit(s.ctx); err != nil {
 		return err
+	}
+	if found != nil && found.Kind == "suspect" {
+		switch check {
+		case CheckAsk:
+			return ErrCheckNeeded
+		case CheckPassed:
+			if !found.stays {
+				return nil
+			}
+			found.Reasons = append(found.Reasons, "أتم العميل خطوة التحقق بالصورة")
+		}
 	}
 	if found != nil {
 		s.hold(*found)

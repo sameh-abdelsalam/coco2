@@ -223,6 +223,8 @@ export interface CheckoutInput {
   notes?: string;
   payment: string;
   plan: PaymentPlan;
+  /** 'ask': this page can show the picture check; 'skipped': the buyer did not finish it. */
+  check: 'ask' | 'skipped';
 }
 
 export interface OrderResult {

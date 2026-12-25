@@ -2,10 +2,13 @@ package storefront
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
 	"github.com/google/uuid"
+
+	"coco/services/api/internal/orders"
 )
 
 // One weak sign never holds an order, two do; buyers who share an address, a browser or a place
@@ -91,5 +94,48 @@ func TestFloodIsHeld(t *testing.T) {
 	}
 	if n := f.count(`SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND ref LIKE 'flood:%'`); n < 1 || n > 2 { // two when the hour turns
 		t.Fatalf("flood bells %d", n)
+	}
+}
+
+// A doubted order from a page with the picture check asks the buyer first; solving it lets the order
+// go on, skipping it only holds the order.
+func TestBuyerCheck(t *testing.T) {
+	f := newRecoveryStore(t)
+	f.sells(t)
+	ctx := context.Background()
+	for i, c := range []struct {
+		check   orders.BuyerCheck
+		suspect []string
+		asked   bool
+		held    int
+	}{
+		{check: orders.CheckAsk, asked: true},
+		{check: orders.CheckPassed, held: 0},
+		{check: orders.CheckSkipped, held: 1},
+		{check: orders.CheckPassed, suspect: []string{"محاولات طلب كثيرة"}, held: 1}, // a strong sign stays
+	} {
+		items, gov := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}, "القاهرة"
+		cart, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Governorate: &gov})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.svc.setCartClient(ctx, f.tid, cart.ID, "41.0.0.9", "browser")
+		res, err := f.svc.Checkout(ctx, f.tid, uuid.MustParse(cart.ID), CheckoutInput{Name: "asdfgh", Phone: fmt.Sprintf("0111235%04d", i),
+			Address: fmt.Sprintf("شارع النيل %d، الزمالك", i), Check: c.check, Suspect: c.suspect})
+		if c.asked {
+			if !errors.Is(err, orders.ErrCheckNeeded) {
+				t.Fatalf("a doubted order must ask first: %v", err)
+			}
+			if f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1`) != 0 {
+				t.Fatal("an order was saved before the check")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := f.count(`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND order_number = $2 AND status_view = 'under_review'`, res.OrderNumber); n != c.held {
+			t.Errorf("%s %v: held %d, want %d", c.check, c.suspect, n, c.held)
+		}
 	}
 }

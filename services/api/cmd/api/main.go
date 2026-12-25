@@ -23,6 +23,7 @@ import (
 	"coco/services/api/internal/attention"
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/billing"
+	"coco/services/api/internal/captcha"
 	"coco/services/api/internal/carriers"
 	carriersall "coco/services/api/internal/carriers/all"
 	"coco/services/api/internal/carts"
@@ -213,7 +214,7 @@ func main() {
 	storefrontSvc := storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost)
 	themeDesigns.SetChecker(storefrontSvc.CheckDesign)
 	themeDesigns.SetPageChecker(storefrontSvc.CheckPage)
-	storefrontHandler := storefront.NewHandler(storefrontSvc, limiter)
+	storefrontHandler := storefront.NewHandler(storefrontSvc, limiter).WithCheck(captcha.New(rdb))
 	newsletterHandler := newsletter.NewHandler(pool, limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter

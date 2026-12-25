@@ -221,6 +221,8 @@ ledger transfer reference (partial, `0051`), `notifications.ref` (partial, `0084
 | `signup:reset|<phone>` | String (JSON) | Pending password reset, same store and limits |
 | `platform-code:<email>` | String (JSON) | Platform admin password code, hashed, 10 minutes, 5 tries |
 | `coco:rate:<scope>` | String counter | Every rate limit (`platform/ratelimit`, one Lua count-and-window; counted in memory while Redis is down). Scopes in the code: `login:`, `login-wrong:<account>|<address>` (10 wrong in 15 minutes), `signup-ip:`, `signup-phone:`, `signup-verify-ip:`, `reset-ip:`, `reset-phone:`, `reset-verify-ip:`, `account-change:`, `platform:`, `login-ip:`, `store-lookup:`, `store-visitor:`, `store:`, `store-key-bad:`, `sf:<route>:<tenant>:<address>`, `sf:cartphone:`, `mcp:<tenant>`, `wa:own:<tenant>`, `nl:<tenant>:<address>`, and the payment page's per-address-and-link key |
+| `captcha:<id>` | Hash | One picture of the order check: its cart, the right place, tries; 2 minutes, deleted once used (`internal/captcha`) |
+| `captcha:count:<tenant>:<cart>`, `captcha:pass:<tenant>:<cart>` | String | Pictures made for a cart (an hour), and that its buyer passed (10 minutes) |
 | `coco:whatsapp:events` | Stream | Published by CoCo Done; read by `coco-worker` in consumer group `coco-worker` (only with `COCO_DONE=on`) |
 
 Background timers run in `coco-worker` from PostgreSQL rows, not a Redis job queue. Stock is held

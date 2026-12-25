@@ -31,9 +31,12 @@ type CheckoutInput struct {
 	Address     string  `json:"address"`
 	// Suspect: why the visitor's own tries look like a script; the order is held, never refused.
 	Suspect []string `json:"-"`
-	Notes   string   `json:"notes"`
-	Payment *string  `json:"payment"`
-	Plan    *string  `json:"plan"`
+	// Check: "ask" from a page that can show the picture check, "skipped" when the buyer did not
+	// finish it (check.go). The page never says "passed": the server knows.
+	Check   orders.BuyerCheck `json:"check"`
+	Notes   string            `json:"notes"`
+	Payment *string           `json:"payment"`
+	Plan    *string           `json:"plan"`
 }
 
 // OrderResult is what the store shows after ordering: the number, the money, and what the customer
@@ -163,6 +166,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			CarrierLabel:        carrier.Name,
 			PaymentPlan:         CODMethod,
 			Suspect:             in.Suspect,
+			Check:               in.Check,
 			CartID:              cartID,
 			PaymentChannel:      "كاش",
 		}

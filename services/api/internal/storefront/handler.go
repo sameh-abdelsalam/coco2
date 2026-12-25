@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"coco/services/api/internal/captcha"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/httpx"
@@ -24,6 +25,7 @@ type Handler struct {
 	svc     *Service
 	limiter ratelimit.Limiter
 	hub     *events.Hub
+	check   *captcha.Checker
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
@@ -55,6 +57,8 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(private).Get("/carts/{id}", h.getCart)
 	r.With(h.limit("cart", 600, 10*time.Minute), private).Patch("/carts/{id}", h.updateCart)
 	r.With(private).Post("/carts/{id}/checkout", h.checkout)
+	r.With(h.limit("check", 120, 10*time.Minute), private).Post("/carts/{id}/check", h.checkPicture)
+	r.With(h.limit("check", 120, 10*time.Minute), private).Post("/carts/{id}/check/{check}", h.checkAnswer)
 	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute), private).Get("/orders/{number}", h.trackOrder)
@@ -124,6 +128,8 @@ func writeError(w http.ResponseWriter, err error) {
 		httpx.Error(w, http.StatusConflict, "cart_changed", "تغيّرت السلة أثناء إتمام الطلب، راجعها وأكمل الطلب مرة أخرى.", nil)
 	case errors.Is(err, ErrCartOrdered):
 		httpx.Error(w, http.StatusConflict, "cart_ordered", "تم إرسال هذه السلة كطلب بالفعل، ابدأ سلة جديدة.", nil)
+	case errors.Is(err, orders.ErrCheckNeeded):
+		httpx.Error(w, http.StatusConflict, "check_needed", "أكمل خطوة التحقق لإتمام الطلب.", nil)
 	case errors.Is(err, ErrStoreClosed):
 		httpx.Error(w, http.StatusServiceUnavailable, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
 	default:
@@ -257,6 +263,7 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	if !h.checkoutAllowed(w, r, id, &in) {
 		return
 	}
+	in.Check = h.buyerCheck(r, id, in.Check)
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
 	if errors.Is(err, orders.ErrTooManyTries) {
 		h.tooMany(w, r, id, in, time.Hour)

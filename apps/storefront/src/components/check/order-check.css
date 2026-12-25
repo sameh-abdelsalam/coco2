@@ -1,0 +1,212 @@
+/* The picture check at the order button, in the platform's look (owner, 2026-12-25). */
+.coco-check {
+  --ck-surface: #161616;
+  --ck-surface-2: #1b1b1b;
+  --ck-text: #f2f2f2;
+  --ck-text-2: #d9d9d9;
+  --ck-muted: #b3b3b3;
+  --ck-line: #2e2e2e;
+  --ck-line-2: #444;
+  --ck-brand: #c6f432;
+  --ck-soft: #1f2410;
+  --ck-on: #0c0c0c;
+  --ck-bad: #fda4af;
+  position: fixed;
+  inset: 0;
+  width: min(360px, calc(100vw - 32px));
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  direction: rtl;
+  text-align: right;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  border: 1px solid var(--ck-line);
+  border-radius: 7px;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.coco-check.is-light {
+  --ck-surface: #fff;
+  --ck-surface-2: #f4fbf7;
+  --ck-text: #333;
+  --ck-text-2: #555;
+  --ck-muted: #737373;
+  --ck-line: #c8c8c8;
+  --ck-line-2: #a8a8a8;
+  --ck-brand: #0f9d58;
+  --ck-soft: #eaf7f0;
+  --ck-on: #fff;
+  --ck-bad: #be123c;
+}
+.coco-check::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.coco-check.is-closing {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.coco-check :focus-visible,
+.coco-check__track:has(:focus-visible) {
+  outline: 2px solid var(--ck-brand);
+  outline-offset: 2px;
+}
+.coco-check__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ck-soft);
+  border-bottom: 1px solid var(--ck-line);
+}
+.coco-check__icon,
+.coco-check__new {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+}
+.coco-check__icon {
+  background: var(--ck-brand);
+  color: var(--ck-on);
+}
+.coco-check__new {
+  margin-right: auto;
+  padding: 0;
+  cursor: pointer;
+  background: var(--ck-surface);
+  border: 1px solid var(--ck-line-2);
+  color: var(--ck-text);
+}
+.coco-check h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  font-feature-settings: 'ss01';
+  color: var(--ck-text);
+}
+.coco-check__head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ck-text-2);
+}
+.coco-check__body {
+  padding: 14px;
+}
+.coco-check__picture {
+  position: relative;
+  aspect-ratio: 2;
+  overflow: hidden;
+  direction: ltr;
+  background: var(--ck-soft);
+  border: 1px solid var(--ck-line);
+  border-radius: 7px;
+}
+.coco-check__picture img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+.coco-check__track {
+  position: relative;
+  height: 48px;
+  margin-top: 12px;
+  overflow: hidden;
+  direction: ltr;
+  background: var(--ck-surface-2);
+  border-radius: 7px;
+}
+/* One bar that grows with the drag; its right end is the handle, so there is no seam. */
+.coco-check__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 13px;
+  border-radius: 7px;
+  background: var(--ck-brand);
+  color: var(--ck-on);
+}
+.coco-check__tip {
+  position: absolute;
+  inset: 0 12px 0 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  font-size: 13px;
+  color: var(--ck-muted);
+}
+.coco-check__track input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.coco-check__track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 48px;
+  height: 48px;
+}
+.coco-check__track input::-moz-range-thumb {
+  width: 48px;
+  height: 48px;
+  border: 0;
+}
+.coco-check__message {
+  min-height: 22px;
+  margin: 8px 0 10px;
+  font-size: 13px;
+  color: var(--ck-muted);
+}
+.coco-check__message.is-good {
+  color: var(--ck-brand);
+}
+.coco-check__message.is-bad {
+  color: var(--ck-bad);
+}
+/* Seen only by the keyboard and screen readers: a buyer who cannot see the picture goes on. */
+.coco-check__skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.coco-check__skip {
+  display: block;
+  margin: 0 auto 10px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--ck-text);
+  background: none;
+  border: 1px solid var(--ck-line-2);
+  border-radius: 7px;
+}
+.coco-check__logo {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  font-feature-settings: 'ss01';
+}
+.coco-check__logo b {
+  font-weight: 500;
+  color: var(--ck-brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coco-check {
+    transition: none;
+  }
+}

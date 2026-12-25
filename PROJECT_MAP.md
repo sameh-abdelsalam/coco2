@@ -106,6 +106,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `settings` | 314 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | 278 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
 | `uploads` | 566 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep |
+| `captcha` | 330 | Our own picture check at the order button, only for a doubted order: draws the picture, keeps the right place in Redis, checks once |
 | `attention` | 77 | Sidebar counters: orders «يحتاج إجراء», and the "تحتاج تدخّلك" tab of every other list |
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
 | `notify` | 268 | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by page, hourly `Cleanup` (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |

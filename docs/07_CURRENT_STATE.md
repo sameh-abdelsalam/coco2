@@ -366,7 +366,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).
 
 **Orders, customers, shipping**
-- Suspect orders: next stage (captcha) in `plans/handoffs/PLAN_suspect_orders.md`.
+- Suspect orders: all stages built in `plans/handoffs/PLAN_suspect_orders.md`.
 - Products table shows draft or published.
 
 **Security**
