@@ -181,11 +181,16 @@ jobs:
         run: npm run format:check
       - name: No high vulnerabilities in what ships (npm audit)
         run: npm audit --omit=dev --audit-level=high
+      - name: Lint (oxlint)
+        run: npm run lint
       - run: npx tsc --noEmit -p tsconfig.app.json
       - name: Unit tests
         run: npm test
       - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
         run: node ../../tools/copy-rules.mjs
+      - name: TEMP unused code
+        if: always()
+        run: npx --yes knip@5 --no-exit-code --no-progress || true
       - run: npm run build
 
   storefront:
@@ -209,11 +214,16 @@ jobs:
         run: npm run format:check
       - name: No high vulnerabilities in what ships (npm audit)
         run: npm audit --omit=dev --audit-level=high
+      - name: Lint (oxlint, the dashboard's version and rules)
+        run: npx --yes oxlint@1.90.0 -c ../admin-dashboard/.oxlintrc.json src
       - run: npx tsc --noEmit -p tsconfig.json
       - name: Unit tests
         run: npm test
       - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
         run: node ../../tools/copy-rules.mjs
+      - name: TEMP unused code
+        if: always()
+        run: npx --yes knip@5 --no-exit-code --no-progress || true
       - run: npm run build
 
   landing-site:
@@ -237,9 +247,14 @@ jobs:
         run: npm run format:check
       - name: No high vulnerabilities in what ships (npm audit)
         run: npm audit --omit=dev --audit-level=high
+      - name: Lint (oxlint, the dashboard's version and rules)
+        run: npx --yes oxlint@1.90.0 -c ../admin-dashboard/.oxlintrc.json src
       - run: npx tsc --noEmit
       - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
         run: node ../../tools/copy-rules.mjs
+      - name: TEMP unused code
+        if: always()
+        run: npx --yes knip@5 --no-exit-code --no-progress || true
       - run: npm run build
 
   infra:
