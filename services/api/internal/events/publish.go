@@ -165,12 +165,14 @@ func missed(tid string, b []byte) {
 	if len(behind) == 0 {
 		behindTimer = time.AfterFunc(downFor, tellBehind)
 	}
-	switch held := behind[tid]; {
-	case len(held) < behindMax || eventName(string(b)) == StoreStatus:
-		behind[tid] = append(held, b)
-	case len(held) == behindMax:
-		behind[tid] = append(held, []byte(`{"event":"reset"}`))
+	held := behind[tid]
+	if len(held) == behindMax {
+		held = append(held, []byte(`{"event":"reset"}`))
 	}
+	if len(held) < behindMax || eventName(string(b)) == StoreStatus {
+		held = append(held, b)
+	}
+	behind[tid] = held
 }
 
 // tellBehind sends them. One that fails again is held again, so it is tried until Redis answers.
