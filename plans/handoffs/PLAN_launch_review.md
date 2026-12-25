@@ -12,8 +12,8 @@ S1 steady screens (#234), S2 speed (#235), S3 cache map (#236), S4 security (#23
 S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Found by measuring, fixed, load test repeated.
 
 ## Left, in this order
-- [ ] 1. Staging copy (PR #241): review, merge.
-- [ ] 2. Hand walk, orders and money (PR #242): faults fixed as found; review, merge, live check, staging updated.
+- [x] 1. Staging copy (PR #241): merged and live.
+- [ ] 2. Hand walk, orders and money (PR #242, #243): faults fixed as found; review, merge, live check, staging updated.
 - [ ] 3. Notifications: an opened record reads its own notices; an answered chat too; every kind rung once on staging, right page, right member, live in two tabs, phone width.
 - [ ] 4. Hand walk, catalog and store: products, categories, import, stock, discounts, damaged, store on a phone, search, tracking, newsletter, contact.
 - [ ] 5. Hand walk, customers and messages: customers, tiers, block, abandoned carts, channels, auto replies, templates, reminders.
@@ -27,7 +27,9 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 ## For the owner (asked once at the end)
 - Phone alerts (push or sound) for a new order: today the bell and the tab title only.
 - The human check puzzle must be tried by a person.
-- Supervisor role lacks reports, ads and message replies, though described as everything but settings.
+- Tell him: the supervisor role now has reports, ads and message replies (as its words say), customer service answers messages (#242).
+- Tell him: signing out does not cancel a copied sign-in key on the server; a password change does.
 
 ## Progress log
 - 2026-12-25: S1 to S8 live. Walk so far: sign-up, category, product, shipping, cash on delivery, store order, confirm to deliver, WhatsApp confirm, suspect orders, refuse, return, exchange, lost, collections, refund, receiving pieces; the profit worked out by hand matched (230).
+- 2026-12-25: #241 live. Limited member walked on staging: areas right, server refuses the rest (403); extra buttons hidden in #243.
