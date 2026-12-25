@@ -33,3 +33,4 @@ Two features, each shipped and checked alone. Stage done = review + green CI + d
 - 2026-12-25: stage 4 written in `D:/koko-wt-setup`, branch `feat/onboarding` (on top of `feat/store-import`), with tests and docs.
 - 2026-12-25: stage 1 and 2 live (PR 251). Read 26 real stores through staging: Shopify, WooCommerce, Zid, Easy Orders, Wuilt, Odoo, OpenCart good; fixes for a large Salla list, YouCan limit, www, PrestaShop links, a host with a dead address (branch `fix/import-real-stores`).
 - 2026-12-25: Easy Orders stores without a sitemap (owner tried one) are read from the platform own product list (`easyorders.go`); AVIF and GIF pictures copied.
+- 2026-12-25: PR 253 live. Easy Orders stopped a page-by-page reading after 72 of 220 products: the whole product now comes from its list (branch `fix/import-easy-list`); PrestaShop pages came back empty for an Accept with "json" in it.

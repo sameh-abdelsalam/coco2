@@ -62,38 +62,34 @@ func (p page) currency() string {
 
 // ---- Easy Orders ----
 
-type easyPage struct {
-	Props struct {
-		PageProps struct {
-			Product *struct {
-				Name        string
-				Price       float64
-				Sale        float64 `json:"sale_price"`
-				Description string
-				Sku         string
-				Thumb       string
-				Images      []string
-				Quantity    int
-				Track       bool   `json:"track_stock"`
-				StopAtZero  bool   `json:"disable_orders_for_no_stock"`
-				MetaText    string `json:"meta_description"`
-				Categories  []struct{ Name string }
-				Variations  []struct {
-					Name  string
-					Props []struct{ Name, Value string }
-				}
-				Variants []struct {
-					Price    float64
-					Sale     float64 `json:"sale_price"`
-					Quantity int
-					Sku      string
-					Props    []struct {
-						Variation string
-						Name      string `json:"variation_prop"`
-					} `json:"variation_props"`
-				}
-			}
-		} `json:"pageProps"`
+// easyItem is a product as the platform writes it, on its page and in its list (easyorders.go).
+type easyItem struct {
+	Name        string
+	Price       float64
+	Sale        float64 `json:"sale_price"`
+	Description string
+	Sku         string
+	Thumb       string
+	Images      []string
+	Quantity    int
+	Track       bool   `json:"track_stock"`
+	StopAtZero  bool   `json:"disable_orders_for_no_stock"`
+	MetaText    string `json:"meta_description"`
+	Categories  []struct{ Name string }
+	Variations  []struct {
+		Name  string
+		Props []struct{ Name, Value string }
+	}
+	Variants []struct {
+		Price    float64
+		Sale     float64 `json:"sale_price"`
+		Quantity int
+		Sku      string
+		Taager   string `json:"taager_code"` // where the list keeps the code
+		Props    []struct {
+			Variation string
+			Name      string `json:"variation_prop"`
+		} `json:"variation_props"`
 	}
 }
 
@@ -101,11 +97,18 @@ func easyProduct(p page) Product {
 	if p.next == "" {
 		return Product{}
 	}
-	var in easyPage
+	var in struct {
+		Props struct {
+			PageProps struct{ Product *easyItem } `json:"pageProps"`
+		}
+	}
 	if decode([]byte(p.next), &in) != nil || in.Props.PageProps.Product == nil {
 		return Product{}
 	}
-	e := in.Props.PageProps.Product
+	return in.Props.PageProps.Product.product()
+}
+
+func (e easyItem) product() Product {
 	// An uncounted product, or one that keeps selling at zero, has no stock to copy.
 	stock := func(n int) *int {
 		if !e.Track || (n <= 0 && !e.StopAtZero) {
@@ -118,7 +121,11 @@ func easyProduct(p page) Product {
 		out.Category = e.Categories[0].Name
 	}
 	for _, v := range e.Variants {
-		one := Variant{Code: v.Sku, Stock: stock(v.Quantity)}
+		code := v.Sku
+		if code == "" {
+			code = v.Taager
+		}
+		one := Variant{Code: code, Stock: stock(v.Quantity)}
 		one.Price, one.CompareAt = salePrice(v.Price, v.Sale)
 		var names []string
 		for _, prop := range v.Props {
