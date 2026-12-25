@@ -16,7 +16,7 @@ async function openCart(page: Page) {
   const cod = await s.call('POST', '/admin/integrations/cod/install', { kind: 'payment', name: 'الدفع عند الاستلام', settings: {} });
   expect(cod.status, await cod.clone().text()).toBeLessThan(300);
   await page.route('**/api/v1/**', async (route) => {
-    if (route.request().url().includes('/storefront/live')) return route.abort(); // never ends, so it would outlive the test
+    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort(); // never ends, so it would outlive the test
     const headers = { ...route.request().headers() };
     delete headers.origin; // the test machine's address is not one of the store's
     await route.fulfill({ response: await route.fetch({ url: route.request().url().replace(/^.*\/api\/v1/, API), headers }) });
