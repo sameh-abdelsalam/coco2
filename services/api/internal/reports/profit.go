@@ -8,9 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
-	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -227,15 +225,9 @@ func monthShare(month string, start, end time.Time, loc *time.Location) (daysSha
 	return daysShare{days, of}, days < of
 }
 
+// Never kept: the ad spend in it changes without growing the store's version (events.offStore).
 func (h *Handler) profit(w http.ResponseWriter, r *http.Request) {
-	start, end, ok := h.periodOf(w, r)
-	if !ok {
-		return
-	}
-	p, err := h.store.Profit(r.Context(), auth.TenantID(r), start, end)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": p})
+	h.answer(w, r, "profit", false, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
+		return h.store.Profit(ctx, tid, start, end)
+	})
 }

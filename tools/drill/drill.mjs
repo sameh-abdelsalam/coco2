@@ -14,13 +14,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failed = [];
 const times = [];
 let requests = 0;
+let resent = 0;
 let on = true;
+
+// An nginx reload closes connections that wait unused. A read sent on one at that very moment is sent
+// again once on a new connection, as every browser does by itself (RFC 9110, 9.2.2); a write never is.
+async function get(url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if (init.method || e.cause?.code !== 'UND_ERR_SOCKET') throw e;
+    resent++;
+    return fetch(url, init);
+  }
+}
 
 async function send(name, path, init = {}) {
   requests++;
   const at = Date.now();
   try {
-    const res = await fetch(BASE + path, { ...init, signal: AbortSignal.timeout(30_000) });
+    const res = await get(BASE + path, { ...init, signal: AbortSignal.timeout(30_000) });
     await res.arrayBuffer();
     times.push(Date.now() - at);
     if (!res.ok) failed.push(`${new Date(at).toISOString()} ${name} ${res.status}`);
@@ -119,7 +132,7 @@ listening = false;
 
 times.sort((a, b) => a - b);
 const p = (q) => times[Math.floor((times.length - 1) * q)];
-console.log(`rounds ${rounds}: ${requests} requests, ${failed.length} failed; p50 ${p(0.5)} ms, p99 ${p(0.99)} ms, longest ${p(1)} ms`);
+console.log(`rounds ${rounds}: ${requests} requests, ${failed.length} failed, ${resent} sent again; p50 ${p(0.5)} ms, p99 ${p(0.99)} ms, longest ${p(1)} ms`);
 console.log(`live stream: ${saved} saves, ${seen} announced, ${connects} connects, ${resets} resets`);
 for (const f of failed.slice(0, 40)) console.log(`FAILED ${f}`);
 process.exit(failed.length === 0 && seen >= saved && resets === 0 ? 0 : 1);
