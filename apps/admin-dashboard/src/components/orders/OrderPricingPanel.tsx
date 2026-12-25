@@ -1,6 +1,6 @@
 import { DetailsTable } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
-import { moneySummary } from '@/lib/order-flow/ledger';
+import { atTheDoor, moneySummary } from '@/lib/order-flow/ledger';
 import { pricingLines } from '@/lib/order-flow/pricing-lines';
 import type { FullOrder } from '@/types';
 
@@ -32,7 +32,8 @@ export function OrderPricingPanel({ order: o }: { order: FullOrder }) {
       formatMoney(m.prepaidRequired),
       <span className="text-[var(--c-text-2)]">{o.paymentChannel || '-'}</span>,
     ]);
-  rows.push(['يُحصَّل عند الاستلام', formatMoney(m.dueOnDelivery), <span className="text-[var(--c-text-2)]">{o.carrierLabel || '-'}</span>]);
+  const door = atTheDoor(o);
+  if (door !== null) rows.push(['يُحصَّل عند الاستلام', formatMoney(door), <span className="text-[var(--c-text-2)]">{o.carrierLabel || '-'}</span>]);
 
   return <DetailsTable headers={['البند', 'المبلغ', 'تفاصيل']} rows={rows} />;
 }

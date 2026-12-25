@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -257,7 +256,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	// (audit A19): check it against every order of the store and the transfers CoCo Pay read,
 	// like stepConfirmTransfer does.
 	if req.Transfer != nil && req.Transfer.Arrived {
-		ref := strings.TrimSpace(req.Transfer.Reference)
+		ref := cleanReference(req.Transfer.Reference)
 		var used bool
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2)
 			OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL)`, tid, ref).Scan(&used)
