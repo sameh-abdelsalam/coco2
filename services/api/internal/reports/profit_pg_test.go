@@ -39,8 +39,8 @@ func TestProfit(t *testing.T) {
 		order := func(status string, ship *int64, billing string) (string, error) {
 			var id string
 			err := tx.QueryRow(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone, delivery_status,
-				total_piasters, shipping_cost_piasters, shipping_billing, created_at)
-				VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', $3, 50000, $4, $5, NOW() - INTERVAL '1 day') RETURNING id::text`,
+				total_piasters, shipping_cost_piasters, shipping_billing, carrier_label, created_at)
+				VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', $3, 50000, $4, $5, 'بوسطة', NOW() - INTERVAL '1 day') RETURNING id::text`,
 				tid, uuid.NewString()[:8], status, ship, billing).Scan(&id)
 			return id, err
 		}
@@ -150,6 +150,10 @@ func TestProfit(t *testing.T) {
 	}
 	if dayIn != got.Income || campIn != got.Income || dayCost != got.Goods+got.Shipping+got.ReturnShipping+got.Fees {
 		t.Fatalf("breakdown: days in %v cost %v, campaigns in %v", dayIn, dayCost, campIn)
+	}
+	if len(got.Carriers) != 1 || got.Carriers[0].Label != "بوسطة" || got.Carriers[0].Shipments != 4 || got.Carriers[0].Refused != 1 ||
+		got.Carriers[0].Shipping != 13000 || got.Carriers[0].ReturnShipping != 3000 || got.Carriers[0].Income != got.Income || len(got.Campaigns) != 1 {
+		t.Fatalf("carriers: %+v campaigns: %+v", got.Carriers, got.Campaigns)
 	}
 	if len(got.Products) != 2 {
 		t.Fatalf("products: %+v", got.Products)

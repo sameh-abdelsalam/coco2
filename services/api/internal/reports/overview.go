@@ -330,6 +330,7 @@ type Handler struct{ store *Store }
 func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 
 func (h *Handler) Routes(r chi.Router) {
+	r = r.With(db.HeavyGuard(h.store.pool))
 	r.Get("/reports/overview", h.overview)
 	r.Get("/reports/money", h.money)
 	r.Get("/reports/profit", h.profit)
