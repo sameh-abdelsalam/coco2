@@ -71,6 +71,9 @@ export interface NoticesAnswer {
 
 const EMPTY: NoticesAnswer = { data: [], unread: 0, byPage: {} };
 
+/** The last unread count of every page, so opening a record asks the server only when something waits. */
+let lastByPage: Record<string, number> | null = null;
+
 const inFlight = new Map<string, Promise<NoticesAnswer>>();
 
 /** A page's notifications (all of them for '' or home), and every page's unread count.
@@ -82,13 +85,28 @@ export const fetchNotices = (page: string, before = 0) => {
   const key = q.toString();
   const running = inFlight.get(key);
   if (running) return running;
-  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?${key}` : ''}`).finally(() => inFlight.delete(key));
+  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?${key}` : ''}`)
+    .then((a) => {
+      lastByPage = a.byPage;
+      return a;
+    })
+    .finally(() => inFlight.delete(key));
   inFlight.set(key, request);
   return request;
 };
 
 /** Marks these notifications read, or with no ids every one of the page ('' or home: all). */
 export const markNoticesRead = (ids: number[], page = '') => api('POST', '/admin/notifications/read', { ids, page: page === 'home' ? '' : page });
+
+/** The user opened a record: its own notifications are read, without a press on the bell. */
+export async function markRecordRead(path: string) {
+  const record = path.replace(/\/edit$/, '');
+  if (record.split('/').length < 3) return; // a list, not a record
+  const page = noticePage(record);
+  const waiting = lastByPage ?? (await fetchNotices('')).byPage;
+  // A store order held for review rings on the suspect orders page.
+  if (waiting[page] || (page === 'orders' && waiting['suspect-orders'])) await api('POST', '/admin/notifications/read', { record });
+}
 
 /** Reads a page's notifications and reads again on every live notification. */
 export function useNotices(page: string) {
