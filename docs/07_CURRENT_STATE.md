@@ -250,7 +250,7 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
 4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
 5. Rating questions for the owner: should the return rate change the tier; should one refused first
    order make a customer critical.
-6. ESLint for the frontend and a test coverage report.
+6. A test coverage report.
 
 Left for Meta and confirmation (2026-12-06): a real test with a real official number and Meta's
 approval of `coco_order_confirm`; templates for the other messages on the official way (shipping,
