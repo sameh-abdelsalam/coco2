@@ -95,12 +95,15 @@ object SmsInbox {
         val out = mutableListOf<Map<String, Any?>>()
         context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SERVICE_CENTER, Telephony.Sms.SUBSCRIPTION_ID),
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SERVICE_CENTER, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT),
             "${Telephony.Sms.ADDRESS} IN (${senders.joinToString(",") { "?" }}) AND ${Telephony.Sms.DATE} > ?",
             (senders + since.toString()).toTypedArray(), "${Telephony.Sms.DATE} ASC LIMIT 200",
         )?.use { c ->
             while (c.moveToNext()) out.add(
-                mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to c.getLong(2), "center" to (c.getString(3) ?: ""), "subId" to (if (c.isNull(4)) -1 else c.getInt(4)), "source" to "sms"),
+                // "date" is when the network sent it, as for a live message: the API refuses money older
+                // than the order. "seen" is when this phone got it, to go on from there.
+                mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to (c.getLong(5).takeIf { it > 0 } ?: c.getLong(2)),
+                    "seen" to c.getLong(2), "center" to (c.getString(3) ?: ""), "subId" to (if (c.isNull(4)) -1 else c.getInt(4)), "source" to "sms"),
             )
         }
         return out

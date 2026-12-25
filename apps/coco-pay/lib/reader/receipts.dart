@@ -119,7 +119,7 @@ class Receipt {
 
 /// A message from a chosen sender that no template reads (the wording is new or changed).
 class Unread {
-  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms', this.subId = -1});
+  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms', this.subId = -1, this.late = false});
   final String sender;
   final String body;
   final DateTime receivedAt;
@@ -131,7 +131,10 @@ class Unread {
   /// The SIM an SMS arrived on (-1 for a notification or when the phone does not say).
   final int subId;
 
-  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId};
+  /// Read from the phone's own SMS inbox, not as it arrived.
+  final bool late;
+
+  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source, 'subId': subId, if (late) 'late': true};
   factory Unread.fromJson(Map m) => Unread(
         sender: '${m['sender']}',
         body: '${m['body']}',
@@ -139,6 +142,7 @@ class Unread {
         center: '${m['center'] ?? ''}',
         source: '${m['source'] ?? 'sms'}',
         subId: (m['subId'] as num?)?.toInt() ?? -1,
+        late: m['late'] == true,
       );
 }
 

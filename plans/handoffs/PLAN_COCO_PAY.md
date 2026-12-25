@@ -27,4 +27,4 @@ Owner: "راجع وطور وانهي كوكو باي ودخلها وضع انت�
 
 ## Progress log
 
-- 2026-12-26: plan written; stage 1 written with tests.
+- 2026-12-26: plan written; stage 1 written with tests; review fixed two holes (a late-read SMS keeps the time the network sent it, and stays suspect without its message center even after waiting for a template).

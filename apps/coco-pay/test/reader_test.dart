@@ -92,12 +92,12 @@ void main() {
     final known = <String>{};
     final reader = Reader(readAuth: () async => null);
     // The wallet SIM was replaced: subId 9 is not the chosen SIM.
-    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026), subId: 9), 'vodafone_cash'), isTrue);
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026), subId: 9)), isTrue);
     expect(log.receipts.single.suspect, isTrue);
     expect(log.receipts.single.channel, 'vodafone_cash');
     // A bank app notification never takes the wallet SIM's channel.
     expect(
-      reader.takeReceipt(setup, log, known, Unread(sender: 'CIB', body: body, receivedAt: DateTime.utc(2026), source: 'notification'), 'vodafone_cash'),
+      reader.takeReceipt(setup, log, known, Unread(sender: 'CIB', body: body, receivedAt: DateTime.utc(2026), source: 'notification')),
       isTrue,
     );
     expect(log.receipts.last.channel, 'instapay');
@@ -123,7 +123,7 @@ void main() {
       ];
     final known = {for (final r in log.receipts) r.key};
     final reader = Reader(readAuth: () async => null);
-    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026)), 'vodafone_cash'), isTrue);
+    expect(reader.takeReceipt(setup, log, known, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2026))), isTrue);
     expect(log.receipts.single.state, ReceiptState.waiting);
     expect(log.receipts.single.error, '');
   });
@@ -143,22 +143,26 @@ void main() {
     final reader = Reader(readAuth: () async => null);
     final log = ReceiptLog();
     final known = <String>{};
-    Unread sms(String center) => Unread(sender: 'VF-Cash', body: received, receivedAt: DateTime.utc(2026), center: center);
+    Unread sms(String center, {bool late = true}) => Unread(sender: 'VF-Cash', body: received, receivedAt: DateTime.utc(2026), center: center, late: late);
     // Arrived through another message center, then read again with none and with the right one.
-    reader.takeReceipt(setup, log, known, sms('+201288800000'), 'vodafone_cash');
-    reader.takeMissed(setup, log, known, sms(''));
-    reader.takeMissed(setup, log, known, sms('+201099900000'));
+    reader.takeReceipt(setup, log, known, sms('+201288800000', late: false));
+    reader.takeReceipt(setup, log, known, sms(''));
+    reader.takeReceipt(setup, log, known, sms('+201099900000'));
     expect(log.receipts.single.suspect, isTrue);
     // Missed as it arrived: trusted with its center, suspect without one.
     final missed = ReceiptLog(), blind = ReceiptLog();
-    reader.takeMissed(setup, missed, {}, sms('00201099900000'));
-    reader.takeMissed(setup, blind, {}, sms(''));
+    reader.takeReceipt(setup, missed, {}, sms('00201099900000'));
+    reader.takeReceipt(setup, blind, {}, sms(''));
     expect(missed.receipts.single.suspect, isFalse);
     expect(blind.receipts.single.suspect, isTrue);
+    // The same when it first waited for its template, saved and read back in between.
+    final waited = ReceiptLog();
+    reader.takeReceipt(setup, waited, {}, Unread.fromJson(sms('').toJson()));
+    expect(waited.receipts.single.suspect, isTrue);
     // A wording no template reads waits once, whatever time each copy carries.
     final odd = ReceiptLog();
     for (final at in [DateTime.utc(2026), DateTime.utc(2026, 2)]) {
-      reader.takeMissed(setup, odd, {}, Unread(sender: 'VF-Cash', body: 'رسالة جديدة 55', receivedAt: at));
+      reader.addUnread(odd, Unread(sender: 'VF-Cash', body: 'رسالة جديدة 55', receivedAt: at));
     }
     expect(odd.unread, hasLength(1));
   });

@@ -75,27 +75,28 @@ class Reader {
     final inbox = await _bg.invokeListMethod<Map>('readInbox') ?? const [];
     final known = {for (final r in log.receipts) r.key};
 
-    for (final m in inbox) {
-      final sender = '${m['address'] ?? ''}';
-      if (!setup.senders.contains(sender)) continue; // not a chosen sender: never kept or sent
-      final subId = (m['subId'] as num?)?.toInt() ?? -1;
-      final viaSim = setup.sims.where((s) => s.subId == subId).firstOrNull;
-      final u = _message(m);
-      if (!takeReceipt(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) addUnread(log, u);
-    }
-
     // What arrived while the phone had stopped the app is still in the phone's own SMS inbox.
     final passAt = DateTime.now();
     final missed = log.seenTo == null
         ? const <Map>[]
         : await _bg.invokeListMethod<Map>('smsSince', {'senders': setup.senders, 'since': log.seenTo!.millisecondsSinceEpoch});
-    for (final m in missed ?? const <Map>[]) {
-      takeMissed(setup, log, known, _message(m));
+    for (final (m, late) in [for (final m in inbox) (m, false), for (final m in missed ?? const <Map>[]) (m, true)]) {
+      final u = Unread(
+        sender: '${m['address'] ?? ''}',
+        body: '${m['body'] ?? ''}',
+        receivedAt: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
+        center: '${m['center'] ?? ''}',
+        source: '${m['source'] ?? 'sms'}',
+        subId: (m['subId'] as num?)?.toInt() ?? -1,
+        late: late,
+      );
+      if (!setup.senders.contains(u.sender)) continue; // not a chosen sender: never kept or sent
+      if (!takeReceipt(setup, log, known, u)) addUnread(log, u);
     }
     // Two minutes again next time: a message being saved right now is not skipped. Without the
     // permission nothing was read, so the start stays where it is. A full page goes on from its end.
     if (missed != null) {
-      log.seenTo = missed.length < 200 ? passAt.subtract(const Duration(minutes: 2)) : _message(missed.last).receivedAt;
+      log.seenTo = missed.length < 200 ? passAt.subtract(const Duration(minutes: 2)) : DateTime.fromMillisecondsSinceEpoch((missed.last['seen'] as num).toInt());
     }
 
     // Messages waiting for marking that a new template now reads or skips.
@@ -103,7 +104,7 @@ class Reader {
     for (final u in log.unread) {
       // A sender the merchant removed is no longer read, backlog included.
       if (!setup.senders.contains(u.sender)) continue;
-      if (!takeReceipt(setup, log, known, u, setup.sim?.appId)) still.add(u);
+      if (!takeReceipt(setup, log, known, u)) still.add(u);
     }
     log.unread = still;
     // Saved, then dropped from the queue, then sent: a pass cut short anywhere (no network for long,
@@ -116,44 +117,25 @@ class Reader {
     await _status(log);
   }
 
-  Unread _message(Map m) => Unread(
-        sender: '${m['address'] ?? ''}',
-        body: '${m['body'] ?? ''}',
-        receivedAt: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
-        center: '${m['center'] ?? ''}',
-        source: '${m['source'] ?? 'sms'}',
-        subId: (m['subId'] as num?)?.toInt() ?? -1,
-      );
-
   /// The same text caught twice (a notification posted again, an SMS read again from the phone's
   /// inbox, where it carries another time) waits for marking once.
   void addUnread(ReceiptLog log, Unread u) {
     if (!log.unread.any((x) => x.sender == u.sender && x.body == u.body)) log.unread.add(u);
   }
 
-  /// One SMS from the phone's inbox. Most were already read as they arrived, so it only adds: it
-  /// never clears a suspect receipt, and without its message center (which the inbox does keep for
-  /// the template's sample) it is suspect itself.
-  void takeMissed(SetupStore setup, ReceiptLog log, Set<String> known, Unread u) {
-    final hit = matchWith(setup.templates, u.sender, u.body);
-    if (hit == null) {
-      addUnread(log, u);
-      return;
-    }
-    final appId = (setup.sims.where((s) => s.subId == u.subId).firstOrNull ?? setup.sim)?.appId;
-    if (hit.read == null || known.contains('${channelOf(u.sender, fallback: appId ?? 'vodafone_cash')}|${hit.read!.reference}')) return;
-    takeReceipt(setup, log, known, u, appId, noCenter: hit.template.center.isNotEmpty && u.center.isEmpty);
-  }
-
   /// Reads one message with the templates into the log; false when it needs marking. A skipped
   /// wording ("not a transfer message") is dropped. An SMS through another message center than the
   /// template's sample is kept as suspect (the API sends it for review, never confirms with it).
-  bool takeReceipt(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId, {bool noCenter = false}) {
+  /// An SMS read late from the phone's inbox was mostly read as it arrived, so it only adds: it never
+  /// clears a suspect receipt, and it is suspect itself when the inbox kept no message center for it.
+  bool takeReceipt(SetupStore setup, ReceiptLog log, Set<String> known, Unread u) {
     final hit = matchWith(setup.templates, u.sender, u.body);
     if (hit == null) return false;
     final read = hit.read;
     if (read == null) return true;
     final center = hit.template.center;
+    final appId = (setup.sims.where((s) => s.subId == u.subId).firstOrNull ?? setup.sim)?.appId;
+    final noCenter = u.late && center.isNotEmpty && u.center.isEmpty;
     // An SMS on a SIM the merchant did not choose (the SIM moved, was replaced, or this is a
     // second phone with the restored setup) is kept as suspect for review instead of being
     // dropped unseen: the API never confirms an order with it by itself.
@@ -172,7 +154,7 @@ class Reader {
     );
     if (known.add(r.key)) {
       log.receipts.add(r);
-    } else if (!r.suspect) {
+    } else if (!r.suspect && !u.late) {
       // The same receipt twice (SMS and notification) counts once, but a trusted copy of a suspect
       // one is sent again: the API then clears it and may confirm the order. A receipt the API
       // refused is also read again once its template is fixed, instead of staying failed for good.
