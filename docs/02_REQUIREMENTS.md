@@ -210,7 +210,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Order account and details (2026-12-02, owner): every order keeps how its total was made
   (`orders.pricing`, migration 0049, saved by the dashboard pricer and the store checkout), and the
   order page shows it in "حساب الطلب" (`OrderPricingPanel`: products, code and transfer discounts,
-  shipping or free shipping, cash on delivery fee, payment method fee, carried amount, total, then
+  shipping or free shipping, cash on delivery fee, payment method fee, carried amount (owed again when the
+  order is cancelled, refused, lost or deleted; a cancelled order also gives its discount code's use back), total, then
   what is paid ahead and on delivery; an older order shows what its stored amounts do not explain
   as one line) and "بيانات الطلب" (date, entered from, source, how it was confirmed, stock held,
   pieces). An edit keeps the agreed transfer discount and fees in the total (before, it dropped

@@ -213,6 +213,11 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := updateOrder(st.ctx, st.tx, st.tid, o, d); err != nil {
 		return OrderView{}, err
 	}
+	if endedUncollected(o.DeliveryStatus) && !endedUncollected(st.before.DeliveryStatus) {
+		if err := freeCarriedCases(st.ctx, st.tx, st.tid, o); err != nil {
+			return OrderView{}, err
+		}
+	}
 	if err := appendLedger(st.ctx, st.tx, st.tid, o.ID, st.ledger, st.now); err != nil {
 		return OrderView{}, err
 	}

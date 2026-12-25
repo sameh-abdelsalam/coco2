@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React, { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -51,8 +52,6 @@ export function useSubscription(): SubscriptionView {
   return { ended, suspended: false, trial: sub.trial, daysLeft, show: !ended && (sub.trial || daysLeft <= 7) };
 }
 
-const daysText = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`);
-
 /** The bar above every page: the days left in the free week, or in the last 7 days of a paid period, with the pay button. */
 export const SubscriptionBar: React.FC<{ view: SubscriptionView }> = ({ view }) => {
   const navigate = useNavigate();
@@ -63,7 +62,7 @@ export const SubscriptionBar: React.FC<{ view: SubscriptionView }> = ({ view }) 
       <span className="flex items-center gap-2 font-medium">
         <CalendarClock className="w-4 h-4 shrink-0" aria-hidden />
         {view.trial ? 'التجربة المجانية' : 'ينتهي الاشتراك قريبًا'}
-        <span className="px-2 py-0.5 rounded-badge border border-amber-300 tabular-nums">باقي {daysText(view.daysLeft)}</span>
+        <span className="px-2 py-0.5 rounded-badge border border-amber-300 tabular-nums">باقي {countWords(view.daysLeft, 'day')}</span>
       </span>
       {owner ? (
         <button

@@ -163,6 +163,8 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     /** Codes that can be picked now (active ones), with the order's saved code kept when editing. */
     activeCodes: discounts.filter((d) => discountStateOf(d) === 'active' || d.code === existing?.discountCode),
     discountCode,
+    /** Why the chosen code does nothing now (a minimum not reached yet), told at once and not only on save. */
+    couponError: discountCode ? quote?.errors.coupon : undefined,
     setDiscountCode,
     codeDiscount: existing ? (existing.codeDiscount ?? 0) : (t?.codeDiscount ?? 0),
     carried: existing ? (existing.previousDue ?? 0) : (t?.carried ?? 0),

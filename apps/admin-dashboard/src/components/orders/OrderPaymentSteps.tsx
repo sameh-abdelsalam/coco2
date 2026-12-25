@@ -12,8 +12,6 @@ import { CouponSelect } from '@/components/common/CouponSelect';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Calculator, CheckCheck, CreditCard, Smartphone, Truck } from 'lucide-react';
 
-const money = (n: number) => formatMoney(Math.round(n));
-
 /** Steps 3 to 5 of the create-order page: payment, shipping, how the order starts, and the totals. */
 export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; existing?: FullOrder; errors: FieldErrors }) {
   const gateway = usePayGateway();
@@ -39,7 +37,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                 onChange={(v) => p.setPlan(v as 'wallet' | 'deposit')}
               />
               <Collapse open={p.plan === 'deposit'} innerClassName="pt-1">
-                <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
+                <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${formatMoney(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
                   <div className="relative">
                     <input
                       value={p.deposit}
@@ -56,7 +54,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
               {p.prepaidRequired > 0 ? (
                 <>
                   <Chips
-                    label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
+                    label={`هل وصل تحويل ${formatMoney(p.prepaidRequired)}؟`}
                     options={[
                       { id: 'no', label: gateway.connected ? 'لم يصل بعد، وسيُطابق تلقائيًا عند وصوله' : 'لم يصل بعد' },
                       { id: 'yes', label: 'وصل، ويُكتب رقم العملية يدويًا' },
@@ -135,7 +133,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
               value={p.activeCodes.find((d) => d.code === p.discountCode)?.id ?? ''}
               onChange={(id) => p.setDiscountCode(p.activeCodes.find((d) => d.id === id)?.code ?? '')}
             />
-            <FieldError message={errors.coupon} />
+            <FieldError message={p.couponError ?? errors.coupon} />
           </div>
         )}
         <dl className="rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-sm">
@@ -161,13 +159,13 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                 <dd className={cn('font-bold text-[var(--c-text)] inline-flex items-center gap-2', row.strong && 'text-base')}>
                   {/* The total is being updated after a change (it stays on screen meanwhile). */}
                   {row.strong && p.quotePending && <DotsSpinner />}
-                  {money(row.value)}
+                  {formatMoney(row.value)}
                 </dd>
               </div>
             ))}
           <div className="flex items-center justify-between px-3 py-3 bg-[var(--c-brand-soft)] rounded-b-container">
             <dt className="font-bold text-[var(--c-brand)]">يحصّله المندوب عند الاستلام</dt>
-            <dd className="font-bold text-lg text-[var(--c-brand)]">{money(p.dueOnDelivery)}</dd>
+            <dd className="font-bold text-lg text-[var(--c-brand)]">{formatMoney(p.dueOnDelivery)}</dd>
           </div>
         </dl>
         {!existing && p.quoteFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث حساب الطلب الآن. يُحسب الطلب من جديد عند الحفظ.</p>}

@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
@@ -26,7 +27,7 @@ export function HomeHero({ o }: { o: Overview }) {
           <Stat label="تأكيد عبر واتساب" value={waRate === null ? 'لا يوجد' : `${waRate}%`} tone="text-[var(--c-brand)]" />
           <Stat label="شُحن اليوم" value={o.todayShipped} />
         </div>
-        {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)]">{o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
+        {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)]">تأكد {countWords(o.autoConfirmed, 'order')} تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

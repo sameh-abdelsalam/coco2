@@ -12,6 +12,7 @@ import (
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -244,6 +245,12 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		switch o.DeliveryStatus {
 		case "new", "confirmed", "processing", "shipped":
 			if err := closeCustomerOrder(ctx, tx, tid, o.CustomerPhone); err != nil {
+				return err
+			}
+			if err := freeCarriedCases(ctx, tx, tid, o); err != nil {
+				return err
+			}
+			if err := discounts.CountUseInTx(ctx, tx, tid, o.DiscountCode, -1); err != nil {
 				return err
 			}
 		}

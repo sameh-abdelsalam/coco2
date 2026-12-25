@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Hourglass, PhoneCall } from 'lucide-react';
 import React from 'react';
 import type { SectionOf } from '@/lib/section-save';
@@ -55,7 +56,11 @@ export const ConfirmationRulesCards: React.FC<{
         icon={Hourglass}
         title="العميل الذي لم يرد"
         description="ماذا يحدث للطلب إذا لم يؤكده العميل؟"
-        value={was.autoCancelHours ? `تنبيه بعد ${was.replyHours ?? 6} ساعة، وإلغاء بعد ${was.autoCancelHours}` : `تنبيه بعد ${was.replyHours ?? 6} ساعة، بدون إلغاء`}
+        value={
+          was.autoCancelHours
+            ? `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، وإلغاء بعد ${countWords(was.autoCancelHours, 'hour', true)}`
+            : `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، بدون إلغاء`
+        }
         example="مع 6 و48: طلب وصل الساعة 10 AM يظهر في «يحتاج إجراء» الساعة 4 PM، ويُلغى بعد يومين إذا بقي دون تأكيد."
         affects="الطلبات التي تنتظر رد العميل فقط. الطلب المؤكد لا يُلغى."
         section={section(

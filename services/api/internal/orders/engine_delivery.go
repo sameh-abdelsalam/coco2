@@ -10,6 +10,7 @@ import (
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/msglinks"
 	"coco/services/api/internal/platform/money"
 )
@@ -224,6 +225,10 @@ func stepCancel(s *step, in ActionInput) error {
 	if err := closeCustomerOrder(s.ctx, s.tx, s.tid, o.CustomerPhone); err != nil {
 		return err
 	}
+	// A code with a limited number of uses is free again for another customer.
+	if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, o.DiscountCode, -1); err != nil {
+		return err
+	}
 	o.DeliveryStatus, o.StockHeld = "cancelled_before_ship", false
 	o.CancelledBy = "manual"
 	if in.By == "auto" && !s.actor.Member { // only the system cancels automatically
@@ -345,6 +350,14 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
+	if err := carryAgain(s); err != nil {
+		return err
+	}
+	if s.before.DeliveryStatus == "cancelled_before_ship" { // the cancel gave the code's use back
+		if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, 1); err != nil {
+			return err
+		}
+	}
 	// Money that was refunded is owed again: the old matched transfer must not let the reopened
 	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
 	if missing := MoneySummary(s.order).PrepaidMissing; missing > 0 {
@@ -377,9 +390,7 @@ func stepReopen(s *step, in ActionInput) error {
 			s.order.Transfer = startTransfer(prepay, s.now, channel, missing)
 		}
 	}
-	if err := s.reopenReview(); err != nil {
-		return err
-	}
+	s.reopenReview()
 	s.log("delivery", "أُعيد فتح الطلب")
 	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
 		return err

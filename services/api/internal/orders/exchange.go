@@ -163,14 +163,6 @@ func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, car
 	return s.billing.Charge(ctx, tx, tid, carrier, cost)
 }
 
-// markCarriedCases links the earlier cases whose amount is added to this new order (carried forward).
-func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) error {
-	_, err := tx.Exec(ctx, `UPDATE return_cases SET carried_to_order = $3 WHERE tenant_id = $1
-		AND money_status = 'carried_forward' AND carried_to_order = ''
-		AND customer_phone_digits = $2`, tid, phone, orderNumber)
-	return err
-}
-
 // ResendLost sends a lost or damaged shipment again: a new order with the same pieces, linked to the
 // original, with what the customer paid as credit. Same as resendLostOrder.
 func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, actor Actor) (OrderView, error) {
