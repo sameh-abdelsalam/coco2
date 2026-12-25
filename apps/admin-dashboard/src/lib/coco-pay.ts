@@ -27,11 +27,51 @@ export function cocoPayApp(channels: Integration[]): Integration {
   };
 }
 
+export const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف بتطبيق CoCo Pay وإكمال إعداده (خطوات التشغيل في الإعدادات).';
+
 /** The longest transfer wait: a phone silent longer than this misses transfers. */
 const SILENT_MS = 60 * 60 * 1000;
 
 /** A phone that can confirm transfers now: setup finished, seen within the hour, permissions open, reader running. */
 export const phoneReady = (devices: PayDevice[], now = Date.now()) => devices.some((d) => deviceCanConfirm(d, now, SILENT_MS));
+
+/** A channel the store can receive on: customers never see one without a number or an address. */
+const hasAccount = (a: Integration) => !!a.settings.accounts?.some((x) => x.trim());
+
+export interface StartStep {
+  id: 'accounts' | 'phone' | 'app' | 'on' | 'trial';
+  title: string;
+  /** What to do, shown until the step is done. */
+  how: string;
+  done: boolean;
+}
+
+/** The way from installing CoCo Pay to its first confirmed transfer, measured from the store itself. */
+export function startSteps(channels: Integration[], devices: PayDevice[]): StartStep[] {
+  const live = devices.filter((d) => !d.revoked);
+  return [
+    { id: 'accounts', title: 'كتابة رقم الاستلام', how: 'اكتب رقم المحفظة أو عنوان انستا باي في خطوة «أرقام استلام التحويل» بالأسفل.', done: channels.some(hasAccount) },
+    { id: 'phone', title: 'ربط هاتف المحفظة', how: 'ثبّت تطبيق CoCo Pay على الهاتف الذي تصله رسائل التحويل، ثم سجّل الدخول ببيانات حسابك هنا.', done: live.length > 0 },
+    {
+      id: 'app',
+      title: 'إعداد التطبيق على الهاتف',
+      how: 'من التطبيق: امنح الصلاحيات، واختر الشريحة وجهة الرسائل، ثم حدد المبلغ ورقم العملية في رسالة تحويل حقيقية.',
+      done: live.some((d) => !!d.setupAt),
+    },
+    {
+      id: 'on',
+      title: 'تفعيل الطريقة للعملاء',
+      how: 'فعّل «هذه الطريقة ظاهرة للعملاء» في الطريقة التي كتبت رقمها، ثم احفظ.',
+      done: channels.some((a) => a.installed && a.enabled && hasAccount(a)),
+    },
+    {
+      id: 'trial',
+      title: 'تحويل تجريبي',
+      how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر. يتأكد الطلب تلقائيًا عند وصول الرسالة.',
+      done: live.some((d) => d.confirmed),
+    },
+  ];
+}
 
 /** What stops CoCo Pay confirming transfers now (empty when all is well). */
 export function phoneWarnings(devices: PayDevice[], now = Date.now()): string[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cocoPayApp, phoneReady, phoneWarnings } from '@/lib/coco-pay';
+import { cocoPayApp, phoneReady, phoneWarnings, startSteps } from '@/lib/coco-pay';
 import type { PayDevice } from '@/lib/api/pay-gateway-api';
 import type { Integration } from '@/lib/integrations-store';
 
@@ -33,6 +33,20 @@ describe('CoCo Pay', () => {
     expect(phoneReady([dev({ health: { serviceRunning: false } })], now)).toBe(false);
     expect(phoneReady([dev({ lastSeenAt: '2026-12-04T10:30:00Z' })], now)).toBe(false);
     expect(phoneReady([dev({ health: { serviceRunning: false } }), dev({ id: 'e' })], now)).toBe(true);
+  });
+
+  it('marks each start step from the store itself', () => {
+    const wallet = (enabled: boolean, accounts: string[]) => ({ ...ch('vodafone_cash', true, enabled), settings: { accounts } });
+    const done = (channels: Integration[], devices: PayDevice[]) =>
+      startSteps(channels, devices)
+        .filter((s) => s.done)
+        .map((s) => s.id);
+    expect(done([wallet(true, [' '])], [])).toEqual([]); // on without a number is not on for customers
+    expect(done([wallet(false, ['01012345678'])], [dev({ setupAt: null })])).toEqual(['accounts', 'phone']);
+    expect(done([wallet(false, [])], [dev({ revoked: true, confirmed: true })])).toEqual([]);
+    expect(done([wallet(true, ['01012345678'])], [dev({ confirmed: true })])).toEqual(['accounts', 'phone', 'app', 'on', 'trial']);
+    // A message the phone read that paid no order is not a trial.
+    expect(done([wallet(true, ['01012345678'])], [dev({ health: { lastReceiptAt: '2026-12-04T11:00:00Z' } })])).not.toContain('trial');
   });
 
   it('warns about a silent phone, a closed permission and a stopped reader', () => {

@@ -51,6 +51,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Kind     string              `json:"kind"`
+		Enabled  *bool               `json:"enabled"` // left out: on
 		Name     string              `json:"name"`
 		Settings IntegrationSettings `json:"settings"`
 	}
@@ -63,7 +64,7 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات التطبيق.", errs)
 		return
 	}
-	it, err := h.store.Install(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Kind, req.Name, req.Settings)
+	it, err := h.store.InstallAs(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Kind, req.Name, req.Enabled == nil || *req.Enabled, req.Settings)
 	var cov *CoverageError
 	if errors.As(err, &cov) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "بعض المحافظات تشحنها طريقة أخرى. أوقفها هناك أولًا.", coverageErrors(cov))
@@ -88,6 +89,10 @@ func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, ErrOpenShipments) {
 		httpx.Error(w, http.StatusConflict, "conflict", "لدى هذه الطريقة "+strconv.Itoa(open)+" طلب قيد التجهيز أو الشحن. انقلها إلى جهة أخرى أو انتظر وصولها، ثم ألغِ التثبيت.", nil)
+		return
+	}
+	if errors.Is(err, ErrOpenTransfers) {
+		httpx.Error(w, http.StatusConflict, "conflict", "عدد الطلبات التي تنتظر تحويلًا أو تأخر تحويلها: "+strconv.Itoa(open)+". أنهِ هذه الطلبات أولًا (تأكيد المبلغ أو الإلغاء)، ثم أزل CoCo Pay.", nil)
 		return
 	}
 	if errors.Is(err, ErrNotFound) {

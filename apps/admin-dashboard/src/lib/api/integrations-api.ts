@@ -99,6 +99,27 @@ export function deleteShippingCompany(app: Integration): Promise<Result> {
 }
 
 /**
+ * CoCo Pay is a feature apart (owner, 2026-12-26): installed first, off until its steps are done. A
+ * channel already installed is left as it is, so a press after a failure finishes the rest.
+ */
+export function installCocoPay(): Promise<Result> {
+  return attempt(async () => {
+    for (const id of TRANSFER_IDS) {
+      const a = integrationsStore.get(id)!;
+      if (a.installed) continue;
+      await api('POST', `/admin/integrations/${id}/install`, { kind: a.kind, name: a.name, enabled: false, settings: a.settings });
+    }
+  });
+}
+
+/** Removes both channels; refused while an order waits for a transfer on either. */
+export function uninstallCocoPay(): Promise<Result> {
+  return attempt(async () => {
+    for (const id of TRANSFER_IDS) if (integrationsStore.get(id)!.installed) await api('POST', `/admin/integrations/${id}/uninstall`);
+  });
+}
+
+/**
  * Turns a method on or off from its card (owner, 2026-12-09: no install step). On a method never set
  * up installs it (it starts on); otherwise only on/off is sent and the server keeps the stored settings.
  */

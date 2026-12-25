@@ -23,6 +23,8 @@ export interface PayDevice {
   healthAt?: string | null;
   /** When the phone last saved its setup (SIMs, senders, templates) on the server. */
   setupAt?: string | null;
+  /** The store has a transfer that paid an order. */
+  confirmed?: boolean;
 }
 
 export interface PayDeviceHealth {

@@ -47,6 +47,8 @@ type Device struct {
 	Health   json.RawMessage `json:"health"`
 	HealthAt *time.Time      `json:"healthAt"`
 	SetupAt  *time.Time      `json:"setupAt"`
+	// Confirmed: the store has a transfer that paid an order (the trial step of the start list).
+	Confirmed bool `json:"confirmed"`
 }
 
 type Store struct{ pool *pgxpool.Pool }
@@ -139,7 +141,8 @@ func (s *Store) VerifyDevice(ctx context.Context, key string) (auth.Claims, erro
 func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Device, error) {
 	out := []Device{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT d.id, d.user_id, u.name, d.name, d.created_at, d.last_seen_at, d.revoked_at IS NOT NULL OR COALESCE(d.last_seen_at, d.created_at) <= NOW() - $2::interval, d.number, d.health, d.health_at, d.setup_at
+		rows, err := tx.Query(ctx, `SELECT d.id, d.user_id, u.name, d.name, d.created_at, d.last_seen_at, d.revoked_at IS NOT NULL OR COALESCE(d.last_seen_at, d.created_at) <= NOW() - $2::interval, d.number, d.health, d.health_at, d.setup_at,
+			EXISTS (SELECT 1 FROM incoming_transfers t WHERE t.tenant_id = $1 AND t.order_id IS NOT NULL)
 			FROM pay_devices d JOIN users u ON u.id = d.user_id WHERE d.tenant_id = $1 ORDER BY d.created_at DESC LIMIT 100`, tid, idleAfter)
 		if err != nil {
 			return err
@@ -147,7 +150,7 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Device, error) {
 		defer rows.Close()
 		for rows.Next() {
 			var d Device
-			if err := rows.Scan(&d.ID, &d.UserID, &d.UserName, &d.Name, &d.CreatedAt, &d.LastSeenAt, &d.Revoked, &d.Number, &d.Health, &d.HealthAt, &d.SetupAt); err != nil {
+			if err := rows.Scan(&d.ID, &d.UserID, &d.UserName, &d.Name, &d.CreatedAt, &d.LastSeenAt, &d.Revoked, &d.Number, &d.Health, &d.HealthAt, &d.SetupAt, &d.Confirmed); err != nil {
 				return err
 			}
 			out = append(out, d)

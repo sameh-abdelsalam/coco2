@@ -4,8 +4,8 @@ Owner: "راجع وطور وانهي كوكو باي ودخلها وضع انت�
 
 ## Stages
 
-- [ ] 1. The reader loses nothing: restarts after an app update, drops a message from the queue only once saved, reads what arrived while the phone had stopped it, queues nothing before senders are chosen, one version number.
-- [ ] 2. The rest of the app read line by line (screens, permissions, SIM, marking, sign-in), the pay page and the dashboard cards, and fixed.
+- [x] 1. The reader loses nothing: restarts after an app update, drops a message from the queue only once saved, reads what arrived while the phone had stopped it, queues nothing before senders are chosen, one version number.
+- [x] 2. The rest of the app read line by line (screens, permissions, SIM, marking, sign-in), the pay page and the dashboard cards, and fixed.
 - [ ] 3. Release: signed APK built by CI, served by the platform with its version and checksum; the app says when a newer one exists. Needs the owner: the signing key (creating it, where it is kept).
 - [ ] 4. A separate installable feature: its own page with steps (install, download on the phone, link, trial message, turn on), health in one place, uninstall keeps past payments.
 - [ ] 5. Fierce tests: forged, repeated, late, wrong amount, two orders same mobile, offline queue, revoked phone, two phones, a wave; on staging, then a real phone with the owner.
@@ -26,3 +26,5 @@ Owner: "راجع وطور وانهي كوكو باي ودخلها وضع انت�
 
 - 2026-12-26: plan written; stage 1 written with tests; review fixed two holes (a late-read SMS keeps the time the network sent it, and stays suspect without its message center even after waiting for a template).
 - 2026-12-26: stage 2 written on `feat/coco-pay-screens` with tests: SMS-only stores no longer need notification access, InstaPay addresses can be chosen for the SIM, restored setups read their apps again, a failed SIM read no longer hangs, sign-in errors always show, real search and bell, help for restricted settings and auto-start.
+- 2026-12-26: stage 1 merged (PR 257). Stage 4 written on `feat/coco-pay-feature` before stage 3 (which waits for the owner's Google Play account): install button, start steps, removal refused while an order waits for a transfer. The step «ربط هاتف المحفظة» gets the download link in stage 3.
+- 2026-12-26: stage 2 merged (PR 258). Stage 4 reviewed (PR 259): three findings fixed (late transfers block removal too, install off in one request, the trial step needs a transfer that paid an order).

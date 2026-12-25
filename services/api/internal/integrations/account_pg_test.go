@@ -271,3 +271,59 @@ func TestOpenAccountIsKept(t *testing.T) {
 		t.Fatalf("uninstall after settling: %v", err)
 	}
 }
+
+// CoCo Pay's channels are not removed while any order waits for a transfer; once none does, both go
+// and the order that was paid stays as it is.
+func TestUninstallTransferChannel(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ut-"+suffix, "المالك", "", "ut-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	s := NewPGStore(pool)
+	for _, id := range []string{"vodafone_cash", "instapay"} {
+		if _, err := s.Install(ctx, tid, id, "payment", id, IntegrationSettings{Accounts: []string{"01012345678"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	state := func(state string) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone, transfer)
+				VALUES ($1, 'OR-T1', '2026-12-26', 'عميل', '01012345678', jsonb_build_object('state', $2::text, 'channel', 'vodafone_cash'))
+				ON CONFLICT (tenant_id, order_number) DO UPDATE SET transfer = EXCLUDED.transfer`, tid, state)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, waiting := range []string{"awaiting", "checking", "failed"} {
+		state(waiting)
+		for _, id := range []string{"vodafone_cash", "instapay"} {
+			if it, err := s.Get(ctx, tid, id); err != nil || !it.Installed {
+				t.Fatal(it, err)
+			}
+			if open, err := s.Uninstall(ctx, tid, id); !errors.Is(err, ErrOpenTransfers) || open != 1 {
+				t.Fatalf("%s removed while an order is %s: %d %v", id, waiting, open, err)
+			}
+		}
+	}
+	state("confirmed")
+	for _, id := range []string{"vodafone_cash", "instapay"} {
+		if _, err := s.Uninstall(ctx, tid, id); err != nil {
+			t.Fatal(err)
+		}
+		if it, err := s.InstallAs(ctx, tid, id, "payment", id, false, IntegrationSettings{}); err != nil || !it.Installed || it.Enabled {
+			t.Fatalf("%s installed off: %+v %v", id, it, err)
+		}
+		if _, err := s.Uninstall(ctx, tid, id); err != nil {
+			t.Fatal(err)
+		}
+		if it, err := s.Get(ctx, tid, id); err != nil || it.Installed || it.Enabled || len(it.Settings.Accounts) != 0 {
+			t.Fatalf("%s after removal: %+v %v", id, it, err)
+		}
+	}
+}

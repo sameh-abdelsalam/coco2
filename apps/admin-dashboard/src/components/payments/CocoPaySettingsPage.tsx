@@ -1,13 +1,12 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { TriangleAlert } from 'lucide-react';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { TRANSFER_IDS, isTransferId, phoneReady, phoneWarnings } from '@/lib/coco-pay';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { RecordNotFound } from '@/components/common/form';
 import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
+import { CocoPayIntro, CocoPayStartCard, UninstallCocoPay } from '@/components/payments/CocoPayStart';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
 import { TransferLateCard } from '@/components/payments/TransferLateCard';
 import { SettingsSteps } from '@/components/common/SettingsSteps';
@@ -31,18 +30,20 @@ export const CocoPayWarnings: React.FC = () => {
   );
 };
 
-/** CoCo Pay settings: the steps of each transfer channel, the late-transfer rules, then the phones that confirm transfers. */
+/** CoCo Pay's page: how to install it, then what is left to run it, the steps of each transfer channel, the late-transfer rules, then the phones that confirm transfers. */
 export const CocoPaySettingsPage: React.FC = () => {
-  const navigate = useNavigate();
   const [apps] = useCollection(integrationsStore);
   const { loaded, devices } = usePayGateway();
   const channels = TRANSFER_IDS.map((id) => apps.find((a) => a.id === id)).filter((a) => a?.installed) as typeof apps;
 
-  if (channels.length === 0) return <RecordNotFound message="ثبّت CoCo Pay أولًا لتضبط إعداداته." backLabel="العودة إلى طرق الدفع" onBack={() => navigate('/payments')} />;
+  if (channels.length === 0) return <CocoPayIntro />;
 
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
+      {/* An install cut half-way: one channel is still missing. */}
+      {channels.length < TRANSFER_IDS.length && <CocoPayIntro />}
+      <CocoPayStartCard channels={channels} />
       <SettingsSteps first={`${channels[0].id}-accounts`} team>
         {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
         {loaded ? (
@@ -55,6 +56,7 @@ export const CocoPaySettingsPage: React.FC = () => {
         <TransferLateCard />
       </SettingsSteps>
       <CocoPayDevicesCard />
+      <UninstallCocoPay />
     </div>
   );
 };
