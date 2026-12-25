@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Scale } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -48,7 +49,7 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
         </button>
       )}
       {p.shipmentsWithoutCost > 0 && (
-        <StatusNote tone="waiting" text={`${p.shipmentsWithoutCost} شحنة بلا تكلفة شحن محفوظة (شُحنت قبل حفظ التكلفة أو لعنوان بلا سعر)، فلم تُحسب تكلفتها.`} />
+        <StatusNote tone="waiting" text={`${countWords(p.shipmentsWithoutCost, 'shipment')} بلا تكلفة شحن محفوظة (شُحنت قبل حفظ التكلفة أو لعنوان بلا سعر)، فلم تُحسب تكلفتها.`} />
       )}
       {p.goodsEstimated > 0 && <StatusNote tone="info" text={`${p.goodsEstimated} من الأصناف بيعت قبل حفظ تكلفة البيع، فحُسبت بتكلفتها الحالية.`} />}
       {p.damagedPending > 0 && <StatusNote tone="info" text={`قطع تالفة بقيمة ${formatMoney(p.damagedPending)} بانتظار القرار، ولم تُحسب بعد.`} />}

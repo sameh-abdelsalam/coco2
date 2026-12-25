@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { FullOrder } from '@/types';
@@ -118,7 +119,7 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('products')} onClick={() => onTogglePanel('products')} controls={detailsId} title={order.itemsSummary}>
-          <span className="font-bold text-[var(--c-text)] text-xs">{order.itemsCount === 1 ? '1 منتج' : `${order.itemsCount} منتجات`}</span>
+          <span className="font-bold text-[var(--c-text)] text-xs">{countWords(order.itemsCount, 'product')}</span>
         </AccordionCell>
       </td>
 

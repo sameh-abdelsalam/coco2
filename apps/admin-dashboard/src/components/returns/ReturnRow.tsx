@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React, { useRef, useState } from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -66,7 +67,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <td className="py-3 px-1.5 align-middle font-bold text-[var(--c-text)] whitespace-nowrap">{typeLabel(c.type)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('items')} onClick={() => onToggle('items')} title="عرض القطع">
-            <span className="font-bold text-[var(--c-text)]">{pieces} قطعة</span>
+            <span className="font-bold text-[var(--c-text)]">{countWords(pieces, 'piece')}</span>
             {damaged > 0 && <span className="text-[10px] font-bold text-rose-600">({damaged} تالف)</span>}
           </AccordionCell>
         </td>

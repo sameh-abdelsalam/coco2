@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import { urlSearch } from '@/lib/record-numbers';
@@ -266,9 +267,9 @@ const ReturnsList: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} حالة`}
-        description={<>سيتم حذف {selection.count} حالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} حالة`}
+        title={`حذف ${countWords(selection.count, 'case', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'case', true)} من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'case', true)}`}
         doneMessage={false}
         onConfirm={() => {
           // Each case is deleted through the API like a single delete (it only left the screen before);
@@ -277,7 +278,7 @@ const ReturnsList: React.FC = () => {
           void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => {
             const error = results.find((r) => r);
             if (error) return reportFailure(error);
-            notify.success(`تم حذف ${chosen.length} حالة`);
+            notify.success(`تم حذف ${countWords(chosen.length, 'case', true)}`);
           });
           selection.clear();
           setConfirmBulkDelete(false);

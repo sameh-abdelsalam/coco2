@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { api, errorMessage } from '@/lib/api/client';
 import { printPdf } from '@/lib/print/frame';
 import { notify } from '@/lib/notify';
@@ -44,7 +45,7 @@ export async function sendCarrierStatement(carrier: string, lines: CarrierStatem
     const matched = data?.matched ?? [];
     const gaps = matched.filter((m) => m.status === 'discrepancy').length;
     const unknown = (data?.unknown ?? []).length;
-    notify.success(`تمت مطابقة ${matched.length} شحنة من الكشف`, {
+    notify.success(`تمت مطابقة ${countWords(matched.length, 'shipment', true)} من الكشف`, {
       description:
         [gaps ? `${gaps} بفرق في المبلغ تحتاج مراجعتك` : '', unknown ? `${unknown} سطر لا يطابق شحنة في CoCo Orders` : ''].filter(Boolean).join('، ') || 'كل المبالغ مطابقة.',
     });

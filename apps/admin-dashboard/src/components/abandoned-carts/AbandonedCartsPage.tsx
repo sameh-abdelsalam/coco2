@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 
 /** The day one year before today in Cairo, the oldest day the carts report reads. */
@@ -245,15 +246,15 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} سلة`}
-        description={<>سيتم حذف {selection.count} سلة محددة من القائمة نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} سلة`}
+        title={`حذف ${countWords(selection.count, 'cart', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'cart', true)} من القائمة نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'cart', true)}`}
         doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
           void deleteRecords(remoteCarts, [...ids]).then((e) => {
             if (e) reportFailure(e);
-            else notify.success(`تم حذف ${ids.size} سلة`);
+            else notify.success(`تم حذف ${countWords(ids.size, 'cart', true)}`);
             cartsChanged.emit();
           });
           selection.clear();

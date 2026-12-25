@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -224,15 +225,15 @@ const CustomersList: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} عميل`}
-        description={<>سيتم حذف {selection.count} عميل محدد نهائياً، وتبقى طلباتهم كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} عميل`}
+        title={`حذف ${countWords(selection.count, 'customer', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'customer', true)} نهائياً، وتبقى طلباتهم كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'customer', true)}`}
         doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
           void deleteCustomers([...ids]).then((e) => {
             if (e) reportFailure(e);
-            else notify.success(`تم حذف ${ids.size} عميل`);
+            else notify.success(`تم حذف ${countWords(ids.size, 'customer', true)}`);
           });
           selection.clear();
           setConfirmBulkDelete(false);

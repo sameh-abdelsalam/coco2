@@ -5,6 +5,7 @@
  * dashboard never computes a tier itself.
  */
 
+import { countWords } from '@/lib/count-words';
 import { useCollection } from '@/lib/collection';
 import { settingsStore, type CallRule } from '@/lib/settings-store';
 
@@ -147,7 +148,7 @@ export function platformText(r?: PlatformRating): string {
   if (!r) return '';
   const parts: string[] = [];
   if (r.rate !== null) parts.push(`استلم ${r.delivered} من ${r.delivered + r.refused} في ${r.stores} ${r.stores === 1 ? 'متجر' : r.stores === 2 ? 'متجرين' : 'متاجر'}`);
-  if (r.cancelled30d >= 5) parts.push(`ألغى ${r.cancelled30d} طلبات قبل الشحن خلال 30 يومًا`);
+  if (r.cancelled30d >= 5) parts.push(`ألغى ${countWords(r.cancelled30d, 'order', true)} قبل الشحن خلال 30 يومًا`);
   return parts.join('، ');
 }
 

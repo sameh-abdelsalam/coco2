@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { ChevronDown, Eye, FolderTree, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -64,7 +65,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           title="عرض منتجات الفئة"
           className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
         >
-          <span className="font-bold text-[var(--c-text)]">{items.length} منتج</span>
+          <span className="font-bold text-[var(--c-text)]">{countWords(items.length, 'product')}</span>
           <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--c-text-2)] shrink-0 motion-micro', expanded && 'rotate-180 text-[var(--c-brand)]')} />
         </button>
       </td>

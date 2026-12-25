@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -35,7 +36,7 @@ const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ tit
           <li key={r.key} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--c-brand)]/15 last:border-b-0">
             <span className="font-bold text-[var(--c-text)] truncate">{r.key}</span>
             <span className="text-[var(--c-text-2)] whitespace-nowrap">
-              {r.carts} سلة، عاد {r.recovered}، {money(r.value)}
+              {countWords(r.carts, 'cart')}، عاد {r.recovered}، {money(r.value)}
             </span>
           </li>
         ))}
@@ -65,8 +66,8 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
     <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
       {/* The period's own numbers: they change with the data, so they sit in the body, not in the head. */}
       <p className="text-xs text-[var(--c-text-2)] leading-relaxed">
-        رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[var(--c-brand)]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
-        {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
+        رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[var(--c-brand)]">{money(recoveredByMessages)}</span> من {countWords(byWhatsApp, 'order')}.
+        {stopAtShipping > 0 && ` توقف ${countWords(stopAtShipping, 'customer')} عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
       </p>
       <div className="motion-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Breakdown title="أين توقف العميل" hint="الخطوة الأخيرة قبل الخروج." rows={top(stats?.bySteps, (k) => CART_STEPS[k as keyof typeof CART_STEPS] ?? 'غير معروف')} />
