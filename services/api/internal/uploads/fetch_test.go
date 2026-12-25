@@ -36,6 +36,12 @@ func TestReadRemote(t *testing.T) {
 			t.Errorf("%q was read", bad)
 		}
 	}
+	for body, want := range map[string]string{"\x00\x00\x00\x20ftypavif\x00\x00\x00\x00": "image/avif", "GIF89a\x01\x00\x01\x00": "image/gif",
+		"\x00\x00\x00\x20ftypisom\x00\x00\x00\x00": "", "<svg xmlns='http://www.w3.org/2000/svg'/>": "", "ftypavif": "", "": ""} {
+		if got := pictureKind([]byte(body)); got != want {
+			t.Errorf("%q is %q, want %q", body, got, want)
+		}
+	}
 	// The real client never reaches the server's own network.
 	for _, inside := range []string{"http://127.0.0.1/a.png", "http://localhost/a.png", "http://[::1]/a.png", "http://169.254.169.254/latest/meta-data"} {
 		if _, _, err := readRemote(context.Background(), fetcher, inside); err == nil {

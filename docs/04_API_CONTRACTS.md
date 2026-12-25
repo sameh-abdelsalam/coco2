@@ -257,7 +257,7 @@ Owner-only admin routes:
 
 ### 4.2 Image uploads
 
-- `POST /api/v1/admin/uploads/fetch` (permission `catalog.manage`) `{url}`: the picture at a public address as it is (JPEG, PNG or WebP by its content, 8 MB at most), for the browser to resize and upload; `422 fetch_failed`.
+- `POST /api/v1/admin/uploads/fetch` (permission `catalog.manage`) `{url}`: the picture at a public address as it is (JPEG, PNG, WebP, AVIF or GIF by its content, 8 MB at most), for the browser to resize and upload; `422 fetch_failed`.
 - `POST /api/v1/admin/uploads/images` (permission `catalog.manage` or `settings.manage`), multipart form with two files: `large` (at most 2000 px a side) and `small` (at most 640 px), each a WebP or JPEG image of 3 MB at most, checked from its content. The dashboard makes them in the browser (1600 px and 480 px, WebP, JPEG on white where the browser cannot make WebP). → `201 {"url": ".../<tenant>/<yyyy>/<mm>/<id>-l.webp", "thumbUrl": ".../<id>-s.webp"}`. Files are stored in Cloudflare R2 with `Cache-Control: public, max-age=31536000, immutable`; the record keeps `url`, and the small size is the same address ending in `-s`.
 - Errors: `422 validation_failed` with `fields.image` (not a real image, too big in pixels, missing size), `413 too_large`, `502 storage_failed`, `503 uploads_off` (R2 settings missing on the server).
 

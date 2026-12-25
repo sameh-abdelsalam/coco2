@@ -1,6 +1,8 @@
 package webhooks
 
 import (
+	"errors"
+	"net"
 	"strings"
 	"testing"
 	"time"
@@ -46,5 +48,22 @@ func TestTruncateUTF8(t *testing.T) {
 	long = strings.Repeat("م", 151)
 	if got := truncateUTF8(long, 300); len(got) != 300 || !utf8.ValidString(got) {
 		t.Fatalf("cut to %d bytes, valid UTF-8: %t", len(got), utf8.ValidString(got))
+	}
+}
+
+func TestFirstPublic(t *testing.T) {
+	var asked []string
+	ips := []net.IPAddr{{IP: net.ParseIP("10.0.0.1")}, {IP: net.ParseIP("1.1.1.1")}, {IP: net.ParseIP("127.0.0.1")}, {IP: net.ParseIP("8.8.8.8")}}
+	dial := func(ip string) (net.Conn, error) {
+		if asked = append(asked, ip); ip == "1.1.1.1" {
+			return nil, errors.New("down")
+		}
+		return nil, nil
+	}
+	if _, err := firstPublic(ips, dial); err != nil || strings.Join(asked, " ") != "1.1.1.1 8.8.8.8" {
+		t.Errorf("asked %v, %v", asked, err)
+	}
+	if _, err := firstPublic(ips[:1], dial); err == nil {
+		t.Error("a private address was used")
 	}
 }
