@@ -14,7 +14,7 @@ vi.mock('@/lib/products-store', () => ({ productsStore: { getAll: () => saved },
 
 import { readProducts, saveImported } from '@/components/products/product-import';
 import { COLUMNS, productTemplate, TEMPLATE_EXAMPLE, TEMPLATE_HEADERS, type ColumnKey } from '@/components/products/product-template';
-import { linkRows, needsStock, askedCurrency } from '@/components/products/store-link';
+import { linkRows, needsStock, askedCurrencies } from '@/components/products/store-link';
 import type { RemoteProduct, RemoteStore } from '@/lib/api/store-import-api';
 import { readSheetFile } from '@/lib/sheets/read';
 
@@ -83,13 +83,12 @@ const remote = (o: Partial<RemoteProduct>): RemoteProduct => ({
   currency: 'EGP',
   ...o,
 });
-const store = (...products: RemoteProduct[]): RemoteStore => ({ label: 'Shopify', currency: '', products, missed: 0 });
+const store = (...products: RemoteProduct[]): RemoteStore => ({ label: 'Shopify', currency: '', products, missed: 0, more: false, cut: false });
 
 it('asks for the currency and the stock only when the old website does not say them', () => {
-  expect(askedCurrency(store(remote({})))).toBeUndefined();
+  expect(askedCurrencies(store(remote({})))).toEqual([]);
   expect(needsStock(store(remote({})))).toBe(false);
-  expect(askedCurrency(store(remote({}), remote({ currency: 'SAR' })))).toBe('SAR');
-  expect(askedCurrency(store(remote({ currency: undefined })))).toBe('');
+  expect(askedCurrencies(store(remote({}), remote({ currency: undefined }), remote({ currency: 'USD' }), remote({ currency: 'USD' })))).toEqual(['', 'USD']);
   expect(needsStock(store(remote({ variants: [{ price: 1, stock: null }] })))).toBe(true);
 });
 
@@ -105,13 +104,47 @@ it('turns the products of the old website into products here', () => {
       }),
       remote({ name: 'عطر', currency: 'SAR', variants: [{ price: 10, compareAt: 20, stock: 1 }] }),
     ),
-    { rate: 13.3, stock: 7 },
+    { rates: { SAR: 13.3 }, stock: 7 },
   );
   expect(r.value?.product.variants).toMatchObject([
     { name: 'أحمر / L', sku: 'S', price: 99.5, compareAtPrice: 150, stock: 7 },
     { name: 'أحمر / XL', sku: 'S-2', price: 99.5, compareAtPrice: undefined, stock: 0 },
   ]);
   expect(foreign.value?.product).toMatchObject({ hasVariants: false, variants: [{ name: 'أساسي', price: 133, compareAtPrice: 266, stock: 1 }] });
+});
+
+it('never gives two products or variants one code, nor one the store has', () => {
+  saved.push({ id: '1', name: 'قديم', code: '100', variants: [{ sku: '100' }] } as never);
+  const rows = linkRows(
+    store(
+      remote({ name: 'قميص', code: '100', variants: [{ code: '100', price: 5, stock: 1 }] }),
+      remote({
+        name: 'قبعة',
+        code: 'A',
+        variants: [
+          { name: 'L', code: 'A-2', price: 5, stock: 1 },
+          { name: 'M', price: 5, stock: 1 },
+        ],
+      }),
+    ),
+    { rates: {}, stock: 0 },
+  );
+  expect(rows.map((r) => r.value?.product.code)).toEqual(['100-2', 'A']);
+  expect(rows.flatMap((r) => r.value!.product.variants.map((v) => v.sku))).toEqual(['100-2', 'A-2', 'A-2-2']);
+});
+
+it('refuses a product with more options than can be moved', () => {
+  expect(linkRows(store(remote({ cut: true })), { rates: {}, stock: 0 })[0].error).toContain('100 متغير');
+});
+
+it('a line without a name follows the line above it, even when that product was started earlier', () => {
+  const rows = read(
+    { name: 'قميص', category: 'ملابس', price: 1, stock: 1, variant: 'أبيض', subVariant: 'L' },
+    { name: 'بنطلون', category: 'ملابس', price: 2, stock: 1, variant: 'أزرق', subVariant: 'L' },
+    { name: 'قميص', price: 1, stock: 1, variant: 'أسود', subVariant: 'L' },
+    { price: 1, stock: 1, subVariant: 'XL' },
+  );
+  expect(rows.map((r) => r.value?.product.variants.map((v) => v.name))).toEqual([['أبيض / L', 'أسود / L', 'أسود / XL'], ['أزرق / L']]);
 });
 
 it('saves the product with the pictures that were copied, and its old link to the saved id', async () => {
@@ -126,7 +159,7 @@ it('saves the product with the pictures that were copied, and its old link to th
         ],
       }),
     ),
-    { rate: 1, stock: 0 },
+    { rates: {}, stock: 0 },
   );
   const result = await saveImported(r.value!);
   expect(importImage).toHaveBeenCalledTimes(2); // a picture used twice is copied once

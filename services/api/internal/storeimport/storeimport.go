@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	maxPictures    = 10   // the dashboard's own limit for one product
-	maxVariants    = 100  // of one product
-	maxProducts    = 5000 // of one store
+	maxPictures    = 10     // the dashboard's own limit for one product
+	maxVariants    = 100    // of one product; one with more is refused with its reason, never cut
+	maxProducts    = 10_000 // of one store
 	maxDescription = 20_000
 	perLinks       = 8 // product pages read in one task
 	parallel       = 4 // requests at once to the merchant's website
@@ -38,6 +38,7 @@ type Product struct {
 	Keywords       []string  `json:"keywords,omitempty"`
 	Weight         float64   `json:"weight,omitempty"` // grams
 	Variants       []Variant `json:"variants"`         // one without a name when the product has no options
+	Cut            bool      `json:"cut,omitempty"`    // it has more options than can be moved
 }
 
 // Variant is one priced choice of a product.
@@ -55,7 +56,8 @@ type Variant struct {
 type batch struct {
 	products []Product
 	todo     []string
-	missed   int // products that are there but could not be read now
+	missed   int  // products (or lists of them) that are there but could not be read now
+	cut      bool // the store has more than maxProducts
 }
 
 // reader reads the stores of one platform.
@@ -88,6 +90,7 @@ var (
 	errNotStore = errors.New("storeimport: no products there")
 	errBlocked  = errors.New("storeimport: the website refuses programs")
 	errAddress  = errors.New("storeimport: bad address")
+	errFailing  = errors.New("storeimport: the website is failing now")
 )
 
 // tidy makes a product fit to show and save, and reports whether it can be sold (a name and a price).
@@ -108,8 +111,12 @@ func (p *Product) tidy() bool {
 	kept := make([]Variant, 0, len(p.Variants))
 	seen := map[string]bool{}
 	for _, v := range p.Variants {
-		if !finite(v.Price) || v.Price == 0 || len(kept) == maxVariants {
+		if !finite(v.Price) || v.Price == 0 {
 			continue
+		}
+		if len(kept) == maxVariants {
+			p.Cut = true
+			break
 		}
 		if !finite(v.CompareAt) || v.CompareAt <= v.Price {
 			v.CompareAt = 0
@@ -172,14 +179,13 @@ func salePrice(price, sale float64) (now, before float64) {
 	return price, 0
 }
 
-// pages lists the tasks of numbered pages from a to b.
-func pages(from, to, perPage int) []string {
-	to = min(to, (maxProducts+perPage-1)/perPage)
-	var out []string
-	for n := from; n <= to; n++ {
-		out = append(out, strconv.Itoa(n))
+// pages adds the tasks of the numbered pages after the first.
+func (b *batch) pages(total, perPage int) {
+	last := (maxProducts + perPage - 1) / perPage
+	b.cut = total > last
+	for n := 2; n <= min(total, last); n++ {
+		b.todo = append(b.todo, strconv.Itoa(n))
 	}
-	return out
 }
 
 func pageOf(task string) (int, error) {

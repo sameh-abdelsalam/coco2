@@ -17,7 +17,7 @@ import (
 
 const (
 	taskTime  = 50 * time.Second // under the proxy's 60 seconds
-	tasksHour = 1500             // of one store: 5000 products read page by page are 625
+	tasksHour = 2500             // of one store: 10,000 products read page by page are 1250, twice
 )
 
 // Handler answers POST /admin/store-import.
@@ -48,6 +48,7 @@ type response struct {
 	Products []Product `json:"products"`
 	Todo     []string  `json:"todo"`
 	Missed   int       `json:"missed"`
+	Cut      bool      `json:"cut"`
 }
 
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +117,7 @@ func open(ctx context.Context, s *site) (response, error) {
 	}
 	s.base.Scheme, s.base.Host = home.at.Scheme, strings.ToLower(home.at.Host)
 	failed := errNotStore
-	if errors.Is(err, errBlocked) {
+	if errors.Is(err, errBlocked) || errors.Is(err, errFailing) {
 		failed = err
 	}
 	body := string(home.body)
@@ -180,7 +181,7 @@ func storeCurrency(home string) string {
 }
 
 func answerOf(id, label string, s *site, got batch) response {
-	out := response{Platform: id, Label: label, URL: s.base.String(), Products: got.products, Todo: got.todo, Missed: got.missed}
+	out := response{Platform: id, Label: label, URL: s.base.String(), Products: got.products, Todo: got.todo, Missed: got.missed, Cut: got.cut}
 	if out.Products == nil {
 		out.Products = []Product{}
 	}

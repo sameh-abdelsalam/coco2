@@ -19,7 +19,7 @@ type transport func(*http.Request) *http.Response
 
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r), nil }
 
-// web is a pretend website: an answer per address (path and query). "403" as a body refuses.
+// web is a pretend website: an answer per address (path and query). "403" or "500" as a body is that status.
 func web(answers map[string]string) *Handler {
 	return &Handler{http: &http.Client{Transport: transport(func(r *http.Request) *http.Response {
 		rec := httptest.NewRecorder()
@@ -32,6 +32,8 @@ func web(answers map[string]string) *Handler {
 			rec.WriteHeader(http.StatusNotFound)
 		case body == "403":
 			rec.WriteHeader(http.StatusForbidden)
+		case body == "500":
+			rec.WriteHeader(http.StatusInternalServerError)
 		default:
 			if pages, rest, found := strings.Cut(body, "|pages|"); found {
 				rec.Header().Set("X-WP-TotalPages", pages)
@@ -265,6 +267,8 @@ func TestProductPages(t *testing.T) {
 		"odoo": {`<div itemprop="offers"><span itemprop="price">510.00</span><span itemprop="listPrice">600.0</span><span itemprop="priceCurrency">EGP</span></div><h1 itemprop="name">Jeans</h1>
 		  <ul><li><label><input type="radio" checked data-attribute_name="مقاس" data-value_name="30"></label></li><li><label><input type="radio" data-attribute_name="مقاس" data-value_name="32"><span class="variant_price_extra">+ <span class="oe_currency_value">40.00</span></span></label></li></ul>
 		  <ul><li><input type="radio" data-attribute_name="خامة" data-value_name="قطن"></li></ul>`, "Jeans: 30=510<600 x?; 32=550<640 x?"},
+		"a product under the path of its page": {`<ol itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope><b itemprop="name">Home</b></li></ol>
+		  <div itemscope itemtype="http://schema.org/Product"><div itemprop="brand" itemscope><b itemprop="name">Brand</b></div><h1 itemprop="name">Lamp</h1><div itemprop="offers" itemscope><b itemprop="price" content="1.250,50"></b></div></div>`, "Lamp: =1250.5<0 x?"},
 		"share tags":               {`<meta property="og:title" content="Lamp"><meta property="product:price:amount" content="300"><meta property="product:sale_price:amount" content="250"><meta property="product:price:currency" content="EGP"><meta property="product:availability" content="in stock">`, "Lamp: =250<300 x?"},
 		"a page without a product": {`<h1 itemprop="name">About us</h1>`, ": "},
 	}
@@ -293,6 +297,7 @@ func TestRefusals(t *testing.T) {
 		"too many pages at once":     {web(nil), request{URL: "old.example", Platform: "pages", Task: strings.Repeat("https://old.example/products/1\n", 9)}, errAddress},
 		"a page number out of range": {web(nil), request{URL: "old.example", Platform: "youcan", Task: "-1"}, errAddress},
 		"refuses programs":           {web(map[string]string{"/": "403"}), request{URL: "old.example"}, errBlocked},
+		"fails now":                  {web(map[string]string{"/": "500"}), request{URL: "old.example"}, errFailing},
 		"no products at all":         {web(map[string]string{"/": "<h1>Blog</h1>"}), request{URL: "old.example"}, errNotStore},
 	}
 	for name, c := range cases {
@@ -344,6 +349,51 @@ func TestTidy(t *testing.T) {
 	bad := Product{Name: " a\n b ", Variants: []Variant{{Name: "L", Price: 5}, {Name: "L", Price: 6}, {Name: "M", Price: 0}, {Name: "S", Price: -4}}, Pictures: []string{"x", "x", ""}}
 	if !bad.tidy() || line(bad) != "a b: L=5<0 x?; L 2=6<0 x?" || len(bad.Pictures) != 1 {
 		t.Errorf("tidy: %s %v", line(bad), bad.Pictures)
+	}
+}
+
+func TestNumber(t *testing.T) {
+	for in, want := range map[string]float64{"99,50": 99.5, "99,5": 99.5, "1,250": 1250, "1,250.00": 1250, "1.250,00": 1250, "12,345,678": 12345678, "99.50": 99.5, "": 0, "x": 0, ",": 0} {
+		if got := number(in); got != want {
+			t.Errorf("number(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
+
+// What is not whole is said: a product with too many options, a page or a list that fails now.
+func TestNothingIsLostSilently(t *testing.T) {
+	big := Product{Name: "a"}
+	for i := range maxVariants + 1 {
+		big.Variants = append(big.Variants, Variant{Name: fmt.Sprint(i), Price: 1})
+	}
+	if !big.tidy() || !big.Cut {
+		t.Error("a product with too many options is not marked")
+	}
+	var choices strings.Builder
+	for i := range 220 {
+		fmt.Fprintf(&choices, `<input data-attribute_name="%d" data-value_name="%d">`, i%2, i)
+	}
+	if p := productOf(readPage([]byte(`<b itemprop="name">a</b><b itemprop="price">5</b>`+choices.String())), nil); !p.Cut {
+		t.Error("combinations left out are not marked")
+	}
+	h := web(map[string]string{
+		"/products/a": "500", "/products/b": `<meta property="og:title" content="B"><meta property="product:price:amount" content="5">`,
+		"/": "x", "/sitemap.xml": `<sitemapindex><sitemap><loc>https://old.example/products-1.xml</loc></sitemap><sitemap><loc>https://old.example/products-2.xml</loc></sitemap></sitemapindex>`,
+		"/products-1.xml": "500", "/products-2.xml": `<urlset><url><loc>https://old.example/products/b</loc></url></urlset>`,
+	})
+	out, err := h.run(context.Background(), request{URL: "old.example", Platform: "pages", Task: "https://old.example/products/a\nhttps://old.example/products/b\nhttps://old.example/products/removed"})
+	if err != nil || len(out.Products) != 1 || out.Missed != 1 {
+		t.Errorf("pages: %+v %v", out, err)
+	}
+	if out, err = h.run(context.Background(), request{URL: "old.example"}); err != nil || out.Missed != 1 || len(out.Todo) != 1 {
+		t.Errorf("lists: %+v %v", out, err)
+	}
+	var many []string
+	for i := range maxProducts + 1 {
+		many = append(many, fmt.Sprintf("https://old.example/products/%d", i))
+	}
+	if links, cut := productLinks(many); len(links) != maxProducts || !cut {
+		t.Errorf("a longer store: %d links, cut %v", len(links), cut)
 	}
 }
 

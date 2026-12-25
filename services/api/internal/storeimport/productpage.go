@@ -356,23 +356,10 @@ func microProduct(p page) Product {
 	if p.root == nil {
 		return Product{}
 	}
-	props := map[string]string{}
+	props := microProps(p.root)
 	var photos []string
 	var choices optionGroups
 	walk(p.root, func(n *xhtml.Node) {
-		if key := attr(n, "itemprop"); microKeys[key] && props[key] == "" {
-			value := attr(n, "content")
-			if value == "" {
-				value = attr(n, "href")
-			}
-			if value == "" {
-				value = attr(n, "src")
-			}
-			if value == "" {
-				value = textOf(n)
-			}
-			props[key] = value
-		}
 		if attr(n, "id") == "o-carousel-product" {
 			walk(n, func(i *xhtml.Node) {
 				if src := attr(i, "src"); i.Data == "img" && strings.Contains(src, "/image_1") && !strings.Contains(src, "/image_128") {
@@ -389,8 +376,45 @@ func microProduct(p page) Product {
 	out := Product{Name: props["name"], Code: props["sku"], Currency: props["priceCurrency"], Description: props["description"], Pictures: append([]string{props["image"]}, photos...)}
 	available := !strings.Contains(props["availability"], "OutOfStock")
 	base := Variant{Price: price, CompareAt: number(props["listPrice"]), Stock: stockOf(available, nil)}
-	out.Variants = choices.variants(base)
+	out.Variants, out.Cut = choices.variants(base)
 	return out
+}
+
+// microProps are the product's own values. The path of the page, the brand and the reviews are things
+// with a name too (scopes of their own), so only the product's element is read, with its offer; the
+// whole page is read when nothing on it is marked as a product.
+func microProps(root *xhtml.Node) map[string]string {
+	var product *xhtml.Node
+	walk(root, func(n *xhtml.Node) {
+		if product == nil && strings.HasSuffix(attr(n, "itemtype"), "schema.org/Product") {
+			product = n
+		}
+	})
+	props := map[string]string{}
+	var read func(n *xhtml.Node)
+	read = func(n *xhtml.Node) {
+		key := attr(n, "itemprop")
+		if product != nil && n != product && key != "offers" && hasAttr(n, "itemscope") {
+			return
+		}
+		if microKeys[key] && props[key] == "" {
+			for _, value := range []string{attr(n, "content"), attr(n, "href"), attr(n, "src"), textOf(n)} {
+				if value != "" {
+					props[key] = value
+					break
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			read(c)
+		}
+	}
+	if product != nil {
+		read(product)
+	} else {
+		read(root)
+	}
+	return props
 }
 
 // optionGroups are the choices an Odoo page offers: each attribute with its values, and what a
@@ -455,14 +479,14 @@ func (g *optionGroups) see(n *xhtml.Node) {
 }
 
 // variants is every combination of the choices. The page's price is that of the chosen values.
-func (g optionGroups) variants(base Variant) []Variant {
-	out := []Variant{base}
+func (g optionGroups) variants(base Variant) (out []Variant, cut bool) {
+	out = []Variant{base}
 	for _, group := range g {
 		if len(group.values) < 2 {
 			continue
 		}
 		if len(out)*len(group.values) > maxVariants {
-			break
+			return out, true
 		}
 		var chosen float64
 		for _, v := range group.values {
@@ -484,7 +508,7 @@ func (g optionGroups) variants(base Variant) []Variant {
 		}
 		out = next
 	}
-	return out
+	return out, false
 }
 
 // ---- share tags (Open Graph) ----

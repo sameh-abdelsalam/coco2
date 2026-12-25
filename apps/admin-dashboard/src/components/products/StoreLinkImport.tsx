@@ -3,11 +3,12 @@ import type { LinkImportProps } from '@/components/common/ImportDialog';
 import { Field, UnitInput, inputCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
-import { readStore, type RemoteStore } from '@/lib/api/store-import-api';
+import { MAX_NEW, readStore, type RemoteStore } from '@/lib/api/store-import-api';
 import { countWords } from '@/lib/count-words';
 import { CURRENCY } from '@/lib/money';
+import { productsStore } from '@/lib/products-store';
 import type { ImportedProduct } from './product-import';
-import { askedCurrency, linkRows, needsStock } from './store-link';
+import { askedCurrencies, linkRows, needsStock } from './store-link';
 
 const btn =
   'motion-micro motion-press px-4 py-2 rounded-control text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]';
@@ -18,7 +19,7 @@ export function StoreLinkImport({ onRows }: LinkImportProps<ImportedProduct>) {
   const [progress, setProgress] = useState<{ found: number; left: number }>();
   const [error, setError] = useState('');
   const [store, setStore] = useState<RemoteStore>();
-  const [rate, setRate] = useState('');
+  const [rates, setRates] = useState<Record<string, string>>({});
   const [stock, setStock] = useState('');
   const reading = useRef<AbortController>(null);
   // Closing the window stops the reading.
@@ -31,10 +32,16 @@ export function StoreLinkImport({ onRows }: LinkImportProps<ImportedProduct>) {
     setError('');
     setProgress({ found: 0, left: 0 });
     try {
-      const got = await readStore(url.trim(), (found, left) => setProgress({ found, left }), stop.signal);
+      const names = new Set(productsStore.getAll().map((p) => p.name.trim()));
+      const got = await readStore(
+        url.trim(),
+        (name) => names.has(name),
+        (found, left) => setProgress({ found, left }),
+        stop.signal,
+      );
       if (stop.signal.aborted) return;
       if (!got.products.length) setError('لا توجد منتجات يمكن قراءتها في هذا الموقع. انقل منتجاتك بملف Excel بدلًا من الرابط.');
-      else if (askedCurrency(got) === undefined && !needsStock(got) && !got.missed) onRows(got.label || url, linkRows(got, { rate: 1, stock: 0 }));
+      else if (!askedCurrencies(got).length && !needsStock(got) && !got.missed && !got.more && !got.cut) onRows(got.label || url, linkRows(got, { rates: {}, stock: 0 }));
       else setStore(got);
     } catch (e) {
       if (!stop.signal.aborted) setError(errorMessage(e));
@@ -44,12 +51,12 @@ export function StoreLinkImport({ onRows }: LinkImportProps<ImportedProduct>) {
   };
 
   if (store) {
-    const currency = askedCurrency(store);
+    const currencies = askedCurrencies(store);
     const stockAsked = needsStock(store);
     const next = () => {
-      if (currency !== undefined && !(Number(rate) > 0)) return setError('اكتب قيمة عملة متجرك بالجنيه.');
+      if (currencies.some((c) => !(Number(rates[c]) > 0))) return setError('اكتب قيمة عملة متجرك بالجنيه.');
       if (stockAsked && stock === '') return setError('اكتب المخزون، أو 0 لتظهر المنتجات غير متوفرة حتى تكتب مخزونها.');
-      onRows(store.label || url, linkRows(store, { rate: Number(rate) || 1, stock: Number(stock) || 0 }));
+      onRows(store.label || url, linkRows(store, { rates: Object.fromEntries(currencies.map((c) => [c, Number(rates[c])])), stock: Number(stock) || 0 }));
     };
     return (
       <form
@@ -62,15 +69,18 @@ export function StoreLinkImport({ onRows }: LinkImportProps<ImportedProduct>) {
         <p className="text-xs text-[var(--c-text)]">
           تمت قراءة {countWords(store.products.length, 'product', true)}
           {store.label && ` من ${store.label}`}.{store.missed > 0 && ' توقف موقعك عن الرد في بعض الصفحات، وقد تنقص منتجات. أعد القراءة لاحقًا لإضافة الناقص فقط.'}
+          {store.more && ` يُنقل ${MAX_NEW} منتج جديد في المرة الواحدة. بعد الحفظ أعد القراءة لنقل الباقي.`}
+          {store.cut && ' يتسع النقل بالرابط لأول 10000 منتج، وأضف الباقي بملف Excel.'}
         </p>
-        {currency !== undefined && (
+        {currencies.map((c) => (
           <Field
-            label={currency ? `كم جنيهًا تساوي 1 ${currency}؟` : 'كم جنيهًا تساوي وحدة واحدة من عملة متجرك السابق؟'}
-            hint={currency ? 'أسعار متجرك السابق بهذه العملة، وتُحوّل إلى الجنيه.' : 'لم يذكر موقعك عملته. إذا كانت الأسعار بالجنيه فاكتب 1.'}
+            key={c}
+            label={c ? `كم جنيهًا تساوي 1 ${c}؟` : 'كم جنيهًا تساوي وحدة واحدة من عملة متجرك السابق؟'}
+            hint={c ? 'الأسعار المكتوبة بهذه العملة تُحوّل إلى الجنيه.' : 'منتجات لم يذكر موقعك عملتها. إذا كانت أسعارها بالجنيه فاكتب 1.'}
           >
-            <UnitInput value={rate} onChange={setRate} unit={CURRENCY} label="قيمة العملة بالجنيه" />
+            <UnitInput value={rates[c] ?? ''} onChange={(v) => setRates((r) => ({ ...r, [c]: v }))} unit={CURRENCY} label={`قيمة ${c || 'العملة'} بالجنيه`} />
           </Field>
-        )}
+        ))}
         {stockAsked && (
           <Field label="مخزون المنتجات التي لا يذكر موقعك كميتها" hint="يُكتب هذا العدد لكل متغير متاح للبيع، ثم تعدله لكل منتج. ما نفد في موقعك يبقى 0.">
             <UnitInput value={stock} onChange={setStock} unit="قطعة" label="المخزون" integer />

@@ -8,38 +8,44 @@ import type { ImportedProduct } from './product-import';
 
 /** What the merchant is asked once, only when the old website does not say it. */
 export interface LinkAnswers {
-  /** Pounds for one unit of the old store's currency. */
-  rate: number;
+  /** Pounds for one unit of each asked currency. */
+  rates: Record<string, number>;
   /** Stock of every variant that is sold but has no count on the old website. */
   stock: number;
 }
 
 const currencyOf = (store: RemoteStore, p: RemoteProduct) => p.currency || store.currency;
 
-/** The currency to ask the rate of: a foreign code, "" when the website names none, undefined when it is pounds. */
-export function askedCurrency(store: RemoteStore): string | undefined {
-  const foreign = store.products.map((p) => currencyOf(store, p)).find((c) => c !== 'EGP');
-  return foreign;
-}
+/** The currencies whose rate is asked: every one but the pound, "" for prices with no currency named. */
+export const askedCurrencies = (store: RemoteStore) => [...new Set(store.products.map((p) => currencyOf(store, p)))].filter((c) => c !== 'EGP');
+
+/** The code itself, or with the next free number after it: no two products or variants share a code (the server refuses it). */
+const free = (code: string, used: Set<string>) => {
+  let one = code;
+  for (let n = 2; used.has(one); n++) one = `${code}-${n}`;
+  used.add(one);
+  return one;
+};
 
 export const needsStock = (store: RemoteStore) => store.products.some((p) => p.variants.some((v) => v.stock === null));
 
 /** The products of a read store as review lines, ready for the ordinary product save. */
 export function linkRows(store: RemoteStore, answers: LinkAnswers): ImportRow<ImportedProduct>[] {
-  const existing = new Set(productsStore.getAll().map((p) => p.name.trim()));
+  const now = productsStore.getAll();
+  const existing = new Set(now.map((p) => p.name.trim()));
+  const codes = new Set(now.map((p) => p.code));
+  const skus = new Set(now.flatMap((p) => p.variants.map((v) => v.sku)));
   return store.products.map((r, i) => {
     const line = i + 1;
     if (existing.has(r.name)) return { line, label: r.name, error: 'يوجد منتج بهذا الاسم بالفعل.' };
-    const pounds = currencyOf(store, r) === 'EGP';
-    const price = (n: number) => (pounds ? Math.round(n * 100) / 100 : Math.round(n * answers.rate));
+    if (r.cut) return { line, label: r.name, error: 'له أكثر من 100 متغير، أضفه من صفحة إضافة المنتج.' };
+    const currency = currencyOf(store, r);
+    const price = (n: number) => (currency === 'EGP' ? Math.round(n * 100) / 100 : Math.round(n * answers.rates[currency]));
     const id = `p_${Date.now()}_${i}`;
-    const code = r.code || generateProductCode();
+    const code = free(r.code || generateProductCode(), codes);
     const hasVariants = r.variants.length > 1 || !!r.variants[0].name;
-    const codes = new Set<string>();
     const variants = r.variants.map((v, j): ProductVariant => {
-      // A code repeated inside the product (or none) gets the product's own code with its place.
-      const sku = v.code && !codes.has(v.code) ? v.code : hasVariants ? `${code}-${j + 1}` : code;
-      codes.add(sku);
+      const sku = free(v.code || (hasVariants ? `${code}-${j + 1}` : code), skus);
       return {
         id: `${id}_v${j + 1}`,
         name: hasVariants ? v.name || `${j + 1}` : 'أساسي',

@@ -17,9 +17,15 @@ import { readStore } from '@/lib/api/store-import-api';
 
 const product = (name: string) => ({ name, link: `https://old.test/${name}`, pictures: [], variants: [{ price: 1, stock: 1 }] });
 const answer = (names: string[], todo: string[] = [], missed = 0) => ({
-  data: { platform: 'pages', label: 'X', url: 'https://old.test', currency: 'EGP', products: names.map(product), todo, missed },
+  data: { platform: 'pages', label: 'X', url: 'https://old.test', currency: 'EGP', products: names.map(product), todo, missed, cut: false },
 });
-const go = () => readStore('old.test', () => {}, new AbortController().signal);
+const go = () =>
+  readStore(
+    'old.test',
+    () => false,
+    () => {},
+    new AbortController().signal,
+  );
 
 beforeEach(() => void api.mockReset());
 
@@ -65,4 +71,24 @@ it('keeps what was read when the website starts refusing, and asks it nothing mo
 it('a store that does not open at all is an error', async () => {
   api.mockRejectedValueOnce(new ApiError(422, 'store_blocked', 'no'));
   await expect(go()).rejects.toThrow('no');
+});
+
+it('stops at the most new products of one time and says there is more; the ones moved before do not count', async () => {
+  const names = (from: number) => Array.from({ length: 3000 }, (_, i) => `p${from + i}`);
+  const store = () => {
+    api.mockReset();
+    for (const n of [0, 3000, 6000]) api.mockResolvedValueOnce(answer(names(n), n < 6000 ? [String(n)] : []));
+  };
+  store();
+  expect(await go()).toMatchObject({ more: true, missed: 0 });
+  expect(api).toHaveBeenCalledTimes(2);
+  store();
+  const again = await readStore(
+    'old.test',
+    (name) => Number(name.slice(1)) < 6000,
+    () => {},
+    new AbortController().signal,
+  );
+  expect(again.more).toBe(false);
+  expect(again.products).toHaveLength(9000);
 });
