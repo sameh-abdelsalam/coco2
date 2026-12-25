@@ -124,7 +124,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   (`internal/notify`) streamed live (`notification.created`): the bell, the side menu and each
   page's «الإشعارات» tab, read per member (`notification_reads`, `0108`), no polling and no toast. Every stock change is logged in `stock_movements` with
   its reason (order, release, return, edit, initial), order and member (`catalog/stock_log.go`), shown
-  on the product page (`StockMovementsStep`). The low-stock limit is المنتجات > إعدادات المخزون
+  on the product page (`StockMovementsStep`). The low-stock limit is المنتجات > الإعدادات
   (`/products?view=settings`, `LowStockCard`, `orderFlow.lowStockAt`, 3 by default, 0 off).
 - Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
   load the 480 px image (`coco/images.ts` `thumb`) instead of the 1600 px one, images below the first
@@ -367,6 +367,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 
 **Orders, customers, shipping**
 - Suspect orders: all stages built in `plans/handoffs/PLAN_suspect_orders.md`.
+- Settings as steps, one last tab «الإعدادات» a page (owner 2026-12-25): `plans/handoffs/PLAN_settings_overhaul.md`.
 - Products table shows draft or published.
 
 **Security**

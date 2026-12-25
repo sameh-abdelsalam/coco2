@@ -196,8 +196,10 @@ components/abandoned-carts/
   CartsSummary.tsx             The summary card and the period picker
   CartRow.tsx                  One cart row (step, source, score, messages) and its products accordion
   CartsInsights.tsx            "Why customers leave": step, products, source, governorate
-  RecoveryMessagesCard.tsx     Abandoned carts settings, composed of the two below
-  RecoveryOptions.tsx          Wait, weekly limit, quiet hours, low delivery rate, low stock line
+  RecoveryMessagesCard.tsx     Abandoned carts settings as steps, composed of the two below
+  RecoveryOptions.tsx          Wait, weekly limit, low delivery rate, low stock line
+  QuietHoursCard.tsx           The store's one quiet hours
+  FreeTextCard.tsx             Free messages inside the customer's 24 hours
   RecoveryMessageBlock.tsx     One of the 3 messages (switch, delay, text, discount code)
   carts-config.ts              Periods, inPeriod, matchesCart, CSV columns, default texts, labels
 ```
@@ -221,7 +223,7 @@ are in `lib/api/ads-api.ts` (event log, test, retry, performance, spend, links, 
 Printing is in `src/lib/print/`: `paper.ts` (paper sizes, remembered per device), `frame.ts`
 (print through a hidden frame), `waybill.ts` (JsBarcode Code 128 and QR), `courier-sheet.ts` and
 `subscription-invoice.ts`; the
-paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
+paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every settings tab is `SettingsSteps` with one `SettingsStep` a question (`components/common/SettingsSteps.tsx`).
 
 Rules that keep it this way:
 - One job per file. When a file grows past a few hundred lines, split it by responsibility.

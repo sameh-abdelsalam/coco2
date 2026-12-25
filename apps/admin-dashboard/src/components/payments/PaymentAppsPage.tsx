@@ -93,7 +93,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
             <a
               href={`tel:${app.settings.contactPhone}`}
               title={`اتصال: ${app.settings.contactPhone}`}
-              aria-label={`الاتصال بـ ${app.name}`}
+              aria-label={`الاتصال: ${app.name}`}
               className="motion-micro w-9 h-9 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] flex items-center justify-center"
             >
               <Phone className="w-4 h-4" />
