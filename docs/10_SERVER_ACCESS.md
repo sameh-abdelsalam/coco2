@@ -216,6 +216,16 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`
   (stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done` first, and start them again after).
 
+## Staging copy (`staging.cocoorders.com`, 2026-12-25, owner's yes)
+
+`deploy/staging/setup.sh` builds, from the live units and nginx files, a separate copy of the release that is live, to try everything by hand. Run it again to bring the newest live release (both files in one folder on the server, as root: `bash setup.sh cocoorders.com`).
+
+- Addresses: `dashboard.staging.`, `<store>.staging.`, `images.staging.cocoorders.com`, the platform panel at `staging.cocoorders.com/panel/`. DNS only (Cloudflare's certificate covers one level), own Let's Encrypt certificate, `noindex`. No store may take the link `staging`.
+- Its own: Linux user `coco-staging`, `/etc/coco-staging`, `/opt/coco-staging`, `/var/lib/coco-staging`, `/var/www/coco-staging`, database and role `coco_staging` (55 connections at most), Redis on 6479, services `coco-staging-*` in `coco-staging.slice` (2 processors, 2 GB).
+- Nothing leaves the server (`IPAddressDeny`): `standins.py` answers for Meta, mail and the picture storage and writes every message and code to `/var/lib/coco-staging/out/`.
+- Different from live: no Cloudflare in front, no EasyKash payment, no real message or Meta link, pictures on the server.
+- Test accounts: `.access/staging-accounts.env` (outside git). nginx before it: `/root/coco-nginx-before-staging-20251225.tgz`.
+
 ## Accounts
 
 New stores sign up at the dashboard (`?signup=1`) with a 6-digit code emailed through the local
