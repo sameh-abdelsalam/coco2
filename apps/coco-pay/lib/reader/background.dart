@@ -32,10 +32,11 @@ void runBackgroundReader() {
   Timer.periodic(const Duration(minutes: 15), (_) => reader.run());
 }
 
-/// The sent receipts still worth asking the API about (see Reader._follow).
+/// The receipts still worth asking the API about (see Reader._follow): sent without an order yet, or
+/// matched as they were sent, whose answer carries no order number.
 List<String> openReceiptIds(ReceiptLog log, DateTime now) {
   final since = now.subtract(const Duration(days: 7));
-  final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).toList()
+  final open = log.receipts.where((r) => (r.state == ReceiptState.sent || (r.state == ReceiptState.matched && r.orderNumber.isEmpty)) && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).toList()
     ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
   return open.take(200).map((r) => r.transferId).toList();
 }

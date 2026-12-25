@@ -235,8 +235,10 @@ void main() {
         sent('two-days', now.subtract(const Duration(days: 2))),
         sent('eight-days', now.subtract(const Duration(days: 8))),
         sent('today', now),
+        sent('paid', now.subtract(const Duration(days: 1))).copyWith(state: ReceiptState.matched, orderId: 'o1'),
+        sent('paid-known', now).copyWith(state: ReceiptState.matched, orderId: 'o2', orderNumber: 'OR-1002'),
       ];
-    expect(openReceiptIds(log, now), ['today', 'two-days']);
+    expect(openReceiptIds(log, now), ['today', 'paid', 'two-days']);
   });
 
   test('the search finds a transfer by amount, numbers or mobile, Arabic digits too', () {

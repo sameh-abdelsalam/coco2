@@ -99,10 +99,10 @@ void main() {
     final wallets = await fetchWalletNumbers(_FakeApi(answer: {
       'data': [
         app('vodafone_cash', ['01012345678', 'not a number']),
-        app('instapay', ['store@instapay', '']),
+        app('instapay', ['store@instapay', '01012345678@instapay', '01112345678', '']),
       ],
     }));
-    expect(wallets.map((w) => (w.number, w.appId)), [('01012345678', 'vodafone_cash'), ('store@instapay', 'instapay')]);
+    expect(wallets.map((w) => (w.number, w.appId)), [('01012345678', 'vodafone_cash'), ('store@instapay', 'instapay'), ('01012345678@instapay', 'instapay'), ('01112345678', 'instapay')]);
   });
 
   test('a restored setup chooses its notification apps on the phone again', () async {

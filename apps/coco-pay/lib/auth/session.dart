@@ -62,7 +62,14 @@ class Session extends ChangeNotifier {
   final SetupStore setup = SetupStore();
 
   /// The phone permissions automatic confirmation needs.
-  final PermissionsState perms = PermissionsState();
+  late final PermissionsState perms = _watchPerms();
+
+  /// A changed setup may need another permission (notification access once an app is chosen).
+  PermissionsState _watchPerms() {
+    final p = PermissionsState();
+    setup.addListener(p.refresh);
+    return p;
+  }
 
   /// True right after a sign-in, so the app opens the permissions page once.
   bool freshSignIn = false;

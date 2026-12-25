@@ -71,7 +71,7 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
   // them when the SIM does not store its number, or from the InstaPay addresses when it does.
   var wallet = wallets.where((w) => w.number == sim.number).firstOrNull;
   if (wallet == null) {
-    final choices = sim.number.isEmpty ? wallets : wallets.where((w) => !w.number.startsWith('01')).toList();
+    final choices = sim.number.isEmpty ? wallets : wallets.where((w) => !isMobile(w.number)).toList();
     if (choices.isEmpty) {
       _error(context, 'الرقم غير مضاف في إعدادات الدفع', 'رقم الشريحة ${sim.number} ليس من أرقام المحافظ في المتجر. أضفه من لوحة التحكم أو اختر الشريحة الأخرى.');
       return;
