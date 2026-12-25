@@ -141,17 +141,17 @@ func templateNotReady(name, status, reason string) error {
 	later := func(r string) error { return &sendError{reason: r, retry: true} }
 	switch status {
 	case "REJECTED":
-		r := fmt.Sprintf("رفضت Meta الرسالة %s", name)
+		r := fmt.Sprintf("رفضت Meta رسالة «%s»", messageTitle(name))
 		if reason != "" {
 			r += ": " + reasonText(reason)
 		}
 		return &sendError{reason: r, fix: "templates"}
 	case "PAUSED", "DISABLED":
-		return &sendError{reason: fmt.Sprintf("أوقفت Meta الرسالة %s بسبب تقييم العملاء", name), fix: "support"}
+		return &sendError{reason: fmt.Sprintf("أوقفت Meta رسالة «%s» بسبب تقييم العملاء", messageTitle(name)), fix: "support"}
 	case "":
-		return later(fmt.Sprintf("الرسالة %s غير موجودة على حساب واتساب بعد", name))
+		return later(fmt.Sprintf("رسالة «%s» لم تُرسل إلى Meta للمراجعة بعد، وتُرسل من صفحة «القوالب»", messageTitle(name)))
 	}
-	return later(fmt.Sprintf("الرسالة %s تنتظر موافقة Meta", name))
+	return later(fmt.Sprintf("رسالة «%s» تنتظر موافقة Meta", messageTitle(name)))
 }
 
 // syncTemplates reads every template's review from Meta into wa_templates (one paged list call).

@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { useLastSeen } from '@/lib/last-seen';
 import { useEffect, useState } from 'react';
@@ -75,7 +76,7 @@ export function AudiencesCard() {
                 className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {busy === a.file || count === undefined ? <DotsSpinner /> : <Download className="w-3.5 h-3.5" />}
-                {count == null ? 'تنزيل' : `تنزيل (${count} عميل)`}
+                {count == null ? 'تنزيل' : `تنزيل (${countWords(count, 'customer')})`}
               </button>
             </div>
           );

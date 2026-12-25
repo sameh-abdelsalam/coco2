@@ -15,6 +15,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -194,6 +195,9 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `UPDATE conversations SET last_message_at = NOW(), last_text = $2, unread = 0 WHERE id = $1`, id, text); err != nil {
 			return err
 		}
+		if err := notify.ReadChatInTx(r.Context(), tx, r, id); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(r.Context(), `INSERT INTO meta_outbox (message_id, tenant_id) VALUES ($1, $2)`, msg.ID, tid); err != nil {
 			return err
 		}
@@ -221,6 +225,9 @@ func (h *Handler) markRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
+		if err := notify.ReadChatInTx(r.Context(), tx, r, id); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(r.Context(), `UPDATE conversations SET unread = 0 WHERE id = $1 AND unread > 0`, id)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err

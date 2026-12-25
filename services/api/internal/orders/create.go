@@ -157,7 +157,7 @@ func (r CreateRequest) Validate() FieldErrors {
 	case "wallet", "deposit":
 		if r.Transfer == nil || r.Transfer.Channel == "" {
 			e["method"] = "اختر طريقة التحويل."
-		} else if r.Transfer.Arrived && strings.TrimSpace(r.Transfer.Reference) == "" {
+		} else if r.Transfer.Arrived && cleanReference(r.Transfer.Reference) == "" {
 			e["reference"] = "اكتب رقم العملية كما يظهر في رسالة التحويل."
 		}
 		if r.PaymentPlan == "deposit" {
@@ -240,11 +240,11 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, prepay PrepaySettin
 			state = "matched"
 		}
 		o.Transfer = startTransfer(prepay, now, r.Transfer.Channel, required)
-		o.Transfer.State, o.Transfer.Reference = state, strings.TrimSpace(r.Transfer.Reference)
+		o.Transfer.State, o.Transfer.Reference = state, cleanReference(r.Transfer.Reference)
 		o.Transfer.SenderPhone = strings.TrimSpace(r.Transfer.SenderPhone)
 		if r.Transfer.Arrived {
 			o.Ledger = []MoneyEntry{{Kind: "transfer", Amount: required, Channel: r.Transfer.Channel,
-				Reference: strings.TrimSpace(r.Transfer.Reference), By: "إدخال يدوي"}}
+				Reference: cleanReference(r.Transfer.Reference), By: "إدخال يدوي"}}
 		}
 	}
 	return o

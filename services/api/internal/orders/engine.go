@@ -213,6 +213,12 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := updateOrder(st.ctx, st.tx, st.tid, o, d); err != nil {
 		return OrderView{}, err
 	}
+	// Also after the end: money kept at first and refunded later leaves the amount owed again.
+	if endedUncollected(o.DeliveryStatus) && !keepsCarried(o, st.rules) {
+		if err := freeCarriedCases(st.ctx, st.tx, st.tid, o); err != nil {
+			return OrderView{}, err
+		}
+	}
 	if err := appendLedger(st.ctx, st.tx, st.tid, o.ID, st.ledger, st.now); err != nil {
 		return OrderView{}, err
 	}
@@ -229,7 +235,13 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
 		return OrderView{}, err
 	}
-	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, o); err != nil {
+	why := d.NeedsActionReason
+	for _, e := range st.events {
+		if e.Kind == "delivery" && o.StatusView != "action_needed" {
+			why = e.Text
+		}
+	}
+	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, o, why); err != nil {
 		return OrderView{}, err
 	}
 	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {

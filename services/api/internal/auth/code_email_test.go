@@ -41,7 +41,7 @@ func TestCodeEmailSaysItsPurpose(t *testing.T) {
 	for _, c := range []struct {
 		p    codePurpose
 		word string
-	}{{purposeSignup, "إنشاء حساب"}, {purposeReset, "كلمة السر"}} {
+	}{{purposeSignup, "إنشاء حساب"}, {purposeReset, "كلمة المرور"}} {
 		m, err := codeEmail(c.p, "a@b.co", "123456", 10, "https://dashboard.example")
 		if err != nil {
 			t.Fatal(err)

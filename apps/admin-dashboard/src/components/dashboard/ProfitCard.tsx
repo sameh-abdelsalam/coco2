@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Scale } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -19,7 +20,7 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
       {/* The verdict, then what came in and what went out, side by side (owner, 2026-12-14). */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <Stat
-          label={win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}
+          label={p.net === 0 ? 'لا ربح ولا خسارة في هذه الفترة' : win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}
           value={<span dir="ltr">{formatMoney(p.net)}</span>}
           tone={win ? 'text-[var(--c-brand)]' : 'text-rose-700'}
         />
@@ -32,11 +33,11 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
         rows={[
           ['المحصَّل من العملاء (بعد المردود)', formatMoney(p.received)],
           ['ما دفعه العملاء على المرتجعات', formatMoney(p.returnCharges)],
-          ['تكلفة البضاعة التي بقيت مع العملاء', `- ${formatMoney(p.goods)}`],
+          ['تكلفة البضاعة المبيعة والمفقودة في الشحن', `- ${formatMoney(p.goods)}`],
           ['الشحن', `- ${formatMoney(p.shipping)}`],
           ['شحن المرتجعات', `- ${formatMoney(p.returnShipping)}`],
           ['رسوم التحصيل والدفع', `- ${formatMoney(p.fees)}`],
-          ['القطع التالفة', `- ${formatMoney(p.damaged)}`],
+          ['القطع التالفة في المخزن', `- ${formatMoney(p.damaged)}`],
           ['الإعلانات', `- ${formatMoney(p.ads)}`],
           [win ? 'صافي المكسب' : 'صافي الخسارة', formatMoney(p.net)],
         ]}
@@ -48,10 +49,11 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
         </button>
       )}
       {p.shipmentsWithoutCost > 0 && (
-        <StatusNote tone="waiting" text={`${p.shipmentsWithoutCost} شحنة بلا تكلفة شحن محفوظة (شُحنت قبل حفظ التكلفة أو لعنوان بلا سعر)، فلم تُحسب تكلفتها.`} />
+        <StatusNote tone="waiting" text={`${countWords(p.shipmentsWithoutCost, 'shipment')} بلا تكلفة شحن محفوظة (شُحنت قبل حفظ التكلفة أو لعنوان بلا سعر)، فلم تُحسب تكلفتها.`} />
       )}
       {p.goodsEstimated > 0 && <StatusNote tone="info" text={`${p.goodsEstimated} من الأصناف بيعت قبل حفظ تكلفة البيع، فحُسبت بتكلفتها الحالية.`} />}
       {p.damagedPending > 0 && <StatusNote tone="info" text={`قطع تالفة بقيمة ${formatMoney(p.damagedPending)} بانتظار القرار، ولم تُحسب بعد.`} />}
+      {p.refundsPending > 0 && <StatusNote tone="waiting" text={`مبالغ مستحقة للعملاء عن مرتجعات بقيمة ${formatMoney(p.refundsPending)} لم تُرد بعد، وستُخصم من الصافي عند ردها.`} />}
       {p.adsPartial && <StatusNote tone="info" text="الإعلانات مسجلة لكل شهر، فحُسب منها نصيب أيام الفترة فقط." />}
     </Card>
   );

@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -95,7 +97,7 @@ const CustomersList: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, CUSTOMER_CSV_COLUMNS, `customers-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('customers'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -126,7 +128,7 @@ const CustomersList: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم العميل أو رقم الموبايل أو المحافظة..."
-        primaryAction={{ label: 'إضافة عميل', icon: Plus, onClick: () => navigate('/customers/new') }}
+        primaryAction={canEdit('customers') ? { label: 'إضافة عميل', icon: Plus, onClick: () => navigate('/customers/new') } : undefined}
       />
 
       {/* Filters card */}
@@ -224,15 +226,15 @@ const CustomersList: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} عميل`}
-        description={<>سيتم حذف {selection.count} عميل محدد نهائياً، وتبقى طلباتهم كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} عميل`}
+        title={`حذف ${countWords(selection.count, 'customer', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'customer', true)} نهائياً، وتبقى طلباتهم كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'customer', true)}`}
         doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
           void deleteCustomers([...ids]).then((e) => {
             if (e) reportFailure(e);
-            else notify.success(`تم حذف ${ids.size} عميل`);
+            else notify.success(`تم حذف ${countWords(ids.size, 'customer', true)}`);
           });
           selection.clear();
           setConfirmBulkDelete(false);

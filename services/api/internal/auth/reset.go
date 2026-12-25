@@ -133,7 +133,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 			return
 		}
-		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-attempts)
+		msg := fmt.Sprintf("الكود غير صحيح. المحاولات الباقية: %d.", codeMaxAttempts-attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}

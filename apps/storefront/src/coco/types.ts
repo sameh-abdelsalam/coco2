@@ -255,6 +255,8 @@ export interface TrackedOrder {
   trackingNumber?: string;
   awaitingTransfer: boolean;
   payNow?: number;
+  /** What the courier will take at the door, while the order is on its way. */
+  payOnDelivery?: number;
   /** The transfer's step: awaiting (transfer and write the numbers), checking, failed, paid. */
   transferState?: 'awaiting' | 'checking' | 'failed' | 'paid';
   /** ISO deadline for the transfer. */

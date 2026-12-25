@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -59,10 +60,12 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         }
         actions={
           <>
-            <button type="button" onClick={() => navigate(`/customers/${c.id}/edit`)} className={detailsPrimaryBtn}>
-              <Pencil className="w-3.5 h-3.5" />
-              تعديل العميل
-            </button>
+            {canEdit('customers') && (
+              <button type="button" onClick={() => navigate(`/customers/${c.id}/edit`)} className={detailsPrimaryBtn}>
+                <Pencil className="w-3.5 h-3.5" />
+                تعديل العميل
+              </button>
+            )}
             <a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" className={detailsSecondaryBtn}>
               <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
               واتساب
@@ -72,10 +75,12 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               اتصال
             </a>
             <BlockCustomerButton customer={c} />
-            <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
-              <Trash2 className="w-3.5 h-3.5" />
-              حذف
-            </button>
+            {canEdit('customers') && (
+              <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
+                <Trash2 className="w-3.5 h-3.5" />
+                حذف
+              </button>
+            )}
           </>
         }
       >

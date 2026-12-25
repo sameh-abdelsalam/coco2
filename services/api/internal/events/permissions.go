@@ -41,6 +41,7 @@ var noticeNeed = map[string]string{
 	"message": "inbox.reply",
 	"channel": OwnerOnly, // «ربط القنوات» and the templates are the owner's
 	"billing": OwnerOnly,
+	"design":  OwnerOnly,
 }
 
 // NoticeNeed is the permission a notification kind needs; a kind not listed is the owner's.

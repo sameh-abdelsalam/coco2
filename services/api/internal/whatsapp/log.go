@@ -21,7 +21,7 @@ const LogPageSize = 30
 // sent or tried to send, its time and what happened to it.
 type LogMessage struct {
 	ID          string     `json:"id"`
-	Kind        string     `json:"kind"`   // confirmation | transfer_reminder | cart_recovery
+	Kind        string     `json:"kind"`   // orders.waQueue's kinds, or cart_recovery
 	Status      string     `json:"status"` // waiting (queued or handed) | sent | failed
 	Phone       string     `json:"phone"`
 	Text        string     `json:"text"`

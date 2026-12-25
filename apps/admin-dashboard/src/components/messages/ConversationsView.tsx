@@ -121,10 +121,11 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
     navigate('/orders/new', { state: { fromChat } });
   };
 
-  // Opening a chat clears its unread count; the list follows through the live event.
+  // Opening a chat clears its unread count and this member's own notices of it, also when another
+  // member read the chat first; the list follows through the live event.
   useEffect(() => {
-    if (c.unread > 0) void markRead(c.id).catch(() => undefined);
-  }, [c.id, c.unread]);
+    void markRead(c.id).catch(() => undefined);
+  }, [c.id, c.lastAt, c.unread]);
   // The newest message stays in view inside the chat box only, never moving the page, and
   // never yanking the merchant away from older messages being read.
   const firstLoad = useRef(true);

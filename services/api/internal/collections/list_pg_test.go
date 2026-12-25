@@ -66,7 +66,8 @@ func TestListPage(t *testing.T) {
 		t.Fatalf("short reason: %q", got)
 	}
 	sm := all.Summary
-	if sm.HeldCompanies != (Tile{47000, 1}) || sm.HeldCouriers != (Tile{20000, 1}) || sm.NotCollected != (Tile{40000, 1}) || sm.RemittedThisMonth != (Tile{28000, 1}) {
+	// Remitted: OR-4's 28000 and the 8500 that did arrive of OR-5's short remittance.
+	if sm.HeldCompanies != (Tile{47000, 1}) || sm.HeldCouriers != (Tile{20000, 1}) || sm.NotCollected != (Tile{40000, 1}) || sm.RemittedThisMonth != (Tile{36500, 2}) {
 		t.Fatalf("tiles: %+v", sm)
 	}
 	if len(all.Holders) != 2 {

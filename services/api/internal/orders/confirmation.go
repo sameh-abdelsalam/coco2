@@ -97,7 +97,7 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 		return err
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
-	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %d ساعة بعد وصولها", s.settings.ReplyHours),
+	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %s بعد وصولها", hoursText(s.settings.ReplyHours)),
 		func(c *ConfirmationCheck) { c.Channel, c.SentAt, c.Reminders = "whatsapp", sentAt, 0 })
 	return nil
 }
@@ -347,12 +347,12 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		waitsMerchant := c.State == "waiting_reply" || c.State == "no_reply"
 		switch {
 		case cs.AutoCancelHours > 0 && hours >= float64(cs.AutoCancelHours) && waitsMerchant:
-			reason := fmt.Sprintf("لم يؤكد العميل خلال %d ساعة (إلغاء تلقائي)", cs.AutoCancelHours)
+			reason := fmt.Sprintf("لم يؤكد العميل خلال %s (إلغاء تلقائي)", hoursText(cs.AutoCancelHours))
 			if err := tryStep(st, func() error { return stepCancel(st, ActionInput{Reason: reason, By: "auto"}) }, func(string) {}); err != nil {
 				return err
 			}
 		case c.State == "waiting_reply" && hours >= float64(cs.ReplyHours):
-			st.setConfirmation("no_reply", fmt.Sprintf("لم يرد العميل على رسالة التأكيد التلقائية على واتساب خلال %d ساعة.", cs.ReplyHours), nil)
+			st.setConfirmation("no_reply", fmt.Sprintf("لم يرد العميل على رسالة التأكيد التلقائية على واتساب خلال %s.", hoursText(cs.ReplyHours)), nil)
 		default:
 			continue
 		}
@@ -476,4 +476,17 @@ func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind
 		_, err = s.finishStep(st)
 		return err
 	})
+}
+
+// hoursText is a number of hours as it is said after "خلال" or "مهلة": "ساعتين", "6 ساعات", "24 ساعة".
+func hoursText(n int) string {
+	switch {
+	case n == 1:
+		return "ساعة واحدة"
+	case n == 2:
+		return "ساعتين"
+	case n%100 >= 3 && n%100 <= 10:
+		return fmt.Sprintf("%d ساعات", n)
+	}
+	return fmt.Sprintf("%d ساعة", n)
 }

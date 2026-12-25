@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -72,7 +73,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
             تسليم لشركة الشحن
           </h3>
           <p className="text-[11px] text-[var(--c-text-2)]">
-            {ready.length} من {orders.length} طلب جاهز للشحن
+            الجاهز للشحن: {ready.length} من {countWords(orders.length, 'order', true)}
           </p>
         </div>
         <button

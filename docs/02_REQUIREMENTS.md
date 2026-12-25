@@ -44,14 +44,15 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Global header (`AppHeader`): title and description on the right, global search and notifications on
   the left. The search opens any record by its number (`src/lib/record-numbers.ts`) and searches the
   orders for other text.
-- Notifications (2026-12-08): one source, the server (`internal/notify`). Every event writes one row and streams it live (`notification.created`): the bell, the side menu and the page's tab read again; no floating toast (owner 2026-12-10). Each notification belongs to the page its link opens (first part of the link, no link: home): every page has top tabs ending in «الإشعارات» with that page's unread count (`PageTabs`; a page without tabs gets a row from `PageNoticesHost`), the side-menu red counter is what waits for the merchant (`GET /admin/attention`) plus the page's unread notifications, and the bell opens every notification in one large window. Events: store order; order confirmed, cancelled, failed (no reply, transfer failed, lost), delivered, refused or returned, paid, when the change was not made by a team member (customer on WhatsApp, carrier, transfer, system); low and finished stock; a customer chat that starts waiting; a Meta channel or ad account that needs a new login, a WhatsApp template Meta refused or paused; plan ending in 7 days, tomorrow, ended, not activated (all of them go away once a payment or a platform plan makes the subscription run again, `notify.ClearKindInTx`, owner 2026-12-14); a transfer CoCo Pay read that paid no order (`transfer_unmatched`, 2026-12-14; opens the orders, and goes away by itself once an order takes the transfer). Since 2026-12-14 each member reads for themself (`notification_reads`): marking read clears only their own counts, on all their tabs and devices at once (`notifications.changed`); the open tab's title starts with the unread count «(3) CoCo Orders | ...»; lists show 50 with «عرض المزيد»; the worker deletes read ones after 90 days and any after 180. Kinds and icons: `src/lib/notices.ts`. Every action the merchant makes on a screen still confirms itself with `notify` (toast).
+- Notifications (2026-12-08): one source, the server (`internal/notify`). Every event writes one row and streams it live (`notification.created`): the bell, the side menu and the page's tab read again; no floating toast (owner 2026-12-10). Each notification belongs to the page its link opens (first part of the link, no link: home): every page has top tabs ending in «الإشعارات» with that page's unread count (`PageTabs`; a page without tabs gets a row from `PageNoticesHost`), the side-menu red counter is what waits for the merchant (`GET /admin/attention`) plus the page's unread notifications, and the bell opens every notification in one large window. Events: store order; order confirmed, cancelled, failed (no reply, transfer failed, lost), delivered, refused or returned, paid, when the change was not made by a team member (customer on WhatsApp, carrier, transfer, system); low and finished stock; a customer chat that starts waiting (opens that chat; a tap on a message button does not ring, a question typed after it does); an order notice says why (who cancelled, what it waits for); the platform's answer to a design request; a Meta channel or ad account that needs a new login, a WhatsApp template Meta refused or paused; plan ending in 7 days, tomorrow, ended, not activated (all of them go away once a payment or a platform plan makes the subscription run again, `notify.ClearKindInTx`, owner 2026-12-14); a transfer CoCo Pay read that paid no order (`transfer_unmatched`, 2026-12-14; opens the orders, and goes away by itself once an order takes the transfer). Since 2026-12-14 each member reads for themself (`notification_reads`): opening the record or the chat reads its notifications by itself, and marking read clears only their own counts, on all their tabs and devices at once (`notifications.changed`); the open tab's title starts with the unread count «(3) CoCo Orders | ...»; lists show 50 with «عرض المزيد»; the worker deletes read ones after 90 days and any after 180. Kinds and icons: `src/lib/notices.ts`. Every action the merchant makes on a screen still confirms itself with `notify` (toast).
 - Routing: `src/hooks/use-active-page.ts` (URL to page id), `src/lib/page-metadata.ts`
   (`PAGE_METADATA`, `BUILT_PAGES`), `src/components/layout/PageContent.tsx`. `App.tsx` is only the shell.
 - Sidebar: platform name "CoCo Orders" (`platform-brand.tsx`); red counters (owner 2026-12-10): waiting work
   (`usePendingCounts`, `GET /admin/attention`) plus the page's unread notifications (`byPage`); a click opens the waiting tab, or the
   page's «الإشعارات» tab when only notifications wait; the footer shows the member's two-part name and a logout button (API mode
-  only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
-  the API refuses them anyway.
+  only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`),
+  and so are the add, edit, delete and order step buttons they may not use (`lib/permissions.ts`) and the home figures without
+  `reports.view`; the API refuses them anyway. Signing out or in reaches every open tab (`coco-session` channel).
 - Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
   mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code by email until Meta approves the
   WhatsApp code template, then on WhatsApp from the platform number (`PLATFORM_WA_CODES=on`) (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
@@ -186,7 +187,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   `/customers/<id>` (`CustomerDetailsPage`: totals and tier, WhatsApp and call, contact and address,
   rating with what is needed before shipping, the newest 30 orders), laid out like the order's page
   with the shared `DetailsHeader`. The old preview windows are gone. A sub-page (details, edit, new)
-  now needs the same permission as its module (`pageAllowed`).
+  now needs the same permission as its module (`pageAllowed`); new and edit need the module's editing one.
 - Screens changed 2026-12-01 (owner): block and unblock a customer with a reason from the customer's
   page and the order's page (`BlockCustomerButton`; an automatic block shows no button); the order's
   product search lists every variant with its SKU, stock and price and finds by product name, variant,
@@ -210,7 +211,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Order account and details (2026-12-02, owner): every order keeps how its total was made
   (`orders.pricing`, migration 0049, saved by the dashboard pricer and the store checkout), and the
   order page shows it in "حساب الطلب" (`OrderPricingPanel`: products, code and transfer discounts,
-  shipping or free shipping, cash on delivery fee, payment method fee, carried amount, total, then
+  shipping or free shipping, cash on delivery fee, payment method fee, carried amount (owed again when the
+  order is cancelled, refused, lost or deleted, except when the store keeps a full payment; a lost shipment
+  to be sent again takes it along; reopening an overpaid order waits for the refund; `orders/carried.go`; a cancelled order also gives its discount code's use back), total, then
   what is paid ahead and on delivery; an older order shows what its stored amounts do not explain
   as one line) and "بيانات الطلب" (date, entered from, source, how it was confirmed, stock held,
   pieces). An edit keeps the agreed transfer discount and fees in the total (before, it dropped
@@ -227,7 +230,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   before, the governorate's method was priced even when another company carried the order. A
   shipment with no price for its address says so in the order's log instead of a silent zero cost.
   The customer tier is colored text with no background or frame everywhere.
-- Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
+- Categories: shown or hidden (a hidden one hides its products from the store too), store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
   `orders/engine_delivery.go`, `orders/edit.go`, `orders/external.go`, `damaged/damaged.go`): stock is
@@ -241,9 +244,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   damaged goods page, and a piece damaged in the warehouse leaves the stock. A lost shipment returns
   nothing. An exchange holds the replacement pieces. A product is deleted outright (its old orders keep
   the name). Every change goes to the stock log.
-- Known gaps in stock (2026-12-01, not fixed): "low stock" has two numbers: the products list and the
-  store badge use a fixed 5 (`LOW_STOCK_LIMIT`, `catalog.LowStockLimit`), the bell uses the store
-  setting (3 by default). An order line whose product is not in the catalog any more (or never was,
+- "Low stock" in the products list and the bell is the store's own limit (`orderFlow.lowStockAt`, 3 by
+  default); the store's own badge for customers keeps a fixed 5 (`catalog.LowStockLimit`).
+- Known gaps in stock (2026-12-01): an order line whose product is not in the catalog any more (or never was,
   for example a typed or imported name) passes the stock check and holds nothing, without a warning.
   Two customers may both order the last piece from the store; the second one is stopped only at
   confirmation.

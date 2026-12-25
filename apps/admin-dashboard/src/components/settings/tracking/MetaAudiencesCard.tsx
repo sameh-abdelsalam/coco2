@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useState } from 'react';
 import { META_AGE } from '@/lib/api/inbox-api';
 import { UsersRound } from 'lucide-react';
@@ -77,7 +78,7 @@ export function MetaAudiencesCard() {
                   tone={a.syncedAt ? 'success' : 'waiting'}
                   text={
                     a.syncedAt
-                      ? `آخر تحديث ${formatCairoTime(a.syncedAt)}: ${a.people.toLocaleString('en-US')} عميل${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
+                      ? `آخر تحديث ${formatCairoTime(a.syncedAt)}: ${countWords(a.people, 'customer')}${a.lookalikeId ? '، والجمهور المشابه جاهز' : ''}.`
                       : 'ستُرسل القائمة إلى Meta خلال دقائق.'
                   }
                 />

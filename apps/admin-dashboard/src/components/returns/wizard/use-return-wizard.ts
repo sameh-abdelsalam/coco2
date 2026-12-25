@@ -19,6 +19,7 @@ import {
   linesFromCase,
   linesFromOrder,
   mergeLines,
+  startStatus,
   validateStep,
   type LineDraft,
   type WizardStepId,
@@ -70,7 +71,8 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   const [refundNow, setRefundNow] = useState(false);
   const [refund, setRefund] = useState({ channel: '', to: '', reference: '' });
   const [paidByCustomer, setPaidByCustomer] = useState<number | undefined>(existing?.paidByCustomer);
-  const [status, setStatus] = useState<ReturnStatus>(existing?.status ?? 'awaiting');
+  const [pickedStatus, setStatus] = useState<ReturnStatus | undefined>(existing?.status);
+  const status = pickedStatus ?? startStatus(type);
   const [returnTracking, setReturnTracking] = useState(existing?.returnTracking ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [stepIndex, setStepIndex] = useState(existing || request.orderId ? 1 : 0);

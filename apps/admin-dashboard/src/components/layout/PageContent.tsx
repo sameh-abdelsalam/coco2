@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { pageAllowed } from '@/components/app-sidebar';
+import { canEdit } from '@/lib/permissions';
 const OrdersManagementPage = lazy(() => import('@/components/orders/OrdersManagementPage').then((m) => ({ default: m.OrdersManagementPage })));
 const CreateOrderPage = lazy(() => import('@/components/orders/CreateOrderPage').then((m) => ({ default: m.CreateOrderPage })));
 const OrderDetailsPage = lazy(() => import('@/components/orders/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage })));
@@ -82,6 +83,9 @@ export function PageContent({
   const { activePage: page, editId, detailsId, appId, tab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
+  // A notice or a link opens the edit page; who may only look gets the record's own page.
+  const [module, sub] = page.split('/');
+  if (sub === 'edit' && ['orders', 'products', 'customers'].includes(module) && !canEdit(module) && pageAllowed(module)) return <Navigate to={`/${module}/${editId}`} replace />;
   // A page the member has no permission for never opens, even from a typed address; it says so
   // instead of silently showing home under the forbidden page's address and title.
   if (!pageAllowed(page))

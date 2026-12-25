@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
 import { errorMessage } from '@/lib/api/client';
 import { saveOldLinks } from '@/lib/api/old-links-api';
@@ -52,8 +53,8 @@ export const OLD_LINKS_IMPORT: ImportSpec<Pair> = {
       notify.error('تعذّر حفظ الروابط القديمة', { description: errorMessage(e) });
       return errorMessage(e);
     }
-    notify.success(`تم حفظ ${pairs.length} رابط`);
+    notify.success(`تم حفظ ${countWords(pairs.length, 'link', true)}`);
     return undefined;
   },
-  noun: 'رابط',
+  noun: 'link',
 };

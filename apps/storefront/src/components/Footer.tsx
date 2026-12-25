@@ -2,6 +2,7 @@ import { appPath } from '../coco/paths';
 import { safeHttpUrl } from '../utils/safe-url';
 import React from 'react';
 import { Instagram, Facebook, Phone } from 'lucide-react';
+import { storeConfig } from '../coco/store-data';
 import { getLiveStoreSettings, whatsappLink } from '../services/settingsService';
 
 export const Footer: React.FC = () => {
@@ -91,11 +92,13 @@ export const Footer: React.FC = () => {
                     الفئات والتصنيفات
                   </a>
                 </li>
-                <li>
-                  <a href="#about" onClick={goSection} className="hover:text-[#d8f946] transition-colors">
-                    من نحن
-                  </a>
-                </li>
+                {storeConfig()?.store?.bio?.trim() && (
+                  <li>
+                    <a href="#about" onClick={goSection} className="hover:text-[#d8f946] transition-colors">
+                      من نحن
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
 

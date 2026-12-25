@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { notify } from '@/lib/notify';
 import { Card } from '@/components/ui/card';
 import { todayISO } from '@/lib/order-dates';
@@ -167,12 +168,12 @@ export const CollectionsManagementPage: React.FC = () => {
         bodyClassName="p-4 sm:p-5 space-y-3"
       >
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-3 gap-2">
-          <Stat label="لدى شركات الشحن والمندوبين" value={tiles ? money(held.amount) : '-'} sub={tiles ? `${held.count} طلب` : undefined} tone="text-amber-600" />
-          <Stat label="لم يُحصَّل بعد" value={tiles ? money(notCollected.amount) : '-'} sub={tiles ? `${notCollected.count} طلب في الطريق` : undefined} />
+          <Stat label="لدى شركات الشحن والمندوبين" value={tiles ? money(held.amount) : '-'} sub={tiles ? countWords(held.count, 'order') : undefined} tone="text-amber-600" />
+          <Stat label="لم يُحصَّل بعد" value={tiles ? money(notCollected.amount) : '-'} sub={tiles ? `${countWords(notCollected.count, 'order')} في الطريق` : undefined} />
           <Stat
             label="وُرِّد هذا الشهر"
             value={tiles ? money(remittedThisMonth.amount) : '-'}
-            sub={tiles ? `${remittedThisMonth.count} طلب` : undefined}
+            sub={tiles ? countWords(remittedThisMonth.count, 'order') : undefined}
             tone="text-[var(--c-brand)]"
           />
         </div>

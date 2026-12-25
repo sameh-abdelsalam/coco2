@@ -123,12 +123,12 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
         </div>
       </Card>
 
-      <Card icon={Eye} title="حالة الظهور" description="الفئة المخفية لا تظهر في متجرك، وتبقى منتجاتها كما هي.">
+      <Card icon={Eye} title="حالة الظهور" description="الفئة المخفية لا تظهر في متجرك هي ومنتجاتها، وتبقى كلها في لوحتك كما هي.">
         <Switch
           checked={published}
           onChange={setPublished}
           label={published ? 'ظاهرة في المتجر' : 'مخفية'}
-          description={published ? 'سيرى عملاؤك هذه الفئة في متجرك.' : 'لن تظهر هذه الفئة لعملائك حتى تجعلها ظاهرة.'}
+          description={published ? 'سيرى عملاؤك هذه الفئة في متجرك.' : 'لن تظهر هذه الفئة ومنتجاتها لعملائك حتى تجعلها ظاهرة.'}
           className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
         />
       </Card>

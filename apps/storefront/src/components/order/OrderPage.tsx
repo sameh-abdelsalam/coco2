@@ -117,7 +117,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
           {pendingTransfer
             ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
             : placed
-              ? 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
+              ? 'شكرًا لتسوقك معنا، سيتواصل المتجر معك لتأكيد الطلب'
               : 'اكتب رقم الطلب، ومعه رقم الهاتف لعرض صفحة الدفع'}
         </p>
 
@@ -208,7 +208,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 <CheckCircle2 className="w-6 h-6 text-green-400 shrink-0" />
                 <div>
                   <h3 className="text-sm font-bold text-white">تم تأكيد الدفع</h3>
-                  <p className="text-xs text-neutral-400 mt-0.5">وصل تحويلك، وجارٍ تجهيز طلبك.</p>
+                  <p className="text-xs text-neutral-400 mt-0.5">وصل تحويلك.</p>
                 </div>
               </div>
             )}
@@ -231,6 +231,11 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 <div>
                   الإجمالي النهائي: <span className="font-extrabold text-[#d8f946]">{formatEGP(order.total)}</span>
                 </div>
+                {!!order.payOnDelivery && (
+                  <div>
+                    المتبقي عند الاستلام: <span className="font-semibold text-white">{formatEGP(order.payOnDelivery)}</span>
+                  </div>
+                )}
                 {order.trackingNumber && (
                   <div>
                     رقم الشحنة:{' '}

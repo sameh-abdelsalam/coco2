@@ -45,7 +45,8 @@ export const StoreSettings: React.FC<{
   section: SectionOf<StoreData>;
   validateInfo: () => boolean;
   validateContact: () => boolean;
-}> = ({ s, was, set, errors = NO_ERRORS, section, validateInfo, validateContact }) => {
+  validateSocial: () => boolean;
+}> = ({ s, was, set, errors = NO_ERRORS, section, validateInfo, validateContact, validateSocial }) => {
   // The store's own domain is saved through its own route (custom domains), not the page's button.
   const { domain, setDomain } = useStoreDomain();
   const { copy, isCopied } = useCopyToClipboard();
@@ -61,7 +62,7 @@ export const StoreSettings: React.FC<{
   const announcementSection = section('announcement', ['announcementEnabled', 'announcement']);
   const logoSection = section('logo', ['logo']);
   const contactSection = section('contact', ['phone', 'whatsapp', 'email', 'address'], validateContact);
-  const socialSection = section('social', ['social']);
+  const socialSection = section('social', ['social'], validateSocial);
 
   return (
     <SettingsSteps first="link">
@@ -143,7 +144,7 @@ export const StoreSettings: React.FC<{
           checked={s.active}
           onChange={(v) => set({ active: v })}
           label="المتجر الإلكتروني يعمل"
-          description="عند الإيقاف يُظهر الرابط أن المتجر غير موجود."
+          description="عند الإيقاف يرى الزائر أن المتجر غير متاح حاليًا، ولا يستقبل المتجر طلبات."
           className={cn('p-3 rounded-container border', s.active ? 'bg-[var(--c-surface-2)] border-[var(--c-line)]' : 'bg-rose-50 border-rose-200')}
         />
       </SettingsStep>
@@ -260,7 +261,7 @@ export const StoreSettings: React.FC<{
               ['tiktok', 'تيك توك', <TikTokIcon key="t" className="w-4 h-4 text-[var(--c-text)]" />, 'tiktok.com/@yourstore'],
             ] as const
           ).map(([k, label, icon, ph]) => (
-            <Field key={k} label={label}>
+            <Field key={k} label={label} error={errors[k]}>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2">{icon}</span>
                 <input value={s.social[k]} onChange={(e) => set({ social: { ...s.social, [k]: e.target.value.trim() } })} dir="ltr" placeholder={ph} className={cn(ltr, 'pl-9')} />

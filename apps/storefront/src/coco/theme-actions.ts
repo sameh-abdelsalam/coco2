@@ -52,8 +52,9 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       try {
         const problem = await addToCart(id, variant, 1);
         if (problem) showToast(problem, 'warning');
-        else if (btn.hasAttribute('data-coco-buy-now')) onOpenCart();
-        else showToast('تم إضافة المنتج للسلة بنجاح', 'success');
+        // Also with a problem: the cart is where the customer lowers the quantity.
+        if (btn.hasAttribute('data-coco-buy-now')) onOpenCart();
+        else if (!problem) showToast('تم إضافة المنتج للسلة بنجاح', 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
       } finally {

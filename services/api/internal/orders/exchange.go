@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/webhooks"
@@ -35,11 +36,11 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	return s.createExchangeOrder(ctx, tx, tid, originalID, items, credit, customerShare, surcharge, nil, note, originalLine, createdLine, actor)
 }
 
-// createExchangeOrder is CreateExchangeOrder with an optional total of its own: a lost shipment
-// resent keeps the original order's total (its discount, shipping and fees were already agreed),
+// createExchangeOrder is CreateExchangeOrder, or with again a lost shipment sent again: it keeps
+// the total and the carried amount of again (its discount, shipping and fees were already agreed),
 // so the customer is never charged the discount again and paid shipping is never dropped.
 func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, originalID string, items []ReplacementItem,
-	credit, customerShare, surcharge money.Piasters, totalOverride *money.Piasters, note, originalLine, createdLine string, actor Actor) (FullOrder, error) {
+	credit, customerShare, surcharge money.Piasters, again *FullOrder, note, originalLine, createdLine string, actor Actor) (FullOrder, error) {
 	original, err := loadOrder(ctx, tx, tid, originalID, true)
 	if err != nil {
 		return FullOrder{}, err
@@ -65,8 +66,9 @@ func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		return FullOrder{}, &StepError{Message: "بيانات قطع الاستبدال غير صحيحة."}
 	}
 	total := value + customerShare + surcharge
-	if totalOverride != nil {
-		total = *totalOverride
+	var previousDue money.Piasters
+	if again != nil {
+		total, previousDue = again.Total, again.PreviousDue
 	}
 	if total < 0 {
 		return FullOrder{}, &StepError{Message: "بيانات طلب الاستبدال غير صحيحة."}
@@ -94,7 +96,7 @@ func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		CustomerOpenOrders: original.CustomerOpenOrders,
 		Items:              orderItems, ItemsCount: count, ItemsSummary: strings.Join(names, " + "),
 		Total: total, Currency: money.Currency, PaymentMethod: "cod", PaymentChannel: "كاش",
-		PaymentPlan: plan, DepositAmount: usedCredit, ShippingFee: customerShare,
+		PaymentPlan: plan, DepositAmount: usedCredit, ShippingFee: customerShare, PreviousDue: previousDue,
 		DeliveryStatus: "new", Confirmation: &ConfirmationCheck{State: "manual", Channel: "manual"},
 		StockHeld: held, Carrier: original.Carrier, CarrierLabel: original.CarrierLabel, TrackingNumber: "-", Notes: note,
 	}
@@ -163,14 +165,6 @@ func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, car
 	return s.billing.Charge(ctx, tx, tid, carrier, cost)
 }
 
-// markCarriedCases links the earlier cases whose amount is added to this new order (carried forward).
-func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) error {
-	_, err := tx.Exec(ctx, `UPDATE return_cases SET carried_to_order = $3 WHERE tenant_id = $1
-		AND money_status = 'carried_forward' AND carried_to_order = ''
-		AND customer_phone_digits = $2`, tid, phone, orderNumber)
-	return err
-}
-
 // ResendLost sends a lost or damaged shipment again: a new order with the same pieces, linked to the
 // original, with what the customer paid as credit. Same as resendLostOrder.
 func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, actor Actor) (OrderView, error) {
@@ -197,11 +191,35 @@ func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, a
 			items[i] = ReplacementItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice}
 		}
 		paid := max(MoneySummary(original).Net, 0)
-		created, err := s.createExchangeOrder(ctx, tx, tid, original.ID, items, paid, 0, 0, &original.Total,
+		// What the customer owed from an earlier return moves with the shipment, unless another
+		// order took it since the loss: then it leaves this total.
+		again, phone := original, customers.NormalizePhone(original.CustomerPhone)
+		if original.PreviousDue > 0 {
+			owed, err := owedFor(ctx, tx, tid, phone, original.OrderNumber)
+			if err != nil {
+				return err
+			}
+			again.PreviousDue, again.Total = owed, original.Total-original.PreviousDue+owed
+		}
+		created, err := s.createExchangeOrder(ctx, tx, tid, original.ID, items, paid, 0, 0, &again,
 			"إعادة إرسال للطلب "+original.OrderNumber+" بعد فقد الشحنة",
 			"أُنشئ طلب إعادة الإرسال %s ("+actor.Name+")", "إعادة إرسال للطلب "+original.OrderNumber, actor)
 		if err != nil {
 			return err
+		}
+		if original.PreviousDue > 0 {
+			// The new order locked the customer: what was read above must still stand.
+			if owed, err := owedFor(ctx, tx, tid, phone, original.OrderNumber); err != nil {
+				return err
+			} else if owed != again.PreviousDue {
+				return &StepError{Message: "تغيّر المستحق على العميل أثناء إعادة الإرسال. حاول مرة أخرى."}
+			}
+			if err := freeCarriedCases(ctx, tx, tid, original); err != nil {
+				return err
+			}
+			if err := markCarriedCases(ctx, tx, tid, phone, created.OrderNumber); err != nil {
+				return err
+			}
 		}
 		st, err := s.beginStep(ctx, tx, tid, original.ID, actor)
 		if err != nil {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BadgeCheck, Ban, CalendarClock, Clock, CreditCard, Store, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Ban, CalendarClock, Hourglass, Clock, CreditCard, Store, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
@@ -49,9 +49,10 @@ export function OverviewPage({ onOpen }: { onOpen: (page: 'stores' | 'payments')
   return (
     <div className="motion-stagger space-y-3">
       <Card icon={Store} title="المتاجر" description="عدد المتاجر على المنصة وحالة اشتراكها.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
           <Tile icon={Store} label="كل المتاجر" value={fmt(o.stores)} onClick={() => onOpen('stores')} />
           <Tile icon={BadgeCheck} label="مشتركة الآن" value={fmt(o.subscribed)} onClick={() => onOpen('stores')} />
+          <Tile icon={Hourglass} label="في التجربة المجانية" value={fmt(o.trials)} onClick={() => onOpen('stores')} />
           <Tile icon={CalendarClock} label="ينتهي اشتراكها خلال 30 يومًا" value={fmt(o.endingIn30)} />
           <Tile icon={TrendingUp} label="جديدة هذا الشهر" value={fmt(o.newThisMonth)} />
           <Tile icon={Ban} label="موقوفة" value={fmt(o.suspended)} onClick={() => onOpen('stores')} />

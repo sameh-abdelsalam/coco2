@@ -54,6 +54,8 @@ type TrackedOrder struct {
 	// AwaitingTransfer: the customer still has to transfer PayNow (then send its numbers).
 	AwaitingTransfer bool           `json:"awaitingTransfer"`
 	PayNow           money.Piasters `json:"payNow,omitempty"`
+	// PayOnDelivery is what the courier will take at the door, while the order is still on its way.
+	PayOnDelivery money.Piasters `json:"payOnDelivery,omitempty"`
 	// TransferState is the transfer's step for the store's screens: awaiting (transfer and write the
 	// numbers), checking (numbers written, the receipt is being matched), failed (time passed), paid.
 	TransferState string `json:"transferState,omitempty"`
@@ -83,6 +85,12 @@ func trackedOf(v orders.OrderView, fullPhone bool) TrackedOrder {
 	}
 	for _, it := range v.Items {
 		t.Items = append(t.Items, TrackedItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice, Image: it.Image})
+	}
+	switch v.DeliveryStatus {
+	case "cancelled_before_ship": // a cancelled order asks for no money and promises none
+		return t
+	case "new", "confirmed", "processing", "shipped":
+		t.PayOnDelivery = max(v.MoneySummary.DueOnDelivery-v.MoneySummary.PrepaidMissing, 0)
 	}
 	if tr := v.Transfer; tr != nil {
 		t.TransferState, t.TransferBy = tr.State, tr.Deadline

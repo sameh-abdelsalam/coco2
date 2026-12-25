@@ -17,6 +17,7 @@ import (
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/numbers"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -51,10 +52,16 @@ func sameMethod(order, receipt string) bool {
 	return order == "" || order == receipt || (walletChannels[order] && walletChannels[receipt])
 }
 
+// cleanReference is a transaction number in its one stored form, so the one the customer types, the
+// merchant types and the phone reads are compared as equals: English digits, no spaces.
+func cleanReference(s string) string {
+	return egypt.LatinDigits(strings.Join(strings.Fields(s), ""))
+}
+
 // AddIncomingTransfer saves a message from the phone and matches waiting orders at once. The same
 // transaction number on the same wallet is saved once.
 func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in IncomingTransfer) (IncomingTransfer, error) {
-	in.Reference = strings.TrimSpace(in.Reference)
+	in.Reference = cleanReference(in.Reference)
 	if in.Channel != "instapay" && !walletChannels[in.Channel] {
 		return in, &ValidationError{Fields: FieldErrors{"transfer": "طريقة التحويل غير معروفة في المنصة."}}
 	}
@@ -105,7 +112,19 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 		if in.SenderPhone != "" {
 			body += " من " + in.SenderPhone
 		}
-		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", "/orders", "transfer:"+in.ID)
+		// The order whose customer wrote this number: something else differs (amount, method), so the merchant goes straight to it.
+		link := "/orders"
+		var id, number string
+		err = tx.QueryRow(ctx, `SELECT id::text, order_number FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('checking', 'failed')
+			AND delivery_status <> 'cancelled_before_ship' AND transfer->>'reference' = $2 ORDER BY created_at DESC LIMIT 1`, tid, in.Reference).Scan(&id, &number)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if id != "" {
+			link = "/orders/" + id
+			body += "، وهو الرقم الذي كتبه عميل الطلب " + number + "، ويحتاج مراجعة"
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", link, "transfer:"+in.ID)
 	})
 	return in, err
 }
@@ -135,7 +154,7 @@ func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]Inc
 // SubmitTransferReference records the transaction number and the number the money came from that
 // the customer wrote, then tries to match them.
 func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orderID, reference, senderPhone string) (OrderView, error) {
-	reference = strings.TrimSpace(reference)
+	reference = cleanReference(reference)
 	if reference == "" {
 		return OrderView{}, &StepError{Message: "اكتب رقم العملية."}
 	}

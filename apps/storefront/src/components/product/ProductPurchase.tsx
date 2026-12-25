@@ -19,14 +19,15 @@ interface ProductPurchaseProps {
 /** Title, price, variant choices, quantity and the two buy buttons. */
 export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choice, onOpenCheckout, buyLabel, addLabel }) => {
   const { showToast } = useToast();
-  const [quantity, setQuantity] = useState(1);
+  const [picked, setPicked] = useState<number | null>(null);
+  const quantity = picked ?? 1;
   const [busy, setBusy] = useState(false);
   const addingRef = useRef(false);
   const { variant, buyable } = choice;
 
   const labels = variant ? priceLabels(variant.price, variant.compareAtPrice) : product;
 
-  const add = async (): Promise<boolean> => {
+  const add = async (mode: 'add' | 'set' | 'keep'): Promise<boolean> => {
     if (!variant || !buyable) {
       showToast('عفواً، هذا الاختيار غير متوفر حالياً', 'error');
       return false;
@@ -35,7 +36,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
     addingRef.current = true;
     setBusy(true);
     try {
-      const problem = await addToCart(product.id, variant.id, quantity);
+      const problem = await addToCart(product.id, variant.id, quantity, mode);
       if (problem) {
         showToast(problem, 'warning');
         return false;
@@ -51,11 +52,12 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
   };
 
   const handleAddToCart = async () => {
-    if (await add()) showToast('تمت الإضافة للسلة بنجاح', 'success');
+    if (await add('add')) showToast('تمت الإضافة للسلة بنجاح', 'success');
   };
 
   const handleBuyNow = async () => {
-    if (await add()) onOpenCheckout?.();
+    // An untouched selector (it starts at 1 on every visit) never lowers what the cart already holds.
+    if (await add(picked === null ? 'keep' : 'set')) onOpenCheckout?.();
   };
 
   const optionRow = (title: string, values: string[], selected: string, available: (v: string) => boolean, select: (v: string) => void) => (
@@ -137,7 +139,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
           <button
             type="button"
             aria-label="تقليل الكمية"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            onClick={() => setPicked(Math.max(1, quantity - 1))}
             disabled={quantity <= 1 || !buyable}
             className="w-8 h-8 rounded-lg bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text) flex items-center justify-center text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
@@ -147,7 +149,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
           <button
             type="button"
             aria-label="زيادة الكمية"
-            onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
+            onClick={() => setPicked(Math.min(MAX_QUANTITY, quantity + 1))}
             disabled={!buyable || quantity >= MAX_QUANTITY}
             className="w-8 h-8 rounded-lg bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text) flex items-center justify-center text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >

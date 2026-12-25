@@ -1,6 +1,7 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LayoutList } from 'lucide-react';
+import { markRecordRead } from '@/lib/notices';
 import { PageTabs } from './PageTabs';
 
 /** Counts the page's own PageTabs, so the shell adds a tab row only to a page that has none. */
@@ -20,6 +21,10 @@ export function useRegisterOwnTabs(skip: boolean) {
 export function PageNoticesHost({ title, children }: { title: string; children: ReactNode }) {
   const [own, setOwn] = useState(0);
   const { pathname, search } = useLocation();
+  useEffect(() => {
+    // Not worth an error: the notification stays unread and the bell still has it.
+    markRecordRead(pathname).catch(() => {});
+  }, [pathname]);
   // Returning to the page tab keeps its search and filters; only the notices flag goes.
   const q = new URLSearchParams(search);
   q.delete('notices');

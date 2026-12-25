@@ -10,9 +10,6 @@ import { VariantTag } from '@/components/data-table';
 import type { toCatalog } from '@/lib/order-catalog';
 import { formatMoney } from '@/lib/money';
 
-/** Amounts are shown rounded to whole pounds. */
-const money = (n: number) => formatMoney(Math.round(n));
-
 /** One product line of the order, with the variants it can switch to. */
 export interface CartLine extends OrderItem {
   productId: string;
@@ -88,7 +85,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   </span>
                   <span className="shrink-0 flex items-center gap-3">
                     <span className={r.stock > 0 ? 'text-[var(--c-text-2)]' : 'text-rose-700'}>{r.stock > 0 ? `المتاح ${r.stock}` : 'نفد'}</span>
-                    <span className="font-bold text-[var(--c-text)]">{money(r.price)}</span>
+                    <span className="font-bold text-[var(--c-text)]">{formatMoney(r.price)}</span>
                   </span>
                 </button>
               </li>
@@ -154,7 +151,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <span className="text-xs font-bold text-[var(--c-brand)] whitespace-nowrap">{money(l.unitPrice * l.quantity)}</span>
+              <span className="text-xs font-bold text-[var(--c-brand)] whitespace-nowrap">{formatMoney(l.unitPrice * l.quantity)}</span>
               <button
                 type="button"
                 onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}

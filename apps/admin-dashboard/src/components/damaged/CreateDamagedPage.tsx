@@ -141,7 +141,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           <span className="text-xs font-bold text-[var(--c-text-2)]">تكلفة القطعة</span>
           <MoneyInput value={unitCost} onChange={setUnitCost} label="تكلفة القطعة" placeholder={suggestedCost !== undefined ? String(suggestedCost) : '0'} />
           <span className="text-[11px] text-[var(--c-muted)]">
-            {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
+            {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'تُحسب بها الخسارة، وتظهر وحدها إذا كان سعر شراء المنتج مسجّلًا.'}
           </span>
           <FieldError message={errors.unitCost} />
         </label>

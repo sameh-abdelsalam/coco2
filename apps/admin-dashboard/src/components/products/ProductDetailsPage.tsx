@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -54,14 +56,18 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
         }
         actions={
           <>
-            <button type="button" onClick={() => navigate(`/products/${p.id}/edit`)} className={detailsPrimaryBtn}>
-              <Pencil className="w-3.5 h-3.5" />
-              تعديل المنتج
-            </button>
-            <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
-              <Trash2 className="w-3.5 h-3.5" />
-              حذف
-            </button>
+            {canEdit('products') && (
+              <button type="button" onClick={() => navigate(`/products/${p.id}/edit`)} className={detailsPrimaryBtn}>
+                <Pencil className="w-3.5 h-3.5" />
+                تعديل المنتج
+              </button>
+            )}
+            {canEdit('products') && (
+              <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
+                <Trash2 className="w-3.5 h-3.5" />
+                حذف
+              </button>
+            )}
           </>
         }
       >
@@ -72,7 +78,7 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
               label: 'المخزون',
               value: (
                 <span className={STOCK_TEXT_COLOR[status]}>
-                  {stock} قطعة - {STOCK_STATUSES.find((s) => s.id === status)?.label}
+                  {countWords(stock, 'piece')} - {STOCK_STATUSES.find((s) => s.id === status)?.label}
                 </span>
               ),
             },

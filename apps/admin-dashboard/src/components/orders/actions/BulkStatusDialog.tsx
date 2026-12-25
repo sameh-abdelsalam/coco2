@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from 'cn';
@@ -105,7 +106,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)] flex items-center justify-between gap-3">
         <div>
           <h3 id="bulk-status-title" className="text-sm font-bold text-[var(--c-text)]">
-            تغيير حالة {orders.length} طلب
+            تغيير حالة {countWords(orders.length, 'order', true)}
           </h3>
           <p className="text-[11px] text-[var(--c-text-2)]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
@@ -178,7 +179,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
             step === 'cancel' ? 'bg-rose-600' : 'bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)]',
           )}
         >
-          {picked ? `تطبيق على ${counts[picked.id]} طلب` : 'تطبيق'}
+          {picked ? `تطبيق على ${countWords(counts[picked.id], 'order', true)}` : 'تطبيق'}
         </button>
       </footer>
     </>

@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Copy, ShieldAlert, Waves } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
@@ -24,7 +25,7 @@ export function ReviewSettings() {
         icon={ShieldAlert}
         title="مراجعة الطلبات"
         description="هل يتوقف الطلب المشكوك فيه للمراجعة قبل تأكيده؟"
-        value={on ? `تعمل، لمدة ${was.reviewHours ?? 2} ساعة` : 'متوقفة'}
+        value={on ? `تعمل، لمدة ${countWords(was.reviewHours ?? 2, 'hour', true)}` : 'متوقفة'}
         example="طلب باسم وعنوان عشوائيين يتوقف ساعتين. إذا لم يُتخذ قرار خلالهما يبدأ تأكيده تلقائيًا."
         affects="بدء تأكيد الطلب فقط. لا يُرفض أي طلب بسبب المراجعة، ولا تُراجع طلبات العميل الموثوق والجيد."
         section={section('review', ['reviewOn', 'reviewHours'])}

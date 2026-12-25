@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React, { useEffect, useRef, useState } from 'react';
 import { META_AGE } from '@/lib/api/inbox-api';
 import { MessageSquareText, Send, UsersRound } from 'lucide-react';
@@ -104,7 +105,7 @@ export const RecoveryMessagesCard: React.FC = () => {
           icon={Send}
           title="تشغيل رسائل الاسترجاع"
           description="هل تُرسل رسالة واتساب للعميل الذي ترك سلته؟ ومتى تُعتبر السلة متروكة؟"
-          value={saved.enabled ? `تعمل، بعد ${saved.abandonAfterMinutes} دقيقة` : 'متوقفة'}
+          value={saved.enabled ? `تعمل، بعد ${countWords(saved.abandonAfterMinutes, 'minute', true)}` : 'متوقفة'}
           example="مع 15 دقيقة: عميل كتب رقمه ثم خرج دون إكمال الطلب، فتظهر سلته في الجدول بعد 15 دقيقة وتبدأ رسائلها."
           affects="كل السلات. تُسجل السلة في الجدول حتى لو كانت الرسائل متوقفة، وتتوقف الرسائل فور إكمال العميل طلبه."
           section={part('sending', ['enabled', 'abandonAfterMinutes'])}

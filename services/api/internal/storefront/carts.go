@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -164,6 +165,10 @@ func resolve(items []CartItem, products []catalog.Product, categories []catalog.
 				continue
 			}
 		}
+		variantName := ""
+		if p.HasVariants != nil && *p.HasVariants {
+			variantName = v.Name
+		}
 		wanted[v.ID] += it.Quantity
 		// The same variant named two ways (product id and number, variant id given and
 		// left out) is still one variant: its lines together keep the per-line cap that
@@ -172,21 +177,33 @@ func resolve(items []CartItem, products []catalog.Product, categories []catalog.
 			problems["products"] = "الكمية من منتج واحد لا تزيد على 99 قطعة."
 		}
 		if v.Stock < wanted[v.ID] {
-			problems["products"] = "الكمية المطلوبة من بعض المنتجات أكبر من المتاح."
+			problems["products"] = shortText(p.Name, variantName, v.Stock)
 		}
 		image := v.Image
 		if image == "" {
 			image = publicProduct(p).Image
 		}
 		lines = append(lines, Line{Product: p, Variant: v, Quantity: it.Quantity})
-		variantName := ""
-		if p.HasVariants != nil && *p.HasVariants {
-			variantName = v.Name
-		}
 		view = append(view, CartLine{ProductID: p.ID, VariantID: v.ID, Name: p.Name, VariantName: variantName, Image: image, Quantity: it.Quantity,
 			UnitPrice: v.Price, LineTotal: v.Price * money.Piasters(it.Quantity), Availability: availability(v.Stock)})
 	}
 	return lines, view, problems
+}
+
+// shortText tells the customer which product to change and to how many, so nobody guesses.
+func shortText(product, variant string, stock int) string {
+	if variant != "" {
+		product += " (" + variant + ")"
+	}
+	if stock <= 0 {
+		return "نفد «" + product + "». احذفه من السلة لإتمام الطلب."
+	}
+	// The exact number only when few are left (the page says so already): a large cart must not
+	// read out the store's stock.
+	if stock > catalog.LowStockLimit {
+		return "الكمية المطلوبة من «" + product + "» غير متاحة. قلل الكمية لإتمام الطلب."
+	}
+	return fmt.Sprintf("المتاح من «%s» %d فقط. قلل الكمية لإتمام الطلب.", product, stock)
 }
 
 // priceCart turns a stored cart into what the store shows: lines, totals and problems.

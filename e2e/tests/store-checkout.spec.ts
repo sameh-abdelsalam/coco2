@@ -78,3 +78,19 @@ test('closing the picture keeps the order, held for the merchant', async ({ page
   await expect(page.getByText(/OR-\d+/).first()).toBeVisible({ timeout: 20_000 });
   expect(await orders(s, '&review=waiting')).toBe(1);
 });
+
+test('buy now never piles up, and keeps the quantity already in the cart', async ({ page }) => {
+  await openCart(page);
+  const row = page.locator('li', { has: page.locator('span[aria-live="polite"]') });
+  const buyNow = async () => {
+    await row.locator('button:not([aria-hidden])').first().click(); // the product's name opens its page
+    await page.locator('[data-coco-part="form-buy"]').click();
+  };
+  const quantity = row.locator('span[aria-live="polite"]');
+  await buyNow();
+  await expect(quantity).toHaveText('1');
+  await row.locator('button[aria-label^="زيادة كمية"]').click();
+  await expect(quantity).toHaveText('2');
+  await buyNow();
+  await expect(quantity).toHaveText('2');
+});

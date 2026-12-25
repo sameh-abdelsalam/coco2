@@ -25,10 +25,12 @@ type Flags struct {
 // like NormalizePhone and the comparison can use its index under row-level security.
 func digits(col string) string { return col + "_digits" }
 
-// duplicateJoin joins o2 = the other counted orders of the same mobile within a day of o.
+// duplicateJoin joins o2 = the other counted orders of the same mobile within a day of o. An exchange's
+// replacement order was made by the store itself, so it repeats nothing.
 var duplicateJoin = fmt.Sprintf(`o2.tenant_id = o.tenant_id AND o2.id <> o.id
 	AND o2.delivery_status <> 'cancelled_before_ship' AND o.delivery_status <> 'cancelled_before_ship'
-	AND %s = %s AND o2.created_at BETWEEN o.created_at - interval '1 day' AND o.created_at + interval '1 day'`,
+	AND %s = %s AND o2.created_at BETWEEN o.created_at - interval '1 day' AND o.created_at + interval '1 day'
+	AND NOT EXISTS (SELECT 1 FROM return_cases rc WHERE rc.exchange_order_id IN (o.id, o2.id))`,
 	digits("o2.customer_phone"), digits("o.customer_phone"))
 
 // phoneCustomers are the blocked customers with either number of o (main or extra, against the

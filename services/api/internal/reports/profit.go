@@ -50,6 +50,7 @@ type Profit struct {
 	GoodsEstimated       int            `json:"goodsEstimated"`       // lines costed at today's cost
 	ShipmentsWithoutCost int            `json:"shipmentsWithoutCost"` // shipped orders with no saved shipping cost
 	DamagedPending       money.Piasters `json:"damagedPending"`       // damaged pieces still waiting for a decision
+	RefundsPending       money.Piasters `json:"refundsPending"`       // owed to customers for returns, not paid back yet, so still in Received
 	AdsPartial           bool           `json:"adsPartial"`           // the period covers part of a month
 
 	Products  []ProductProfit  `json:"products"`
@@ -100,8 +101,10 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 		if err := tx.QueryRow(ctx, `WITH o AS (`+periodOrdersSQL+`)
 			SELECT COALESCE(SUM(shipping_cost_piasters) FILTER (WHERE delivery_status IN `+shippedSQL+`), 0)::bigint,
 				COUNT(*) FILTER (WHERE delivery_status IN `+shippedSQL+` AND shipping_cost_piasters IS NULL),
-				(SELECT COALESCE(SUM(rc.shipping_cost_piasters), 0)::bigint FROM return_cases rc JOIN o ON o.id = rc.order_id WHERE rc.tenant_id = $1)
-			FROM o`, tid, start, end).Scan(&out.Shipping, &out.ShipmentsWithoutCost, &out.ReturnShipping); err != nil {
+				(SELECT COALESCE(SUM(rc.shipping_cost_piasters), 0)::bigint FROM return_cases rc JOIN o ON o.id = rc.order_id WHERE rc.tenant_id = $1),
+				(SELECT COALESCE(SUM(GREATEST(rc.paid_by_customer_piasters - rc.customer_share_piasters - rc.surcharge_piasters, 0)), 0)::bigint
+					FROM return_cases rc JOIN o ON o.id = rc.order_id WHERE rc.tenant_id = $1 AND rc.money_status = 'refund_pending')
+			FROM o`, tid, start, end).Scan(&out.Shipping, &out.ShipmentsWithoutCost, &out.ReturnShipping, &out.RefundsPending); err != nil {
 			return err
 		}
 		if err := s.goods(ctx, tx, tid, start, end, &out); err != nil {

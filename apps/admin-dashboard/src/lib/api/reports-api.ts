@@ -189,6 +189,7 @@ export interface Profit {
   goodsEstimated: number;
   shipmentsWithoutCost: number;
   damagedPending: number;
+  refundsPending: number;
   adsPartial: boolean;
   products: ProductProfit[];
   days: DayProfit[];

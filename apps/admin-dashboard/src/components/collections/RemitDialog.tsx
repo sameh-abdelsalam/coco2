@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { DetailsTable } from '@/components/data-table';
 import { useEffect, useState } from 'react';
 import { useCollection } from '@/lib/collection';
@@ -68,7 +69,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
     setSaving(false);
     if (error) return void notify.error('تعذّر تسجيل التوريد', { description: error });
     if (gapIs === 'claim' && gap > 0) notify.warning(`تم التوريد، وينقص ${formatMoney(gap)}`, { description: 'المبلغ الناقص قيد المطالبة في صفحة التحصيلات.' });
-    else notify.success(`تم تسجيل توريد ${items.length} طلب`, { description: `وصل ${formatMoney(r)}` });
+    else notify.success(`تم تسجيل توريد ${countWords(items.length, 'order', true)}`, { description: `وصل ${formatMoney(r)}` });
     onDone();
   };
 
@@ -76,7 +77,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
     <>
       <header className="p-4 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
         <h3 id="remit-title" className="text-sm font-bold text-[var(--c-text)]">
-          تسجيل توريد {items.length} طلب
+          تسجيل توريد {countWords(items.length, 'order', true)}
         </h3>
         <p className="text-[11px] text-[var(--c-text-2)]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}

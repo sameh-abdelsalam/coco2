@@ -4,8 +4,10 @@ import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, Rotate
 import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
+import { CardBadge } from './CardBadge';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
+import { countProducts } from '../utils/count-products';
 import { searchText } from '../utils/search-text';
 
 interface CategoryProductsPageProps {
@@ -38,7 +40,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
         <div className="py-20 text-center flex flex-col items-center gap-4 bg-[#171719] rounded-3xl border border-white/10 p-8 shadow-xl">
           <Filter className="w-16 h-16 text-neutral-500" />
           <h1 className="text-2xl font-bold text-white">التصنيف غير موجود أو غير متاح حالياً</h1>
-          <p className="text-sm text-neutral-400 max-w-md">التصنيف المطلوب غير موجود في لوحة التحكم أو تم تعطيل تفعيله.</p>
+          <p className="text-sm text-neutral-400 max-w-md">قد يكون القسم أُغلق أو تغيّر رابطه. تصفح بقية الأقسام والمنتجات.</p>
           <button
             onClick={onBackToCategories}
             className="mt-4 px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-extrabold text-xs sm:text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
@@ -117,7 +119,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           </div>
 
           <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-xs font-bold text-[#d8f946] shrink-0 w-fit">
-            عرض {filteredProducts.length} قطعة من التشكيلة
+            {countProducts(filteredProducts.length)}
           </div>
         </div>
       </div>
@@ -223,11 +225,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                 />
-                {product.discount && (
-                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                    خصم {product.discount}
-                  </span>
-                )}
+                <CardBadge product={product} className="top-2.5 right-2.5" />
               </div>
 
               {/* Product Info */}

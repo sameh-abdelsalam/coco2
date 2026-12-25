@@ -7,17 +7,25 @@ import (
 
 var mobileRe = regexp.MustCompile(`^01[0125]\d{8}$`)
 
+// LatinDigits turns Arabic-Indic digits into Latin ones and leaves the rest: digits are always English.
+func LatinDigits(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= '٠' && r <= '٩':
+			return '0' + (r - '٠')
+		case r >= '۰' && r <= '۹':
+			return '0' + (r - '۰')
+		}
+		return r
+	}, s)
+}
+
 // NormalizePhone keeps digits only and turns Arabic-Indic digits into Latin ones, like phoneDigits in the dashboard.
 func NormalizePhone(p string) string {
 	var b strings.Builder
-	for _, r := range p {
-		switch {
-		case r >= '0' && r <= '9':
+	for _, r := range LatinDigits(p) {
+		if r >= '0' && r <= '9' {
 			b.WriteRune(r)
-		case r >= '٠' && r <= '٩':
-			b.WriteRune('0' + (r - '٠'))
-		case r >= '۰' && r <= '۹':
-			b.WriteRune('0' + (r - '۰'))
 		}
 	}
 	return b.String()

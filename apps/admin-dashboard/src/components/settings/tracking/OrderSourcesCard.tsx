@@ -29,7 +29,7 @@ export function OrderSourcesCard() {
                 <div className="h-full w-full bg-[var(--c-brand)] origin-right" style={{ transform: `scaleX(${r.orders / maxCount})` }} />
               </div>
               <span className="text-[var(--c-text-2)] text-left" dir="ltr">
-                {r.orders} · {formatMoney(Math.round(r.revenue))}
+                {r.orders} · {formatMoney(r.revenue)}
               </span>
             </div>
           ))}

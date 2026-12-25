@@ -286,6 +286,16 @@ func TestLostRefusesImpossibleAmounts(t *testing.T) {
 	run(t, s, tid, o.ID, "process", ActionInput{})
 	run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة"})
 	ctx := context.Background()
+	// The lost-shipment window starts from what the trip cost the store, never from the customer's price.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE orders SET shipping_cost_piasters = 4500 WHERE tenant_id = $1 AND id = $2::uuid`, tid, o.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := s.Get(ctx, tid, o.ID); err != nil || v.ShippingCost == nil || *v.ShippingCost != 4500 || v.ShippingFee != 5000 {
+		t.Fatalf("shipping cost of the order: %v %v", v.ShippingCost, err)
+	}
 	huge := 1e9
 	var se *StepError
 	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &huge, ShippingCost: 50}, owner); !errors.As(err, &se) {

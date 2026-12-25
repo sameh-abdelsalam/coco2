@@ -176,5 +176,5 @@ export const ORDER_IMPORT: ImportSpec<ImportedOrder> = {
       return errorMessage(e);
     }
   },
-  noun: 'طلب',
+  noun: 'order',
 };

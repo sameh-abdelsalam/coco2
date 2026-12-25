@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { isoDay } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
@@ -47,7 +48,8 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
     if (!(v > 0)) list.value ??= type === 'percent' ? 'اكتب نسبة الخصم.' : 'اكتب مبلغ الخصم.';
     if (type === 'percent' && v > 100) list.value ??= 'نسبة الخصم لا تزيد على 100%.';
     if (maxUses !== '' && !(Number(maxUses) >= 1)) list.maxUses ??= 'أقصى عدد استخدامات مرة واحدة على الأقل، أو اتركه فارغًا ليعمل الكود بلا حد.';
-    if (maxUses !== '' && existing && Number(maxUses) < existing.used) list.maxUses ??= `استُخدم الكود ${existing.used} مرة، فلا يمكن أن يقل الحد الأقصى عن ذلك.`;
+    if (maxUses !== '' && existing && Number(maxUses) < existing.used)
+      list.maxUses ??= `استُخدم الكود ${countWords(existing.used, 'time', true)}، فلا يمكن أن يقل الحد الأقصى عن ذلك.`;
     if (minSubtotal !== '' && !(Number(minSubtotal) >= 0)) list.minSubtotal ??= 'الحد الأدنى لقيمة الطلب لا يكون أقل من صفر.';
     setErrors(list);
     if (Object.keys(list).length) {

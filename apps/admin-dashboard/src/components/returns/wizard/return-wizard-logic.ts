@@ -1,5 +1,5 @@
 import type { FieldErrors } from '@/components/common/form';
-import type { ItemCondition, ReturnCase, ReturnType } from '@/lib/returns-store';
+import type { ItemCondition, ReturnCase, ReturnStatus, ReturnType } from '@/lib/returns-store';
 import type { FullOrder } from '@/types';
 
 /** One piece of the order while the merchant picks what comes back. */
@@ -18,6 +18,9 @@ export interface LineDraft {
   /** Stock of the picked replacement, when picked from the list (undefined: the same piece, not yet checked). */
   newStock?: number;
 }
+
+/** Refused pieces were never handed over: they are on their way back with the courier. */
+export const startStatus = (type: ReturnType): ReturnStatus => (type === 'refusal' ? 'in_transit' : 'awaiting');
 
 export type WizardStepId = 'order' | 'type' | 'items' | 'money' | 'review';
 

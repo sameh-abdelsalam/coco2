@@ -137,6 +137,8 @@ export interface FullOrder {
   /** Amount already paid before delivery. */
   paidAmount?: number;
   shippingFee?: number;
+  /** What the trip costs the store, known once it is shipped at a set price. */
+  shippingCost?: number;
   customerHasWhatsApp?: boolean;
   /** Free-text notes about the order (shown under the products accordion). */
   notes?: string;

@@ -54,3 +54,13 @@ const NO_MONEY: MoneySummary = {
  * phase 3): the dashboard never sums the ledger itself.
  */
 export const moneySummary = (o: FullOrder): MoneySummary => o.moneySummary ?? NO_MONEY;
+
+// Nothing is collected at the door from an order that will not be delivered (third live review, H-14). The
+// delivery status alone decides: a refunded order that was reopened is delivered and collected again.
+const NOT_DELIVERED = ['delivery_refused', 'cancelled_before_ship', 'full_return', 'lost'];
+
+/** What the courier will take at the door, after the transfer still on its way; null when nothing is delivered. */
+export const atTheDoor = (o: FullOrder): number | null => {
+  const m = moneySummary(o);
+  return NOT_DELIVERED.includes(o.deliveryStatus) ? null : Math.max(m.dueOnDelivery - m.prepaidMissing, 0);
+};

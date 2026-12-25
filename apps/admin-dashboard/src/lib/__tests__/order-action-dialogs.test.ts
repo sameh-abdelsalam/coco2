@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { atTheDoor } from '@/lib/order-flow/ledger';
+import type { FullOrder } from '@/types';
 
 /**
  * Order steps that are already running on the server cannot be "cancelled"
@@ -34,7 +36,11 @@ describe('order action windows while a step runs', () => {
 
   it('the amount collected on delivery comes from the server ledger', () => {
     const s = read('components/orders/OrderPricingPanel.tsx');
-    expect(s).toContain('formatMoney(m.dueOnDelivery)');
+    expect(s).toContain('atTheDoor(o)');
     expect(s).not.toContain('o.total - m.prepaidRequired');
+    // 960 with 60 to transfer first: 900 at the door before and after the transfer; nothing once cancelled.
+    const order = (dueOnDelivery: number, prepaidMissing: number, deliveryStatus = 'new') =>
+      ({ deliveryStatus, moneySummary: { dueOnDelivery, prepaidMissing } }) as unknown as FullOrder;
+    expect([atTheDoor(order(960, 60)), atTheDoor(order(900, 0)), atTheDoor(order(960, 0, 'cancelled_before_ship'))]).toEqual([900, 900, null]);
   });
 });

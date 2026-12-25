@@ -121,18 +121,22 @@ const lines = () => (cart?.items || []).map((l) => ({ productId: l.productId, va
 
 const MAX_QUANTITY = 99;
 
-/** Adds pieces of one variant; returns the Arabic problem when the server reports one. */
-export function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
+/** Puts one variant in the cart; returns the Arabic problem when the server reports one. When it is there
+ * already: `add` adds the pieces, `set` makes it this quantity, `keep` leaves it (buy now never piles up). */
+export function addToCart(productId: string, variantId: string, quantity: number, mode: 'add' | 'set' | 'keep' = 'add'): Promise<string | null> {
   const qty = Math.max(1, Math.min(MAX_QUANTITY, Math.floor(quantity) || 1));
   return inTurn(async () => {
     const items = lines();
     const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
-    if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + qty);
-    else items.push({ productId, variantId, quantity: qty });
+    const before = existing?.quantity ?? 0;
+    const after = mode === 'add' ? Math.min(MAX_QUANTITY, before + qty) : mode === 'keep' && before ? before : qty;
+    if (existing) existing.quantity = after;
+    else items.push({ productId, variantId, quantity: after });
     const c = await applyPatch({ items });
     const line = c.items.find((l) => l.productId === productId && l.variantId === variantId);
-    if (line && !c.problems.products) {
-      track('AddToCart', { cartId: c.id, value: line.unitPrice * qty, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity: qty }] });
+    const added = after - before;
+    if (line && added > 0 && !c.problems.products) {
+      track('AddToCart', { cartId: c.id, value: line.unitPrice * added, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity: added }] });
     }
     return c.problems.products || null;
   });

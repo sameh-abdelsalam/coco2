@@ -8,7 +8,8 @@ import (
 	"coco/services/api/internal/platform/money"
 )
 
-// What a store may show of the catalog. Purchase cost, exact stock and hidden or draft records
+// What a store may show of the catalog. Purchase cost, exact stock (except
+// the last few pieces, when a cart asks for more) and hidden or draft records
 // never leave the server: each public type lists exactly what is sent.
 
 // Category is a published category.

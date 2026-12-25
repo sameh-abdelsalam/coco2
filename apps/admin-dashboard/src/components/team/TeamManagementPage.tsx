@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { addDaysISO, isoDay, todayISO, cairoFormat } from '@/lib/order-dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -93,7 +94,9 @@ export function TeamManagementPage() {
                       <td className="py-3 px-2 text-center text-[var(--c-text-2)]" dir="ltr">
                         {m.phone}
                       </td>
-                      <td className="py-3 px-2 text-center text-[var(--c-text)]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
+                      <td className="py-3 px-2 text-center text-[var(--c-text)]">
+                        {m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : countWords(m.permissions.length, 'permission')}
+                      </td>
                       <td className="py-3 px-2 text-center">
                         <span className={cn('font-bold', m.active ? 'text-[var(--c-brand)]' : 'text-[var(--c-muted)]')}>{m.active ? 'نشط' : 'موقوف'}</span>
                       </td>
