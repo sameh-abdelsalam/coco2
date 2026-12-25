@@ -4,9 +4,11 @@ the picture storage (8197, S3 style PUT/DELETE) and a mail server (1025). Nothin
 every message is written to /var/lib/coco-staging/out/, where a tester reads the codes."""
 import itertools, json, os, socketserver, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 OUT = "/var/lib/coco-staging/out"
 PICTURES = "/var/lib/coco-staging/pictures"
+TEMPLATES = "/var/lib/coco-staging/templates.json"
 lock = threading.Lock()
 ids = itertools.count(int(time.time()))
 
@@ -14,6 +16,14 @@ ids = itertools.count(int(time.time()))
 def note(name, row):
     with lock, open(os.path.join(OUT, name), "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": time.strftime("%FT%T"), **row}, ensure_ascii=False) + "\n")
+
+
+def templates():
+    try:
+        with open(TEMPLATES, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
 
 
 class Base(BaseHTTPRequestHandler):
@@ -41,12 +51,23 @@ class Graph(Base):
             row = json.loads(raw)
         except ValueError:
             row = raw
+        if self.path.split("?")[0].endswith("/message_templates"):
+            # Meta's review: every template is approved at once.
+            name = parse_qs(urlsplit(self.path).query).get("name", [""])[0]
+            with lock:
+                kept = [t for t in templates() if t["name"] != (name or row["name"])]
+                if self.command == "POST":
+                    kept.append({**row, "id": str(next(ids)), "status": "APPROVED"})
+                with open(TEMPLATES, "w", encoding="utf-8") as f:
+                    json.dump(kept, f, ensure_ascii=False)
+            return self.answer(200, b'{"success":true,"status":"APPROVED"}')
         mid = f"wamid.staging.{next(ids)}"
         note("whatsapp.jsonl", {"id": mid, "path": self.path.split("?")[0], "body": row})
         self.answer(200, json.dumps({"success": True, "messages": [{"id": mid}]}).encode())
 
     def do_GET(self):
-        self.answer(200, b'{"data":[]}')
+        rows = templates() if self.path.split("?")[0].endswith("/message_templates") else []
+        self.answer(200, json.dumps({"data": rows}).encode())
 
     do_DELETE = do_POST
 
