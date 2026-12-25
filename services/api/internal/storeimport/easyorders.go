@@ -4,60 +4,83 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 )
 
-// Easy Orders: a store has a sitemap only when its owner turned it on, so the list comes from the
-// public address every store page asks for its products, which knows the store by its Origin. The
-// options are only on each product's page, read like any other (productpage.go).
-const easyProducts = "https://api.easy-orders.net/api/v1/products?fields=slug,hidden&limit=100&sort=created_at,asc&page="
+// Easy Orders: every product comes from the public list a store's pages ask for their products,
+// which knows the store by its Origin. A few requests read a whole store; page by page, the
+// platform stops a reader after some seventy products, and a sitemap is there only when the owner
+// turned it on. A task is a page of the list and the store's currency, which the list does not say.
+const (
+	easyPerPage  = 50
+	easyProducts = "https://api.easy-orders.net/api/v1/products?limit=50&sort=created_at,asc&join=categories,variations.props,variants.variationProps&page="
+)
+
+var easyTask = regexp.MustCompile(`^([1-9]\d{0,3})(?: ([A-Z]{3}))?$`)
 
 func readEasy(ctx context.Context, s *site, task string) (batch, error) {
+	page, currency := "1", ""
 	if task != "" {
-		return readPages(ctx, s, task)
+		m := easyTask.FindStringSubmatch(task)
+		if m == nil {
+			return batch{}, errAddress
+		}
+		page, currency = m[1], m[2]
 	}
-	var links []string
-	var out batch
-	for page := 1; ; page++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, easyProducts+strconv.Itoa(page), nil)
-		if err != nil {
-			return batch{}, err
-		}
-		req.Header.Set("Origin", s.base.String())
-		var in struct {
-			Data []struct {
-				Slug   string
-				Hidden bool
-			} `json:"data"`
-			Pages int `json:"totalPages"`
-		}
-		a, err := s.do(req, maxPage)
-		if err == nil {
-			err = decode(a.body, &in)
-		}
-		if err != nil && len(links) > 0 {
-			out.missed++ // what was read is kept, and the merchant is told it is not all
-			break
-		}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, easyProducts+page, nil)
+	if err != nil {
+		return batch{}, err
+	}
+	req.Header.Set("Origin", s.base.String())
+	a, err := s.do(req, maxPage)
+	if err == nil && a.cut {
+		err = errFailing
+	}
+	if err != nil {
 		if err == errNotStore || err == errBlocked {
 			return batch{}, err
 		}
-		if err != nil {
-			return batch{}, errFailing // busy or slow is the platform's own server, not the store: its sitemap is still tried
+		return batch{}, errFailing // busy or slow is the platform's own server, not the store: its sitemap is still tried
+	}
+	var in struct {
+		Data []struct {
+			easyItem
+			Slug   string
+			Hidden bool
+		} `json:"data"`
+		Pages int `json:"totalPages"`
+	}
+	if err := decode(a.body, &in); err != nil {
+		return batch{}, err
+	}
+
+	var out batch
+	for _, e := range in.Data {
+		if e.Hidden || e.Slug == "" {
+			continue
 		}
-		for _, p := range in.Data {
-			if p.Slug != "" && !p.Hidden {
-				links = append(links, s.url("/products/"+url.PathEscape(p.Slug)))
+		p := e.product()
+		p.Link = s.url("/products/" + url.PathEscape(e.Slug))
+		if task == "" && currency == "" {
+			if shown, err := s.get(ctx, p.Link); err == nil {
+				currency = readPage(shown.body).currency()
 			}
+			task = page // asked once
 		}
-		if len(in.Data) == 0 || page >= in.Pages {
-			break
-		}
-		if len(links) >= maxProducts {
-			out.cut = true
-			break
+		p.Currency = currency
+		out.add(p)
+	}
+	if page == "1" {
+		last := min(in.Pages, maxProducts/easyPerPage)
+		out.cut = last < in.Pages
+		for n := 2; n <= last; n++ {
+			next := strconv.Itoa(n)
+			if currency != "" {
+				next += " " + currency
+			}
+			out.todo = append(out.todo, next)
 		}
 	}
-	out.tasks(links)
 	return out, nil
 }

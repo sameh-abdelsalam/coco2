@@ -93,7 +93,7 @@ func (s *site) getUpTo(ctx context.Context, address string, limit int64) (answer
 
 func (s *site) do(req *http.Request, limit int64) (answer, error) {
 	req.Header.Set("User-Agent", userAgent)
-	req.Header.Set("Accept", "application/json, text/html;q=0.9, */*;q=0.8")
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8") // a PrestaShop page asked for with "json" in it comes back empty
 	req.Header.Set("Accept-Language", "ar,en;q=0.8")
 	res, err := s.http.Do(req)
 	if err != nil {
