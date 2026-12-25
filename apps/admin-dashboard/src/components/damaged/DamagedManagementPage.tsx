@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { todayISO } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
@@ -139,7 +140,7 @@ export const DamagedManagementPage: React.FC = () => {
     });
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, csv, `damaged-selected-${stamp()}`) },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('damaged'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -170,7 +171,7 @@ export const DamagedManagementPage: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم المنتج أو رقم الطلب..."
-        primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
+        primaryAction={canEdit('damaged') ? { label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') } : undefined}
       />
 
       <Card icon={PackageX} title="ملخص التوالف" description="قيمة ما تلف من المخزون، وعدد القطع، وما ينتظر قرارًا منك." bodyClassName="p-3 sm:p-4">
@@ -261,24 +262,28 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle text-[var(--c-text-2)] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/damaged/${d.id}/edit`)}
-                            title="تعديل"
-                            aria-label={`تعديل ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(d)}
-                            title="حذف"
-                            aria-label={`حذف ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {canEdit('damaged') && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/damaged/${d.id}/edit`)}
+                              title="تعديل"
+                              aria-label={`تعديل ${d.productName}`}
+                              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canEdit('damaged') && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleting(d)}
+                              title="حذف"
+                              aria-label={`حذف ${d.productName}`}
+                              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -301,6 +306,7 @@ export const DamagedManagementPage: React.FC = () => {
                             title="ماذا حدث للقطع التالفة؟"
                             options={DAMAGE_STATUSES}
                             value={d.status}
+                            disabled={!canEdit('damaged')}
                             onChange={(id) => {
                               void setDamageStatus(d.id, id as DamageStatus).then((error) => {
                                 if (error) return reportFailure(error);

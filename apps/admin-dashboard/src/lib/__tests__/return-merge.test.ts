@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mergeLines, type LineDraft } from '@/components/returns/wizard/return-wizard-logic';
+import { mergeLines, startStatus, type LineDraft } from '@/components/returns/wizard/return-wizard-logic';
 import { canRecordCaseRefund } from '@/lib/returns-store';
 
 const line = (name: string, ordered: number, quantity: number, include = false): LineDraft => ({
@@ -60,4 +60,10 @@ it('guards the return row writes against a double click', async () => {
   const s = readFileSync(join(__dirname, '..', '..', 'components', 'returns', 'ReturnRow.tsx'), 'utf8');
   expect(s).toContain('if (busy.current) return;');
   expect(s).toContain('disabled={writing}');
+});
+
+it('never says refused pieces are with the customer', () => {
+  expect(startStatus('refusal')).toBe('in_transit');
+  expect(startStatus('return')).toBe('awaiting');
+  expect(startStatus('exchange')).toBe('awaiting');
 });

@@ -39,3 +39,17 @@ test('sign out, then sign in again with the same password', async ({ page }) => 
   await page.locator('button[type="submit"]').click();
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
 });
+
+test('signing out in one tab signs the other open tab out too', async ({ page }) => {
+  await signUp(page);
+  await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
+  const other = await page.context().newPage();
+  await other.goto('/');
+  await expect(other.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
+  await page
+    .getByRole('button', { name: ar('تسجيل الخروج') })
+    .first()
+    .click();
+  await expect(page.locator('input[type="password"]')).toBeVisible({ timeout: 20_000 });
+  await expect(other.locator('input[type="password"]')).toBeVisible({ timeout: 20_000 });
+});

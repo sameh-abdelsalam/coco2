@@ -15,6 +15,7 @@ func TestRequiredPermissions(t *testing.T) {
 		{"POST", "/api/v1/admin/orders", []string{"orders.edit"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/confirm", []string{"orders.confirm"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/ship", []string{"orders.fulfil"}, true},
+		{"POST", "/api/v1/admin/orders/o1/resend", []string{"orders.edit", "orders.fulfil"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/confirm_transfer", []string{"money.transfers"}, true},
 		{"GET", "/api/v1/admin/products", []string{"catalog.view", "catalog.manage", "orders.edit"}, true},
 		{"PUT", "/api/v1/admin/products/p1", []string{"catalog.manage"}, true},
@@ -38,6 +39,13 @@ func TestRolesUseKnownPermissions(t *testing.T) {
 	for _, r := range Roles {
 		if got := ValidPermissions(r.Permissions); len(got) != len(r.Permissions) {
 			t.Errorf("role %s has unknown permissions: %v", r.Key, r.Permissions)
+		}
+	}
+	// The supervisor's line says "everything except the settings": a new permission joins it too.
+	for _, p := range Permissions {
+		sup := Roles[len(Roles)-1]
+		if p.Key != "settings.manage" && !slices.Contains(sup.Permissions, p.Key) {
+			t.Errorf("%s misses %s", sup.Key, p.Key)
 		}
 	}
 	if got := ValidPermissions(DefaultMemberPermissions); len(got) != len(DefaultMemberPermissions) {

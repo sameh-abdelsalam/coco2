@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import React from 'react';
 import { ChevronDown, Eye, Pencil, Phone, PhoneForwarded, Trash2 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
@@ -125,15 +126,17 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
         <td className="py-3 px-1.5 align-middle text-[var(--c-text-2)] whitespace-nowrap">{c.lastOrderDate ? <DateLines text={c.lastOrderDate} /> : 'لا يوجد'}</td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              title="تعديل العميل"
-              aria-label={`تعديل ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('customers') && (
+              <button
+                type="button"
+                onClick={onEdit}
+                title="تعديل العميل"
+                aria-label={`تعديل ${c.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onView}
@@ -143,15 +146,17 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              title="حذف العميل"
-              aria-label={`حذف ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('customers') && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title="حذف العميل"
+                aria-label={`حذف ${c.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </td>
       </tr>

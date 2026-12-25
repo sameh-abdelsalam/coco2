@@ -10,6 +10,7 @@ import (
 
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/customers"
+	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/msglinks"
 	"coco/services/api/internal/platform/money"
 )
@@ -134,6 +135,7 @@ func stepShip(s *step, in ActionInput) error {
 		s.tid, o.ID, keptCost, fee.Billing); err != nil {
 		return err
 	}
+	o.ShippingCost = keptCost
 	o.DeliveryStatus, o.Carrier, o.CarrierLabel = "shipped", in.Carrier, in.CarrierLabel
 	if t := strings.TrimSpace(in.TrackingNumber); t != "" {
 		o.TrackingNumber = t
@@ -209,6 +211,11 @@ func stepCancel(s *step, in ActionInput) error {
 	reason := strings.TrimSpace(in.Reason)
 	if reason == "" {
 		return refuse("اختر سبب الإلغاء.")
+	}
+	// A code with a limited number of uses is free again for another customer. First, as a new order locks the
+	// code before the customer: the other way round, the two could block each other.
+	if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, o.DiscountCode, -1); err != nil {
+		return err
 	}
 	held := o.StockHeld
 	if held {
@@ -344,6 +351,14 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
+	if s.before.DeliveryStatus == "cancelled_before_ship" { // the cancel gave the code's use back
+		if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, 1); err != nil {
+			return err
+		}
+	}
+	if err := carryAgain(s); err != nil {
+		return err
+	}
 	// Money that was refunded is owed again: the old matched transfer must not let the reopened
 	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
 	if missing := MoneySummary(s.order).PrepaidMissing; missing > 0 {
@@ -376,9 +391,7 @@ func stepReopen(s *step, in ActionInput) error {
 			s.order.Transfer = startTransfer(prepay, s.now, channel, missing)
 		}
 	}
-	if err := s.reopenReview(); err != nil {
-		return err
-	}
+	s.reopenReview()
 	s.log("delivery", "أُعيد فتح الطلب")
 	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
 		return err

@@ -183,6 +183,10 @@ func TestExchangeCreatesReplacementOrder(t *testing.T) {
 	if orig.DeliveryStatus != "exchanged" {
 		t.Fatalf("original: %s", orig.DeliveryStatus)
 	}
+	// The store made the replacement itself: neither order is a repeat of the other.
+	if (orig.Flags != nil && len(orig.Flags.DuplicateOf) > 0) || (r.Flags != nil && len(r.Flags.DuplicateOf) > 0) {
+		t.Fatalf("an exchange is no duplicate: %+v %+v", orig.Flags, r.Flags)
+	}
 	last := orig.History[len(orig.History)-1]
 	if last.Text != "أُنشئ طلب الاستبدال "+r.OrderNumber {
 		t.Fatalf("link line: %q", last.Text)

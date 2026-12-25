@@ -100,6 +100,22 @@ func TestNotificationsByPage(t *testing.T) {
 	if a := list(""); a.Unread != 2 {
 		t.Fatalf("first member unchanged: %+v", a)
 	}
+	// Opening a record reads its own notifications: by link (a product's edit address too), or by the
+	// ref of an order whose notice opens the suspect orders. Another record's stay unread.
+	tok = sign()
+	for _, n := range [][2]string{{"/products/p1/edit", ""}, {"/suspect-orders", "order:o9:created"}, {"/suspect-orders", "order:o8:created"}} {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error { return AddInTx(ctx, tx, tid, KindStoreOrder, "t", "", n[0], n[1]) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, record := range []string{"/orders/2", "/products/p1", "/orders/o9"} {
+		if rec := call(h.read, http.MethodPost, "/notifications/read", `{"record":"`+record+`"}`); rec.Code != http.StatusNoContent {
+			t.Fatalf("read %s: %d", record, rec.Code)
+		}
+	}
+	if a := list(""); a.Unread != 4 || a.ByPage["orders"] != 1 || a.ByPage["products"] != 0 || a.ByPage["suspect-orders"] != 1 {
+		t.Fatalf("after opening records: %+v", a)
+	}
 }
 
 // Cleanup deletes a notification read by someone after 90 days and any one after 180, and keeps the rest.

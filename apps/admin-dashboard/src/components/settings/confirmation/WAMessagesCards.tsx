@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { BellRing } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -27,7 +28,7 @@ export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set
       icon={BellRing}
       title="تذكير العميل بالتأكيد"
       description="هل تُرسل رسالة تذكير للعميل الذي لم يرد؟"
-      value={now.count ? `${COUNTS[now.count]}، بعد ${now.afterHours} ساعة` : COUNTS[0]}
+      value={now.count ? `${COUNTS[now.count]}، بعد ${countWords(now.afterHours, 'hour', true)}` : COUNTS[0]}
       example="تذكيران بعد ساعتين: طلب وصل الساعة 12 PM يصل تذكيره الأول الساعة 2 PM والثاني الساعة 4 PM، ما لم يرد العميل."
       affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في إعدادات «السلات المتروكة»."
       section={section('reminder', ['confirmReminder'], () => {

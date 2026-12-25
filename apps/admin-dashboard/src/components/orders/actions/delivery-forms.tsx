@@ -194,7 +194,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
   const [kind, setKind] = useState<'lost' | 'damaged'>('lost');
   const [bearer, setBearer] = useState<'carrier' | 'store' | 'split'>('carrier');
   const [carrierAmount, setCarrierAmount] = useState('');
-  const [shipping, setShipping] = useState(String(order.shippingFee ?? 0));
+  const [shipping, setShipping] = useState(String(order.shippingCost ?? 0));
   const paid = Math.max(moneySummary(order).net, 0);
   const [resolution, setResolution] = useState<'resend' | 'refund'>('resend');
   const [note, setNote] = useState('');
@@ -293,9 +293,7 @@ export function SendConfirmationForm({ order, errors, runRef }: ActionFormProps)
   runRef.current = (actor) => engine.sendConfirmation(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[var(--c-text-2)]">
-        تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب، ثم تصويت باختيار واحد: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يختار العميل تأكيد.
-      </p>
+      <p className="text-[var(--c-text-2)]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب وزران: تأكيد الطلب أو إلغاؤه. ويتأكد الطلب تلقائيًا عندما يضغط العميل زر التأكيد.</p>
       <FieldError message={errors.form} />
     </div>
   );

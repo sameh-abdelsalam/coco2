@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { SectionActions } from '@/components/common/form';
 import type { Section } from '@/lib/section-save';
 import React from 'react';
@@ -134,7 +135,7 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
       />
     </Box>
 
-    <Box title="طلبات تنتظر تأكيدًا يدويًا" hint={waiting.length ? `${waiting.length} طلب` : undefined}>
+    <Box title="طلبات تنتظر تأكيدًا يدويًا" hint={waiting.length ? countWords(waiting.length, 'order') : undefined}>
       {waiting.length === 0 ? (
         <p className="text-xs text-[var(--c-muted)]">لا توجد طلبات تنتظر التأكيد.</p>
       ) : (

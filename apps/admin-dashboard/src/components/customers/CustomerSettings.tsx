@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Ban, CalendarRange, Globe2, ShieldCheck, Star } from 'lucide-react';
 import { CardTable } from '@/components/ui/card';
 import { Chips, Field, UnitInput } from '@/components/common/form';
@@ -117,7 +118,7 @@ export function CustomerSettings() {
         icon={CalendarRange}
         title="الطلبات التي يُحسب منها التقييم"
         description="كم طلبًا سابقًا يدخل في نسبة الاستلام؟"
-        value={`أحدث ${was.rateWindowOrders ?? 10} خلال ${was.rateWindowMonths ?? 12} شهرًا`}
+        value={`أحدث ${was.rateWindowOrders ?? 10} خلال ${countWords(was.rateWindowMonths ?? 12, 'month', true)}`}
         example="مع 10 طلبات و12 شهرًا: رفض قديم من سنتين لا يُحسب، فيتحسن تقييم العميل مع الوقت."
         affects="نسبة الاستلام، ومنها تقييم العميل الجيد والموثوق والخطر."
         section={flow('window', ['rateWindowOrders', 'rateWindowMonths'])}

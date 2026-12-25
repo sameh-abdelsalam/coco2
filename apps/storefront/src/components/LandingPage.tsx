@@ -108,7 +108,11 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
     <>
       <div ref={ref} className="coco-page" data-coco-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
       {forms.map((node, i) =>
-        createPortal(<LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={onOrderCompleted} {...formLabels(node)} />, node, String(i)),
+        createPortal(
+          <LandingOrderForm productId={node.getAttribute('data-coco-order-form') || page.productId} onOrderCompleted={onOrderCompleted} {...formLabels(node)} />,
+          node,
+          String(i),
+        ),
       )}
       {page.preview === 'draft' && (
         <div

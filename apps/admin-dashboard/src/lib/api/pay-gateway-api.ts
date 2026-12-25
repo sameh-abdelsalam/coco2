@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
 import { followAreas } from '@/lib/live-areas';
@@ -53,7 +54,7 @@ export function deviceProblems(d: PayDevice): string[] {
   if (d.healthAt && !d.setupAt) out.push('لم يكتمل إعداد التطبيق على هذا الهاتف (الشريحة والجهات المرسلة وأشكال الرسائل).');
   for (const [key, label] of Object.entries(PERMISSION_LABELS)) if (h.permissions?.[key] === false) out.push(`صلاحية ${label} مغلقة على الهاتف.`);
   if (h.serviceRunning === false) out.push('قراءة الرسائل متوقفة على الهاتف. افتح التطبيق لتعمل من جديد.');
-  if ((h.unread ?? 0) > 0) out.push(`${h.unread} رسالة تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
+  if ((h.unread ?? 0) > 0) out.push(`${countWords(h.unread ?? 0, 'message')} تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
   if ((h.waiting ?? 0) > 0) out.push(`${h.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
   if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل لم يُقبل لنقص بياناته.`);
   return out;

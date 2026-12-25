@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { ChevronDown, Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -51,7 +53,9 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         <td className="py-3 px-1.5 align-middle whitespace-nowrap">
           <PriceCell p={p} />
         </td>
-        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', STOCK_TEXT_COLOR[status])}>{status === 'out_of_stock' ? 'نفد المخزون' : `${stock} قطعة`}</td>
+        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', STOCK_TEXT_COLOR[status])}>
+          {status === 'out_of_stock' ? 'نفد المخزون' : countWords(stock, 'piece')}
+        </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
             type="button"
@@ -61,21 +65,23 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             title="عرض المتغيرات"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[var(--c-text)]">{p.variants.length} متغيرات</span>
+            <span className="font-bold text-[var(--c-text)]">{countWords(p.variants.length, 'variant')}</span>
             <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--c-text-2)] shrink-0 motion-micro', expanded && 'rotate-180 text-[var(--c-brand)]')} />
           </button>
         </td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              title="تعديل المنتج"
-              aria-label={`تعديل ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('products') && (
+              <button
+                type="button"
+                onClick={onEdit}
+                title="تعديل المنتج"
+                aria-label={`تعديل ${p.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onView}
@@ -85,15 +91,17 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              title="حذف المنتج"
-              aria-label={`حذف ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('products') && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title="حذف المنتج"
+                aria-label={`حذف ${p.name}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </td>
       </tr>

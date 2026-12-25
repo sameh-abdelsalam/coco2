@@ -56,7 +56,7 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; onDelete?: (app
     void setAppEnabled(app, next).then((error) => {
       setBusy(false);
       if (error) return reportFailure(error);
-      notify.success(next ? `فُعّلت ${app.name}` : `أُوقفت ${app.name}`, next && !app.installed ? { description: 'اضبط إعداداتها من زر الإعدادات.' } : undefined);
+      notify.success(next ? `تم تفعيل ${app.name}` : `تم إيقاف ${app.name}`, next && !app.installed ? { description: 'اضبط إعداداتها من زر الإعدادات.' } : undefined);
     });
   };
 

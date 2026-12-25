@@ -2,7 +2,7 @@ import { appPath, routePath } from '../coco/paths';
 import { StoreSearch } from './StoreSearch';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
-import { useStoreVersion } from '../coco/store-data';
+import { storeConfig, useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 
 interface NavbarProps {
@@ -134,7 +134,8 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
     },
     { id: 'about', label: 'من نحن', href: '#about', icon: <Info className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'about') },
     { id: 'contact', label: 'تواصل معنا', href: '#contact', icon: <PhoneCall className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'contact') },
-  ];
+    // The about section exists only when the merchant wrote a description (ArtistSection).
+  ].filter((l) => l.id !== 'about' || storeConfig()?.store?.bio?.trim());
 
   // Lock body scroll and prevent background touches when mobile menu is open
   useEffect(() => {

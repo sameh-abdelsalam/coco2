@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import { cn } from 'cn';
@@ -71,7 +72,7 @@ export function SuspectOrderRow({
         </td>
         <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
           <AccordionCell open={panel === 'products'} onClick={() => onPanel('products')} controls={detailsId} title={order.itemsSummary}>
-            <span className="font-bold text-[var(--c-text)] text-xs">{order.itemsCount === 1 ? '1 منتج' : `${order.itemsCount} منتجات`}</span>
+            <span className="font-bold text-[var(--c-text)] text-xs">{countWords(order.itemsCount, 'product')}</span>
           </AccordionCell>
         </td>
         <td className="py-3 px-1 text-center align-middle font-bold text-[var(--c-text)] whitespace-nowrap">{formatMoney(order.total)}</td>

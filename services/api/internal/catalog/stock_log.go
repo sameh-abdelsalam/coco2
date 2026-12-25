@@ -19,6 +19,9 @@ import (
 	"coco/services/api/internal/webhooks"
 )
 
+// defaultVariant is the name the product form gives a product without variants: never shown.
+const defaultVariant = "أساسي"
+
 // The stock movement log and the low-stock alert (owner, 2026-11-29). Every change of a
 // variant's stock is written to stock_movements with its reason; when the stock reaches the
 // store's limit (orderFlow.lowStockAt, 3 when not set, 0 turns the alert off) or runs out, the
@@ -88,7 +91,7 @@ func warnLowStock(ctx context.Context, tx pgx.Tx, tid, productID uuid.UUID, prod
 		return err
 	}
 	label := product
-	if variant != "" {
+	if variant != "" && variant != defaultVariant {
 		label += " (" + variant + ")"
 	}
 	link := "/products/" + productID.String() + "/edit"
@@ -96,7 +99,7 @@ func warnLowStock(ctx context.Context, tx pgx.Tx, tid, productID uuid.UUID, prod
 	case after <= 0 && before > 0:
 		return notify.AddInTx(ctx, tx, tid, notify.KindOutOfStock, "نفد المخزون: "+label, "لا توجد قطع متاحة، ولن يظهر للعملاء كمتاح حتى تضيف مخزونًا.", link, "")
 	case limit > 0 && after > 0 && after <= limit && before > limit:
-		return notify.AddInTx(ctx, tx, tid, notify.KindLowStock, "مخزون منخفض: "+label, fmt.Sprintf("المتبقي %d قطع، وحد التنبيه %d.", after, limit), link, "")
+		return notify.AddInTx(ctx, tx, tid, notify.KindLowStock, "مخزون منخفض: "+label, fmt.Sprintf("المتبقي في المخزون %d، وحد التنبيه %d.", after, limit), link, "")
 	}
 	return nil
 }

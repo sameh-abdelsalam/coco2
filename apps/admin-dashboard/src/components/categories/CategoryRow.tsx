@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { ChevronDown, Eye, FolderTree, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -64,22 +66,24 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           title="عرض منتجات الفئة"
           className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
         >
-          <span className="font-bold text-[var(--c-text)]">{items.length} منتج</span>
+          <span className="font-bold text-[var(--c-text)]">{countWords(items.length, 'product')}</span>
           <ChevronDown className={cn('w-3.5 h-3.5 text-[var(--c-text-2)] shrink-0 motion-micro', expanded && 'rotate-180 text-[var(--c-brand)]')} />
         </button>
       </td>
       <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', statusOf(c.status).color)}>{statusOf(c.status).label}</td>
       <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
         <div className="inline-flex items-center justify-center gap-1">
-          <button
-            type="button"
-            onClick={onEdit}
-            title="تعديل الفئة"
-            aria-label={`تعديل ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
+          {canEdit('categories') && (
+            <button
+              type="button"
+              onClick={onEdit}
+              title="تعديل الفئة"
+              aria-label={`تعديل ${c.name}`}
+              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer shrink-0"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onView}
@@ -89,15 +93,17 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            title="حذف الفئة"
-            aria-label={`حذف ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {canEdit('categories') && (
+            <button
+              type="button"
+              onClick={onDelete}
+              title="حذف الفئة"
+              aria-label={`حذف ${c.name}`}
+              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </td>
     </tr>

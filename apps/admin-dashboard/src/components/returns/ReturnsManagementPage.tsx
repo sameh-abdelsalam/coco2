@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import { urlSearch } from '@/lib/record-numbers';
@@ -127,7 +129,7 @@ const ReturnsList: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('returns'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -158,7 +160,7 @@ const ReturnsList: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث برقم الطلب أو اسم العميل أو الموبايل..."
-        primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
+        primaryAction={canEdit('returns') ? { label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) } : undefined}
       />
 
       <Card icon={Undo2} title="ملخص المرتجعات" description="تكلفة شحن المرتجعات في الفترة، ومن يتحملها، والمبالغ المستحقة لك وعليك." bodyClassName="p-3 sm:p-4">
@@ -266,9 +268,9 @@ const ReturnsList: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} حالة`}
-        description={<>سيتم حذف {selection.count} حالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} حالة`}
+        title={`حذف ${countWords(selection.count, 'case', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'case', true)} من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'case', true)}`}
         doneMessage={false}
         onConfirm={() => {
           // Each case is deleted through the API like a single delete (it only left the screen before);
@@ -277,7 +279,7 @@ const ReturnsList: React.FC = () => {
           void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => {
             const error = results.find((r) => r);
             if (error) return reportFailure(error);
-            notify.success(`تم حذف ${chosen.length} حالة`);
+            notify.success(`تم حذف ${countWords(chosen.length, 'case', true)}`);
           });
           selection.clear();
           setConfirmBulkDelete(false);

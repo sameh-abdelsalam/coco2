@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import type { FullOrder } from '@/types';
 import { formatMoney } from '@/lib/money';
 import { esc, printDocument } from './frame';
@@ -16,7 +17,7 @@ function table(list: FullOrder[], total: number): string {
     .join('');
   return `<table><thead><tr><th>#</th><th>الطلب</th><th>العميل</th><th>الموبايل</th><th>المنطقة</th><th>العنوان</th><th>التحصيل</th><th>ملاحظة / توقيع العميل</th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td colspan="6">إجمالي المطلوب تحصيله (${list.length} طلب)</td><td>${esc(formatMoney(total))}</td><td></td></tr></tfoot></table>`;
+    <tfoot><tr><td colspan="6">إجمالي المطلوب تحصيله (${countWords(list.length, 'order')})</td><td>${esc(formatMoney(total))}</td><td></td></tr></tfoot></table>`;
 }
 
 function rollList(list: FullOrder[], total: number): string {

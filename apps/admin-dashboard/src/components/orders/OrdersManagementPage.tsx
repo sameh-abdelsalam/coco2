@@ -1,3 +1,6 @@
+import { canEdit } from '@/lib/permissions';
+import { can } from '@/lib/api/session';
+import { countWords } from '@/lib/count-words';
 import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { ORDER_IMPORT } from './order-import';
@@ -100,7 +103,7 @@ export const OrdersManagementPage: React.FC = () => {
   const removeOrders = async (ids: string[]) => {
     try {
       await deleteOrders(ids, deletePin.current);
-      notify.success(ids.length === 1 ? 'تم حذف الطلب' : `تم حذف ${ids.length} طلب`);
+      notify.success(ids.length === 1 ? 'تم حذف الطلب' : `تم حذف ${countWords(ids.length, 'order', true)}`);
     } catch (e) {
       notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });
     }
@@ -128,8 +131,8 @@ export const OrdersManagementPage: React.FC = () => {
   const showResult = (result: ActionResult) => {
     const ok = result.succeeded.length;
     const skipped = result.failed.length;
-    if (ok && !skipped) notify.success(`${result.title}: ${ok} طلب`);
-    else if (ok) notify.warning(`${result.title}: ${ok} طلب، ولم يتغير ${skipped}`, { description: 'افتح التفاصيل لمعرفة السبب.' });
+    if (ok && !skipped) notify.success(`${result.title}: ${countWords(ok, 'order', true)}`);
+    else if (ok) notify.warning(`${result.title}: ${countWords(ok, 'order', true)}، ولم يتغير ${skipped}`, { description: 'افتح التفاصيل لمعرفة السبب.' });
     else notify.error(`${result.title}: لم يتغير أي طلب`);
     if (skipped) setActionResult(result);
   };
@@ -140,8 +143,15 @@ export const OrdersManagementPage: React.FC = () => {
   };
 
   const selectionActions: TableAction[] = [
-    { id: 'status', label: 'تغيير الحالة', icon: ListChecks, variant: 'primary', onRun: () => setChangingStatus(selection.selectedRows) },
-    { id: 'ship', label: 'تسليم لشركة الشحن', icon: Truck, variant: 'primary', onRun: () => setShipping(selection.selectedRows) },
+    {
+      id: 'status',
+      hidden: !['orders.confirm', 'orders.fulfil', 'money.transfers'].some(can),
+      label: 'تغيير الحالة',
+      icon: ListChecks,
+      variant: 'primary',
+      onRun: () => setChangingStatus(selection.selectedRows),
+    },
+    { id: 'ship', hidden: !can('orders.fulfil'), label: 'تسليم لشركة الشحن', icon: Truck, variant: 'primary', onRun: () => setShipping(selection.selectedRows) },
     { id: 'print', label: 'طباعة البوالص', icon: Printer, variant: 'primary', onRun: handlePrintLabels },
     { id: 'courier-sheet', label: 'كشف المندوب', icon: ClipboardList, variant: 'primary', onRun: () => printOrdersCourierSheet(selection.selectedRows) },
     {
@@ -152,6 +162,7 @@ export const OrdersManagementPage: React.FC = () => {
     },
     {
       id: 'delete',
+      hidden: !canEdit('orders'),
       label: 'حذف',
       icon: Trash2,
       variant: 'destructive',
@@ -185,9 +196,9 @@ export const OrdersManagementPage: React.FC = () => {
         search={filters.search}
         onSearchChange={filters.setSearch}
         searchPlaceholder="ابحث برقم الطلب، اسم العميل، الهاتف، أو كود التتبع..."
-        primaryAction={{ label: 'إنشاء طلب', icon: Plus, onClick: () => navigate('/orders/new') }}
+        primaryAction={canEdit('orders') ? { label: 'إنشاء طلب', icon: Plus, onClick: () => navigate('/orders/new') } : undefined}
       >
-        <ImportButton spec={ORDER_IMPORT} />
+        {canEdit('orders') && <ImportButton spec={ORDER_IMPORT} />}
       </DataTableToolbar>
 
       <FiltersCard
@@ -286,9 +297,9 @@ export const OrdersManagementPage: React.FC = () => {
       <ConfirmDialog
         open={confirmDeleteOpen}
         destructive
-        title={`حذف ${selection.count} طلب`}
-        description={<>سيتم حذف {selection.count} طلب محدد نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} طلب`}
+        title={`حذف ${countWords(selection.count, 'order', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'order', true)} نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'order', true)}`}
         doneMessage={false}
         onConfirm={handleDeleteSelected}
         onCancel={() => setConfirmDeleteOpen(false)}

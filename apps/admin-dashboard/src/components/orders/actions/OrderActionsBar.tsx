@@ -39,7 +39,13 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
         {title && <span className={cn('block text-xs font-bold text-[var(--c-text-2)]', inline && 'shrink-0')}>{title}</span>}
         {actions.length === 0 ? (
-          <p className="text-xs text-[var(--c-muted)]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
+          <p className="text-xs text-[var(--c-muted)]">
+            {order.actions?.some((a) => a.group === group)
+              ? 'الخطوة التالية تحتاج صلاحية من مالك المتجر.'
+              : group === 'money'
+                ? 'لا يوجد إجراء على المبالغ الآن.'
+                : 'لا توجد خطوة تالية لهذا الطلب.'}
+          </p>
         ) : (
           <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
             {actions.map(({ rule, blocked }) => (

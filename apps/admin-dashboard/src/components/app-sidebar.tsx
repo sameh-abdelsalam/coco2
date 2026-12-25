@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import * as React from 'react';
 import {
   LayoutDashboard,
@@ -123,7 +124,9 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
 /** Whether the signed-in member may open a page; the sidebar and the page itself both use it. */
 export const pageAllowed = (id: string) => {
   // A sub-page (orders/details, products/edit, ...) needs what its module needs.
-  const need = PAGE_PERMISSIONS[id.split('/')[0]];
+  const [module, sub] = id.split('/');
+  if ((sub === 'new' || sub === 'edit') && !canEdit(module)) return false;
+  const need = PAGE_PERMISSIONS[module];
   if (!need) return true;
   if (need === 'owner') return sessionUser()?.role === 'owner';
   return need.some((p) => can(p));

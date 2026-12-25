@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import type { FullOrder } from '@/types';
 
 export type PricingLine = { label: string; amount: number; sign?: '-' | '+'; note?: string };
@@ -13,7 +14,7 @@ export type PricingLine = { label: string; amount: number; sign?: '-' | '+'; not
 export function pricingLines(o: FullOrder): PricingLine[] {
   const products = (o.items ?? []).reduce((s, it) => s + it.unitPrice * it.quantity, 0);
   const p = o.pricing;
-  const lines: PricingLine[] = [{ label: 'قيمة المنتجات', amount: p?.products ?? products, note: `${o.itemsCount} قطعة` }];
+  const lines: PricingLine[] = [{ label: 'قيمة المنتجات', amount: p?.products ?? products, note: countWords(o.itemsCount, 'piece') }];
   const code = p?.codeDiscount ?? o.codeDiscount ?? 0;
   if (code) lines.push({ label: 'خصم الكود', amount: code, sign: '-', note: o.discountCode });
   if (p?.prepaidDiscount) lines.push({ label: 'خصم التحويل الكامل', amount: p.prepaidDiscount, sign: '-' });

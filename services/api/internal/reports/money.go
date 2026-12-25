@@ -118,7 +118,7 @@ func (s *Store) balances(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Mon
 		order = append(order, name)
 		return b
 	}
-	rows, err := tx.Query(ctx, `SELECT holder, COALESCE(SUM(amount_piasters), 0)::bigint FROM collections
+	rows, err := tx.Query(ctx, `SELECT holder, COALESCE(SUM(amount_piasters - fees_piasters), 0)::bigint FROM collections
 		WHERE tenant_id = $1 AND status = 'held' GROUP BY holder ORDER BY holder`, tid)
 	if err != nil {
 		return err

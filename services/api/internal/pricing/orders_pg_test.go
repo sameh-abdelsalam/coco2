@@ -123,6 +123,30 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	if q := quote(base); q.Owed != 0 {
 		t.Fatalf("owed after it was carried: %v", q.Owed)
 	}
+	// Cancelled before it collected anything, the 40 is owed again; reopened, the order takes it back.
+	owner := orders.Actor{Name: "المالك", Member: true}
+	if _, err := store.RunAction(ctx, tid, v.ID, "cancel", orders.ActionInput{Reason: "العميل ألغى"}, owner); err != nil {
+		t.Fatal(err)
+	}
+	if q := quote(base); q.Owed != 4000 {
+		t.Fatalf("owed after the cancel: %v", q.Owed)
+	}
+	used := func() (n int) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT used FROM discounts WHERE tenant_id = $1 AND code = 'SAVE10'`, tid).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if n := used(); n != 0 {
+		t.Fatalf("the cancelled order still uses the code: %d", n)
+	}
+	r, err := store.RunAction(ctx, tid, v.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner)
+	if err != nil || r.PreviousDue != 4000 || r.Total != 98500 || quote(base).Owed != 0 || used() != 1 {
+		t.Fatalf("reopened: due %v total %v %v", r.PreviousDue, r.Total, err)
+	}
 
 	// A typed shipping price and a typed deposit are the merchant's to choose.
 	d := base
@@ -189,5 +213,107 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	}
 	if p := edited.Pricing; p == nil || p.Products != 160000 || p.PrepaidDiscount != 11000 || p.ExtraFee != 500 || p.Total != edited.Total {
 		t.Fatalf("edit pricing: %+v", p)
+	}
+
+	// Paid by hand while the order was cancelled: the reopened order must not collect it twice.
+	if _, err := store.RunAction(ctx, tid, v.ID, "cancel", orders.ActionInput{Reason: "العميل ألغى"}, owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = 'collected' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r, err = store.RunAction(ctx, tid, v.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner)
+	if err != nil || r.PreviousDue != 0 || r.Total != 144500 || r.Pricing.Total != 144500 {
+		t.Fatalf("reopened after it was paid: due %v total %v %v", r.PreviousDue, r.Total, err)
+	}
+
+	carry := func(status string) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = $2, carried_to_order = '' WHERE tenant_id = $1`, tid, status)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	step := func(id, action string, in orders.ActionInput) orders.OrderView {
+		t.Helper()
+		o, err := store.RunAction(ctx, tid, id, action, in, owner)
+		if err != nil {
+			t.Fatalf("%s: %v", action, err)
+		}
+		return o
+	}
+
+	// Lost and sent again: the 40 moves to the new order, collected once.
+	carry("carried_forward")
+	cash := base
+	cash.AddCarried = true
+	lost, err := store.CreateFromDashboard(ctx, tid, cash, "المالك")
+	if err != nil || lost.PreviousDue != 4000 {
+		t.Fatalf("cash order with the due: %v %v", lost.PreviousDue, err)
+	}
+	step(lost.ID, "confirm", orders.ActionInput{})
+	step(lost.ID, "process", orders.ActionInput{})
+	step(lost.ID, "ship", orders.ActionInput{Carrier: "own"})
+	step(lost.ID, "lost", orders.ActionInput{Kind: "lost", Bearer: "store", Resolution: "resend"})
+	if q := quote(base); q.Owed != 0 {
+		t.Fatalf("owed after the loss: %v", q.Owed)
+	}
+	again, err := store.ResendLost(ctx, tid, lost.ID, owner)
+	if err != nil || again.PreviousDue != 4000 || again.Total != lost.Total || quote(base).Owed != 0 {
+		t.Fatalf("sent again: due %v total %v, want %v: %v", again.PreviousDue, again.Total, lost.Total, err)
+	}
+
+	// Lost with nothing decided: the 40 is owed again, and another order may take it.
+	step(again.ID, "process", orders.ActionInput{})
+	step(again.ID, "ship", orders.ActionInput{Carrier: "own"})
+	step(again.ID, "lost", orders.ActionInput{Kind: "lost", Bearer: "store"})
+	if q := quote(base); q.Owed != 4000 {
+		t.Fatalf("owed after an undecided loss: %v", q.Owed)
+	}
+	carry("collected")
+	if third, err := store.ResendLost(ctx, tid, again.ID, owner); err != nil || third.PreviousDue != 0 || third.Total != lost.Total-4000 {
+		t.Fatalf("sent again without the due: due %v total %v %v", third.PreviousDue, third.Total, err)
+	}
+
+	// Paid in full, cancelled, and the 40 settled meanwhile: reopening would leave the customer
+	// overpaid with no refund due, so the refund comes first.
+	carry("carried_forward")
+	w.DiscountCode = ""
+	paid, err := store.CreateFromDashboard(ctx, tid, w, "المالك")
+	if err != nil || paid.PreviousDue != 4000 {
+		t.Fatalf("wallet order with the due: %v %v", paid.PreviousDue, err)
+	}
+	step(paid.ID, "confirm_transfer", orders.ActionInput{Reference: "TX-" + suffix, Amount: float64(paid.Total) / 100})
+	step(paid.ID, "cancel", orders.ActionInput{Reason: "العميل ألغى"})
+	carry("collected")
+	var se *orders.StepError
+	if _, err := store.RunAction(ctx, tid, paid.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}, owner); !errors.As(err, &se) {
+		t.Fatalf("reopened overpaid: %v", err)
+	}
+	carry("carried_forward")
+	if o := step(paid.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"}); o.PreviousDue != 4000 || o.Total != paid.Total {
+		t.Fatalf("reopened paid order: due %v total %v", o.PreviousDue, o.Total)
+	}
+
+	// Refused with the whole payment kept: the 40 was inside it, so it is not owed again.
+	if o, err := store.Get(ctx, tid, paid.ID); err != nil {
+		t.Fatal(err)
+	} else if o.DeliveryStatus == "new" {
+		step(paid.ID, "confirm", orders.ActionInput{})
+	}
+	step(paid.ID, "process", orders.ActionInput{})
+	step(paid.ID, "ship", orders.ActionInput{Carrier: "own"})
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return store.ApplyReturnCase(ctx, tx, tid, paid.ID, "refusal", true, owner)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if q := quote(base); q.Owed != 0 {
+		t.Fatalf("owed after the payment was kept: %v", q.Owed)
 	}
 }

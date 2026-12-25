@@ -1,3 +1,4 @@
+import { canStep } from '@/lib/permissions';
 import type { DeliveryStatusId, FullOrder } from '@/types';
 
 /**
@@ -70,10 +71,10 @@ const ACTION_RULES: Record<OrderActionId, ActionRule> = {
 
 export const ruleOf = (id: OrderActionId) => ACTION_RULES[id];
 
-/** The steps the server allows for an order now, each with the reason it is blocked (if any). */
+/** The steps the server allows for an order now and this member may take, each with the reason it is blocked (if any). */
 export function availableActions(o: FullOrder, group?: ActionRule['group']) {
   return (o.actions ?? [])
-    .filter((a) => a.id in ACTION_RULES && (!group || a.group === group))
+    .filter((a) => a.id in ACTION_RULES && (!group || a.group === group) && canStep(a.id))
     .map((a) => ({ rule: { ...ACTION_RULES[a.id], label: a.label, tone: a.tone, needsPin: a.needsPin }, blocked: a.blocked ?? undefined }));
 }
 

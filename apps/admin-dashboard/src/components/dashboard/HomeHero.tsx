@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
@@ -19,14 +20,14 @@ export function HomeHero({ o }: { o: Overview }) {
   const top = o.carriers.slice(0, 3);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <Card icon={ClipboardCheck} title="التأكيد والشحن" description="يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم." className="lg:col-span-2">
+      <Card icon={ClipboardCheck} title="التأكيد والشحن" description="الطلبات الجديدة وتأكيدها عبر واتساب، وما شُحن اليوم." className="lg:col-span-2">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <Stat label="طلبات اليوم" value={o.todayOrders} />
           <Stat label="بانتظار التأكيد" value={o.new} tone={o.new > 0 ? 'text-amber-700' : undefined} />
           <Stat label="تأكيد عبر واتساب" value={waRate === null ? 'لا يوجد' : `${waRate}%`} tone="text-[var(--c-brand)]" />
           <Stat label="شُحن اليوم" value={o.todayShipped} />
         </div>
-        {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)]">{o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
+        {o.autoConfirmed > 0 && <p className="text-xs text-[var(--c-text-2)]">تأكد {countWords(o.autoConfirmed, 'order')} تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

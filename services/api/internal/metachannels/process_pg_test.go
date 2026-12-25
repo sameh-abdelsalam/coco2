@@ -2,10 +2,15 @@ package metachannels
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"coco/services/api/internal/auth"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -50,6 +55,37 @@ func TestProcessStoresOnceAndOnlyForKnownChannels(t *testing.T) {
 	}
 	if msgs != 1 || unread != 1 {
 		t.Fatalf("messages %d unread %d, want 1 and 1", msgs, unread)
+	}
+
+	// Opening the chat reads its notification too, so the bell does not count an answered customer.
+	h, err := NewHandler(pool, Config{ServerSecret: "app-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var uid, chat uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO users (tenant_id, name, password_hash, role) VALUES ($1, 'عضو', 'hash', 'owner') RETURNING id`, tid).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT id FROM conversations WHERE tenant_id = $1`, tid).Scan(&chat); err != nil {
+		t.Fatal(err)
+	}
+	tok, err := auth.SignJWT("s", auth.Claims{UserID: uid.String(), TenantID: tid.String(), Role: "owner"}, time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := chi.NewRouter()
+	r.With(auth.RequireAuth("s")).Post("/conversations/{id}/read", h.markRead)
+	req := httptest.NewRequest(http.MethodPost, "/conversations/"+chat.String()+"/read", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	var notices, read int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(nr.user_id) FROM notifications n
+		LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $2 WHERE n.tenant_id = $1 AND n.link = '/messages?c=' || $3`, tid, uid, chat.String()).Scan(&notices, &read); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusNoContent || notices != 1 || read != 1 {
+		t.Fatalf("opened chat: %d, notices %d read %d", rec.Code, notices, read)
 	}
 }
 

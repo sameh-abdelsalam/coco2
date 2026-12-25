@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { formatMoney } from '@/lib/money';
 import type { Overview } from '@/lib/api/reports-api';
 import type { MetricCard } from '@/types';
@@ -13,12 +14,12 @@ export function homeMetrics(o: Overview, period: string): MetricCard[] {
       isPositive: true,
       timeframe: period,
     },
-    { title: 'عدد الطلبات', value: `${o.orders} طلب`, change: `${o.delivered} استلمها العملاء`, isPositive: true, timeframe: period },
-    { title: 'يحتاج إجراء', value: `${o.needsAction} طلب`, change: 'الآن، من تبويب الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
+    { title: 'عدد الطلبات', value: countWords(o.orders, 'order'), change: `${o.delivered} استلمها العملاء`, isPositive: true, timeframe: period },
+    { title: 'يحتاج إجراء', value: countWords(o.needsAction, 'order'), change: 'الآن، من تبويب الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
     {
       title: 'نسبة الاستلام',
       value: o.deliveryRate === null ? 'لا يوجد' : `${o.deliveryRate}%`,
-      change: finished ? `${o.refused} رفض من ${finished} طلبًا منتهيًا` : 'تظهر بعد أول طلب منتهٍ',
+      change: finished ? `رفض ${o.refused} من ${finished} انتهت` : 'تظهر بعد أول طلب منتهٍ',
       isPositive: (o.deliveryRate ?? 100) >= 80,
       timeframe: period,
     },

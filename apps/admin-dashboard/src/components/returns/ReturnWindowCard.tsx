@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { Undo2 } from 'lucide-react';
 import { Field, UnitInput } from '@/components/common/form';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
@@ -14,7 +15,7 @@ export function ReturnWindowCard() {
         icon={Undo2}
         title="مدة المرتجع والاستبدال"
         description="كم يومًا بعد التوصيل يُقبل المرتجع أو الاستبدال؟"
-        value={now ? `${now} يوم` : 'بدون مدة'}
+        value={now ? countWords(now, 'day') : 'بدون مدة'}
         example="إذا كانت المدة 14 يومًا وتم توصيل الطلب قبل 20 يومًا، يظهر تنبيه بتجاوز المدة عند تسجيل المرتجع."
         affects="تسجيل المرتجع والاستبدال من لوحة التحكم. يظهر تنبيه فقط، ويمكن إكمال التسجيل."
         section={partOf('orderFlow')('returns', ['returnWindowDays'])}

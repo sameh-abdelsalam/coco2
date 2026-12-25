@@ -185,6 +185,8 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		IDs []int64 `json:"ids"`
 		// With no ids: only this page's notifications (empty: all of them).
 		Page string `json:"page"`
+		// Record is the address of a record the user has just opened: its own notifications are read.
+		Record string `json:"record"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 16<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات غير صالحة.", nil)
@@ -196,6 +198,19 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tid := auth.TenantID(r)
+	if req.Record != "" {
+		// Known by its link, or by its ref when the link leads elsewhere (an order held for review).
+		if err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+			_, err := readInTx(r.Context(), tx, tid, uid, `(split_part(n.link, '?', 1) IN ($3::text, $3::text || '/edit')
+				OR n.ref LIKE 'order:' || split_part($3::text, '/', 3) || ':%')`, req.Record)
+			return err
+		}); err != nil {
+			httpx.Internal(w)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	kinds := visibleKinds(r)
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `INSERT INTO notification_reads (notification_id, user_id, tenant_id)
@@ -210,6 +225,30 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// readInTx marks as read, for one user, their unread notifications that match where ($3 is arg), and
+// says how many were.
+func readInTx(ctx context.Context, tx pgx.Tx, tid, uid uuid.UUID, where, arg string) (int64, error) {
+	tag, err := tx.Exec(ctx, `INSERT INTO notification_reads (notification_id, user_id, tenant_id)
+		SELECT n.id, $2::uuid, n.tenant_id FROM notifications n WHERE n.tenant_id = $1 AND `+where+`
+		AND `+strings.ReplaceAll(unreadBy, "$U", "$2")+` ON CONFLICT DO NOTHING`, tid, uid, arg)
+	return tag.RowsAffected(), err
+}
+
+// ReadChatInTx marks a conversation's notifications as read for the member who opened or answered it.
+func ReadChatInTx(ctx context.Context, tx pgx.Tx, r *http.Request, conversation uuid.UUID) error {
+	uid, ok := userID(r)
+	if !ok {
+		return nil
+	}
+	tid := auth.TenantID(r)
+	n, err := readInTx(ctx, tx, tid, uid, `n.kind = '`+KindMessage+`' AND n.ref IN
+		(SELECT 'msg:' || m.external_id FROM messages m WHERE m.tenant_id = $1 AND m.conversation_id = $3::uuid AND m.direction = 'in')`, conversation.String())
+	if err != nil || n == 0 {
+		return err
+	}
+	return events.Notify(ctx, tx, tid, "notifications.changed", map[string]any{})
 }
 
 // userID is the signed-in user; each one reads the notifications for themself.

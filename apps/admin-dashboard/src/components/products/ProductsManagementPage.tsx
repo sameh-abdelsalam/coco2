@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import { CatalogTabs } from '@/components/products/CatalogTabs';
 import { LowStockCard } from '@/components/products/LowStockCard';
 import { currentUser } from '@/lib/api/session';
@@ -88,7 +90,7 @@ const ProductsList: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, PRODUCT_CSV_COLUMNS, `products-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('products'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
 
   const filterActions: TableAction[] = [
@@ -104,7 +106,7 @@ const ProductsList: React.FC = () => {
     const ids = selection.selectedIds;
     void deleteProducts([...ids]).then((e) => {
       if (e) reportFailure(e);
-      else notify.success(`تم حذف ${ids.size} منتج`);
+      else notify.success(`تم حذف ${countWords(ids.size, 'product', true)}`);
     });
     selection.clear();
     setConfirmBulkDelete(false);
@@ -131,9 +133,9 @@ const ProductsList: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم المنتج أو كود المنتج أو كود المتغير..."
-        primaryAction={{ label: 'إضافة منتج', icon: Plus, onClick: () => navigate('/products/new') }}
+        primaryAction={canEdit('products') ? { label: 'إضافة منتج', icon: Plus, onClick: () => navigate('/products/new') } : undefined}
       >
-        <ImportButton spec={PRODUCT_IMPORT} />
+        {canEdit('products') && <ImportButton spec={PRODUCT_IMPORT} />}
       </DataTableToolbar>
 
       {/* Filters card with in-card options panel */}
@@ -233,9 +235,9 @@ const ProductsList: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} منتج`}
-        description={<>سيتم حذف {selection.count} منتج محدد نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} منتج`}
+        title={`حذف ${countWords(selection.count, 'product', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'product', true)} نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'product', true)}`}
         doneMessage={false}
         onConfirm={handleDeleteSelected}
         onCancel={() => setConfirmBulkDelete(false)}

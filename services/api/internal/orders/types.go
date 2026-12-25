@@ -134,12 +134,14 @@ type FullOrder struct {
 	PaymentChannel      string             `json:"paymentChannel,omitempty"`
 	PaidAmount          money.Piasters     `json:"paidAmount,omitempty"`
 	ShippingFee         money.Piasters     `json:"shippingFee,omitempty"`
-	CustomerHasWhatsApp *bool              `json:"customerHasWhatsApp,omitempty"`
-	Notes               string             `json:"notes,omitempty"`
-	CarrierLabel        string             `json:"carrierLabel"`
-	TrackingNumber      string             `json:"trackingNumber"`
-	Attribution         *OrderAttribution  `json:"attribution,omitempty"`
-	History             []OrderEvent       `json:"history,omitempty"`
+	// ShippingCost is what the trip costs the store, kept at shipping; nil: not shipped, or no price was set. Read only.
+	ShippingCost        *money.Piasters   `json:"shippingCost,omitempty"`
+	CustomerHasWhatsApp *bool             `json:"customerHasWhatsApp,omitempty"`
+	Notes               string            `json:"notes,omitempty"`
+	CarrierLabel        string            `json:"carrierLabel"`
+	TrackingNumber      string            `json:"trackingNumber"`
+	Attribution         *OrderAttribution `json:"attribution,omitempty"`
+	History             []OrderEvent      `json:"history,omitempty"`
 	// Pricing is how the total was made; nil on orders saved before 2026-12-02.
 	Pricing *OrderPricing `json:"pricing,omitempty"`
 	// Review is set on an order that was held as suspect (review.go).

@@ -12,11 +12,11 @@ import { reportDay } from './report-day';
 export function SalesReport({ o }: { o: Overview }) {
   return (
     <>
-      <Card icon={Wallet} title="مبالغ الفترة" description="ما استلمه العملاء، وما وصل للمتجر بعد خصم المردود، وما حصّلته جهات الشحن ولم يُورَّد بعد.">
+      <Card icon={Wallet} title="مبالغ الفترة" description="ما استلمه العملاء، وما دفعوه فعلًا بعد خصم المردود، وما حصّلته جهات الشحن ولم يُورَّد بعد.">
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
           <Stat label="المبيعات المستلمة" value={formatMoney(o.sales)} />
           <Stat label="متوسط الطلب المستلم" value={formatMoney(o.averageSale)} />
-          <Stat label="وصل للمتجر" value={formatMoney(o.received)} />
+          <Stat label="دفعه العملاء" value={formatMoney(o.received)} />
           <Stat label="عند جهات الشحن الآن" value={formatMoney(o.heldByCarriers)} tone="text-amber-700" />
           <Stat label="في الطريق للتحصيل الآن" value={formatMoney(o.toCollect)} />
         </div>

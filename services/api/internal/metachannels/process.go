@@ -275,7 +275,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			// One bell notification when a chat starts waiting, not one per message.
 			// A button tap answers a template (the order confirmation): its own notice says what happened.
 			if err == nil && unread == 1 && m.kind != "button" && m.kind != "interactive" {
-				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, m.text, "/messages", "msg:"+m.messageID)
+				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, m.text, "/messages?c="+convID.String(), "msg:"+m.messageID)
 			}
 		}
 		if err != nil {

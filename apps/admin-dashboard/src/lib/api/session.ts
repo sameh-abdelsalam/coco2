@@ -42,6 +42,16 @@ const openFreshHome = (notice?: string) => {
   window.location.replace(import.meta.env.BASE_URL);
 };
 
+// The dashboard's other tabs follow a sign-out or a new sign-in: each holds its own token in memory,
+// so without this a tab left open keeps showing, and renewing, the account that signed out.
+const otherTabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('coco-session');
+if (otherTabs)
+  otherTabs.onmessage = () => {
+    tokenStore.set(null);
+    forgetSeen();
+    openFreshHome();
+  };
+
 /** The confirmation left by the step that opened the page fresh (sign-out, new store), once. */
 export function takeNotice(): string | null {
   try {
@@ -105,6 +115,7 @@ export async function logOut(notice = 'تم تسجيل الخروج') {
   tokenStore.set(null);
   await api('POST', '/auth/logout').catch(() => undefined);
   forgetSeen(); // the kept answers leave with the account, also from the tab's storage
+  otherTabs?.postMessage('changed');
   openFreshHome(notice);
 }
 
@@ -116,6 +127,7 @@ export async function logOut(notice = 'تم تسجيل الخروج') {
 export async function signIn(phone: string, password: string) {
   await api('POST', '/auth/login', { phone: normalizePhone(phone), password });
   forgetSeen();
+  otherTabs?.postMessage('changed');
   openFreshHome();
 }
 
@@ -147,6 +159,7 @@ export async function verifySignup(phone: string, code: string) {
   const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { phone: normalizePhone(phone), code: code.trim() });
   tokenStore.set(res.token);
   forgetSeen();
+  otherTabs?.postMessage('changed');
   openFreshHome('تم إنشاء متجرك');
 }
 

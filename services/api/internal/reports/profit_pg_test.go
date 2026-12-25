@@ -97,6 +97,12 @@ func TestProfit(t *testing.T) {
 			VALUES ($1, $2::uuid, 'ساعة', 1, 50000, 'good')`, tid, rc); err != nil {
 			return err
 		}
+		// a: a return whose refund is still owed: 50000 paid less the customer's 3000 share.
+		if _, err := tx.Exec(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone, governorate,
+			fault_by, customer_share_piasters, paid_by_customer_piasters, status, money_status, case_date) VALUES ($1, 'return', $2::uuid, 'y', 'عميل',
+			'01012345678', 'القاهرة', 'customer', 3000, 50000, 'awaiting', 'refund_pending', '2026-01-01')`, tid, a); err != nil {
+			return err
+		}
 		today := time.Now().Add(-24 * time.Hour).Format("2006-01-02")
 		if _, err := tx.Exec(ctx, `INSERT INTO damaged_items (tenant_id, product_name, quantity, unit_cost_piasters, source, item_date, status)
 			VALUES ($1, 'ساعة', 1, 30000, 'warehouse', $2, 'written_off'), ($1, 'ساعة', 1, 30000, 'warehouse', $2, 'pending'),
@@ -136,6 +142,9 @@ func TestProfit(t *testing.T) {
 	// and a piece lost in shipping is the goods of its lost order (never twice).
 	if got.Damaged != 30000 || got.DamagedPending != 30000 {
 		t.Fatalf("damaged: %v pending %v", got.Damaged, got.DamagedPending)
+	}
+	if got.RefundsPending != 47000 {
+		t.Fatalf("refunds pending: %v", got.RefundsPending)
 	}
 	if got.Costs != 58000+13000+3000+2000+30000 || got.Net != 152000-got.Costs {
 		t.Fatalf("totals: costs %v net %v", got.Costs, got.Net)

@@ -192,5 +192,5 @@ export const PRODUCT_IMPORT: ImportSpec<ImportedProduct> = {
     }
     return notes.length ? { note: notes.join(' ') } : undefined;
   },
-  noun: 'منتج',
+  noun: 'product',
 };

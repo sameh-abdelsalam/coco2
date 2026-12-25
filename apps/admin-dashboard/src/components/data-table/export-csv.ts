@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { notify } from '@/lib/notify';
 import writeXlsxFile from 'write-excel-file/browser';
 import { chooseExportColumns } from '@/components/common/ExportColumnsPrompt';
@@ -48,7 +49,7 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
   document.body.appendChild(a);
   a.click();
   a.remove();
-  notify.success(`تم تصدير ${rows.length} صف`, { description: a.download });
+  notify.success(`تم تصدير ${countWords(rows.length, 'row', true)}`, { description: a.download });
   // Revoking in the same moment as the click can cancel the download in some browsers.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,3 +1,5 @@
+import { canEdit, canStep } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import React, { useRef, useState } from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -66,7 +68,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <td className="py-3 px-1.5 align-middle font-bold text-[var(--c-text)] whitespace-nowrap">{typeLabel(c.type)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('items')} onClick={() => onToggle('items')} title="عرض القطع">
-            <span className="font-bold text-[var(--c-text)]">{pieces} قطعة</span>
+            <span className="font-bold text-[var(--c-text)]">{countWords(pieces, 'piece')}</span>
             {damaged > 0 && <span className="text-[10px] font-bold text-rose-600">({damaged} تالف)</span>}
           </AccordionCell>
         </td>
@@ -90,15 +92,17 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         </td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              title="تعديل"
-              aria-label={`تعديل ${c.orderNumber}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('returns') && (
+              <button
+                type="button"
+                onClick={onEdit}
+                title="تعديل"
+                aria-label={`تعديل ${c.orderNumber}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
             {c.orderId && (
               <button
                 type="button"
@@ -110,15 +114,17 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 <Eye className="w-3.5 h-3.5" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onDelete}
-              title="حذف"
-              aria-label={`حذف ${c.orderNumber}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            {canEdit('returns') && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title="حذف"
+                aria-label={`حذف ${c.orderNumber}`}
+                className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </td>
       </tr>
@@ -161,7 +167,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 {moneyOf(c.moneyStatus).label}
                 {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
               </span>
-              {c.moneyStatus === 'refund_pending' && (
+              {c.moneyStatus === 'refund_pending' && canStep('refund') && (
                 <button
                   type="button"
                   onClick={() => onMoney('refund')}
@@ -170,7 +176,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                   رد المبلغ للعميل
                 </button>
               )}
-              {c.moneyStatus === 'collect_pending' && (
+              {c.moneyStatus === 'collect_pending' && canEdit('returns') && (
                 <>
                   <button
                     type="button"
@@ -224,6 +230,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               // Once the pieces arrived and were checked, they cannot go back to "with the customer".
               options={c.received ? RETURN_STATUSES.filter((s) => s.id === 'received' || s.id === 'closed') : RETURN_STATUSES}
               value={c.status}
+              disabled={!canEdit('returns')}
               onChange={(id) => {
                 const to = id as ReturnStatus;
                 if (!c.received && (to === 'received' || to === 'closed')) onInspect(to);

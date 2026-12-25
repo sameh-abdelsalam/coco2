@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/customers"
-	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/events"
 )
 
@@ -274,18 +273,16 @@ func stepDropDuplicate(s *step, _ ActionInput) error {
 	return s.dropHeld(reviewDuplicate, "طلب مكرر")
 }
 
-// dropHeld cancels a held order and gives its discount code its use back.
+// dropHeld cancels a held order.
 func (s *step) dropHeld(state, reason string) error {
 	if err := stepCancel(s, ActionInput{Reason: reason}); err != nil {
 		return err
 	}
 	s.endReview(state)
 	// Its cart was neither abandoned nor recovered.
-	if _, err := s.tx.Exec(s.ctx, `DELETE FROM abandoned_carts a USING storefront_carts c WHERE a.tenant_id = $1 AND c.tenant_id = $1
-		AND a.cart_id = c.id AND c.order_id = coco_uuid($2)`, s.tid, s.order.ID); err != nil {
-		return err
-	}
-	return discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, -1)
+	_, err := s.tx.Exec(s.ctx, `DELETE FROM abandoned_carts a USING storefront_carts c WHERE a.tenant_id = $1 AND c.tenant_id = $1
+		AND a.cart_id = c.id AND c.order_id = coco_uuid($2)`, s.tid, s.order.ID)
+	return err
 }
 
 func (s *step) endReview(state string) {
@@ -295,12 +292,10 @@ func (s *step) endReview(state string) {
 }
 
 // reopenReview: a dropped order opened again is a real order from now on.
-func (s *step) reopenReview() error {
-	if r := s.order.Review; r == nil || (r.State != reviewFake && r.State != reviewDuplicate) {
-		return nil
+func (s *step) reopenReview() {
+	if r := s.order.Review; r != nil && (r.State == reviewFake || r.State == reviewDuplicate) {
+		s.endReview(reviewReleased)
 	}
-	s.endReview(reviewReleased)
-	return discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, 1)
 }
 
 // releaseDue lets the held orders nobody touched go on, once their time ends.

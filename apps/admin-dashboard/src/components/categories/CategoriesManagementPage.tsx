@@ -1,3 +1,5 @@
+import { canEdit } from '@/lib/permissions';
+import { countWords } from '@/lib/count-words';
 import { CatalogTabs } from '@/components/products/CatalogTabs';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
@@ -84,7 +86,7 @@ export const CategoriesManagementPage: React.FC = () => {
       variant: 'primary',
       onRun: () => exportToCsv(selection.selectedRows, csvColumns, `categories-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
+    { id: 'delete', hidden: !canEdit('categories'), label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
     {
@@ -105,7 +107,7 @@ export const CategoriesManagementPage: React.FC = () => {
         search={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم الفئة أو الرابط..."
-        primaryAction={{ label: 'إضافة فئة', icon: Plus, onClick: () => navigate('/categories/new') }}
+        primaryAction={canEdit('categories') ? { label: 'إضافة فئة', icon: Plus, onClick: () => navigate('/categories/new') } : undefined}
       />
 
       {/* Filters card */}
@@ -196,17 +198,18 @@ export const CategoriesManagementPage: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} فئة`}
+        title={`حذف ${countWords(selection.count, 'category', true)}`}
         description={
           <>
-            سيتم حذف {selection.count} فئة نهائياً، وتنتقل منتجاتها ({selectedProductsCount} منتج) إلى «بدون تصنيف». لا يمكن التراجع عن هذا الإجراء.
+            سيتم حذف {countWords(selection.count, 'category', true)} نهائياً، وتنتقل منتجاتها ({countWords(selectedProductsCount, 'product', true)}) إلى «بدون تصنيف». لا يمكن
+            التراجع عن هذا الإجراء.
           </>
         }
-        confirmLabel={`حذف ${selection.count} فئة`}
+        confirmLabel={`حذف ${countWords(selection.count, 'category', true)}`}
         doneMessage={false}
         onConfirm={() => {
           const count = selection.count;
-          void deleteCategories([...selection.selectedIds]).then((error) => (error ? reportFailure(error) : notify.success(`تم حذف ${count} فئة`)));
+          void deleteCategories([...selection.selectedIds]).then((error) => (error ? reportFailure(error) : notify.success(`تم حذف ${countWords(count, 'category', true)}`)));
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -219,7 +222,8 @@ export const CategoriesManagementPage: React.FC = () => {
         title={`حذف ${deleting?.name ?? ''}`}
         description={
           <>
-            سيتم حذف الفئة {deleting?.name} نهائياً، وتنتقل منتجاتها ({deleting ? productsOf(deleting).length : 0} منتج) إلى «بدون تصنيف». لا يمكن التراجع عن هذا الإجراء.
+            سيتم حذف الفئة {deleting?.name} نهائياً، وتنتقل منتجاتها ({countWords(deleting ? productsOf(deleting).length : 0, 'product')}) إلى «بدون تصنيف». لا يمكن التراجع عن هذا
+            الإجراء.
           </>
         }
         confirmLabel="حذف الفئة"

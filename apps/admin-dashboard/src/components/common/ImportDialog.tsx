@@ -1,3 +1,4 @@
+import { countWords, type CountedWord } from '@/lib/count-words';
 import { SearchSelect } from './SearchSelect';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Download, FileUp, X } from 'lucide-react';
@@ -41,7 +42,7 @@ export interface ImportSpec<T> {
    */
   saveAll?: (values: T[]) => Promise<string | undefined>;
   /** Word for the items in messages, for example "منتج". */
-  noun: string;
+  noun: CountedWord;
   /**
    * Other column names merchants and companies use for each header (flexible import plan): any
    * file whose columns can be matched is read, whatever their order or names.
@@ -204,7 +205,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
           error = await saveAll(valid.map((r) => r.value as T));
         } catch (e) {
           error = errorMessage(e);
-          notify.error(`تعذّر حفظ ${valid.length} ${spec.noun}`, { description: error });
+          notify.error(`تعذّر حفظ ${countWords(valid.length, spec.noun, true)}`, { description: error });
         }
         const saved = error ? 0 : valid.length;
         setPhase({ kind: 'done', saved, failed: error ? [{ line: 0, label: spec.title, error }] : [] });
@@ -214,7 +215,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       if (!save) {
         const failed = valid.map((r) => ({ ...r, error: 'لا توجد طريقة لحفظ هذه الصفوف.' }));
         setPhase({ kind: 'done', saved: 0, failed });
-        notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+        notify.error(`تعذّر حفظ ${countWords(failed.length, spec.noun, true)}`, { description: 'التفاصيل في نافذة الاستيراد.' });
         return;
       }
       for (let i = 0; i < valid.length; i++) {
@@ -225,8 +226,8 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       }
       const saved = valid.length - failed.length;
       setPhase({ kind: 'done', saved, failed, notes });
-      if (saved) notify.success(`تم استيراد ${saved} ${spec.noun}`);
-      if (failed.length) notify.error(`تعذّر حفظ ${failed.length} ${spec.noun}`, { description: 'التفاصيل في نافذة الاستيراد.' });
+      if (saved) notify.success(`تم استيراد ${countWords(saved, spec.noun, true)}`);
+      if (failed.length) notify.error(`تعذّر حفظ ${countWords(failed.length, spec.noun, true)}`, { description: 'التفاصيل في نافذة الاستيراد.' });
     } finally {
       runningRef.current = false;
     }
@@ -382,7 +383,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
         {phase.kind === 'done' && (
           <>
             <p className="text-xs text-[var(--c-text)]">
-              تم حفظ {phase.saved} {spec.noun}.{phase.failed.length > 0 && ` تعذّر حفظ ${phase.failed.length}:`}
+              تم حفظ {countWords(phase.saved, spec.noun, true)}.{phase.failed.length > 0 && ` تعذّر حفظ ${phase.failed.length}:`}
             </p>
             {phase.failed.length > 0 && rowsList(phase.failed)}
             {!!phase.notes?.length && (
@@ -444,7 +445,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
             disabled={closing || !phase.rows.some(ready)}
             className={`${btn} bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]`}
           >
-            حفظ {phase.rows.filter(ready).length} {spec.noun}
+            حفظ {countWords(phase.rows.filter(ready).length, spec.noun, true)}
           </button>
         )}
         {phase.kind === 'done' && (

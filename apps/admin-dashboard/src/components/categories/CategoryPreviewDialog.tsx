@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { X } from 'lucide-react';
 import { cn } from 'cn';
@@ -55,7 +56,7 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
             <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[var(--c-brand-soft)] border border-[var(--c-line)] text-center">
               <div>
                 <span className="text-[var(--c-text-2)] block">المنتجات</span>
-                <span className="font-bold text-[var(--c-text)] block mt-0.5">{productsCount(shown)} منتج</span>
+                <span className="font-bold text-[var(--c-text)] block mt-0.5">{countWords(productsCount(shown), 'product')}</span>
               </div>
               <div>
                 <span className="text-[var(--c-text-2)] block">الحالة</span>

@@ -33,9 +33,8 @@ const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
 /** The box that fills the place of a card while its figures load or fail. */
 const loadingBox = 'motion-enter bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-4 sm:p-5';
 
-/** Overview: the cards and figures of a period, counted on the server, and the newest orders. */
-function OverviewTab() {
-  const navigate = useNavigate();
+/** The figures of a period, counted on the server; only for who may see the reports. */
+function OverviewFigures() {
   const period = useReportPeriod('last_30_days');
   const overview = useOverview(period.from, period.to);
   const profit = useProfit(period.from, period.to);
@@ -43,12 +42,8 @@ function OverviewTab() {
   // A failed period shows its reason, never the figures of the period asked before it.
   const { error } = overview;
   const data = error ? null : overview.data;
-  // The six newest orders as the server has them now (newest first, live names and statuses), not
-  // whatever the cache holds (third live review, F-5 and H-8).
-  const { rows } = useOrdersPage('limit=6', '');
-  const orders = rows.map(toLiveOrder);
   return (
-    <div className="space-y-3">
+    <>
       <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>
       {!data ? (
         <div className={cn(loadingBox, 'flex items-center justify-center py-10 text-xs text-[var(--c-text-2)]')}>{error || <DotsSpinner />}</div>
@@ -60,7 +55,26 @@ function OverviewTab() {
           <OverviewMetrics metrics={homeMetrics(data, period.label)} periodLabel={period.label} />
         </>
       )}
-      <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />
+    </>
+  );
+}
+
+/** The six newest orders. */
+function NewestOrders() {
+  const navigate = useNavigate();
+  // The six newest orders as the server has them now (newest first, live names and statuses), not
+  // whatever the cache holds (third live review, F-5 and H-8).
+  const { rows } = useOrdersPage('limit=6', '');
+  const orders = rows.map(toLiveOrder);
+  return <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />;
+}
+
+/** Overview: what this member may see of the figures, the newest orders and the ads. */
+function OverviewTab() {
+  return (
+    <div className="space-y-3">
+      {can('reports.view') && <OverviewFigures />}
+      {can('orders.view') && <NewestOrders />}
       {can('ads.manage') && <AdTrackingCard rows={3} />}
     </div>
   );
@@ -111,7 +125,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
     <>
       <div className="flex items-center justify-between gap-3 bg-[var(--c-surface)] p-2 rounded-surface border border-[var(--c-line)] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
-          {TABS.filter((t) => t.id !== 'tracking' || can('ads.manage')).map((t) => (
+          {TABS.filter((t) => t.id === 'overview' || can(t.id === 'tracking' ? 'ads.manage' : 'reports.view')).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -137,10 +151,10 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
       </div>
 
       {homeSubTab === 'overview' && <OverviewTab />}
-      {homeSubTab === 'reports' && <ReportsPanel />}
-      {homeSubTab === 'money' && <MoneyPanel />}
+      {homeSubTab === 'reports' && can('reports.view') && <ReportsPanel />}
+      {homeSubTab === 'money' && can('reports.view') && <MoneyPanel />}
       {homeSubTab === 'tracking' && can('ads.manage') && <AdTrackingCard rows={20} />}
-      {homeSubTab === 'shipping' && <ShippingTab />}
+      {homeSubTab === 'shipping' && can('reports.view') && <ShippingTab />}
     </>
   );
 }

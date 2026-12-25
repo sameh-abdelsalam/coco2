@@ -1,3 +1,4 @@
+import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -69,7 +70,7 @@ export const DiscountsManagementPage: React.FC = () => {
   const setActiveFor = (ids: Set<string>, active: boolean) =>
     setDiscountsActive([...ids], active).then((error) => {
       if (error) return reportFailure(error);
-      notify.success(active ? `تم تفعيل ${ids.size} كود` : `تم إيقاف ${ids.size} كود`);
+      notify.success(active ? `تم تفعيل ${countWords(ids.size, 'code', true)}` : `تم إيقاف ${countWords(ids.size, 'code', true)}`);
     });
   // A delete says it is done only after the server deleted (the dialog's own message came first).
   const removeCodes = (ids: string[], done: string) =>
@@ -203,12 +204,12 @@ export const DiscountsManagementPage: React.FC = () => {
       <ConfirmDialog
         open={confirmBulkDelete}
         destructive
-        title={`حذف ${selection.count} كود خصم`}
-        description={<>سيتم حذف {selection.count} كود خصم نهائياً، ولن يتمكن العملاء من استخدامها. لا يمكن التراجع عن هذا الإجراء.</>}
-        confirmLabel={`حذف ${selection.count} كود`}
+        title={`حذف ${countWords(selection.count, 'code', true)}`}
+        description={<>سيتم حذف {countWords(selection.count, 'code', true)} نهائياً، ولن يتمكن العملاء من استخدامها. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel={`حذف ${countWords(selection.count, 'code', true)}`}
         doneMessage={false}
         onConfirm={() => {
-          removeCodes([...selection.selectedIds], `تم حذف ${selection.count} كود`);
+          removeCodes([...selection.selectedIds], `تم حذف ${countWords(selection.count, 'code', true)}`);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
