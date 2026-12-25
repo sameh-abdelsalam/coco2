@@ -692,6 +692,7 @@ input::-ms-clear {
     padding-bottom: 2.125rem;
   }
   .data-table > tbody > tr > td[data-cell='pick']:has(+ td[data-cell='picture']) {
+    z-index: 1; /* above the picture's own space, or a tap never reaches it */
     margin-top: 3.625rem;
     justify-self: center;
   }

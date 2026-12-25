@@ -168,6 +168,12 @@ test('the dashboard works from a phone', async ({ page }) => {
   await expect(page).toHaveURL(/\/orders\/[^/]+$/);
   await page.waitForTimeout(1000);
   found.push(...(await tooWide(page, 'one order')), ...(await tables(page, 'one order')));
+  // A product has a picture too: its tick, under the picture, is still reached by a finger.
+  await page.goto('/products');
+  const tick = page.locator('.data-table > tbody td[data-cell="pick"] input').first();
+  await tick.check({ timeout: 20_000 });
+  await expect(tick).toBeChecked();
+  await page.getByRole('button', { name: ar('إغلاق الشريط') }).click();
   // The phone's back button leaves the page with the menu closed.
   await page.locator('header [data-sidebar="trigger"]').click();
   await expect(menu).toBeVisible();
