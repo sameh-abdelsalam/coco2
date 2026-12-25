@@ -56,7 +56,7 @@ func TestOffAndError(t *testing.T) {
 
 func TestDay(t *testing.T) {
 	// 2027-12-08 23:30 UTC is Thursday 2027-12-09 01:30 in Cairo.
-	if got := Day(time.Date(2027, 12, 8, 23, 30, 0, 0, time.UTC)); got != "يوم الخميس 2027/12/09" {
+	if got := Day(time.Date(2027, 12, 8, 23, 30, 0, 0, time.UTC)); got != "يوم الخميس 09/12/2027" {
 		t.Fatalf("Day = %q", got)
 	}
 }
