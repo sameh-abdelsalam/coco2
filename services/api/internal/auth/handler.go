@@ -175,13 +175,16 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := h.store.FindUserByID(r.Context(), tid, uid)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w) // a database error must not sign the user out
+		return
+	}
 	if err != nil || !u.Active {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، يرجى تسجيل الدخول مجددًا.", nil)
 		return
 	}
 	// A sign-in older than the last password change gets no new token.
-	if staleSession(r.Context(), h.store, c, tid) {
-		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+	if refuseStale(w, r, h.store, c, tid) {
 		return
 	}
 	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name, Web: c.Web}, h.jwtTTL, time.Now())
@@ -202,14 +205,17 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := h.store.FindUserByID(r.Context(), tid, uid)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w) // a database error must not sign the user out
+		return
+	}
 	if err != nil {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
 		return
 	}
 	// A stopped member is signed out at once, as on every admin route (audit A9), and so is a
 	// sign-in older than the last password change.
-	if staleSession(r.Context(), h.store, c, tid) {
-		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+	if refuseStale(w, r, h.store, c, tid) {
 		return
 	}
 	if !u.Active {
