@@ -1,3 +1,4 @@
+import { NO_PHONE } from '@/lib/coco-pay';
 import { countWords } from '@/lib/count-words';
 import React from 'react';
 import { CircleDollarSign, Clock, Plus, Smartphone, Trash2, WalletCards } from 'lucide-react';
@@ -14,7 +15,6 @@ import { Field, FieldError, UnitInput, addRowBtnCls, inputCls, type FieldErrors 
 import { SettingsStep } from '@/components/common/SettingsSteps';
 import { StatusNote } from '@/components/data-table/status-note';
 
-const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف بتطبيق CoCo Pay وإكمال إعداده (بطاقة الهواتف أسفل الصفحة).';
 const MODES = { full: 'قيمة الطلب كاملة', deposit: 'دفع جزئي', choice: 'يختار العميل' };
 
 const num = (s: string) => (s === '' ? undefined : Number(s));

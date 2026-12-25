@@ -152,7 +152,8 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 
 // Uninstall turns an app off and clears its settings. A shipping method is uninstalled only when
 // everything is closed: no order being prepared or on its way, and a company account with no
-// money and no debt (owner, 2026-12-01).
+// money and no debt (owner, 2026-12-01). A transfer channel is uninstalled only when no order waits
+// for a transfer: its pay page would lose the number to send to.
 func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
 	open := 0
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -174,6 +175,17 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 			// 2026-12-01: settle everything first).
 			if accountOpen(it.Settings.Billing) {
 				return ErrAccountOpen
+			}
+		}
+		if id == "vodafone_cash" || id == "instapay" {
+			if err := tx.QueryRow(ctx,
+				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('awaiting', 'checking')`,
+				tid,
+			).Scan(&open); err != nil {
+				return err
+			}
+			if open > 0 {
+				return ErrOpenTransfers
 			}
 		}
 		_, err := tx.Exec(ctx,
@@ -305,6 +317,9 @@ func (s *PGStore) AddCompany(ctx context.Context, tid uuid.UUID, name string) (I
 
 // ErrOpenShipments is a company that still has orders being prepared or on their way.
 var ErrOpenShipments = errors.New("open shipments")
+
+// ErrOpenTransfers is a transfer channel while orders wait for a transfer.
+var ErrOpenTransfers = errors.New("open transfers")
 
 // DeleteCompany removes a shipping company the merchant added. Past orders keep its name as
 // text; a company with orders still being prepared or on their way is kept.

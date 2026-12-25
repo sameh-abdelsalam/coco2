@@ -330,6 +330,10 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
   when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
   The server still keeps each channel as its own app.
+  CoCo Pay is a feature apart (owner 2026-12-26, `CocoPayStart.tsx`): its card says «تركيب» until installed; installing
+  leaves both channels off; its page then shows the start steps marked from the store itself (`startSteps`: number, phone
+  linked, app set up, on, a trial transfer), gone once all are done. The card's switch turns it on only with a phone ready.
+  «إزالة CoCo Pay» at the page's end clears both channels, keeps past transfers, and is refused while an order waits for one.
 - Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,
   stop or restart, new password, and the team's performance in a period.
 

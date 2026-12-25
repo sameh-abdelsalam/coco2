@@ -90,6 +90,10 @@ func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "conflict", "لدى هذه الطريقة "+strconv.Itoa(open)+" طلب قيد التجهيز أو الشحن. انقلها إلى جهة أخرى أو انتظر وصولها، ثم ألغِ التثبيت.", nil)
 		return
 	}
+	if errors.Is(err, ErrOpenTransfers) {
+		httpx.Error(w, http.StatusConflict, "conflict", "عدد الطلبات التي تنتظر تحويلًا الآن: "+strconv.Itoa(open)+". انتظر وصول التحويل أو انتهاء مهلته، ثم أزل CoCo Pay.", nil)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
