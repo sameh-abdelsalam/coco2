@@ -35,7 +35,7 @@ src/
 
 | File | What it is for |
 | --- | --- |
-| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `appId`, `settingsTab` |
+| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `detailsId`, `appId`, `tab` |
 | `use-presence.ts` | Keeps a non-Radix dialog mounted while it fades out, and keeps its last content |
 | `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
 | `use-document-title.ts` | Names the browser tab after the page shown |
@@ -213,7 +213,7 @@ Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navi
 save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab). Ads and order
 confirmation left Settings on 2026-12-06: `components/ads/AdsPage.tsx` composes the ads cards per page,
 and `components/confirmation/ConfirmationPage.tsx` renders `ConfirmationSettings.tsx` (cards in
-`settings/confirmation/`: `ChooseWayCard` from `common/`, `LinkNumberCard`, `OfficialConfirmCard`,
+`settings/confirmation/`: `LinkNumberCard`, `OfficialConfirmCard`,
 `MetaPricesBox`, `ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared
 `confirmation-parts`, `confirm-ways`). Both use the settings draft and one save per container from
 `lib/settings-draft.ts`. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
@@ -270,6 +270,6 @@ Example: a "suppliers" module.
    `docs/02_REQUIREMENTS.md` and `docs/07_CURRENT_STATE.md` in the same pull request.
 
 A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
-An app-store style page (like payments and shipping) reuses `AppStorePage` from
-`components/payments/PaymentAppsPage.tsx` and its data in `integrations-store.ts`.
+A page of method cards (like payments and shipping) follows `components/payments/PaymentAppsPage.tsx`, its data in
+`integrations-store.ts`.
 

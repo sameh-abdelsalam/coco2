@@ -1,7 +1,7 @@
 # 10. Server access and what runs there
 
-Last checked line by line on 2026-12-21 ("Server review" at the end). The access files were copied once from the owner's older
-project; nothing else (code, setup, conventions) is taken from it.
+What is on the server and how to reach it, read on the server itself on 2026-12-25. When something breaks:
+`12_TROUBLESHOOTING.md`.
 
 ## Where the access lives
 
@@ -22,21 +22,14 @@ need `sudo`.
 
 - Never write the server address, the key, passwords or tokens in chat, docs or logs. The address is
   only in `ssh_config`.
-- Reading and checking on the server is free; any change (install, restart, config, delete, deploy)
-  needs the owner's yes first.
+- Reading is free. For a change a task needs (owner, 2026-12-07): say first what will be done, keep a copy of the old file, then do it. Deleting data always needs the owner's yes.
 - If the key is lost, stop and tell the owner; never ask for a password in chat.
-- Before real orders: off-server backups with a tested restore, and monitoring with alerts (see
-  "Starting on one server" in `01_ARCHITECTURE.md`). Set up: see "Backups and monitoring" below.
 
 ## The server
 
-Load test (2026-12-09, `tools/loadtest`, `docs/17`): PostgreSQL cluster `18/load` on port 5440 (starts by hand only, `start.conf` manual since 2026-12-13, stopped when not in use: `sudo pg_ctlcluster 18 load start`), files, env and Go in `/opt/coco-loadtest`; the test API runs as `coco-load-api` (systemd-run) on 127.0.0.1:8095.
-
-
-Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
-owner's request and set up for CoCo Orders by `deploy/server-setup.sh` (safe to re-run:
-`ssh -F "D:/koko/.access/ssh_config" coco-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
-Node.js or PHP on it: everything is built on the developer machine and uploaded.
+Contabo VPS, Ubuntu 26.04 LTS, 6 processors, 11 GB memory, 96 GB disk (15% used). Set up by `deploy/server-setup.sh`
+(safe to re-run: `ssh -F "D:/koko/.access/ssh_config" coco-vps 'sudo bash -s' < deploy/server-setup.sh`). Nothing is
+built on it: GitHub builds and uploads. Clock: Cairo.
 
 | Piece | Details |
 | --- | --- |
@@ -76,10 +69,10 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
   own domains. Port 80 sends `/.well-known/acme-challenge/` to the API and the rest to https; port 443
   reads the certificate named after the host from `/var/lib/coco/certs` (written by coco-worker,
   `CERT_DIR`; nginx is in the `coco` group to read it) and serves the store build at the root.
-- Backups of earlier site files: `/etc/nginx/sites-available/coco.bak-before-store`,
-  `coco.bak-before-web` and `coco.bak-before-cocoorders`.
-
-- Server name (checked 2026-12-12): hostname `mail.cocoorders.com`, the same as reverse DNS and mail.
+- Limits: `worker_connections 16384`, `worker_rlimit_nofile 65536`, `LimitNOFILE=65536`; `max_fails=0` on both APIs, so a
+  restarting one is never banned.
+- The platform panel's path is set only in `/etc/nginx/snippets/coco-platform.conf` (kept out of git; ask the owner).
+- Server name: hostname `mail.cocoorders.com`, the same as reverse DNS and mail.
 ### Cloudflare in front (2026-12-20, owner's go-ahead)
 
 - Proxied (orange): `cocoorders.com`, `www`, `dashboard`, `*` (store subdomains). DNS only on purpose:
@@ -106,22 +99,6 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 - Tokens: `.access/cloudflare.env` (DNS only, certbot); `.access/cloudflare-setup.env` (every zone
   permission on `cocoorders.com`, made 2026-12-20, expires 2026-12-27; the owner replaces it).
 
-### Domain move (2026-11-30, owner's go-ahead)
-
-CoCo Orders moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
-`coco-domains`, which has no certificate for them). What changed on the server:
-- Certbot (webroot `/var/www/html`): certificates `cocoorders.com` (with www) and
-  `dashboard.cocoorders.com`. The old `kokoorders.online` certificates, zone and DKIM keys were removed 2026-12-07.
-- nginx site `coco`: every `kokoorders.online` name replaced by `cocoorders.com`.
-- `/etc/coco/coco.env`: `MAIL_FROM=no-reply@cocoorders.com`, `BASE_DOMAIN=cocoorders.com`, plus
-  `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` with the same values (redundant since #132 was deployed).
-- OpenDKIM: `Domain cocoorders.com`, key copied to `/etc/opendkim/keys/cocoorders.com/` (same key as
-  before, selector `mail`); the old key folder is still there.
-- Postfix: `myhostname mail.cocoorders.com`, `mydomain` and `myorigin` `cocoorders.com`;
-  `/etc/mailname` `mail.cocoorders.com`.
-What is left (CoCo Pay build, merchant records, Zoho, dropping the old zone): `07_CURRENT_STATE.md`
-section 9.
-
 ## Releases (what runs now)
 
 | What | Where the running commit is written | Now |
@@ -133,26 +110,19 @@ section 9.
 Release history is the list of merged pull requests (each merge into `main` is deployed). The API runs
 every migration in `services/api/migrations` at start.
 
-Leftovers no longer served (checked 2026-12-07): `/var/www/coco/store`, `store.old`, `store.RELEASE`
-(the earlier one-store deploy) and `/opt/coco/bin/coco-worker.broken` (2026-12-01).
+## Deploy
 
-## Deploy (owner's yes each time, from `D:/koko` in Git Bash)
+A merge into `main` is the way to deploy. By hand, from `D:/koko` in Git Bash and with the owner's yes, only when the
+GitHub deploy is off:
 
-- `bash deploy/deploy-api.sh [commit]`: builds API, worker and dashboard from one commit in a clean
-  copy (uncommitted work is never shipped), uploads, keeps `.old` and `dashboard.old`, restarts, health
-- `.github/workflows/deploy.yml` keeps the previous releases' `assets/` files (dashboard, platform panel, store) next to the new ones for 7 days (`keep_assets`), so a tab opened before a deploy still finds its page files and never reloads to a white screen (owner 2026-12-10).
-  check, writes `/opt/coco/RELEASE`.
-- `bash deploy/deploy-storefront.sh`: builds the store for `/store/` and copies the intro page into
-  `/var/www/coco/web` (previous upload kept as `web.old`). The font comes from an npm package inside
-  the build (`docs/14` section 3).
-- `bash deploy/deploy-coco-done.sh`: builds CoCo Done, uploads, restarts, health check.
-- Deploys never collide (2026-12-02, root cause found): GitHub deploys every merge into `main` again
-  (Actions work since 2026-12-01), and each time a deploy by hand ran too, both wrote the same file
-  names and broke the API or worker twice. Now each deploy (GitHub or `deploy-api.sh`) uploads into
-  its own folder `/tmp/coco-deploy-<run>`, checks every file byte for byte, and switches under one
-  server lock (`flock /tmp/coco-deploy.lock`); `deploy-api.sh` also refuses while a GitHub deploy
-  runs, keeps its local lock `.build/deploy-api.lock`, and is only for when the GitHub deploy is off.
-  A merge into `main` is the normal way to deploy.
+- `bash deploy/deploy-api.sh [commit]`: API, worker and dashboard from one commit in a clean copy; refuses while a GitHub
+  deploy runs.
+- `bash deploy/deploy-storefront.sh`: the store and the intro site into `/var/www/coco/web`.
+- `bash deploy/deploy-coco-done.sh`: CoCo Done.
+
+Every deploy uploads into its own folder, checks each file byte for byte and switches under one server lock
+(`/tmp/coco-deploy.lock`); the release before stays as `.old`. The older releases' `assets/` stay 7 days
+(`keep_assets`), so a tab opened before a deploy still finds its files.
 
 ### Automatic deploy from GitHub (owner, 2026-11-27)
 
@@ -232,83 +202,25 @@ New stores sign up at the dashboard (`?signup=1`) with a 6-digit code emailed th
 Postfix (`/api/v1/auth/signup/start` and `/verify`: 10 minutes, 5 tries, limits per client and per
 email). The old open `/api/v1/auth/register` route is gone.
 
-## Wipe of all stores (2026-12-01, owner's yes)
+## Changes from a fresh install
 
-Every store and account was deleted on the owner's word ("الكل ع السيرفر الحقيقي"): 10 stores, 20
-accounts, 27 orders, 11 products, 21 customers (`TRUNCATE tenants CASCADE`), and the linked WhatsApp
-phone of the deleted store (`wa_sessions` and the `whatsmeow_*` tables, CoCo Done restarted).
-Kept: `schema_migrations`, `acme_account` (certificates), product images in R2 (now unused). A full
-`pg_dump` taken right before is on the owner's computer at `D:/koko-backups/coco-before-wipe-20261201.dump`
-(outside git; it holds secrets) and on the server at `/tmp/coco-before-wipe-20261201.dump`; it was
-restored into a throwaway database with the same counts before the wipe.
+Settings that `server-setup.sh` alone would not explain, and where the file before each one is.
 
-## Wipe of all stores (2026-12-10, owner's yes)
-
-Every store and account deleted again on the owner's word; only the platform admin is left.
-Backup right before (checked with `pg_restore -l`): `/var/backups/before-delete-all-stores-20261210.dump`.
-
-## Live nginx checked against the code (2026-12-10)
-
-The live `/etc/nginx/sites-available/coco` had lost two lines of `deploy/server-setup.sh` in the
-rename: the platform panel include (`snippets/coco-platform*.conf`) and `location = /data-deletion`
-(the Meta data deletion page answered 404). Both re-added (backups `/etc/nginx/coco.bak-before-*`).
-The panel's path is set only in `/etc/nginx/snippets/coco-platform.conf` (owner's choice, kept out
-of git; ask the owner). Checked live: intro pages, `/robots.txt`, `/sitemap.xml`, `/healthz`,
-`dashboard.`, `<slug>.cocoorders.com`, `/m/`, `/pay/<ref>`, `stores.cocoorders.com` (custom domain
-target, resolves to the server).
-
-## Capacity settings (C9 and C10, 2026-12-10, owner: the current server for 10-20 merchants, up to 1,000 orders a second)
-
-- nginx: `worker_connections 16384`, `worker_rlimit_nofile 65536`, systemd `LimitNOFILE=65536`
-  (`/etc/systemd/system/nginx.service.d/nofile.conf`); API rate per visitor address `60r/s` (was 30; 100 since 2026-12-21) in
-  `/etc/nginx/conf.d/coco-http.conf`. Backups of the old files: `/etc/nginx/nginx.conf.bak-20261210-*`,
-  `/var/backups/coco-http.conf.bak-20261210-*`.
-- Kernel already `somaxconn 8192`, `tcp_max_syn_backlog 8192`; PostgreSQL `max_connections 200`
-  (3 programs x 24 connections), `idle_in_transaction_session_timeout 60s`.
-- Monitor (`deploy/ops/coco-monitor.sh`, every 5 minutes, mail to the owner) also warns on: memory under
-  10%, 15-minute load over 2 x cores, database connections over 80%, Redis memory over 80%, more than 50
-  server errors (over 5%) in the last 5,000 requests.
-- Restore test ran by hand 2026-12-10 after the rename (success); weekly on Fridays.
-
-## Server review (2026-12-21)
-
-Everything read on the server itself: system, users, SSH, firewall, units, nginx, PostgreSQL, Redis, logs, disk,
-certificates, backups, monitoring. Healthy: 99.5% idle, 0.9 of 11.9 GB memory, disk 15%, no failed unit, no server
-error to a visitor since 2026-12-10, PostgreSQL 99.98% from memory with no invalid index or bloat, weekly restore passes.
-
-Changed on the server (old files in `/root/server-pro-20261221`):
-
-| Change | Why | Undo |
+| Change | Why | Old copy |
 | --- | --- | --- |
-| `renewal-hooks/deploy/reload-nginx.sh` | two of three certificates renewed without nginx using the new one | delete the file |
-| `/etc/cron.hourly/free` and `fstrim` not executable | the host image emptied the disk cache every hour; `fstrim.timer` trims weekly | `chmod +x` |
-| nginx `max_fails=0`, limit 100 a second, burst 200 | a restarting API was banned 10 s while the other restarted; the limit now equals the repo | copy the two files back, `nginx -t`, reload |
-| updates at 03:45 | they ran 06:00 to 07:00 and restart nginx, PostgreSQL and Redis | delete `apt-daily-upgrade.timer.d/coco.conf`, `daemon-reload` |
+| Certificates' hook `reload-nginx.sh` | a renewed certificate was not used until a restart | `/root/server-pro-20261221` |
+| Host image's hourly `free` and `fstrim` off | they emptied the disk cache every hour; `fstrim.timer` trims weekly | same |
+| Updates at 03:45 | they restart nginx, PostgreSQL and Redis; the quietest hour | same |
 | `snapd`, `multipathd`, `open-iscsi`, `fwupd`, `motd-news.timer` off | nothing uses them | `systemctl enable --now <name>` |
-| new `coco-backup.sh` and `coco-monitor.sh` (`install-ops.sh`, after #225 and #227) | shorter backup, more settings in it, certificate check | copy the `coco-*.sh` and units back from the same folder, `daemon-reload` |
+| Script lock on the dashboard and the panel | only our own scripts run there | `/root/coco-nginx-before-script-lock-20251225`, `/root/coco-platform-before-csp-20251225.conf` |
+| Monitor also mails on a repeating error in the log | errors were only in the log | `/root/coco-monitor-before-20251225-2.sh` |
+| Staging site | see "Staging copy" | `/root/coco-nginx-before-staging-20251225.tgz` |
 
-Before and after, read on the live server with almost no visitors (after: nine minutes on 2026-12-21, 08:44 to 08:53, main `e0909553`):
+Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run everything
+with sudo (a user with only the deploy's commands is the tighter choice).
 
-| What | Before | After |
-| --- | --- | --- |
-| Database transactions a minute | 519 | 287 |
-| Database statements a minute | about 800 | 250 |
-| Processor busy | 0.5% (average since start) | 0.26% (these nine minutes) |
-| Hourly backup | 65 s | 2.3 s |
-| Requests failed during a deploy (drill on GitHub) | 164 of 1308 | 0 of 1286 |
-
-Both live deploys that day: no 5xx and no cut request in nginx's log, under light traffic. A change reaches an open page in 3 ms (p50) and 53 ms (p99) in the drill;
-the live site was not written to for this, only the store stream was opened (it answers through Cloudflare). A store's
-data is read within 0.36 s of a repeat visit, once. API response times after the change are not known yet: 94 requests
-since the deploy, against 18,391 in 21 days before it (p50 5 ms, p95 85 ms, p99 299 ms). The lists of `0124` were empty
-with nothing waiting; no webhook or ad event has passed through them live yet.
-
-Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run
-everything with sudo (a user of its own with only the deploy's commands is the tighter choice).
-
-Unused and left for the owner to decide: the stopped PostgreSQL 16 cluster (65 MB), the load-test cluster `18/load`
-(5.9 GB) and `/opt/coco-loadtest` (about 1 GB), old web folders `/var/www/coco/store*`, `/root/koko-*`, one old
-`coco.env` copy, the old dumps in `/var/backups/koko` and `/var/lib/postgresql/coco-before-*.dump`.
+Unused, the owner decides: PostgreSQL 16 (stopped), the load-test cluster `18/load` (5.9 GB) and `/opt/coco-loadtest`
+(1 GB), `/var/www/coco/store*`, `/root/koko-*` and the old dumps in `/var/backups` and `/var/lib/postgresql`.
 
 ### Single points of failure
 

@@ -1,6 +1,6 @@
 # Order lifecycle (agreed with the owner, 2026-11-25)
 
-The order lifecycle as built (checked against the code 2026-12-07): statuses, payment and the money
+The order lifecycle as built (checked against the code 2026-12-25): statuses, payment and the money
 windows. The server's order engine (`services/api/internal/orders`) runs every step and every amount; the
 dashboard shows only the allowed next steps and the server's answer.
 
@@ -25,27 +25,23 @@ The table, the tabs and the filters show them as separate statuses.
 | ملغي يدويًا | dashboard user | Asks for the reason |
 | ملغي تلقائيًا | system | The customer replied with the cancel number, or the merchant's auto-cancel rule closed it |
 | قيد التجهيز | dashboard user | Packing. Stock is held from confirmation |
-| تم الشحن | dashboard user (later the carrier) | Handed to a carrier: one order, or many selected orders at once from the floating action bar. Asks for the carrier and the tracking number; the amount to collect is computed |
-| تم التوصيل | dashboard user (later the carrier) | Payment status follows section 3 |
-| تم الرفض | dashboard user (later the carrier) | Refusal window |
+| تم الشحن | dashboard user | Handed to a carrier: one order, or many selected orders at once from the floating action bar. Asks for the carrier and the tracking number; the amount to collect is computed |
+| تم التوصيل | dashboard user | Payment status follows section 3 |
+| تم الرفض | dashboard user | Refusal window |
 | مرتجع كامل / مرتجع جزئي | dashboard user | Return window |
 | تم الاستبدال | dashboard user | Exchange window |
-| شحنة مفقودة أو تالفة | dashboard user (later the carrier) | Loss window |
+| شحنة مفقودة أو تالفة | dashboard user | Loss window |
 
 Removed: "مؤجل" (postponed) and "تعذّر التسليم" (failed attempt).
 
-**Carrier integration point:** shipped, delivered, refused and lost are the statuses a linked
-carrier will set later through its webhook or tracking API. The engine action is the same whether a person or
-the carrier triggers it, and the activity log records who did it.
+**Linked shipping companies** (`internal/carriers`): the company's webhook or the tracking poll updates the shipment
+shown inside the order (its status, tries, reason and the amount collected), live. It never moves the order itself:
+delivered, refused and lost are recorded by a person, because each asks about money and goods.
 
 **Order source:** two fields. The channel (store or manual from the dashboard) and the ad source used by ad
 tracking (Meta, TikTok, Google, Snapchat, WhatsApp, direct). Store orders get it automatically from the store's
 tracking (ad click ids and UTM of the visit that led to the order); for manual orders the user picks it. The
-source column and ad tracking read the same fields. CoCo Orders is a full ad-tracking platform for merchants (every
-platform's features, results by source, help improving them), not only an order system.
-
-**The store:** every merchant has a store on coco. There are no ready-made or automatic themes: a store's style is
-made by hand by the CoCo Orders team on the merchant's request.
+source column and ad tracking read the same fields.
 
 ## 3. Payment
 
@@ -83,8 +79,6 @@ Per shipping company, in its settings:
   2. Prepaid balance: the merchant tops up an amount (for example 5,000 ج.م) and each shipment is deducted from it.
      The collections page shows the remaining balance and warns when it is low.
   3. Monthly invoice: the fees are owed and settled at the end of the month.
-- Some of these settings already exist on the shipping management page (return and exchange prices and who-pays
-  policies per shipping method); the rest is added there, never in a second place.
 - **Extra fees**: pickup fee (per pickup visit or per shipment, or none), cash-on-delivery fee, exchange fee,
   return fee. Every fee becomes a ledger line on the order or on the carrier account, so the real cost is known.
 

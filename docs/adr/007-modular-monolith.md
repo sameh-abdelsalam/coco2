@@ -1,6 +1,6 @@
 # ADR-007: Modular monolith
 
-- **Status:** in force (since 2026-11-24, scale principle in `../01_ARCHITECTURE.md`).
+- **Status:** in force (since 2026-11-24, "Built to grow" in `../01_ARCHITECTURE.md`).
 - **Decision:** the backend is one Go module (`services/api`) built into two programs, `coco-api`
   (HTTP) and `coco-worker` (timers, outboxes, matching), plus the separate WhatsApp service
   `coco-done`. Each business area is its own package under `services/api/internal/` (orders, catalog,

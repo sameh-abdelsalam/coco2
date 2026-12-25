@@ -146,7 +146,7 @@ Record numbers come from the database trigger `assign_number`.
 | `lib/print` | 5 | Waybills and courier sheet, every paper size |
 | `lib/sheets` | 3 | Excel and CSV reading and writing |
 | `lib/*.ts` | 47 | One store per module (`*-store.ts` on `createCollection`), `money`, `phone`, `attention`, `notify`, `page-metadata`, `record-numbers`, `payment-status`, `customer-tier` |
-| `hooks` | 10 | `use-server-page` (paged lists), `use-server-quote`, `use-presence`, `use-pin-gate` |
+| `hooks` | 10 | `use-server-page` (paged lists), `use-server-quote`, `use-presence`, `use-image-upload` |
 | `index.css` | | Theme tokens, radius (7px), the MOTION SYSTEM |
 | `theme.css` | | The two looks (owner 2026-12-13): `--c-*` color variables, dark (default, intro site look) and light (`:root.light`, header sun/moon button, `lib/color-mode.ts`); sign-in and sign-up stay dark (`.auth-dark`) |
 
@@ -210,7 +210,7 @@ goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, 
 | `CLAUDE.md` | The binding rules, one line each |
 | `docs/14_RULES_DETAILS.md` | The full wording of each rule |
 | `docs/07_CURRENT_STATE.md` | What is built and live, known gaps, the owner's order of next work |
-| `docs/01_ARCHITECTURE.md` | Architecture and the scale principle |
+| `docs/01_ARCHITECTURE.md` | The parts that run, what is kept and for how long, no downtime, decisions |
 | `docs/02_REQUIREMENTS.md`, `03_DATABASE_SCHEMA.md`, `04_API_CONTRACTS.md` | Requirements, tables, endpoints |
 | `docs/08_PROJECT_STRUCTURE.md` | Dashboard folders in detail, how to add a module |
 | `docs/05_SECURITY.md` | Sign-in, who may do what (table), store isolation, secrets, headers |

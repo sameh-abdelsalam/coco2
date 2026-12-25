@@ -8,7 +8,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 ### 1.0 Look (owner, 2026-12-13 and 2026-12-14; rules in `CLAUDE.md` sections 2 to 5)
 
 - One font, Thmanyah Sans from the owner's official files (Regular 400 and Medium 500 only, `ss01` on titles), for Arabic, English and digits; no tatweel anywhere (owner, 2026-12-04); digits are always English
-  (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
+  (`ar-EG-u-nu-latn` or `en-US` for every date and number).
 - Colors (owner, 2026-12-13: the intro site look): dark by default (page `#0C0C0C`, surfaces
   `#161616`, text `#F2F2F2`, lime `#C6F432` with dark text on it), with a light look in the first
   palette (white, brand green `#0F9D58`) from the header sun/moon button, saved per browser
@@ -56,11 +56,10 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
   mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code by email until Meta approves the
   WhatsApp code template, then on WhatsApp from the platform number (`PLATFORM_WA_CODES=on`) (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
-  WhatsApp too; team members sign in by mobile (`TeamMemberPage`; the owner's mobile is not changed there). Checked against the code 2026-12-01:
-  the code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
+  WhatsApp too; team members sign in by mobile (`TeamMemberPage`; the owner's mobile is not changed there). The code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
   and its settings are created only after the right code, then the owner is signed in. Sign-in stays
   for 30 days (`JWT_TTL`) and the dashboard renews it on start and every 6 hours. Every signed-in request, `/auth/me` and the live feed included, ends the sign-in at once when the password was changed after it (also by the owner for a member), the store is suspended or the member stopped (`auth.RequireLiveSignIn`, review 2026-12-08). "Forgot password"
-  emails a 6-digit code with the same limits and answers the same whether the email has an account.
+  sends a 6-digit code the same way with the same limits and answers the same whether the email has an account.
 - Leaving and entering (2026-12-01): the user's own sign-out (`logOut` in `lib/api/session.ts`) clears
   the session cookie and opens the dashboard fresh on its home page, so the next sign-in, of the same
   account or another, starts at home with nothing of the previous account in memory. A new store
@@ -89,13 +88,18 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Categories | `/categories` | `/categories/new`, `/categories/<id>/edit` |
 | Customers | `/customers`, details `/customers/<id>` | `/customers/new`, `/customers/<id>/edit` |
 | Discount codes | `/discounts` | `/discounts/new`, `/discounts/<id>/edit` |
-| Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
-| Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
+| Payments | `/payments` | `/payments/<app-id>` (settings) |
+| Shipping | `/shipping` | `/shipping/<app-id>` (settings) |
 | Abandoned carts | `/abandoned-carts` | - |
 | Suspect orders | `/suspect-orders`, `/suspect-orders/attempts`, `/suspect-orders/settings` | - |
 | Returns (refusal, return, exchange) | `/returns` | floating window, no route |
 | Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
 | Collections (cash on delivery) | `/collections` | - |
+| Store design | `/design/ai`, `/design/request` | landing pages: `/landing/new`, `/landing/<id>/edit` |
+| Order confirmation | `/confirmation`, `/confirmation/settings`, `/confirmation/templates` | - |
+| Messages | `/messages`, `/messages/auto-reply` | - |
+| Channels | `/channels` | - |
+| Ads | `/ads/<tab>` | - |
 | Team (إدارة الفريق, owner only) | `/team` | `/team/new`, `/team/<id>/edit` |
 | Settings | `/settings/<tab>` | - |
 
@@ -131,8 +135,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   transfer, or الدفع الجزئي with the rest on delivery), shipping from the chosen carrier's
   governorate or area price (or a price the merchant types), discount code, an amount the customer
   owes from an earlier case (`previousDue`), and the start status. CoCo Pay's connection is shown
-  in the transfer step. Every amount of a new order is the server's (2026-11-30, plan
-  `PLAN_server_calculations_2026-11-30.md` phase 1): the page sends only the choices to
+  in the transfer step. Every amount of a new order is the server's (2026-11-30): the page sends only the choices to
   `POST /admin/orders/quote` (`hooks/use-server-quote.ts`, a moment after each change) and shows the answer;
   saving prices the order again in the same transaction (`internal/pricing`, shared with the store
   checkout), from catalog prices, the installed apps, the code, the deposit rule and the carried
@@ -165,7 +168,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   «يحتاج إجراء» with the reason.
 - Wallet transfers (`internal/orders/transfers.go` on the API): the
   customer's transaction number or own mobile is matched with CoCo Pay's receipts on the exact
-  amount; after the waiting time (each method's own, default 10 minutes) the payment fails, with
+  amount; after the waiting time (each method's own, 30 minutes by default) the payment fails, with
   actions (remind, switch to cash on delivery, confirm by hand, cancel). An automatic reminder can go
   out once after the method's N minutes. The customer gives the number they transferred from, used in
   matching (reference + amount, else sender + amount, else the order's phone + amount). Every order
@@ -188,51 +191,25 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   rating with what is needed before shipping, the newest 30 orders), laid out like the order's page
   with the shared `DetailsHeader`. The old preview windows are gone. A sub-page (details, edit, new)
   now needs the same permission as its module (`pageAllowed`); new and edit need the module's editing one.
-- Screens changed 2026-12-01 (owner): block and unblock a customer with a reason from the customer's
-  page and the order's page (`BlockCustomerButton`; an automatic block shows no button); the order's
-  product search lists every variant with its SKU, stock and price and finds by product name, variant,
-  product code or SKU, and adding the same product and variant again raises its quantity; the
-  "full amount or part" buttons answer at once; shipping company: pickup fees and collection fees in
-  their own cards, collection fees behind a switch with a worked example; shipping policies: free
-  shipping behind a switch (the cash on delivery fee moved to the cash-on-delivery payment method on
-  2026-12-02), the four "who pays" questions as closed rows
-  showing the chosen answer; "one price for many governorates" in three numbered steps with switches
-  instead of checkboxes.
-- Payments, shipping and collections review (2026-12-01, owner): a remittance line is remitted
-  once only (before, the same money could be written twice on an order); the remittance window
-  takes only collected money of one company or courier, never more than was collected, dated in
-  Cairo time; every saved payment or shipping setting is checked on the server (`integrations/
-  validate.go`: no negative prices or fees, percents 0 to 100, courier numbers, who-pays rules);
-  a company account that holds money or a debt is never lost: its payment mode cannot change and
-  the company can be neither deleted nor uninstalled until it is settled, and a shipping method
-  with orders being prepared or shipped cannot be uninstalled (owner: everything closed first);
-  the unused `GET /admin/shipping/quote` route is removed. Tests: `collections/remit_pg_test.go`,
-  `integrations/account_pg_test.go` (`TestOpenAccountIsKept`).
-- Order account and details (2026-12-02, owner): every order keeps how its total was made
-  (`orders.pricing`, migration 0049, saved by the dashboard pricer and the store checkout), and the
-  order page shows it in "حساب الطلب" (`OrderPricingPanel`: products, code and transfer discounts,
-  shipping or free shipping, cash on delivery fee, payment method fee, carried amount (owed again when the
-  order is cancelled, refused, lost or deleted, except when the store keeps a full payment; a lost shipment
-  to be sent again takes it along; reopening an overpaid order waits for the refund; `orders/carried.go`; a cancelled order also gives its discount code's use back), total, then
-  what is paid ahead and on delivery; an older order shows what its stored amounts do not explain
-  as one line) and "بيانات الطلب" (date, entered from, source, how it was confirmed, stock held,
-  pieces). An edit keeps the agreed transfer discount and fees in the total (before, it dropped
-  them), on the server and on the edit page. Creating a shipment at a company holds a per-order
-  lock from the check to the save, so two taps cannot create two billed shipments. Settings save
-  notifications name the server's reasons.
-- Shipping review (2026-12-02, owner): the price on the create-order page is asked 120 ms after a
-  change instead of 250, only for what changes it (the phone once it is a whole number, never the
-  transaction number or the transfer answer), with `DotsSpinner` by the total while the answer
-  comes (the server answers in 2 to 3 ms, measured live); the edit page lists the saved fees and
-  transfer discount. The trip back of a refusal, return or exchange is priced by the company that
-  carried the order (its prices even if it no longer serves the governorate), then the governorate's
-  method when there is none, and charged to that company (`returns/money.go` `suggestShipping`);
-  before, the governorate's method was priced even when another company carried the order. A
-  shipment with no price for its address says so in the order's log instead of a silent zero cost.
-  The customer tier is colored text with no background or frame everywhere.
+- Blocking: a customer is blocked and unblocked with a reason from their page or the order's page (`BlockCustomerButton`;
+  an automatic block shows no button). The order's product search finds by name, variant, product code or SKU and shows
+  stock and price; adding the same variant again raises its quantity.
+- Money safety: a remittance line is remitted once only, takes only collected money of one company, never more than was
+  collected, in Cairo time; every payment and shipping setting is checked on the server (`integrations/validate.go`). A
+  company account that holds money or a debt cannot change its payment mode, be deleted or be turned off until it is
+  settled, nor a shipping method with orders being prepared or shipped.
+- «حساب الطلب» (`OrderPricingPanel`): every order keeps how its total was made (`orders.pricing`): products, code and
+  transfer discounts, shipping or free shipping, cash on delivery fee, method fee, carried amount, total, then what is paid
+  ahead and what is left at the door. The carried amount is owed again when the order is cancelled, refused, lost or
+  deleted, except when the store keeps a full payment (`orders/carried.go`); a cancelled order gives its discount code's
+  use back. An edit keeps the agreed discounts and fees. Making a shipment at a company holds a lock from the check to
+  the save, so two taps never make two billed shipments.
+- The trip back of a refusal, return or exchange is priced by the company that carried the order, else the governorate's
+  method, and charged to that company (`returns/money.go` `suggestShipping`). A shipment with no price for its address
+  says so in the order's log.
 - Categories: shown or hidden (a hidden one hides its products from the store too), store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
-- Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
+- Stock rules on the server (`catalog/stock_tx.go`,
   `orders/engine_delivery.go`, `orders/edit.go`, `orders/external.go`, `damaged/damaged.go`): stock is
   kept per variant and changes only inside the order's own save, with the variant row locked so two
   orders never take the same last piece. A store checkout refuses a quantity above the stock at that
@@ -246,16 +223,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   the name). Every change goes to the stock log.
 - "Low stock" in the products list and the bell is the store's own limit (`orderFlow.lowStockAt`, 3 by
   default); the store's own badge for customers keeps a fixed 5 (`catalog.LowStockLimit`).
-- Known gaps in stock (2026-12-01): an order line whose product is not in the catalog any more (or never was,
+- Known gaps in stock: an order line whose product is not in the catalog any more (or never was,
   for example a typed or imported name) passes the stock check and holds nothing, without a warning.
   Two customers may both order the last piece from the store; the second one is stopped only at
   confirmation.
-- Customer tiers kept on the row (2026-11-30, migration 0047, plan phase 4): `customers.tier` holds
-  customer_rating's answer, refreshed by triggers (an order's status, number or date, a customer
-  saved or blocked, the store's rating settings) and by the worker once a day
-  (`customers.RefreshTiers`). The list's tabs and counters, and the orders filter and flag "محظور",
-  read it (load test fixes: customers page 773 to 11 ms, blocked filter 3.8 s to 95 ms on a store with
-  200,000 orders); the page rates in full only the 30 rows it shows.
+- The tier is kept on the customer's row (`customers.tier`), refreshed by triggers and by the worker once a day
+  (`customers.RefreshTiers`), so lists and filters stay fast; the page rates in full only the rows it shows.
 - Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in Customers > إعدادات العملاء (`/customers?view=settings`). The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
 - Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034, changed in 0054 and 0089), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
@@ -282,35 +255,23 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 ### 1.4 Payments, shipping and team
 
-- Payments and shipping are app stores (`AppStorePage`) on `integrationsStore`: install, settings,
-  uninstall. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
+- Payments and shipping are cards on one page each (`PaymentAppsPage.tsx`) over `integrationsStore`: a switch turns a
+  method on or off at once, and its page holds its settings. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
   `order-catalog.ts`).
-- Every payment rule lives on its payment method now, not in Settings (2026-12-02, owner): each transfer method (Vodafone Cash, InstaPay) sets, on its
-  own page (`PaymentAppSettingsPage`, `PrepaySettingsFields`), what the customer pays ahead (the whole
-  amount, a deposit, or the customer's choice), how the deposit is worked out (shipping price, a fixed
-  amount or a percent), the first-shown choice and a minimum order for the deposit, the transfer
-  waiting time, the automatic reminder, a prepaid discount, an extra fee and a maximum order value;
-  a card at the top (`PrepaySummaryCard`) explains from the saved rules what the store's customer sees.
-  Cash on delivery sets only its own fee (moved here from the shipping policy) and a maximum order
-  value. The rules are saved as `settings.prepay` on the method (`orders.PrepaySettings`); the store
-  enforces each method's mode while an order created in the dashboard may choose freely, and the order
-  page gained a "تسجيل عربون" step for a deposit on a cash-on-delivery order before shipping. The old
-  Settings cards (transfer time, deposit, transfer reminder) and the shipping-policy cash-on-delivery
-  fee were removed.
-- Shipping (2026-11-29, `PLAN_shipping_carriers_2026-11-28.md`): one
-  "إضافة شركة شحن" button (`AddShippingDialog`) adds any number of private shipping companies (`co_<id>`, the
-  first keeps `private_company`; each with its name, phone, delivery days, prices, policies, billing
-  and account; deleted only with no orders being prepared or on their way). Store couriers («مناديب
-  المتجر») are hidden (owner, 2026-12-10): shipping is by companies only, private or linked by API; the
-  couriers tab, the courier choice, the collections courier tile and type filter are gone. The linked company cards (Bosta, Aramex, Mylerz) were deleted; a company whose
-  API CoCo Orders connects gets its own plan. One method per governorate: a governorate is served by the one
-  enabled method that ships there with a price (`lib/shipping-coverage.ts`, `internal/integrations/coverage.go`);
-  saving an overlap is refused with the message under the governorate row, the price table shows
-  governorates served elsewhere, and an amber note lists overlaps from before the rule (the older SH
-  number serves them). The default-method switch is gone: the store, new orders, imports and return
-  suggestions use the method that serves the governorate. The billing choice saves with its own
-  container's save button (`PUT /admin/integrations/{id}/settings`); the old autosave and its route are deleted (2026-12-04).
-  The orders carrier list shows only enabled companies (an order already with a courier keeps showing it).
+- Every payment rule lives on its payment method, not in Settings (owner, 2026-12-02). Each transfer method sets on its own
+  page (`PrepaySettingsFields`): what the customer pays ahead (the whole amount, a deposit, or the customer's choice), how
+  the deposit is worked out (shipping price, fixed amount or percent), the first-shown choice, a minimum order for the
+  deposit, the transfer waiting time (1 to 60 minutes, 30 by default), the automatic reminder (after 5 minutes by
+  default), a prepaid discount, an extra fee and a maximum order value; `PrepaySummaryCard` explains what the customer
+  sees. Cash on delivery sets only its fee and a maximum order value. The store enforces the method's mode
+  (`orders.PrepaySettings`); an order made in the dashboard may choose freely, and «تسجيل عربون» registers a deposit on a
+  cash-on-delivery order before shipping.
+- Shipping: «إضافة شركة شحن» (`AddShippingDialog`) adds any number of private shipping companies (`co_<id>`; each with its
+  name, phone, delivery days, prices, policies, billing and account), and a company with an API is linked by its keys
+  (`internal/carriers`: Bosta, Aramex, Mylerz, Turbo, ShipBlu; never tried with a real account yet). One method per
+  governorate: the one enabled method that ships there with a price (`lib/shipping-coverage.ts`,
+  `internal/integrations/coverage.go`); an overlap is refused under the governorate's row. The store, new orders, imports
+  and return suggestions use that method. Store couriers are hidden (owner, 2026-12-10).
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
   order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and
@@ -325,7 +286,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Shipping prices are only the merchant's (2026-11-28): with no price for a governorate the store
   does not ship there and the create-order page asks for the price; there is no fixed general list
   (`egypt.Governorates` holds names only).
-- Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
+- Shipping settings: delivery days, policies (free shipping from, who pays a
   refusal, a return, an exchange, and a return or exchange that is the store's fault: each merchant
   decides, the store pays by default), prices per governorate and area (`ShippingRatesTable`), and
   "المحاسبة مع الشركة" (2026-11-28, `lib/carrier-billing.ts`, API `internal/integrations/billing.go`):
@@ -342,7 +303,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
   (`/payments/coco_pay`, `CocoPaySettingsPage`) are steps for each channel (`TransferChannelCard`,
   Vodafone Cash, InstaPay: accounts, prepaying, transfer time, amounts), a late transfer, and the phones. The methods page shows each method as a card of one height with one bottom row (owner 2026-12-10): the switch always in the same place, «الإعدادات» only while it is on; shipping companies the same, with delete
-  (`CoCoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
+  (`CocoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
   linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
   when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
   The server still keeps each channel as its own app.
@@ -361,6 +322,19 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - The picture check (our own, no outside service; `internal/captcha`, `apps/storefront/src/components/check/`): a doubted order, and only that, first asks the buyer to slide a piece into its place. Passing lifts the weak signs; a wave or a script's many tries stay held, with a note that the buyer passed. Three failed pictures, closing it, no answer for 2 minutes, a buyer who cannot see it (keyboard: «إكمال الطلب بدون الصورة») or a page without it (`coco.js`, the store's own server): the order is saved and held, never refused.
 - Settings (owner only): `reviewOn`, `reviewDuplicates`, `reviewFlood`, `reviewHours`.
 
+### 1.4c Home, store design and landing pages
+
+- Home (`/`, `reports.view`, `components/dashboard/`), five tabs: overview, reports (summary, profit and loss, sales, orders,
+  shipping, returns, customers, marketing, stock), money (by kind and channel, balances with shipping companies), ads and
+  shipping. It shows the period's orders and how they ended, sales, money received and still held, profit and
+  loss with every cost counted once (`reports/profit.go`: goods, shipping, returns, fees, damaged, ads, and what makes the
+  net less certain), and the insights (ways of paying, governorates, return reasons, buyers, codes, stock). All read from
+  `/admin/reports/*`.
+- Store design (`StoreDesignPage`): `/design/ai` links an AI tool, lists the designs it made (publish, go back) and the
+  landing pages; `/design/request` asks the platform's team for a design like a store the merchant likes.
+- Landing pages (`LandingPagesPage`, `internal/themes`): one product, its own address `/<name>` in the store, its order
+  form and design; draft or published; preview, publish, edit, delete.
+
 ### 1.5 Returns, damaged goods, collections, abandoned carts
 
 - Lists read page by page from the server (2026-11-30, plan phase 4): returns, collections and
@@ -369,8 +343,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   exports page through the server, and the sidebar's waiting-work counts come only from `GET /admin/attention`.
   The return window reads the cases of its order (`?orderId=`); a damaged piece opened from a link
   is read through `RecordGate`. Indexes: migration 0048. Products, categories and discount codes are
-  still loaded whole at sign-in (`sideData` in `lib/api/sync.ts`); paging them is the plan's phase 4
-  part 3, not started.
+  still loaded whole at sign-in (`sideData` in `lib/api/sync.ts`); paging them waits (`07_CURRENT_STATE.md`).
 - Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
   and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
   Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,
@@ -486,11 +459,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   button when it did not reach Meta, then the price per message (EGP and USD). The dashboard no longer offers a custom template (owner 2026-12-10; the API routes stay).
   «حالة الطلب» holds the on/off of the optional messages and their save; «السلات المتروكة» holds free
   text inside 24 hours and its save. Template notices open this tab. Settings and templates ask to connect first.
-- Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
-  the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
-  waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each
-  payment method's page in Payment management (2026-12-02). Settings are the owner's: hidden from team
-  members in the menu, and the page says so if opened.
+- Settings are the owner's: hidden from team members in the menu, and the page says so if opened.
 - Manager approval (`manager-auth/`): link an authenticator app with a QR code, linked managers,
   audit log.
 
@@ -505,11 +474,11 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Data tables | `src/components/data-table/` |
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
 | Save buttons (owner, 2026-12-04) | `FormActions`/`SectionActions` in `src/components/common/form.tsx`: the save sits inside the container it saves, as its last child at the left end, never floating; a settings container saves only its own fields (`useSectionSaves`). The floating bulk bar (`ui/floating-bar.ts`) is 7px like every corner (owner, 2026-12-14) |
-| Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px) |
+| Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (7px) |
 | Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
 | Design tokens (colors, radius, motion, font `--app-font` = Thmanyah Sans) | `src/index.css` |
-| Settings: البيانات الشخصية (2026-12-03) | Tab `profile` in `components/settings/ProfileSettings.tsx`, shows name, email, role, account number, store name and link, account creation date (`GET /auth/profile`, `internal/auth/profile.go`); only the email (with the current password) and the password (current password, or a code emailed through نسيت كلمة المرور) change there (`AccountChangeCards.tsx`, `POST /auth/email/change` and `/auth/password/change` in `internal/auth/account_change.go`). A team member opening `/settings/profile` sees it too; the other tabs stay for the owner. Last sign-in is not recorded yet |
+| Settings: البيانات الشخصية (2026-12-03) | Tab `profile` in `components/settings/ProfileSettings.tsx`, shows name, email, role, account number, store name and link, account creation date (`GET /auth/profile`, `internal/auth/profile.go`); only the email (with the current password) and the password (current password, or a code emailed through نسيت كلمة المرور) change there (`AccountChangeCards.tsx`, `POST /auth/email/change` and `/auth/password/change` in `internal/auth/account_change.go`). A team member opening `/settings/profile` sees it too; the other tabs stay for the owner. |
 
 ## 2. Backend (`services/api`)
 
@@ -528,12 +497,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0119` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations in
   `services/api/migrations` (embedded, run at start).
-- Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
-  skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
-  run Go build, vet and tests on PostgreSQL 18 and Redis 8, CoCo Done build and vet, and the dashboard
-  typecheck and build on every pull request.
+- Tests: `06_TESTING_AND_QUALITY.md`.
 
 CoCo Done (`services/coco-done`, parked since 2026-12-08: service stopped, API and worker skip it
 unless `COCO_DONE=on`): one process for every store's WhatsApp number, sessions in
@@ -561,7 +527,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   fixed store (local work).
 - Cart and order steps (2026-12-25, `components/cart/`): three steps, المنتجات / التوصيل / الدفع, in one `/cart` page (a product landing page starts at التوصيل). The browser's back button goes to the step before (`coco/step-history.ts`); the address stays in the tab (`sessionStorage`) until the order is placed; a failed step puts the cursor on its first wrong field; the same amounts box (`OrderSummary`) in every step; the discount code opens from «إضافة كود خصم»; the button says «تأكيد الطلب», or «تأكيد الطلب والمتابعة إلى الدفع» when an amount is paid ahead. Shared pieces: `checkout-ui.tsx`.
 - Without a saved theme the store shows its built-in home; a full AI theme (`FullThemePage`, rendered by the server) or a landing page replaces it. The 144 bought themes were deleted (owner, 2026-12-07); there is no theme bundle or picker.
-- `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: marketing copy in Egyptian colloquial with an English version (owner 2026-12-13: `src/i18n.tsx` `LangProvider`/`useLang`, every text `{ ar, en }`, choice kept in the browser, floating switch bottom left `LangSwitch.tsx`, policy pages show the chosen language only), a hero with the strongest features and an iPhone showing an order's WhatsApp chat (`Hero.tsx`, `HeroMockup.tsx`; the iPhone on computers only), a cost calculator under it (`Calculator.tsx`: orders a month and services against the yearly plan, published prices of 2026-12-13 kept in that file with the year shown, no competitor named, says so when CoCo Orders costs more), the same calculator as a floating window after 8 seconds on the plans or when the mouse leaves the page, once a visit until it is used, never scrolled inside (`CalculatorPopup.tsx`), the journey of an order in four steps (`Steps.tsx`), six groups of six features (`featureGroups` in `content.ts`), the header logo «كوكو أوردرز» in `ss01`, «CoCo Orders» in English (`Logo.tsx`), a dark green glass look (overrides at the end of `index.css`, 30px corners, floating header, no scroll bounce), section titles stretched with `kashida.ts`, smooth wheel scrolling and header links (`smooth-scroll.ts`, Lenis, the only scroller); fast by design: only fixed panels blur, the page background is its own fixed layer, policy pages load as separate files; on phones groups of cards are rows swiped sideways (`.phone-row`), so the page stays short, three plans (3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م) and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "coco backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
+- `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: marketing copy in Egyptian colloquial with an English version (owner 2026-12-13: `src/i18n.tsx` `LangProvider`/`useLang`, every text `{ ar, en }`, choice kept in the browser, floating switch bottom left `LangSwitch.tsx`, policy pages show the chosen language only), a hero with the strongest features and an iPhone showing an order's WhatsApp chat (`Hero.tsx`, `HeroMockup.tsx`; the iPhone on computers only), a cost calculator under it (`Calculator.tsx`: orders a month and services against the yearly plan, published prices of 2026-12-13 kept in that file with the year shown, no competitor named, says so when CoCo Orders costs more), the same calculator as a floating window after 8 seconds on the plans or when the mouse leaves the page, once a visit until it is used, never scrolled inside (`CalculatorPopup.tsx`), the journey of an order in four steps (`Steps.tsx`), six groups of six features (`featureGroups` in `content.ts`), the header logo «كوكو أوردرز» in `ss01`, «CoCo Orders» in English (`Logo.tsx`), a dark green glass look (overrides at the end of `index.css`, floating header, no scroll bounce), section titles stretched with `kashida.ts`, smooth wheel scrolling and header links (`smooth-scroll.ts`, Lenis, the only scroller); fast by design: only fixed panels blur, the page background is its own fixed layer, policy pages load as separate files; on phones groups of cards are rows swiped sideways (`.phone-row`), so the page stays short, three plans (3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م) and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "coco backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
 - Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, CoCo Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
 ## 4. CoCo Pay (`apps/coco-pay`)
@@ -583,19 +549,16 @@ an order by itself (migration `0058`, `matchTransfers`); the same receipt from t
 notification clears it. The phone checks in every 15 minutes (each receipt and the internet coming
 back still send at once); the dashboard counts a phone connected for 20 minutes. Templates saved
 before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
-The build plan is finished and deleted (in git history); left: a trial on a real phone (section 9).
-#49 (2026-12-04): transfer wait 1-60 min (default 30); reminder from 1 min, no top limit, a late
-reminder resends the same pay link with a new deadline; the app's screens reworked.
+A late reminder sends the same pay link with a new deadline.
 
+## 5. Qualities the platform keeps
 
-## 5. Non-Functional Requirements (NFRs)
-
-| Metric / Requirement | Target Standard |
-| :--- | :--- |
+| What | How |
+| --- | --- |
 | **Stack** | Go (single module producing `coco-api` and `coco-worker`), PostgreSQL 18, Redis 8 |
 | **Stateless Design** | No in-memory session/order state in API processes; horizontal scaling by adding nodes |
 | **Financial Precision** | Integer piasters (`BIGINT`) in DB; immutable ledger; transactional updates |
 | **Inventory Safety** | Transactional stock hold and release in PostgreSQL with row locks (a Redis reservation for flash sales is a later option) |
 | **Background Work** | `coco-worker` for WhatsApp (outbox and Redis stream), transfer matching and expiry, confirmation timers |
 | **One source** | Every amount, status and allowed step comes from the server; the dashboard only shows it |
-| **Observability & Backups** | Structured JSON logs, `/healthz`, off-server backups with tested restore, and uptime/resource alerts before going live |
+| **Observability & Backups** | Structured JSON logs, `/healthz`, off-server backups with tested restore, and alerts on the server and from outside |
