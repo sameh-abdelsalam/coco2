@@ -6,6 +6,7 @@ import type { FullOrder, LiveOrder } from '@/types';
 import type { CsvColumn } from '@/components/data-table';
 import { PAYMENT_STATUSES, getPaymentStatus, isPaymentReceived } from '@/lib/payment-status';
 import { orderSourceText } from '@/lib/order-sources';
+import { showOrderDate } from '@/lib/order-dates';
 import { STATUS_VIEW_LABELS, orderStatusView, getStatusTextColor } from '@/components/orders/order-statuses';
 
 export const ORDERS_PAGE_SIZE = TABLE_PAGE_SIZE;
@@ -23,7 +24,7 @@ export const deliveryRateText = (o: FullOrder): string => {
 
 export const ORDER_CSV_COLUMNS: CsvColumn<FullOrder>[] = [
   { header: 'رقم الطلب', value: (o) => o.orderNumber },
-  { header: 'التاريخ', value: (o) => o.date },
+  { header: 'التاريخ', value: (o) => showOrderDate(o.date) },
   { header: 'المصدر', value: (o) => orderSourceText(o) },
   { header: 'العميل', value: (o) => o.customerName },
   { header: 'الهاتف', value: (o) => o.customerPhone },

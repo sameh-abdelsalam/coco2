@@ -147,7 +147,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         <Card icon={FileText} title="بيانات الطلب" description="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
           <AccordionFields
             fields={[
-              { label: 'تاريخ الطلب', value: order.date },
+              { label: 'تاريخ الطلب', value: showOrderDate(order.date) },
               { label: 'جاء من', value: order.channel === 'store' ? 'المتجر الإلكتروني' : 'لوحة التحكم' },
               { label: 'المصدر', value: orderSourceText(order) },
               { label: 'التأكيد', value: confirmationText(order) },

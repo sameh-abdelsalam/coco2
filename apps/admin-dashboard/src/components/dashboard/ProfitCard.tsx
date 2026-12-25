@@ -19,7 +19,7 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
       {/* The verdict, then what came in and what went out, side by side (owner, 2026-12-14). */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <Stat
-          label={win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}
+          label={p.net === 0 ? 'لا ربح ولا خسارة في هذه الفترة' : win ? 'المتجر رابح في هذه الفترة' : 'المتجر خاسر في هذه الفترة'}
           value={<span dir="ltr">{formatMoney(p.net)}</span>}
           tone={win ? 'text-[var(--c-brand)]' : 'text-rose-700'}
         />

@@ -134,6 +134,7 @@ func stepShip(s *step, in ActionInput) error {
 		s.tid, o.ID, keptCost, fee.Billing); err != nil {
 		return err
 	}
+	o.ShippingCost = keptCost
 	o.DeliveryStatus, o.Carrier, o.CarrierLabel = "shipped", in.Carrier, in.CarrierLabel
 	if t := strings.TrimSpace(in.TrackingNumber); t != "" {
 		o.TrackingNumber = t
