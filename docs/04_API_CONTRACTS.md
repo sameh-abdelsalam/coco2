@@ -1,4 +1,4 @@
-# 04. API Contracts & Real-Time Specifications
+# 04. API routes and live events
 
 > The routes `services/api` serves (checked against `cmd/api/main.go` and every `Routes` function on
 > 2026-12-14; `tools/docs-check.mjs` fails when a route literal is not named here). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
@@ -36,7 +36,7 @@
 - `GET /api/v1/auth/me` — Current user and store. Also accepts a CoCo Pay device key.
 - Team (owner only, `internal/team`): `GET /admin/team/permissions`, `GET/POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password`, `GET /admin/team/performance?from=&to=`. Older routes `GET/POST /admin/employees` (owner only) are still mounted.
 
-### 2.1 Manager approval by authenticator codes (implemented 2026-11-26, local, `internal/managerauth`)
+### 2.1 Manager approval by authenticator codes (`internal/managerauth`)
 
 Each manager (today: a user with role `owner`) links an authenticator app (Google Authenticator or any
 RFC 6238 app: 20-byte random secret, 6 digits, 30 seconds, SHA-1, one time step of drift either way).
@@ -139,7 +139,7 @@ managers with unlink, and the audit log (10 a page).
 - Worker (`coco-worker`, every 15 seconds, one store at a time under an advisory lock): matches waiting transfers (each unused receipt drives the pass, never a reload of every waiting order) and fails transfers whose waiting time passed (each payment method's own `settings.prepay.timeoutMinutes`, kept on the transfer when it started; "لم يصل التحويل خلال N دقيقة"). Also (O4): automatic WhatsApp transfer reminders once per order, the minutes its payment method set, no reply after `replyHours` ("فشل التأكيد: لم يرد العميل خلال N ساعة"), and the optional auto cancel after `autoCancelHours`.
 - `POST /api/v1/admin/orders/{id}/resend` (implemented 2026-11-26) — A lost or damaged shipment sent again: new order with the same pieces, what the customer paid as credit, confirmed with stock held when available; both orders get link lines; the lost record keeps `resendOrderId`. Needs `orders.edit` or `orders.fulfil` (who records the loss finishes it).
 
-### 3.2 Live stream (implemented 2026-11-26, O7)
+### 3.2 Live stream
 
 - `GET /api/v1/events` (Bearer JWT) — Server-Sent Events for the signed-in store. Each event is `id: <stream id>` and `data: {"event", "timestamp", "data"}` with events `order.created`, `order.updated`, `order.deleted`; `data` = `orderId`, `orderNumber`, `customerName`, `statusView`, `deliveryStatusLabel`, `paymentStatus`, `needsActionReason`, `text` (the newest activity line, for the notification). A `: ping` comment every 25 seconds keeps proxies open; `X-Accel-Buffering: no` for nginx.
 - Events are written to the store's Redis stream after the change's transaction commits (`db.WithTenantTx` runs them after commit), so only committed changes are streamed; a dashboard on any server sees changes made on any other or by coco-worker. A save never waits more than 300 ms for Redis and never fails because of it.
@@ -148,7 +148,7 @@ managers with unlink, and the audit log (10 a page).
 - Limits: 5 streams per user and 20000 per API server; past them `429` / `503` with `Retry-After` (5-30 s, random). A stream that cannot keep up is closed; the dashboard reconnects and catches up.
 - The dashboard must read it with `fetch` and a stream reader: `EventSource` cannot send the Authorization header. One stream per browser (the tab holding a Web Lock reads it, BroadcastChannel passes events to the other tabs), closed after a minute with no tab in view and reopened with `Last-Event-ID`. A store with no stream (quiet for a day) still gets an id in `hello` and `reset`, so a reconnect is not a reset.
 
-### 3.3 WhatsApp messages (official number only since 2026-12-08, plan PLAN_wa_messages)
+### 3.3 WhatsApp messages (official number only since 2026-12-08)
 
 - `send_confirmation` is an order step: queues the confirmation template in `whatsapp_outbox` (`data` = key, values) and sets `waiting_reply`; without a connected confirmations number, its `coco_order_confirm` template `APPROVED` in `wa_templates`, or WhatsApp on the customer it sets `send_failed`; a new order auto-sends only when all hold (`RuleContext.ConfirmReady`), else it stays `manual` («يحتاج إجراء» with the reason). A fully prepaid order gets one message with the payment and is confirmed by the payment (`payment_received`).
 - Fixed Meta templates for every store (`internal/metachannels/templates.go`, named `coco_<key>`, one per message (owner 2026-12-10); products in one `{items}` value: the first 3 joined by « • », then «و N منتجات أخرى»): order_confirm, order_confirm_pay, confirm_reminder(_code)(_short), payment_reminder(_code), order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered, cart_reminder_1..3. Buttons: quick replies تأكيد / إلغاء, copy code, and links that open `https://<BASE_DOMAIN>/m/<token>`.
@@ -162,7 +162,7 @@ managers with unlink, and the audit log (10 a page).
 
 - What waits for the merchant (owner, 2026-11-28): `GET /admin/attention` returns `{orders, suspect-orders, returns, abandoned-carts, collections, damaged}` counts, only for the pages the member may see (`internal/attention`). Same rules as the dashboard's "تحتاج تدخّلك" tabs (`src/lib/attention.ts`): orders with a needs-action reason, return cases not closed, carts not ordered, collections held or short, damaged pieces pending.
 
-### 3.4 Return cases and damaged goods (implemented 2026-11-26, O6)
+### 3.4 Return cases and damaged goods
 
 - `GET /api/v1/admin/returns` (paged 2026-11-30, plan phase 4) — Query: `tab` (`all`, `attention`, a case status), `type`, `money`, `fault`, `search` (case or order number, customer, phone), `page`, `limit` (default 30, at most 200); or `orderId` alone for every case of one order (`{"data": [...]}`). Answer `{"data": [...], "total", "page", "pageSize", "tabCounts" (over every case), "summary": {"shipping", "customerShare", "owedToCustomers", "owedByCustomers"} (over the filtered cases)}`; each case carries `attentionReason`. Cases, newest first (`ReturnCase` with `items`, `moneyStatus`, `received`, `exchangeOrderId`, `exchangeOrderNumber`, `carriedToOrder`).
 - `POST /api/v1/admin/returns` — The return window's save: `{"case": ReturnCase, "replacements": [{"name","variant","quantity","unitPrice"}], "money": {"shippingCost" (null: the method's return or exchange price), "payer" (`store`, `customer`, `half`, `fixed`; empty: the method's policy), "fixedShare", "paidOverride" (lowers what the customer paid, never above the order's ledger; null: the ledger), "depositChoice" (`deduct`, `keep`, `refund_all`), "surcharge" (only with a piece the customer damaged)}}`. The case's `shippingCost`, `customerShare`, `paidByCustomer`, `surcharge` and `moneyStatus` are computed by the server from these (2026-11-30, `returns/money.go`); the values in `case` are ignored, and `refunded`, `collected`, `carried_forward`, `waived` are reached only through `settle` and the order's refund step. Checks: type allowed for the order's status (dashboard's `caseTypeBlocked` messages), at least one piece, no piece returned twice ("قميص: المتبقي في الطلب 1 فقط."), customer share not above the shipping cost, replacements for an exchange. In one transaction: the case, the customer's returned counter, the trip charged to the carrier account, the case line and the new status on the order (`delivery_refused`, `partial_return`, `full_return`, `exchanged`), the replacement order for an exchange (credit = returned pieces' value, confirmed with stock held when possible) and its link lines, and receiving when the pieces are already here.
@@ -236,7 +236,7 @@ managers with unlink, and the audit log (10 a page).
 
 ## 4. Storefront API (`/api/v1/storefront/*`)
 
-### 4.1 Store keys and connection (implemented 2026-11-26, storefront plan S1)
+### 4.1 Store keys and connection
 
 Every storefront request carries `X-Store-Key`:
 - Public key `pk_live_...`: safe in a browser. A request with an `Origin` header passes only when the origin's host (with or without `www.`) is in the store's allowed addresses, or is the platform's store host (`STORE_HOST`, default `cocoorders.com`, accepted for every store); the answer then carries `Access-Control-Allow-Origin`. Without `Origin` (a server or curl) it passes.
@@ -254,13 +254,13 @@ Owner-only admin routes:
 - `DELETE /api/v1/admin/store-connection/secret-keys/{id}` → `204`; the key stops at once.
 - `PUT /api/v1/admin/store-connection/origins` `{origins: ["https://www.mystore.com/shop", "localhost:3000"]}` (20 at most) → `{origins: ["mystore.com", "localhost:3000"]}`; a wrong entry gives `422` with `fields.origins`.
 
-### 4.2 Image uploads (implemented 2026-11-26, storefront plan S1b)
+### 4.2 Image uploads
 
 - `POST /api/v1/admin/uploads/fetch` (permission `catalog.manage`) `{url}`: the picture at a public address as it is (JPEG, PNG or WebP by its content, 8 MB at most), for the browser to resize and upload; `422 fetch_failed`.
 - `POST /api/v1/admin/uploads/images` (permission `catalog.manage` or `settings.manage`), multipart form with two files: `large` (at most 2000 px a side) and `small` (at most 640 px), each a WebP or JPEG image of 3 MB at most, checked from its content. The dashboard makes them in the browser (1600 px and 480 px, WebP, JPEG on white where the browser cannot make WebP). → `201 {"url": ".../<tenant>/<yyyy>/<mm>/<id>-l.webp", "thumbUrl": ".../<id>-s.webp"}`. Files are stored in Cloudflare R2 with `Cache-Control: public, max-age=31536000, immutable`; the record keeps `url`, and the small size is the same address ending in `-s`.
 - Errors: `422 validation_failed` with `fields.image` (not a real image, too big in pixels, missing size), `413 too_large`, `502 storage_failed`, `503 uploads_off` (R2 settings missing on the server).
 
-### 4.3 Storefront routes (implemented 2026-11-26, storefront plan S2, `internal/storefront`)
+### 4.3 Storefront routes (`internal/storefront`)
 
 All behind `X-Store-Key` (4.1). Amounts are in pounds like the admin API. The server prices everything from the catalog, the store's shipping method and payment apps; a store never sends an amount.
 
