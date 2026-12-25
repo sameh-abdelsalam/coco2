@@ -23,7 +23,7 @@ var reservedSlugs = map[string]bool{
 	"assets": true, "images": true, "fonts": true, "icons": true, "static": true,
 	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "coco": true,
 	// Platform host names under the base domain, so no store subdomain can take them.
-	"www": true, "mail": true, "stores": true,
+	"www": true, "mail": true, "stores": true, "staging": true,
 }
 
 // CleanHost is a host as typed or sent (any case, spaces, a port, the DNS root dot) in the one form
