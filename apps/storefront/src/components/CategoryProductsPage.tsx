@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';
 import { useQuickAdd } from './useQuickAdd';
+import { CardLink } from './CardLink';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
 import { searchText } from '../utils/search-text';
@@ -233,7 +234,11 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
               <div className="flex flex-col pt-3 pb-1">
                 <span className="text-[11px] text-neutral-400">{product.category}</span>
 
-                <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{product.title}</h3>
+                <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
+                  <CardLink to={`/product/${encodeURIComponent(product.id)}`} onOpen={() => onSelectProduct(product.id)}>
+                    {product.title}
+                  </CardLink>
+                </h3>
 
                 {/* Price Row */}
                 <div className="flex items-baseline gap-1.5 mt-2 pt-2 border-t border-white/5">

@@ -2,6 +2,7 @@ import { thumb } from '../../coco/images';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SectionBackgroundTitle } from '../SectionBackgroundTitle';
+import { CardLink } from '../CardLink';
 import type { WebsiteProduct } from '../../services/productService';
 
 interface RelatedProductsProps {
@@ -109,7 +110,11 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
                 </div>
                 <div className="flex flex-col pt-2.5 sm:pt-3.5 pb-0.5">
                   <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{rel.category}</span>
-                  <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{rel.title}</h4>
+                  <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
+                    <CardLink to={`/product/${encodeURIComponent(rel.id)}`} onOpen={() => onSelectProduct(rel.id)}>
+                      {rel.title}
+                    </CardLink>
+                  </h4>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-xs sm:text-sm font-bold text-[#d8f946]">{rel.price}</span>

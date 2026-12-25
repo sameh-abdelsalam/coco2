@@ -25,7 +25,7 @@ export const StatusTabs = <Id extends string>({
             'px-2.5 py-1 rounded-control text-xs font-bold motion-micro flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
             t.attention
               ? sel
-                ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                ? 'bg-amber-500 text-black border-amber-600 shadow-xs'
                 : 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100'
               : sel
                 ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)] border-[var(--c-brand)] shadow-xs'
@@ -38,9 +38,9 @@ export const StatusTabs = <Id extends string>({
             className={cn(
               'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
               sel
-                ? 'bg-[var(--c-surface)]/25 text-white'
+                ? cn('bg-[var(--c-surface)]/25', t.attention ? 'text-black' : 'text-white')
                 : t.attention && t.count > 0
-                  ? 'bg-amber-500 text-white'
+                  ? 'bg-amber-500 text-black'
                   : t.count > 0
                     ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] border border-[var(--c-brand)]/30'
                     : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',

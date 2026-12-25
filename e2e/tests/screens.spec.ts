@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ar, openCart, signUp, STORE } from './lib';
+import { ar, openCart, order, readyStore, STORE } from './lib';
 
 // Every page on a phone, a tablet and a computer: nothing wider than the screen, and no serious
 // accessibility fault (axe: names of buttons and fields, roles, keyboard reach, contrast).
@@ -45,7 +45,13 @@ async function faults(page: Page, where: string) {
 test('every dashboard page fits every screen and can be used by everyone', async ({ page }) => {
   test.setTimeout(PAGES.length * 15_000 + 60_000);
   const found: string[] = [];
-  await signUp(page);
+  const s = await readyStore(); // with a product and an order, so the tables have rows
+  const made = await s.call('POST', '/admin/orders', order);
+  expect(made.status, await made.clone().text()).toBe(201);
+  await page.goto('/');
+  await page.locator('input[type="tel"]').fill(s.phone);
+  await page.locator('input[type="password"]').fill('Strong-pass-123');
+  await page.getByRole('button', { name: ar('تسجيل الدخول') }).click();
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
   for (const id of PAGES) {
     await page.goto(id === 'home' ? '/' : `/${id}`);

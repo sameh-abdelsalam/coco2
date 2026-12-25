@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { getLiveWebsiteCategories } from '../services/categoryService';
 import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
+import { CardLink } from './CardLink';
 
 interface TrendingSectionProps {
   onSeeAll?: () => void;
@@ -71,7 +72,11 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
                 <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 z-10 flex items-end justify-between">
                   <div>
                     <span className="text-[11px] text-[#d8f946] font-medium block">{cat.itemsCount}</span>
-                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#d8f946] transition-colors leading-snug">{cat.name}</h3>
+                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#d8f946] transition-colors leading-snug">
+                      <CardLink to={`/category/${encodeURIComponent(cat.id)}`} onOpen={() => onSelectProduct?.(cat.id)}>
+                        {cat.name}
+                      </CardLink>
+                    </h3>
                   </div>
 
                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 group-hover:bg-[#d8f946] group-hover:text-black text-white flex items-center justify-center transition-colors shrink-0">
