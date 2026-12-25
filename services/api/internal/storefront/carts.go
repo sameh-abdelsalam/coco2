@@ -198,6 +198,11 @@ func shortText(product, variant string, stock int) string {
 	if stock <= 0 {
 		return "نفد «" + product + "». احذفه من السلة لإتمام الطلب."
 	}
+	// The exact number only when few are left (the page says so already): a large cart must not
+	// read out the store's stock.
+	if stock > catalog.LowStockLimit {
+		return "الكمية المطلوبة من «" + product + "» غير متاحة. قلل الكمية لإتمام الطلب."
+	}
 	return fmt.Sprintf("المتاح من «%s» %d فقط. قلل الكمية لإتمام الطلب.", product, stock)
 }
 

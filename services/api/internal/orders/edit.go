@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -232,6 +233,15 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		if err != nil {
 			return err
 		}
+		// Only an order still open counts in the customer's open orders and holds a use of its code:
+		// delivery, refusal and cancellation already took theirs off, and taking it off again would
+		// close another one. The code first, as a new order locks it before the customer.
+		open := slices.Contains([]string{"new", "confirmed", "processing", "shipped"}, o.DeliveryStatus)
+		if open {
+			if err := discounts.CountUseInTx(ctx, tx, tid, o.DiscountCode, -1); err != nil {
+				return err
+			}
+		}
 		if o.StockHeld {
 			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber + " (حذف الطلب)"}); err != nil {
 				return err
@@ -240,17 +250,11 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		if err := dropPendingCollection(ctx, tx, tid, o.ID); err != nil {
 			return err
 		}
-		// Only an order still open counts in the customer's open orders: delivery, refusal and
-		// cancellation already took theirs off, and taking it off again would close another one.
-		switch o.DeliveryStatus {
-		case "new", "confirmed", "processing", "shipped":
+		if open {
 			if err := closeCustomerOrder(ctx, tx, tid, o.CustomerPhone); err != nil {
 				return err
 			}
 			if err := freeCarriedCases(ctx, tx, tid, o); err != nil {
-				return err
-			}
-			if err := discounts.CountUseInTx(ctx, tx, tid, o.DiscountCode, -1); err != nil {
 				return err
 			}
 		}

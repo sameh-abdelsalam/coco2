@@ -22,6 +22,18 @@ func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orde
 	return err
 }
 
+// owedFor locks the customer and reads what they owe from earlier returns that no order carries,
+// with what orderNumber itself still carries. Every path locks the customer before their cases.
+func owedFor(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) (owed money.Piasters, err error) {
+	if _, err = tx.Exec(ctx, `SELECT 1 FROM customers WHERE tenant_id = $1 AND phone_digits = $2 FOR UPDATE`, tid, phone); err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx, `SELECT COALESCE(SUM(GREATEST(customer_share_piasters + surcharge_piasters - paid_by_customer_piasters, 0)), 0)::bigint
+		FROM return_cases WHERE tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order IN ('', $3) AND customer_phone_digits = $2`,
+		tid, phone, orderNumber).Scan(&owed)
+	return owed, err
+}
+
 // freeCarriedCases unlinks the cases this order did not collect.
 func freeCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder) error {
 	if o.PreviousDue <= 0 {
@@ -37,6 +49,12 @@ func endedUncollected(deliveryStatus string) bool {
 	return deliveryStatus == "cancelled_before_ship" || deliveryStatus == "delivery_refused" || deliveryStatus == "lost"
 }
 
+// keptWhole says the customer paid the whole order in advance, the carried amount with it, and the
+// store keeps it all: that amount is settled, not owed again.
+func keptWhole(o FullOrder, rules RuleContext) bool {
+	return MoneySummary(o).Net >= o.Total && RefundDue(o, rules) == 0
+}
+
 // carryAgain links a reopened order to what its customer still owes now: the amount may have been
 // paid, waived or added to another order since, and then it leaves this order's total.
 func carryAgain(s *step) error {
@@ -46,13 +64,16 @@ func carryAgain(s *step) error {
 		return nil
 	}
 	phone := customers.NormalizePhone(o.CustomerPhone)
-	var owed money.Piasters
-	if err := s.tx.QueryRow(s.ctx, `SELECT COALESCE(SUM(GREATEST(customer_share_piasters + surcharge_piasters - paid_by_customer_piasters, 0)), 0)::bigint
-		FROM return_cases WHERE tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = '' AND customer_phone_digits = $2`,
-		s.tid, phone).Scan(&owed); err != nil {
+	owed, err := owedFor(s.ctx, s.tx, s.tid, phone, o.OrderNumber)
+	if err != nil {
 		return err
 	}
 	if change := owed - o.PreviousDue; change != 0 {
+		// The same rule as an edit: money above the total would sit there with no refund due.
+		if net := MoneySummary(*o).Net; change < 0 && net > o.Total+change {
+			return refuse("سُدّد المستحق السابق على العميل بعيدًا عن هذا الطلب، فأصبح ما دفعه (%s) أكبر من الإجمالي الجديد (%s). رُدّ المبلغ للعميل أولًا ثم أعد فتح الطلب.",
+				net.Format(), (o.Total + change).Format())
+		}
 		o.PreviousDue, o.Total = owed, o.Total+change
 		if o.Pricing != nil {
 			p := *o.Pricing

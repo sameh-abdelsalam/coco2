@@ -212,6 +212,11 @@ func stepCancel(s *step, in ActionInput) error {
 	if reason == "" {
 		return refuse("اختر سبب الإلغاء.")
 	}
+	// A code with a limited number of uses is free again for another customer. First, as a new order locks the
+	// code before the customer: the other way round, the two could block each other.
+	if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, o.DiscountCode, -1); err != nil {
+		return err
+	}
 	held := o.StockHeld
 	if held {
 		if err := catalog.ReleaseInTx(s.ctx, s.tx, s.tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: s.actor.Name}); err != nil {
@@ -223,10 +228,6 @@ func stepCancel(s *step, in ActionInput) error {
 	}
 	owed := MoneySummary(*o).Net
 	if err := closeCustomerOrder(s.ctx, s.tx, s.tid, o.CustomerPhone); err != nil {
-		return err
-	}
-	// A code with a limited number of uses is free again for another customer.
-	if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, o.DiscountCode, -1); err != nil {
 		return err
 	}
 	o.DeliveryStatus, o.StockHeld = "cancelled_before_ship", false
@@ -350,13 +351,13 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
-	if err := carryAgain(s); err != nil {
-		return err
-	}
 	if s.before.DeliveryStatus == "cancelled_before_ship" { // the cancel gave the code's use back
 		if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, 1); err != nil {
 			return err
 		}
+	}
+	if err := carryAgain(s); err != nil {
+		return err
 	}
 	// Money that was refunded is owed again: the old matched transfer must not let the reopened
 	// order confirm and ship for free, so it waits for a new transfer with a new waiting time.
