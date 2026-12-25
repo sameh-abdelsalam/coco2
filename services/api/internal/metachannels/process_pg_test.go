@@ -81,7 +81,7 @@ func TestProcessStoresOnceAndOnlyForKnownChannels(t *testing.T) {
 	r.ServeHTTP(rec, req)
 	var notices, read int
 	if err := pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(nr.user_id) FROM notifications n
-		LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $2 WHERE n.tenant_id = $1`, tid, uid).Scan(&notices, &read); err != nil {
+		LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $2 WHERE n.tenant_id = $1 AND n.link = '/messages?c=' || $3`, tid, uid, chat.String()).Scan(&notices, &read); err != nil {
 		t.Fatal(err)
 	}
 	if rec.Code != http.StatusNoContent || notices != 1 || read != 1 {

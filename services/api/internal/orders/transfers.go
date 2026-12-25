@@ -105,7 +105,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 		if in.SenderPhone != "" {
 			body += " من " + in.SenderPhone
 		}
-		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", "/orders", "transfer:"+in.ID)
+		return notify.AddInTx(ctx, tx, tid, notify.KindTransferUnmatched, "تحويل وصل ولم يُطابق بطلب: "+in.Amount.Format(), body+".", "/orders?tab=waiting_payment", "transfer:"+in.ID)
 	})
 	return in, err
 }
