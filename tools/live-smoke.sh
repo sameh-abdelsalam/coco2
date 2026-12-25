@@ -19,6 +19,7 @@ check "API health" "https://$D/healthz" 200 '"ok"'
 check "intro page" "https://$D/" 200
 check "privacy page" "https://$D/privacy" 200
 check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
+if curl -sI -m 20 "https://dashboard.$D/" | grep -qi "script-src 'self'"; then echo "ok   dashboard runs its own scripts only"; else echo "FAIL dashboard script rule missing (deploy/server-setup.sh)"; fail=1; fi
 check "dashboard API health" "https://dashboard.$D/healthz" 200
 # Stores live on their own subdomain (2026-12-09); the old /store/ address is closed. An unknown store
 # answers 404 from the server (subdomain routing works); SMOKE_STORE (a real store, repository
