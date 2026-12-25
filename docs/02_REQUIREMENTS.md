@@ -185,7 +185,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   governorate) and payment (a method the checkout offers) are read from the store itself; the others when the owner goes
   past them. Orders need products, shipping and payment.
 - It opens instead of the home page when the dashboard opens (right after sign-up too) while something is left; a button
-  on it turns that off and on. A floating button on every other page opens the first step left, until none is.
+  on it turns that off and on. A bar at the bottom of every other page (the whole width on a phone) says how many steps are done and opens the first one left, until none is; the table's bulk bar takes its place while rows are chosen.
   Settings has a link to it always. An edit not saved keeps the step open.
 
 ### 1.3 Catalog, customers and discounts

@@ -22,7 +22,32 @@ test('a new store is set up step by step until it can take orders', async ({ pag
   await page.getByRole('switch').first().click();
   await expect(steps.locator('[aria-current="page"]')).toContainText('تمت', { timeout: 15_000 });
 
-  // Another page: the button is there and returns to the first step left.
+  // Another page: the bar is at the very bottom of every screen, inside it, on a long page and a short one.
+  const bar = page.getByRole('button', { name: ar('إكمال تجهيز المتجر') });
+  for (const path of ['/orders', '/settings', '/suspect-orders']) {
+    await page.goto(path);
+    await expect(bar).toBeVisible({ timeout: 15_000 });
+    for (const [width, height] of [
+      [320, 568],
+      [375, 812],
+      [812, 375],
+      [768, 1024],
+      [1024, 768],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const box = (await bar.boundingBox())!;
+      const where = `${path} ${width}x${height}`;
+      expect(height - box.y - box.height, where).toBeGreaterThanOrEqual(8);
+      expect(height - box.y - box.height, where).toBeLessThanOrEqual(16);
+      expect(box.x, where).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, where).toBeLessThanOrEqual(width);
+      if (width < 640) expect(box.width, where).toBeGreaterThan(width - 24);
+    }
+  }
+
+  // It returns to the first step left.
   await page.goto('/orders');
   await page.getByRole('button', { name: ar('إكمال تجهيز المتجر') }).click();
   await expect(page).toHaveURL(/\/setup\/store$/);
