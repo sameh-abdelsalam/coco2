@@ -71,7 +71,7 @@ export function SettingsStep({
 }) {
   const steps = useContext(Steps);
   const open = steps?.open === id;
-  useUnsaved(!!section?.dirty);
+  useUnsaved(!!section?.dirty); // closed too, when its save row is not on the page
   return (
     <Card
       icon={icon}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -75,6 +75,7 @@ it('an edit not saved, or a failed save, never leaves the step', async () => {
   open('/setup/carts', <Shell step="carts" dirty />);
   fireEvent.click(screen.getByRole('button', { name: 'التالي' }));
   fireEvent.click(screen.getByRole('button', { name: 'السابق' }));
+  fireEvent.click(screen.getByRole('button', { name: /طرق الدفع/ }));
   expect(at()).toBe('/setup/carts');
   expect(api).not.toHaveBeenCalled();
 
@@ -90,6 +91,15 @@ it('ending with something needed missing returns to it instead of saying ready',
   open('/setup/account', <Shell step="account" />);
   fireEvent.click(screen.getByRole('button', { name: 'إنهاء' }));
   await waitFor(() => expect(at()).toBe('/setup/products'));
+});
+
+it('stays in its step when a save completes it', async () => {
+  const Page = () => <SetupPage step={useLocation().pathname.split('/')[2]} />;
+  open('/setup', <Page />);
+  await waitFor(() => expect(at()).toBe('/setup/store'));
+  act(() => settingsStore.update('default', (s) => ({ ...s, store: { ...s.store, phone: '01012345678' } })));
+  expect(at()).toBe('/setup/store');
+  expect(screen.getByText('محتوى store')).toBeTruthy();
 });
 
 const First = () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Boxes, CheckCircle2, CreditCard, MessageSquareCheck, Palette, PlugZap, ShieldAlert, ShoppingCart, Store, Truck, UsersRound, type LucideIcon } from 'lucide-react';
 import { SideTabs } from '@/components/common/SideTabs';
 import { StatusNote } from '@/components/data-table/status-note';
@@ -39,7 +39,8 @@ export function SetupPage({ step }: { step?: string }) {
   const navigate = useNavigate();
   const { state, left } = useSetup();
   const [saving, setSaving] = useState(false);
-  const active = SETUP_STEPS.find((s) => s === step) ?? left[0] ?? SETUP_STEPS[0];
+  const asked = SETUP_STEPS.find((s) => s === step);
+  const active = asked ?? left[0] ?? SETUP_STEPS[0];
   const at = SETUP_STEPS.indexOf(active);
   const last = at === SETUP_STEPS.length - 1;
   const { label, icon, why } = STEPS[active];
@@ -72,8 +73,11 @@ export function SetupPage({ step }: { step?: string }) {
     void navigate('/');
   };
 
+  // The open step is in the address, so a save that completes it never takes the merchant out of it.
+  if (!asked) return <Navigate to={`/setup/${active}`} replace />;
   return (
     <SideTabs
+      mayLeave={mayLeave}
       base="setup"
       label="خطوات تجهيز المتجر"
       active={active}

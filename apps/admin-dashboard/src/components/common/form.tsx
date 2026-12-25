@@ -5,6 +5,7 @@ import { PHONE_ERROR } from '@/lib/phone';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { Section } from '@/lib/section-save';
+import { useUnsaved } from '@/lib/unsaved';
 
 /**
  * Building blocks of the full-width create and edit pages (and settings forms):
@@ -118,6 +119,7 @@ export const FormActions: React.FC<{
   /** A second action, between cancel and save (a landing page: preview). */
   secondary?: { label: string; onClick: () => void };
 }> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note, dirty, secondary }) => {
+  useUnsaved(!!dirty);
   // A double press must not save twice even when the caller has not raised `saving` yet.
   const pressed = React.useRef(false);
   const save = () => {
