@@ -56,7 +56,8 @@ export const Card: React.FC<{
       </div>
     </>
   );
-  const headCls = 'w-full flex items-start justify-between gap-3 text-right bg-[var(--c-brand-soft)] border-b border-dashed border-[var(--c-brand)]/50 px-4 sm:px-5 py-3';
+  const headCls =
+    'w-full flex max-sm:flex-wrap items-start justify-between gap-3 text-right bg-[var(--c-brand-soft)] border-b border-dashed border-[var(--c-brand)]/50 px-4 sm:px-5 py-3';
   return (
     <section ref={containerRef} className={cn('motion-enter bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs overflow-hidden', className)}>
       {onToggle ? (
@@ -92,5 +93,5 @@ export const Card: React.FC<{
  * in the card and pass `bodyClassName="p-0"` when the table is the card's whole body.
  */
 export const CardTable: React.FC<{ className?: string; children: React.ReactNode }> = ({ className, children }) => (
-  <div className={cn('-mx-4 sm:-mx-5 border-t border-[var(--c-line)] [&_table]:w-full', className)}>{children}</div>
+  <div className={cn('-mx-4 sm:-mx-5 border-t border-[var(--c-line)] max-md:px-2 max-md:pb-2 [&_table]:w-full', className)}>{children}</div>
 );

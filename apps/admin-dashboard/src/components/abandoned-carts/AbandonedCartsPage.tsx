@@ -15,6 +15,7 @@ import { BarChart3, Download, Settings, ShoppingCart, Trash2 } from 'lucide-reac
 import { PageTabs } from '@/components/common/PageTabs';
 import type { DateRange } from 'react-day-picker';
 import {
+  DataTable,
   ConfirmDialog,
   DataTableToolbar,
   FloatingActionBar,
@@ -175,7 +176,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
           {/* Carts table */}
           <div className={TABLE_CARD}>
-            <table className="even-cols w-full text-center table-auto border-collapse">
+            <DataTable className="even-cols w-full text-center table-auto border-collapse">
               <thead>
                 <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
                   <th className="py-3 px-1 text-center">
@@ -214,7 +215,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
                   ))
                 )}
               </tbody>
-            </table>
+            </DataTable>
             <TablePagination
               page={safePage}
               totalPages={totalPages}

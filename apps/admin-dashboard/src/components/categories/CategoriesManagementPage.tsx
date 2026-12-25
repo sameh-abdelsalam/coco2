@@ -3,7 +3,7 @@ import { countWords } from '@/lib/count-words';
 import { CatalogTabs } from '@/components/products/CatalogTabs';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
-import { EmptyTableRow } from '@/components/data-table';
+import { DataTable, EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Eye, Plus, Trash2 } from 'lucide-react';
@@ -140,7 +140,7 @@ export const CategoriesManagementPage: React.FC = () => {
 
       {/* Categories table */}
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1 text-center">
@@ -173,7 +173,7 @@ export const CategoriesManagementPage: React.FC = () => {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
 
         <TablePagination
           page={safePage}

@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/data-table';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Apple,
@@ -293,7 +294,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
   return (
     <Card icon={History} title="سجل المدفوعات" description="كل دفعة للاشتراك: المبلغ وطريقة الدفع ونتيجتها.">
       <CardTable>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium">
               {['التاريخ', 'المبلغ', 'طريقة الدفع', 'الحالة', 'رقم العملية', 'الفاتورة'].map((h) => (
@@ -336,7 +337,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </CardTable>
     </Card>
   );

@@ -1,5 +1,6 @@
 import { canEdit } from '@/lib/permissions';
 import * as React from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -26,7 +27,7 @@ import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/s
 import { NavMain, type NavSection } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { PlatformBrand } from '@/components/platform-brand';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail, useSidebar } from '@/components/ui/sidebar';
 
 /** Ends the session; the dashboard opens fresh on the sign-in screen, which confirms it. */
 const logout = () => void logOut();
@@ -135,6 +136,11 @@ export const pageAllowed = (id: string) => {
 export function AppSidebar({ activeId = 'home', onNavigateTab, ...props }: AppSidebarProps) {
   useSession(); // the menu follows the signed-in member's permissions
   const sections = navSections.map((s) => ({ ...s, items: s.items.filter((i) => pageAllowed(i.id)) })).filter((s) => s.items.length > 0);
+  // The phone's back button closes the open menu with the page it leaves.
+  const { pathname } = useLocation();
+  const { setOpenMobile } = useSidebar();
+  React.useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+
   const handleSelect = (id: string) => {
     onNavigateTab?.(id);
   };

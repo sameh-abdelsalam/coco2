@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card, CardTable } from '@/components/ui/card';
 import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
-import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
+import { DataTable, AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
 import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
 import { DateLines } from '@/components/common/DateLines';
 
@@ -56,7 +56,7 @@ export const MessageLogCard: React.FC = () => {
         </div>
       )}
       <CardTable>
-        <table className="table-auto w-full even-cols text-xs text-center">
+        <DataTable className="table-auto w-full even-cols text-xs text-center">
           <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)]">
             <tr>
               <th className="px-2 py-2.5">وقت الطلب</th>
@@ -121,7 +121,7 @@ export const MessageLogCard: React.FC = () => {
               );
             })}
           </tbody>
-        </table>
+        </DataTable>
         {(res?.total ?? 0) > 0 && <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={res?.total ?? 0} noun="رسالة" />}
       </CardTable>
     </Card>

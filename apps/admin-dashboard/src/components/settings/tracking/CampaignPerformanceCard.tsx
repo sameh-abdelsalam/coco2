@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/data-table';
 import { addDaysISO, isoDay, todayISO } from '@/lib/order-dates';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChartColumn, Plus, Wallet } from 'lucide-react';
@@ -71,7 +72,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
         </FloatingRangeCalendar>
       </div>
       <CardTable>
-        <table className="even-cols w-full table-auto text-center text-xs border-collapse">
+        <DataTable className="even-cols w-full table-auto text-center text-xs border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[11px] font-bold text-[var(--c-text-2)]">
               {head.map((h) => (
@@ -128,7 +129,7 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </CardTable>
     </Card>
   );

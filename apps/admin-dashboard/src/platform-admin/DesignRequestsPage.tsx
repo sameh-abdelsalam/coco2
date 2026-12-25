@@ -5,7 +5,7 @@ import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { EmptyTableRow } from '@/components/data-table/empty-table-row';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { TABLE_CARD } from '@/components/data-table/table-card';
-import { AccordionFields, AccordionRow, useRowAccordion } from '@/components/data-table';
+import { DataTable, AccordionFields, AccordionRow, useRowAccordion } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { StatusTabs } from '@/components/common/status-tabs';
 import { TablePagination } from '@/components/common/table-pagination';
@@ -63,7 +63,7 @@ export function DesignRequestsPage() {
       <DataTableToolbar search={q} onSearchChange={(v) => (setQ(v), setPage(1))} searchPlaceholder="ابحث باسم المتجر أو رابطه" />
       <StatusTabs tabs={TABS.map((t) => ({ ...t, count: data?.counts[t.id] ?? 0 }))} value={tab} onChange={(t) => (setTab(t), setPage(1))} />
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className={cn(ONE_LINE_ROW, 'bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-medium')}>
               {['المتجر', 'الطلب', 'الصور', 'الحالة', 'التاريخ', 'إجراءات'].map((h) => (
@@ -176,7 +176,7 @@ export function DesignRequestsPage() {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
         <TablePagination
           page={page}
           totalPages={totalPages}

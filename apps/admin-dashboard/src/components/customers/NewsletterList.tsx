@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
-import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, exportToCsv } from '@/components/data-table';
+import { DataTable, ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, exportToCsv } from '@/components/data-table';
 import { TablePagination } from '@/components/common/table-pagination';
 import { useLastSeen } from '@/lib/last-seen';
 import { deleteSubscriber, fetchSubscribers, type Subscriber } from '@/lib/api/newsletter-api';
@@ -49,7 +49,7 @@ export function NewsletterList() {
       />
 
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['البريد الإلكتروني', 'الموبايل', 'مكان الاشتراك', 'تاريخ الاشتراك', 'إجراءات'].map((h) => (
@@ -91,7 +91,7 @@ export function NewsletterList() {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
       {all.length > PAGE_SIZE && <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={rows.length} total={all.length} noun="مشترك" />}

@@ -44,14 +44,14 @@ const ActionButton: React.FC<{ action: TableAction; busy: boolean; disabled?: bo
       aria-label={action.label}
       onClick={() => onRun(action)}
       className={cn(
-        'h-8 px-2.5 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+        'h-8 max-md:h-9 px-2.5 shrink-0 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
         action.variant === 'primary' && 'bar-primary bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)]',
         action.variant === 'destructive' && 'text-rose-600 hover:bg-rose-50',
         (!action.variant || action.variant === 'default') && 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
       )}
     >
       {busy ? <DotsSpinner className="size-3.5" /> : <Icon className="w-3.5 h-3.5" />}
-      <span className={action.variant === 'primary' ? 'hidden md:inline' : 'hidden xl:inline'}>{action.label}</span>
+      <span className={action.variant === 'primary' ? undefined : 'md:hidden xl:inline'}>{action.label}</span>
     </button>
   );
 };
@@ -147,7 +147,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           }}
           title="إغلاق الشريط"
           aria-label="إغلاق الشريط"
-          className="mr-auto h-8 w-8 shrink-0 rounded-control flex items-center justify-center cursor-pointer"
+          className="mr-auto sticky left-0 h-8 w-8 max-md:h-9 max-md:w-9 shrink-0 rounded-control flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

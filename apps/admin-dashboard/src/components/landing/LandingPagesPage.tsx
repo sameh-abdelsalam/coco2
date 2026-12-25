@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Eye, EyeOff, Pencil, Plus, Send, Trash2, Check } from 'lucide-react';
-import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { DataTable, ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
 import { TablePagination } from '@/components/common/table-pagination';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
@@ -76,7 +76,7 @@ export function LandingPagesPage() {
       />
 
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {['الصفحة', 'الرابط', 'الحالة', 'آخر تعديل', 'إجراءات'].map((h) => (
@@ -145,7 +145,7 @@ export function LandingPagesPage() {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
       {list.length > TABLE_PAGE_SIZE && <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={rows.length} total={list.length} noun="صفحة" />}

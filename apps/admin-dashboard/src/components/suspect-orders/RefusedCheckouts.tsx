@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { UserRound } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import { TablePagination } from '@/components/common/ModulePage';
-import { DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { DataTable, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
 import { useServerPage } from '@/hooks/use-server-page';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
@@ -36,7 +36,7 @@ export function RefusedCheckouts() {
     <>
       <DataTableToolbar search={search} onSearchChange={setSearch} searchPlaceholder="ابحث باسم العميل أو رقم الموبايل..." />
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               {COLUMNS.map((h) => (
@@ -103,7 +103,7 @@ export function RefusedCheckouts() {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
         <TablePagination
           page={Math.min(currentPage, totalPages)}
           totalPages={totalPages}

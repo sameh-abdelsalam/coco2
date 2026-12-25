@@ -6,7 +6,7 @@ import { CalendarDays, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { FloatingRangeCalendar, sideLabel } from '@/components/ui/floating-range-calendar';
 import { cn } from 'cn';
-import { ConfirmDialog, DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
+import { DataTable, ConfirmDialog, DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
 import { Card } from '@/components/ui/card';
 import { Chips, chipCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -73,7 +73,7 @@ export function TeamManagementPage() {
         <>
           <div className={TABLE_CARD}>
             {
-              <table className="table-auto w-full text-xs">
+              <DataTable className="table-auto w-full text-xs">
                 <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line)] text-[var(--c-text-2)]">
                   <tr>
                     <th className="py-2.5 px-2 text-center font-bold">العضو</th>
@@ -136,7 +136,7 @@ export function TeamManagementPage() {
                     />
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             }
           </div>
 
@@ -250,8 +250,13 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
         </FloatingRangeCalendar>
       </div>
       {
-        <div className={cn('motion-micro bg-[var(--c-surface)] border border-[var(--c-line)] overflow-hidden rounded-icon', loading && 'opacity-60')}>
-          <table className="table-auto w-full text-xs">
+        <div
+          className={cn(
+            'motion-micro bg-[var(--c-surface)] border border-[var(--c-line)] overflow-hidden rounded-icon max-md:border-0 max-md:overflow-visible',
+            loading && 'opacity-60',
+          )}
+        >
+          <DataTable className="table-auto w-full text-xs">
             <thead className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line)] text-[var(--c-text-2)]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
@@ -279,7 +284,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       }
     </Card>

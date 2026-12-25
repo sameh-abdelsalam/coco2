@@ -3,7 +3,7 @@ import { countWords } from '@/lib/count-words';
 import { todayISO } from '@/lib/order-dates';
 import { Card } from '@/components/ui/card';
 import { urlSearch } from '@/lib/record-numbers';
-import { EmptyTableRow } from '@/components/data-table';
+import { DataTable, EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attention';
 import React, { useEffect, useState } from 'react';
@@ -206,7 +206,7 @@ const ReturnsList: React.FC = () => {
       />
 
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1">
@@ -251,7 +251,7 @@ const ReturnsList: React.FC = () => {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
         <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={pageRows.length} total={list.total} noun="حالة" />
       </div>
 

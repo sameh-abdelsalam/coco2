@@ -5,7 +5,7 @@ import { LowStockCard } from '@/components/products/LowStockCard';
 import { currentUser } from '@/lib/api/session';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
-import { EmptyTableRow } from '@/components/data-table';
+import { DataTable, EmptyTableRow } from '@/components/data-table';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { PRODUCT_IMPORT } from './product-import';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -177,7 +177,7 @@ const ProductsList: React.FC = () => {
 
       {/* Products table */}
       <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1 text-center">
@@ -209,7 +209,7 @@ const ProductsList: React.FC = () => {
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
 
         {/* Pagination */}
         <TablePagination

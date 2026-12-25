@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Collapse } from '@/components/ui/collapse';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export interface FilterDef {
   id: string;
@@ -33,6 +34,9 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
 }) => {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  // On a phone the filters fill the screen before the first record, so the card starts closed.
+  const phone = useIsMobile();
+  const [shown, setShown] = useState(false);
   const applied = filters.some((f) => f.value !== (f.defaultValue ?? 'all'));
 
   useEffect(() => {
@@ -54,7 +58,9 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
       containerRef={ref}
       icon={Filter}
       title={title}
-      description={hint}
+      description={phone ? undefined : hint}
+      open={shown || applied}
+      onToggle={phone ? () => setShown(!shown) : undefined}
       bodyClassName="p-3 sm:p-3.5 space-y-2.5"
       aside={
         hasActive && (

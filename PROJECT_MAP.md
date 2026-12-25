@@ -135,7 +135,7 @@ Record numbers come from the database trigger `assign_number`.
 | `components/products` | Products list, create and edit page steps, import |
 | `components/shipping` | Shipping methods (app-store cards), carrier billing windows |
 | `components/common` | `ModulePage` pieces, `form.tsx` (`SectionActions`, `PasswordInput`), `DateLines` (date then time on two lines), `StatusPill`, `CopyField` |
-| `components/data-table` | The smart table system: selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
+| `components/data-table` | The smart table system: `DataTable` (a table on a computer, cards on a phone), selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
 | `components/ui` | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
 | `components/layout` | Header, sidebar, `PageContent`, `BottomBars` |
 | `components/` others | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `suspect-orders`, `messages` (customer chats, comment and post replies), `payments`, `team` |
