@@ -65,6 +65,7 @@ import (
 	"coco/services/api/internal/seo"
 	"coco/services/api/internal/settings"
 	"coco/services/api/internal/storefront"
+	"coco/services/api/internal/storeimport"
 	"coco/services/api/internal/storekeys"
 	"coco/services/api/internal/team"
 	"coco/services/api/internal/themes"
@@ -412,7 +413,8 @@ func main() {
 				payDevicesHandler.Routes(r) // CoCo Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
 				oldlinks.NewHandler(oldLinks).Routes(r)
-				metaHandler.InboxRoutes(r) // WhatsApp, Messenger and Instagram chats (inbox.reply)
+				storeimport.NewHandler(limiter).Routes(r) // products of the merchant's previous store, by its link
+				metaHandler.InboxRoutes(r)                // WhatsApp, Messenger and Instagram chats (inbox.reply)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

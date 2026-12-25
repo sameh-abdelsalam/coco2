@@ -129,6 +129,7 @@ var rules = []rule{
 	ruleOf("DELETE", "/(categories|products)(/.*)?", "catalog.manage"),
 	ruleOf("POST", "/uploads/images", "catalog.manage", "settings.manage"),           // product, category and logo images
 	ruleOf("POST", "/uploads/fetch", "catalog.manage"),                               // pictures of an imported product
+	ruleOf("POST", "/store-import", "catalog.manage"),                                // products of the previous store, by its link
 	ruleOf("GET", "/old-links", "catalog.view", "catalog.manage", "settings.manage"), // addresses of the store's previous website
 	ruleOf("PUT", "/old-links", "catalog.manage", "settings.manage"),
 	ruleOf("DELETE", "/old-links"+idSeg, "catalog.manage", "settings.manage"),
