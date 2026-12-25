@@ -21,13 +21,13 @@ S6 and S7 reliability and code (#239), S8 screens and accessibility (#240). Foun
 - [ ] 7. Platform panel: plans, trial, block and unblock, subscription end and return.
 - [ ] 8. Attack tries on staging; heavy load on GitHub only; speed measured again and tuned.
 - [ ] 9. Browser tests in CI for what the walk covered and CI does not (permissions, discount, exchange, refusal, loss, plan).
-- [ ] 10. Every doc read against the code, old plans and stale lines removed; final report.
+- [ ] 10. Every doc rewritten to what is really there (docs 01 to 18, `PROJECT_MAP.md`, `CLAUDE.md` pointers), old plans and stale lines removed.
+- [ ] 11. Tidy at the very end (owner, 2026-12-25): `D:/koko` equal to GitHub, worktrees and branches whose work is merged removed after looking inside each (nothing uncommitted or unmerged is lost), `NOW.md` trimmed, my finished sessions archived; final report.
 
 ## For the owner (asked once at the end)
 - Phone alerts (push or sound) for a new order: today the bell and the tab title only.
 - The human check puzzle must be tried by a person.
 - Supervisor role lacks reports, ads and message replies, though described as everything but settings.
-- Old worktrees and branches of merged work: delete them?
 
 ## Progress log
 - 2026-12-25: S1 to S8 live. Walk so far: sign-up, category, product, shipping, cash on delivery, store order, confirm to deliver, WhatsApp confirm, suspect orders, refuse, return, exchange, lost, collections, refund, receiving pieces; the profit worked out by hand matched (230).
