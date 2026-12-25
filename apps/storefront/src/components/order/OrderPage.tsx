@@ -7,6 +7,7 @@ import { formatEGP } from '../../coco/money';
 import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
+import { showOrderDate } from '../../utils/order-date';
 import { normalizeEgyptianPhone, normalizeOrderNumber } from '../../utils/validation';
 import { safePayUrl } from '../../utils/safe-url';
 
@@ -223,7 +224,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                   الحالة: <span className="font-semibold text-white">{order.statusLabel}</span>
                 </div>
                 <div>
-                  تاريخ الطلب: <span className="font-semibold text-white">{order.date}</span>
+                  تاريخ الطلب: <span className="font-semibold text-white">{showOrderDate(order.date)}</span>
                 </div>
                 <div>
                   طريقة الدفع: <span className="font-semibold text-white">{order.payment}</span>

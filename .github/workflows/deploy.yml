@@ -2,7 +2,7 @@
 # platform store with the intro page. Same steps as deploy/deploy-api.sh and
 # deploy/deploy-storefront.sh, which stay for deploying by hand.
 #
-# The font (Thmanyah Sans) comes from the npm package @dawod/thmanyah-font-web inside each build;
+# The font (Thmanyah Sans) is in git (each app's src/assets/fonts) and built with it;
 # the copies of the live release's fonts/ folders below only carry files an older release had. CoCo Done (WhatsApp) is not deployed here; it keeps its own script so
 # linked numbers are never restarted by a routine release.
 #

@@ -1,6 +1,6 @@
 # 15. Meta channels: inbox, WhatsApp, ads
 
-State 2026-12-10 (main #144): live. Migrations 0059-0069, 0079-0081, 0085, 0090, 0093; package `internal/metachannels`, platform number `internal/platformwa`; dashboard «ربط القنوات» (`components/channels/`), «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: images and other media (a non-text message is kept with its kind only), filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
+Live. Package `internal/metachannels`, platform number `internal/platformwa`; dashboard «ربط القنوات» (`components/channels/`), «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: images and other media (a non-text message is kept with its kind only), filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
 
 Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 (id in `.access/IDS.md`), business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
@@ -74,12 +74,14 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` at once (`eve
 - Worker every 5 min (`SyncAudiences`): each switched-on list is pushed once a day; the audience is created once in the ad account (`/act_X/customaudiences`, `USER_PROVIDED_ONLY`), its people replaced (`/usersreplace`, 10,000 per call, schema PHONE). Phones leave only as SHA-256 of `20…` digits.
 - `meta_audiences` (migration 0065). Another ad account starts the audiences again; disconnect deletes the rows (the audiences stay in the merchant's account). Meta errors are kept on the row in the merchant's words (Custom Audience terms not accepted: link to accept them).
 - Covers ads_management in App Review. CoCo creates no ads.
+
 ## Catalog (plan K1, built)
 
 - Card «كتالوج المنتجات في Meta» in الإعلانات > الجماهير والكتالوج, shown once ads are connected. The merchant picks a catalog of the business that owns the ad account, or CoCo makes one named after the store.
 - CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url `<PUBLIC_URL>/api/v1/feeds/<slug>.xml`) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
 - Routes GET/PUT/DELETE `/admin/meta/catalog` (`catalog.go`); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
 - Not built: per-product status, update on each product change (hourly only), estimated_margin.
+
 ## WhatsApp order events (plan P4b, built)
 
 - A WhatsApp message from a click-to-WhatsApp ad carries `referral.ctwa_clid`; it is kept on the conversation (`ctwa_clid`, `ctwa_at`, migration 0067).
@@ -132,7 +134,7 @@ Server file `/etc/coco/coco.env` (never in git; before each change a copy `coco.
 | `PLATFORM_WA_GRAPH_URL` | no | tests only (fake Graph address); unset in production | - |
 | `APP_SECRET` (CoCo Orders' own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
 
-Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/coco/coco.env` off the server is still to arrange (CLAUDE.md: off-server backups).
+Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A copy of `/etc/coco/coco.env` goes with every off-server backup, encrypted (`docs/10`).
 
 ## Left before going live
 - A real WhatsApp connect test from «ربط القنوات» after the `META_SYSTEM_USER_ID` fix (2026-12-09): register, subscribed_apps and the 16 templates on the client WABA.

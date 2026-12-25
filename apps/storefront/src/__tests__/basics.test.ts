@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
 import { countProducts } from '../utils/count-products';
 import { latinDigits } from '../utils/latin-digits';
+import { showOrderDate } from '../utils/order-date';
 import { searchText } from '../utils/search-text';
 import { deliveryDetailErrors, normalizeEgyptianPhone, normalizeOrderNumber, validateEgyptianPhone } from '../utils/validation';
 import { safeHttpUrl, safePayUrl } from '../utils/safe-url';
@@ -11,6 +12,17 @@ describe('store money', () => {
     expect(formatEGP(1450)).toBe('1,450 ج.م');
     expect(formatEGP(99.999)).toBe('100 ج.م');
     expect(formatEGP(12.5)).toBe('12.5 ج.م');
+  });
+});
+
+describe('order date', () => {
+  it('is in 12 hours', () => {
+    expect(['2026/12/25 14:26', '2026/12/25 00:05', '2026/12/25 12:00', '2026/12/25'].map(showOrderDate)).toEqual([
+      '2026/12/25 2:26 PM',
+      '2026/12/25 12:05 AM',
+      '2026/12/25 12:00 PM',
+      '2026/12/25',
+    ]);
   });
 });
 

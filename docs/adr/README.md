@@ -1,8 +1,7 @@
 # Architecture decisions
 
 Short records of the big decisions already taken: what was decided, why, and what it costs. The first
-six (backend in Go, dashboard stack, storefronts, ledger, stock, WhatsApp) are in
-`../01_ARCHITECTURE.md` section 2 (ADR-001 to ADR-006); the ones below continue the numbering. A new
+ones (Go, React, one store build, stock, ledger, WhatsApp) are one line each in `../01_ARCHITECTURE.md` section 6. A new
 decision gets the next number and a file here.
 
 - [ADR-007 Modular monolith](007-modular-monolith.md)

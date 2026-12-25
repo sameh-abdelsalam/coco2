@@ -9,6 +9,7 @@ merchant, an order engine with WhatsApp confirmation and automatic wallet paymen
 - `CLAUDE.md`: binding rules for working on the project and for the UI.
 - `docs/07_CURRENT_STATE.md`: what is live and built now, known gaps, next steps.
 - `PROJECT_MAP.md`: the whole project in one page, and which document holds what.
+- `docs/18_USER_JOURNEYS.md`: what the customer, the merchant, a team member and the platform admin do, start to end.
 
 ## Layout
 
@@ -18,11 +19,11 @@ coco/
 │   ├── admin-dashboard/   Merchant dashboard (React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui)
 │   ├── storefront/        The platform store, one build for every merchant (React 19, Vite)
 │   ├── landing-site/      Intro site at cocoorders.com (React, Vite)
-│   ├── coco-pay/          Phone app that confirms wallet payments (Flutter, Android and iOS)
+│   ├── coco-pay/          Phone app that confirms wallet payments (Flutter, Android)
 │   └── coco-js/           coco.js: connects any website to a CoCo Orders store
 ├── services/
 │   ├── api/               Go API (coco-api) and background worker (coco-worker), migrations
-│   └── coco-done/         WhatsApp service (Go, whatsmeow)
+│   └── coco-done/         WhatsApp Web service, parked (Go, whatsmeow)
 ├── deploy/                Server setup and deploy scripts
 ├── tools/                 Local test database, local API, code map launcher
 ├── docs/                  Rules, state, architecture, contracts, server, lifecycle
@@ -38,9 +39,7 @@ bash tools/dev-api.sh               # API on 8080 (or the coco-api launch config
 npm --prefix apps/admin-dashboard run dev   # dashboard on the local API (proxied /api/v1)
 ```
 
-Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; store
-`npx tsc --noEmit` and `npm run build`; API `go vet ./...` and `go test -p 1 ./...` with
-`TEST_DATABASE_URL` set. Details in `docs/07_CURRENT_STATE.md` section 2.
+Checks run on GitHub for every pull request: `docs/06_TESTING_AND_QUALITY.md`.
 
 ## GitHub
 

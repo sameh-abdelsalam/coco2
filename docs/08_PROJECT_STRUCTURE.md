@@ -1,7 +1,7 @@
 # 08. Project structure
 
-Last checked against the code: 2026-12-14. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); the other apps and the Go services are in `PROJECT_MAP.md`.
-Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `07_CURRENT_STATE.md`.
+Last checked against the code: 2026-12-25. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); the other apps and the Go services are in `PROJECT_MAP.md`.
+Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `02_REQUIREMENTS.md`.
 
 ## 1. Folder map
 
@@ -35,7 +35,7 @@ src/
 
 | File | What it is for |
 | --- | --- |
-| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `appId`, `settingsTab` |
+| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `detailsId`, `appId`, `tab` |
 | `use-presence.ts` | Keeps a non-Radix dialog mounted while it fades out, and keeps its last content |
 | `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
 | `use-document-title.ts` | Names the browser tab after the page shown |
@@ -134,7 +134,8 @@ the merchant: `src/lib/attention.ts`.
 
 ### 1.5 `components/ui/`
 
-Primitives: `card` (every card), `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `collapse`, `dots-spinner`, `floating-bar` (7px), `button`, `input`, `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination`, `skeleton`, `toaster`. Unused shadcn files are deleted.
+Primitives: `card` (every card), `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `collapse`, `dots-spinner`, `floating-bar` (7px), `button`, `input`, `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination`, `skeleton`, `toaster`.
+
 ## 2. How a module is organised
 
 Every module folder follows the same shape. The orders module is the reference:
@@ -155,7 +156,6 @@ components/orders/
   order-status-notes.ts      The full explanation of every delivery status (deliveryStatusNote)
   OrderCarrierPanel.tsx, order-carriers.ts   Assigning a company or courier (assignCarrier)
   shipping-papers.ts         Prints waybills and the courier sheet and logs each print
-  OrderPreviewDialog.tsx     Preview dialog (label printing, register a return, WhatsApp confirmation)
   OrderSourceIcon.tsx        Brand icon of the order source
   OrderPeriodPanel.tsx       Period presets plus the floating calendar inside the filters card
   CreateOrderPage.tsx        Create and edit page (editId): validation and save
@@ -189,7 +189,7 @@ tabs and CSV columns as pure functions.
 components/customers/
   CustomersManagementPage.tsx  Filters, tabs, table, floating bar, deletes
   CustomerRow.tsx              One customer row and its contact, address and delivery accordions
-  CustomerPreviewDialog.tsx    The preview window (orders count, purchases, orders list)
+  CustomerDetailsPage.tsx      The customer's own page (totals, tier, address, newest orders)
   customers-list-config.ts     Tiers, matchesCustomer, CSV columns
 components/abandoned-carts/
   AbandonedCartsPage.tsx       Period, tabs, table, floating bar, deletes
@@ -205,15 +205,14 @@ components/abandoned-carts/
 ```
 
 Products, categories, discounts, returns and collections are split the same way: `<Module>Row.tsx`
-(one row and its accordions), `<Module>PreviewDialog.tsx` where the list has a preview
-(products, categories), and `<module>-list-config.ts` (page size, labels, `matches<Module>`, CSV
+(one row and its accordions), and `<module>-list-config.ts` (page size, labels, `matches<Module>`, CSV
 columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
 
-Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
-save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab). Ads and order
-confirmation left Settings on 2026-12-06: `components/ads/AdsPage.tsx` composes the ads cards per page,
+Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation; each tab has its own file
+(`StoreSettings.tsx`, `SubscriptionSettings.tsx`, `ProfileSettings.tsx`, ...). The store's design is `StoreDesignPage.tsx`. Ads and order
+confirmation are pages of their own: `components/ads/AdsPage.tsx` composes the ads cards per page,
 and `components/confirmation/ConfirmationPage.tsx` renders `ConfirmationSettings.tsx` (cards in
-`settings/confirmation/`: `ChooseWayCard` from `common/`, `LinkNumberCard`, `OfficialConfirmCard`,
+`settings/confirmation/`: `LinkNumberCard`, `OfficialConfirmCard`,
 `MetaPricesBox`, `ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared
 `confirmation-parts`, `confirm-ways`). Both use the settings draft and one save per container from
 `lib/settings-draft.ts`. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
@@ -267,9 +266,9 @@ Example: a "suppliers" module.
    (`{ id: 'suppliers', title: 'إدارة الموردين', url: '/suppliers', icon: ... }`).
 6. **Check and document**: tests run on GitHub (owner, 2026-12-09): push the branch and open a
    draft pull request; CI runs the typecheck, tests and build. Describe the module in
-   `docs/02_REQUIREMENTS.md` and `docs/07_CURRENT_STATE.md` in the same pull request.
+   `docs/02_REQUIREMENTS.md` in the same pull request.
 
 A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
-An app-store style page (like payments and shipping) reuses `AppStorePage` from
-`components/payments/PaymentAppsPage.tsx` and its data in `integrations-store.ts`.
+A page of method cards (like payments and shipping) follows `components/payments/PaymentAppsPage.tsx`, its data in
+`integrations-store.ts`.
 

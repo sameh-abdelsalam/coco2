@@ -1,8 +1,8 @@
 # 12. Troubleshooting and recovery
 
 > What to look at and what to do when something on the live platform breaks, from
-> `.github/workflows/deploy.yml`, `deploy/` and `deploy/ops/` (checked 2026-12-14). How to reach the
-> server: `10_SERVER_ACCESS.md`. **Any change on the server needs the owner's yes**; reading is free.
+> `.github/workflows/deploy.yml`, `deploy/` and `deploy/ops/` (checked 2026-12-25). How to reach the
+> server and the rules for changing it: `10_SERVER_ACCESS.md`.
 
 ## 1. First look
 

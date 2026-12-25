@@ -5,7 +5,7 @@
   statuses or records money for it. Each step checks the rules again and, in one database
   transaction, changes the order, writes the activity log and keeps the money ledger, stock,
   collections and the customer record in step. Screens only show the next steps the server allows.
-  Money for an order is written as append-only lines in `order_money_ledger` (ADR-004); payment
+  Money for an order is written as append-only lines in `order_money_ledger`; payment
   status is computed from those lines, never stored by hand.
 - **Why:** the dashboard used to decide (`engine.ts`), so two screens or a phone and a screen could
   disagree, and a half-done change could leave stock or money wrong. One engine in one transaction

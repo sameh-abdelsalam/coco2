@@ -58,7 +58,7 @@ const order = await Coco.cart.checkout({ customerName: 'منى علي', customer
 
 ### الحدود
 
-إتمام الطلب 20 مرة في الساعة لكل زائر، والأحداث 600 كل 10 دقائق، وتتبع الطلب 60 كل دقيقة.
+إتمام الطلب 300 محاولة في الساعة لكل زائر (وما زاد عن 20 قد يُحفظ الطلب فيه للمراجعة)، والأحداث 600 كل 10 دقائق، وتتبع الطلب 60 كل دقيقة.
 عند تجاوزها يرجع `429` ومعه `Retry-After`.
 
 ### إشعارات لأنظمتك (Webhooks)
@@ -144,7 +144,7 @@ show each field's message under it. An Egyptian mobile is 11 digits starting wit
 
 ### Limits
 
-Checkout 20 per hour per visitor, events 600 per 10 minutes, order tracking 60 per minute.
+Checkout 300 tries per hour per visitor (past 20 the order may be held for the merchant's review), events 600 per 10 minutes, order tracking 60 per minute.
 Over a limit the API answers `429` with `Retry-After`.
 
 ### Webhooks

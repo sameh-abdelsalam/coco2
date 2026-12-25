@@ -1,7 +1,7 @@
 # 05. Security
 
 > How CoCo Orders protects accounts, stores' data and secrets, as the code does it today (checked against
-> the code 2026-12-14). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
+> the code 2026-12-25). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)
 
@@ -17,7 +17,7 @@
   another site cannot add a custom header, so a forged form or link never acts as the merchant.
   The platform admin pages need it too on every write (`platformadmin/auth.go`, review 2026-12-08).
 - A CSV export prefixes a cell that starts with = + - @ or a tab with an apostrophe (`escapeCell`), so a spreadsheet never runs it as a formula.
-- A carrier push older than the last recorded event of its shipment never moves the order back (`carriers/hooks.go`).
+- A carrier push older than the last recorded event of its shipment never moves the shipment back (`carriers/hooks.go`).
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
 - CoCo Pay phones do not use the sign-in token: each phone gets its own device key (header
@@ -49,6 +49,38 @@ sequenceDiagram
   code works once, and every attempt is written to `manager_auth_audit` (never the code itself).
   Once an authenticator is linked, the owner too gives a code to link or unlink one and to add,
   change or remove a team member, so a stolen owner session cannot hand out rights.
+
+### Who may do what, one table (from `auth/permissions.go`, 2026-12-25)
+
+The owner may do everything. A member has only the permissions the owner ticked; the ready roles tick these:
+
+| Permission | Opens | Support | Warehouse | Accounting | Supervisor |
+| --- | --- | --- | --- | --- | --- |
+| `orders.view` | orders, their pay link, shipments, incoming transfers | yes | yes | yes | yes |
+| `orders.edit` | create, edit and delete an order, send a lost order again | yes | | | yes |
+| `orders.confirm` | send the confirmation message, confirm, cancel, reopen, release or refuse a suspect order | yes | | | yes |
+| `orders.fulfil` | prepare, ship, deliver, refuse, return, exchange, lost, send a lost order again | | yes | | yes |
+| `money.transfers` | confirm a transfer by hand, switch to cash on delivery, refund, compensation | | | yes | yes |
+| `money.collections` | carriers' collections and remittances | | | yes | yes |
+| `returns.view` | returns and damaged goods | | yes | yes | yes |
+| `returns.manage` | register and receive returns and damaged goods, correct a refusal | | yes | | yes |
+| `catalog.view` | products, categories, stock | yes | yes | | yes |
+| `catalog.manage` | add and edit products, categories, pictures, old links | | yes | | yes |
+| `customers.view` | customers | yes | | yes | yes |
+| `customers.manage` | add, edit and delete customers | yes | | | yes |
+| `discounts.manage` | discount codes | | | | yes |
+| `carts.view` | abandoned carts | yes | | | yes |
+| `ads.manage` | ads and tracking | | | | yes |
+| `reports.view` | reports and the home page's numbers | | | | yes |
+| `inbox.reply` | read and answer messages | yes | | | yes |
+| `settings.manage` | payment and shipping methods, pictures, old links; saving the store settings is the owner's only | | | | |
+
+- A new member with no role starts with `orders.view`, `orders.edit`, `orders.confirm`, `orders.fulfil`, `catalog.view`, `customers.view` (`DefaultMemberPermissions`).
+- Open to every signed-in member: settings and theme (read), the counters, notifications, the list of payment and shipping methods (read), import templates, linking a CoCo Pay phone, the manager's code.
+- A route no rule names is closed to every member. `auth/routes_test.go` fails when an admin route is neither in a rule nor in its list of owner-only routes.
+- A manager's code is asked on top of the permission for refunds, reopening, deletes, unlinking WhatsApp and team changes (list: `04` section 2).
+- The platform admins' panel is apart: a store account opens nothing in it (section 8).
+- A visitor of a store needs no account: the store's public key opens only `/storefront/*`, and an order's page needs its number: it shows no name or address, masks the phone, and gives the pay link only when the order's phone was typed.
 
 ## 3. Keeping stores apart (tenant isolation)
 
@@ -115,7 +147,7 @@ secrets (Meta, carrier, domain, webhook); the platform admin panel; subscription
 Trust boundaries: browser/store visitor -> nginx -> API; store key and AI token holders -> API;
 Meta, carriers and EasyKash webhooks -> API; API/worker -> PostgreSQL, Redis, R2 and vendors;
 the single server itself (API, worker, PostgreSQL, Redis, nginx and Postfix share it, so a server
-compromise is a platform compromise; Cloudflare is DNS-only, not a shield in front).
+compromise is a platform compromise; Cloudflare's proxy stands in front of the site, the dashboard and the stores; merchants' own domains reach the server directly).
 
 | Threat | Main answers in the code |
 | --- | --- |

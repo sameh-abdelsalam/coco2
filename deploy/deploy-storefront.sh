@@ -9,8 +9,8 @@
 #                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
 #   /api/, /pay/      -> the Go API, unchanged
 # The build comes from a clean copy of the commit (default HEAD), so uncommitted work is never
-# shipped; the previous upload is kept as web.old. The font (Thmanyah Sans) comes from the npm package
-# @dawod/thmanyah-font-web inside the build, so no font file is copied.
+# shipped; the previous upload is kept as web.old. The font (Thmanyah Sans) is in git
+# (src/assets/fonts) and inside the build, so no font file is copied.
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" coco-vps)
 REF="${1:-HEAD}"

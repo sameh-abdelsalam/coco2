@@ -1,6 +1,6 @@
-# 03. Database Schema & Data Integrity Architecture
+# 03. Database tables
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0119` in `services/api/migrations`). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0128` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-25.
 
 ---
 
@@ -100,9 +100,9 @@ erDiagram
 - **`abandoned_carts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0021`), `cart_id UUID`, `customer_name TEXT NOT NULL`, `phone TEXT NOT NULL`, `items JSONB NOT NULL`, `source TEXT NOT NULL DEFAULT ''`, `last_activity TIMESTAMPTZ NOT NULL`, `status TEXT NOT NULL CHECK (status IN ('abandoned', 'recovered_self', 'recovered_whatsapp'))`, `order_number TEXT NOT NULL DEFAULT ''`, `coupon_code TEXT NOT NULL DEFAULT ''`, `value`, `step`, `attribution`, `governorate`, `score`, `messages_sent`, `recovered_total`, `recovered_at`, `created_at` (`0026`, `0027`), `first_msg_sent_at`, `second_msg_sent_at`, `third_sent_at TIMESTAMPTZ`.
 - **`tracking_events`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `platform TEXT NOT NULL CHECK (platform IN ('meta', 'tiktok', 'google', 'snapchat'))`, `event TEXT NOT NULL`, `order_number TEXT NOT NULL DEFAULT ''`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `ok BOOLEAN NOT NULL`, `error TEXT NOT NULL DEFAULT ''`.
 
-### 3.8 Store connection (migration `0023_store_keys`, storefront plan S1)
+### 3.8 Store connection (migration `0023_store_keys`)
 - **`store_keys`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `kind TEXT CHECK (kind IN ('public', 'secret'))`, `name TEXT`, `display TEXT NOT NULL` (the whole public key; the start of a secret key), `secret_hash BYTEA NOT NULL` (SHA-256 of the whole key), `created_at`, `last_used_at` (written at most once a minute), `revoked_at`. One live public key per store (partial unique index). Keys are `pk_live_` / `sk_live_` + tenant id without dashes + `_` + 32 random bytes.
-- **`storefront_carts`** (migration `0024`, plan S2): `id UUID PK` (the store keeps only this), `tenant_id`, `items JSONB` (`[{productId, variantId, quantity}]`, never prices), `governorate`, `area`, `payment_method`, `plan`, `coupon`, `customer_name`, `customer_phone`, `order_id`, `order_number` (set once the cart becomes an order), `created_at`, `updated_at`. Forced row-level security.
+- **`storefront_carts`** (migration `0024`): `id UUID PK` (the store keeps only this), `tenant_id`, `items JSONB` (`[{productId, variantId, quantity}]`, never prices), `governorate`, `area`, `payment_method`, `plan`, `coupon`, `customer_name`, `customer_phone`, `order_id`, `order_number` (set once the cart becomes an order), `created_at`, `updated_at`. Forced row-level security.
 - **`store_domains`** (migration 0032, platform table without row security, like `tenants`): `tenant_id UUID PK`, `domain CITEXT UNIQUE`, `status` (`pending`, `issuing`, `ready`, `active`, `failed`; `ready` (0107): certificate made by TXT while the previous website still has the domain), `dns_order JSONB` (0107, the open certificate order with its TXT records), `away` (0107, an active domain whose record left the platform), `message`, `with_www`, `attempts`, `next_check_at` (indexed), `checked_at`, `cert_pem`, `key_sealed BYTEA` (AES-GCM with a key from APP_SECRET), `cert_expires_at`, `created_at`, `updated_at`. **`acme_challenges`**: `token PK`, `key_auth`, `expires_at`. **`acme_account`**: one row, `key_sealed`.
 - **`store_old_links`** (migration 0107, row security): addresses of a store's previous website. `tenant_id`, `id UUID`, `path TEXT` (as `oldlinks.Key` writes it: no host, decoded, lower case; at most 1000 bytes, unique in the store), `target TEXT` (a page of the store, one slash first), `created_at`; PK `(tenant_id, id)`.
 - **`store_origins`**: `tenant_id`, `host CITEXT` (`mystore.com` or `localhost:3000`, stored without `www.`), `created_at`; primary key `(tenant_id, host)`. Both tables force row-level security.
@@ -211,6 +211,29 @@ ledger transfer reference (partial, `0051`), `notifications.ref` (partial, `0084
 `message_links (tenant_id, kind, ref)` and one live public store key.
 
 ---
+
+### 3.11 Columns not spelled out above
+
+Every table also has its key and `created_at` where rows are kept in order.
+
+| Table | Columns |
+| --- | --- |
+| `abandoned_carts` | `first_sent_at`, `second_sent_at`: when the recovery messages went |
+| `ad_events`, `ad_links` | `order_number`, `sent_at`; `last_click_at` |
+| `cod_receivables` | `shipment_id` |
+| `conversations` | `contact_name`, `contact_phone`, `ctwa_clid`, `ctwa_at` (the ad click behind the chat) |
+| `manager_auth_audit` | `actor_user_id`, `actor_name`, `manager_user_id`, `manager_name`, `entity_type`, `entity_id` |
+| `manager_totp` | `last_action`, `last_actor_id`: the one action a code approved |
+| `messages` | `conversation_id` |
+| `meta_channels` | `name`, `waba_id`, `dataset_id`, `connected_at` |
+| `meta_comment_post_rules`, `meta_inbound` | `post_id`; `body`, `received_at` |
+| `order_tab_counts` | `tenant_id`, `status_view`, `needs_action`, `waits_for_transfer`, `n`: the orders tabs' counters |
+| `orders` | `customer_delivered_orders`, `customer_refused_orders`, `customer_open_orders`: the customer's record when the order was made |
+| `pay_devices` | `setup`, `setup_at`, `health`, `health_at` |
+| `stock_movements` | `product_id`, `product_name`, `variant_id`, `variant_name` |
+| `store_pages`, `store_themes`, `wa_own_templates` | `updated_at`; `broken_at`; `updated_at` |
+| `store_theme_versions`, `store_theme_history` | `sections`, `theme_data`; the history also `slug`, `style` |
+| `whatsapp_outbox` | `done_at` |
 
 ## 4. Redis 8 keys (what the code uses)
 
