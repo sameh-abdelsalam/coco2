@@ -42,3 +42,18 @@ func TestResolveCapsOneVariantNamedTwoWays(t *testing.T) {
 		t.Fatalf("99 of one variant refused: %v", problems)
 	}
 }
+
+// Asking for more than the stock names the product and what is left; a sold-out one says so.
+func TestResolveNamesTheShortProduct(t *testing.T) {
+	yes := true
+	products := []catalog.Product{{ID: "p1", Name: "شنطة", Status: "published", HasVariants: &yes,
+		Variants: []catalog.ProductVariant{{ID: "v1", Name: "أسود", Price: 10000, Stock: 6}, {ID: "v2", Name: "بني", Price: 10000}}}}
+	_, _, problems := resolve([]CartItem{{ProductID: "p1", VariantID: "v1", Quantity: 10}}, products, nil)
+	if problems["products"] != "المتاح من «شنطة (أسود)» 6 فقط. قلل الكمية لإتمام الطلب." {
+		t.Fatalf("short: %q", problems["products"])
+	}
+	_, _, problems = resolve([]CartItem{{ProductID: "p1", VariantID: "v2", Quantity: 1}}, products, nil)
+	if problems["products"] != "نفد «شنطة (بني)». احذفه من السلة لإتمام الطلب." {
+		t.Fatalf("sold out: %q", problems["products"])
+	}
+}
