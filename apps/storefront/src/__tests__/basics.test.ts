@@ -75,3 +75,11 @@ describe('price labels', () => {
     expect(priceLabels(50000, 100000).discount).toBe('50%');
   });
 });
+
+describe('the early read of index.html', () => {
+  it('asks for the first products exactly as the app does, or they are read twice', async () => {
+    const { default: html } = await import('../../index.html?raw');
+    const { PAGE_SIZE } = await import('../coco/store-data');
+    expect(html).toContain(`'/products?limit=${PAGE_SIZE}&page=1'`);
+  });
+});

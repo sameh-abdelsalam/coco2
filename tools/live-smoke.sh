@@ -38,6 +38,8 @@ check "pay page" "https://$D/pay/not-a-real-token" 200
 for p in reports/overview reports/money reports/profit reports/insights orders settings customers products; do
   check "no sign-in: $p" "https://dashboard.$D/api/v1/admin/$p" 401
 done
+# Private answers are never kept by a browser or a proxy.
+if curl -s -m 20 -o /dev/null -D - "https://dashboard.$D/api/v1/admin/orders" | grep -qi '^cache-control: no-store'; then echo "ok   private answers not kept"; else echo "FAIL private answers not kept: no-store missing"; fail=1; fi
 # The deployed dashboard is the new build: no old font package, and the profit report is in one of
 # its chunks (pages are split into chunks the main script names).
 js=$(curl -s -m 20 "https://dashboard.$D/" | grep -o 'assets/index-[^"]*\.js' | head -1)
