@@ -37,8 +37,10 @@ type Worker struct {
 // that changed since the last look (QueueSignals looks a minute back, and so does this).
 const (
 	eventsWaiting = `EXISTS (SELECT 1 FROM ad_events WHERE tenant_id = $1 AND status = 'pending')`
-	ordersMoved   = `EXISTS (SELECT 1 FROM orders o JOIN ad_signal_marks m ON m.tenant_id = o.tenant_id
-		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.updated_at > m.checked_at - INTERVAL '1 minute')`
+	// Only the newest change is read (index orders_updated): as a join it read every order of the
+	// store (load test 2026-12-25). An order of another channel costs one empty look.
+	ordersMoved = `COALESCE((SELECT o.updated_at FROM orders o WHERE o.tenant_id = $1 ORDER BY o.updated_at DESC LIMIT 1)
+		> (SELECT m.checked_at - INTERVAL '1 minute' FROM ad_signal_marks m WHERE m.tenant_id = $1), false)`
 )
 
 func NewWorker(pool *pgxpool.Pool, sender *Sender) *Worker {

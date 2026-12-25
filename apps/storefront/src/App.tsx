@@ -54,47 +54,13 @@ export default function App() {
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
   useDesktopSmoothScroll();
 
-  // Splash Screen State & Logic for site load and page-to-page view transitions
+  // The loading screen fades out over the first page once the design is known; moving between pages
+  // shows the next page at once, as the store's data is already here (StoreLoader).
   const [isSplashScreenVisible, setIsSplashScreenVisible] = useState(true);
-  const prevViewKeyRef = useRef<string | null>(null);
-
-  // Initial site load splash screen
+  useEffect(() => forceScrollToTop(), []);
   useEffect(() => {
-    forceScrollToTop();
-    const timer = setTimeout(() => {
-      setIsSplashScreenVisible(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Trigger splash screen ONLY when navigating between separate full page views (not home sections)
-  useEffect(() => {
-    const currentViewKey = `${viewMode}:${selectedProductId || ''}:${selectedCategoryId || ''}:${currentOrderId || ''}`;
-
-    if (prevViewKeyRef.current === null) {
-      prevViewKeyRef.current = currentViewKey;
-      return;
-    }
-
-    if (prevViewKeyRef.current !== currentViewKey) {
-      const prevViewMode = prevViewKeyRef.current.split(':')[0];
-      prevViewKeyRef.current = currentViewKey;
-
-      // DO NOT trigger splash screen if remaining on home page or jumping between home sections
-      if (viewMode === 'home' && prevViewMode === 'home') {
-        return;
-      }
-
-      setIsSplashScreenVisible(true);
-      if (viewMode !== 'home') {
-        forceScrollToTop();
-      }
-      const timer = setTimeout(() => {
-        setIsSplashScreenVisible(false);
-      }, 450);
-      return () => clearTimeout(timer);
-    }
-  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId]);
+    if (fullTheme === false) setIsSplashScreenVisible(false);
+  }, [fullTheme]);
 
   // Synchronize state from HTML5 History API URL Path (Pathname)
   // A malformed percent escape in the address must land on the unknown-record path, not crash routing.

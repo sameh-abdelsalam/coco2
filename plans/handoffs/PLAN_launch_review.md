@@ -17,8 +17,8 @@ data decision goes to the owner first. Every number below is measured, never ass
 
 ## Stages
 
-- [ ] S1 (built, waits for CI and review) Screen steady: fonts and redraws (the owner's named problem).
-- [ ] S2 Speed: size of the first files, slow API answers and queries, the load test again.
+- [x] S1 (PR #234, live 2026-12-25) Screen steady: fonts and redraws (the owner's named problem).
+- [x] S2 (PR #235) Speed: size of the first files, slow API answers and queries, the load test again.
 - [ ] S3 Cache: one map (browser, Cloudflare, API, Redis): what, how long, when dropped; each entry checked in the code.
 - [ ] S4 Security: every route against its permission and store, uploads, outgoing requests, secrets, audit trail; `attack.yml` again.
 - [ ] S5 Live updates and money: reconnect, lost and repeated events, double submit, retries.
@@ -40,3 +40,4 @@ HTML itself; the store draws with its font. Checked by a browser test in CI.
 
 ## Progress log
 - 2026-12-25: plan written from the code and the live server. Next: S1.
+- 2026-12-25: S1 merged and live. S2: load test before and after in `docs/17`; reports under a flood still wait for their turn. S3 is PR #236, S4 is PR #237.

@@ -160,5 +160,3 @@ export function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
 
 /** After an order the cart is done; the next visit starts a new one. */
 export const forgetCart = () => setCart(null);
-
-export const cartCount = (c: Cart | null) => (c?.items || []).reduce((n, l) => n + l.quantity, 0);

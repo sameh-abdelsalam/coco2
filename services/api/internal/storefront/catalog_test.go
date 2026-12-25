@@ -44,6 +44,9 @@ func TestListProductsPageBounds(t *testing.T) {
 			t.Fatalf("page %d returned %d products, want none", n, len(got.Data))
 		}
 	}
+	if got := listProducts(products, categories, ProductQuery{Limit: maxPage}); got.Limit != maxPage {
+		t.Fatalf("limit %d, want %d", got.Limit, maxPage)
+	}
 	// (2^61+1-1)*24 wraps around to 0, which used to answer with page 1's data.
 	if got := listProducts(products, categories, ProductQuery{Page: (1 << 61) + 1, Limit: 24}); len(got.Data) != 0 {
 		t.Fatalf("wrapping page returned %d products, want none", len(got.Data))

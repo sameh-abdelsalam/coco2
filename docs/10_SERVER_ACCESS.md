@@ -197,7 +197,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   restores it into a throwaway database and compares row counts with the live one; without the
   remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
 - `coco-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
-  site, disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
+  site, the same error in the services' log for about an hour (2026-12-25), disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/coco/ops.env`, sent by the server's Postfix.
 - Off-server copy (2026-12-03, quality S03): rclone remote `coco-r2` (Cloudflare R2, the private
   backup bucket from `.access/r2.env`, S3 keys that never expire) under the crypt remote
@@ -209,7 +209,8 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   A newer rclone from rclone.org would likely end it; not done (owner's call).
 - Security headers (2026-12-03, quality S03): `coco-headers.conf` also sends
   `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
-  not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,
+  not limited: the store loads ad pixels and themes; the dashboard's own block adds
+  `script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:`, 2026-12-25) and a `Permissions-Policy` turning off camera,
   microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-coco.conf`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`
