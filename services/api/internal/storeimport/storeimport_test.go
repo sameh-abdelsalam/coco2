@@ -19,7 +19,7 @@ type transport func(*http.Request) *http.Response
 
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r), nil }
 
-// web is a pretend website: an answer per address (path and query). "403" or "500" as a body is that status.
+// web is a pretend website: an answer per address (path and query). "403", "500" or "429" as a body is that status.
 func web(answers map[string]string) *Handler {
 	return &Handler{http: &http.Client{Transport: transport(func(r *http.Request) *http.Response {
 		rec := httptest.NewRecorder()
@@ -32,6 +32,8 @@ func web(answers map[string]string) *Handler {
 			rec.WriteHeader(http.StatusNotFound)
 		case body == "403":
 			rec.WriteHeader(http.StatusForbidden)
+		case body == "429":
+			rec.WriteHeader(http.StatusTooManyRequests)
 		case body == "500":
 			rec.WriteHeader(http.StatusInternalServerError)
 		default:
@@ -350,6 +352,70 @@ func TestTidy(t *testing.T) {
 	if !bad.tidy() || line(bad) != "a b: L=5<0 x?; L 2=6<0 x?" || len(bad.Pictures) != 1 {
 		t.Errorf("tidy: %s %v", line(bad), bad.Pictures)
 	}
+}
+
+func TestRealStoreSurprises(t *testing.T) {
+	// A list of a big store: far over a page's size, cut at the end, with no closing tags.
+	var list strings.Builder
+	list.WriteString("<urlset>")
+	for i := range 45_000 {
+		fmt.Fprintf(&list, "<url><loc><![CDATA[https://old.example/ar/%s/p%d]]></loc><changefreq>daily</changefreq></url>", strings.Repeat("x", 300), i%200)
+	}
+	h := web(map[string]string{"/": "x", "/sitemap.xml": list.String() + "<url><loc>https://old"})
+	out, err := h.run(context.Background(), request{URL: "old.example"})
+	if err != nil || len(out.Todo) != 200/perLinks || out.Missed == 0 {
+		t.Errorf("a big list: %d tasks, missed %d, %v", len(out.Todo), out.Missed, err)
+	}
+
+	links, _ := productLinks([]string{"https://old.example/en/brand/3-x", "https://old.example/en/mouse/3907-a-b.html", "https://old.example/ar/mouse/3907-a-b.html", "https://old.example/en/12-mice"})
+	if len(links) != 1 || links[0] != "https://old.example/ar/mouse/3907-a-b.html" {
+		t.Errorf("PrestaShop links %q", links)
+	}
+	if got := oneLine("خضار\u200b  \u2068وفاكهة\u2069 "); got != "خضار وفاكهة" {
+		t.Errorf("unseen marks stay: %q", got)
+	}
+
+	// A website that asks to slow down is asked nothing more, and one that names itself in its header is asked first.
+	asked := 0
+	count := func(answer func(r *http.Request, rec *httptest.ResponseRecorder)) *Handler {
+		asked = 0
+		return &Handler{http: &http.Client{Transport: transport(func(r *http.Request) *http.Response {
+			asked++
+			rec := httptest.NewRecorder()
+			answer(r, rec)
+			res := rec.Result()
+			res.Request = r
+			return res
+		})}}
+	}
+	h = count(func(_ *http.Request, rec *httptest.ResponseRecorder) { rec.WriteHeader(http.StatusTooManyRequests) })
+	if _, err := h.run(context.Background(), request{URL: "old.example"}); !errors.Is(err, errBlocked) || asked != 1 {
+		t.Errorf("slow down: %v after %d requests", err, asked)
+	}
+	h = count(func(r *http.Request, rec *httptest.ResponseRecorder) {
+		rec.Header().Set("X-Powered-By", "Youcan.Private.DC/2.0")
+		if r.URL.Path == "/api/products" {
+			_, _ = rec.WriteString(`{"data":[{"name":"a","slug":"a","price":5}],"meta":{"pagination":{"total_pages":1,"per_page":10}}}`)
+		}
+	})
+	if out, err := h.run(context.Background(), request{URL: "old.example"}); err != nil || out.Label != "YouCan" || asked != 2 {
+		t.Errorf("YouCan: %+v %v after %d requests", out, err, asked)
+	}
+
+	// The address with "www." is broken, the one without it opens.
+	h = &Handler{http: &http.Client{Transport: &onlyBare{web(map[string]string{"/": "x", "/sitemap.xml": "<urlset><url><loc>https://old.example/products/a</loc></url></urlset>"}).http.Transport}}}
+	if out, err := h.run(context.Background(), request{URL: "www.old.example"}); err != nil || out.URL != "https://old.example" || len(out.Todo) != 1 {
+		t.Errorf("without www: %+v %v", out, err)
+	}
+}
+
+type onlyBare struct{ http.RoundTripper }
+
+func (o *onlyBare) RoundTrip(r *http.Request) (*http.Response, error) {
+	if strings.HasPrefix(r.URL.Host, "www.") {
+		return nil, errors.New("its certificate is for another name")
+	}
+	return o.RoundTripper.RoundTrip(r)
 }
 
 func TestNumber(t *testing.T) {

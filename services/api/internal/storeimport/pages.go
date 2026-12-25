@@ -1,8 +1,10 @@
 package storeimport
 
 import (
+	"bytes"
 	"context"
-	"encoding/xml"
+	"errors"
+	"html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -15,7 +17,7 @@ import (
 const maxSitemaps = 30
 
 var (
-	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/منتج`)
+	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/\d+-[^/]+\.html$|/منتج`)
 	productID   = regexp.MustCompile(`(?:^|&)product_id=\d`)
 	productMap  = regexp.MustCompile(`(?i)product`)
 	otherMap    = regexp.MustCompile(`(?i)product[-_]?(cat|tag|brand)|categor|image`)
@@ -43,7 +45,7 @@ func readPages(ctx context.Context, s *site, task string) (batch, error) {
 	each(len(links), func(i int) {
 		a, err := s.get(ctx, links[i])
 		if err != nil {
-			refused[i], failed[i] = err == errBlocked, err != errNotStore // a removed page is not a loss
+			refused[i], failed[i] = errors.Is(err, errBlocked), err != errNotStore // a removed page is not a loss
 			return
 		}
 		found[i] = productOf(readPage(a.body), a.at)
@@ -76,14 +78,9 @@ func listPages(ctx context.Context, s *site) (batch, error) {
 	return out, nil
 }
 
-type sitemap struct {
-	URLs []struct {
-		Loc string `xml:"loc"`
-	} `xml:"url"`
-	Maps []struct {
-		Loc string `xml:"loc"`
-	} `xml:"sitemap"`
-}
+// mapLoc is an address in a sitemap. It is found as text, not read as XML, so a list that is cut or
+// badly written still gives what it has.
+var mapLoc = regexp.MustCompile(`<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)`)
 
 // sitemapLinks reads the store's sitemap and the ones it lists (the products' own ones when named);
 // missed counts the listed ones that did not open.
@@ -113,9 +110,9 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 			}
 			asked[own] = true
 			read++
-			a, err := s.get(ctx, own)
+			a, err := s.getUpTo(ctx, own, maxList)
 			if err != nil {
-				if err == errBlocked {
+				if errors.Is(err, errBlocked) {
 					failed = err
 				}
 				if depth > 0 && err != errNotStore {
@@ -123,23 +120,25 @@ func sitemapLinks(ctx context.Context, s *site) (links []string, missed int, err
 				}
 				continue
 			}
-			var m sitemap
-			if xml.Unmarshal(a.body, &m) != nil {
-				continue
+			if a.cut {
+				missed++
 			}
-			for _, u := range m.URLs {
-				if own, ok := s.own(u.Loc); ok {
-					links = append(links, own)
+			isIndex := bytes.Contains(a.body, []byte("<sitemapindex"))
+			var all, products []string
+			for _, m := range mapLoc.FindAllSubmatch(a.body, -1) {
+				loc := html.UnescapeString(strings.TrimSpace(string(m[1])))
+				if !isIndex {
+					if own, ok := s.own(loc); ok {
+						links = append(links, own)
+					}
+					continue
+				}
+				all = append(all, loc)
+				if productMap.MatchString(loc) && !otherMap.MatchString(loc) {
+					products = append(products, loc)
 				}
 			}
 			if depth < 2 {
-				var all, products []string
-				for _, c := range m.Maps {
-					all = append(all, c.Loc)
-					if productMap.MatchString(c.Loc) && !otherMap.MatchString(c.Loc) {
-						products = append(products, c.Loc)
-					}
-				}
 				if len(products) > 0 {
 					all = products
 				}

@@ -9,6 +9,7 @@ package storeimport
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -73,7 +74,7 @@ type reader struct {
 var readers = []reader{
 	{"shopify", "Shopify", []string{"cdn.shopify.com", "myshopify.com"}, readShopify},
 	{"woocommerce", "WooCommerce", []string{"wp-content/", "wp-json"}, readWoo},
-	{"youcan", "YouCan", []string{"youcan.shop", "youcanshop"}, readYouCan},
+	{"youcan", "YouCan", []string{"youcan.shop", "youcanshop", "Youcan."}, readYouCan},
 	{"zid", "Zid", []string{"zid.store", "media.zid."}, readZid},
 	{"wuilt", "Wuilt", []string{"wuiltstore.com", "wuiltweb.com"}, readWuilt},
 	{"pages", "", nil, readPages},
@@ -89,6 +90,7 @@ var pageLabels = []struct{ sign, label string }{
 var (
 	errNotStore = errors.New("storeimport: no products there")
 	errBlocked  = errors.New("storeimport: the website refuses programs")
+	errLimited  = fmt.Errorf("%w: too many requests", errBlocked)
 	errAddress  = errors.New("storeimport: bad address")
 	errFailing  = errors.New("storeimport: the website is failing now")
 )
@@ -139,7 +141,12 @@ func (p *Product) tidy() bool {
 
 func finite(f float64) bool { return f >= 0 && !math.IsInf(f, 0) && !math.IsNaN(f) }
 
-func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+// unseen are marks copied with names from other programs (direction marks, zero-width spaces): they
+// show nothing, and make two equal names differ.
+var unseen = strings.NewReplacer("\u200b", "", "\u200e", "", "\u200f", "", "\u202a", "", "\u202b", "", "\u202c", "", "\u202d", "", "\u202e", "",
+	"\u2066", "", "\u2067", "", "\u2068", "", "\u2069", "", "\ufeff", "")
+
+func oneLine(s string) string { return strings.Join(strings.Fields(unseen.Replace(s)), " ") }
 
 // clip shortens s to n characters.
 func clip(s string, n int) string {

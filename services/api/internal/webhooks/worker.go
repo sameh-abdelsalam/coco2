@@ -174,6 +174,21 @@ func PublicURL(u *url.URL) bool {
 		(u.Port() == "" || u.Port() == "443" || u.Port() == "80")
 }
 
+// firstPublic connects to the first public address that answers: a host often has one that is down.
+func firstPublic(ips []net.IPAddr, dial func(ip string) (net.Conn, error)) (net.Conn, error) {
+	err := errors.New("العنوان يشير إلى شبكة خاصة")
+	for _, ip := range ips {
+		if !PublicIP(ip.IP) {
+			continue
+		}
+		var c net.Conn
+		if c, err = dial(ip.IP.String()); err == nil {
+			return c, nil
+		}
+	}
+	return nil, err
+}
+
 // PublicTransport connects only to public addresses: the dialer resolves the host itself, so a name
 // that points at a private network is refused even if it changes after the URL was checked.
 func PublicTransport() *http.Transport {
@@ -188,12 +203,7 @@ func PublicTransport() *http.Transport {
 			if err != nil {
 				return nil, err
 			}
-			for _, ip := range ips {
-				if PublicIP(ip.IP) {
-					return d.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				}
-			}
-			return nil, errors.New("العنوان يشير إلى شبكة خاصة")
+			return firstPublic(ips, func(ip string) (net.Conn, error) { return d.DialContext(ctx, network, net.JoinHostPort(ip, port)) })
 		},
 		TLSHandshakeTimeout:   5 * time.Second,
 		ResponseHeaderTimeout: 10 * time.Second,

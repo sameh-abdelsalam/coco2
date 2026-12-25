@@ -78,7 +78,7 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, errAddress):
 			code, message = "bad_url", "الرابط غير صحيح. اكتب رابط متجرك كما يظهر في المتصفح."
 		case errors.Is(err, errBlocked):
-			code, message = "store_blocked", "موقع متجرك يمنع القراءة الآلية. انقل منتجاتك بملف Excel بدلًا من الرابط."
+			code, message = "store_blocked", "موقع متجرك أوقف القراءة الآلية. حاول مرة أخرى بعد ساعة، أو انقل منتجاتك بملف Excel."
 		case errors.Is(err, errNotStore):
 			code, message = "no_products", "لا توجد منتجات يمكن قراءتها في هذا الموقع. انقل منتجاتك بملف Excel بدلًا من الرابط."
 		}
@@ -110,7 +110,18 @@ func (h *Handler) run(ctx context.Context, in request) (response, error) {
 func open(ctx context.Context, s *site) (response, error) {
 	home, err := s.get(ctx, s.url("/"))
 	if home.at == nil {
-		return response{}, err // it does not open at all
+		// Some stores open with "www." only, or without it only.
+		if bare := bareHost(s.base); bare != s.base.Hostname() {
+			s.base.Host = bare
+		} else {
+			s.base.Host = "www." + bare
+		}
+		if home, err = s.get(ctx, s.url("/")); home.at == nil {
+			return response{}, err // it does not open at all
+		}
+	}
+	if errors.Is(err, errLimited) {
+		return response{}, err // it asked to slow down: nothing more is asked of it now
 	}
 	if !strings.Contains(home.at.Hostname(), ".") {
 		return response{}, errAddress
@@ -120,10 +131,13 @@ func open(ctx context.Context, s *site) (response, error) {
 	if errors.Is(err, errBlocked) || errors.Is(err, errFailing) {
 		failed = err
 	}
-	body := string(home.body)
+	body := string(home.body) + "\n" + home.header.Get("X-Powered-By") // YouCan names itself there only
 	for _, r := range inOrder(body) {
 		got, err := r.read(ctx, s, "")
 		if err != nil {
+			if errors.Is(err, errLimited) {
+				return response{}, err
+			}
 			if errors.Is(err, errBlocked) && r.signed(body) {
 				failed = err
 			}

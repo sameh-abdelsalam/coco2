@@ -30,3 +30,4 @@ Two features, each shipped and checked alone. Stage done = review + green CI + d
 ## Progress log
 - 2026-12-25: 11 platforms probed on real stores; plan written; branch `feat/store-import`, worktree `D:/koko-wt-import`.
 - 2026-12-25: stages 1 and 2 written with docs and tests; CI not run yet.
+- 2026-12-25: stage 1 and 2 live (PR 251). Read 26 real stores through staging: Shopify, WooCommerce, Zid, Easy Orders, Wuilt, Odoo, OpenCart good; fixes for a large Salla list, YouCan limit, www, PrestaShop links, a host with a dead address (branch `fix/import-real-stores`).

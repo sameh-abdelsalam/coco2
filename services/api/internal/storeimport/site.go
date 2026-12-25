@@ -16,7 +16,8 @@ import (
 )
 
 const (
-	maxPage   = 5 << 20 // one answer of the merchant's website
+	maxPage   = 5 << 20  // one answer of the merchant's website
+	maxList   = 16 << 20 // a sitemap, which holds up to 50,000 addresses; only its beginning is read past this
 	userAgent = "Mozilla/5.0 (compatible; CoCoOrders)"
 )
 
@@ -71,17 +72,26 @@ type answer struct {
 	body   []byte
 	header http.Header
 	at     *url.URL
+	cut    bool // it is longer than what was read
 }
 
 func (s *site) get(ctx context.Context, address string) (answer, error) {
+	a, err := s.getUpTo(ctx, address, maxPage)
+	if err == nil && a.cut {
+		err = errFailing
+	}
+	return a, err
+}
+
+func (s *site) getUpTo(ctx context.Context, address string, limit int64) (answer, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return answer{}, errAddress
 	}
-	return s.do(req)
+	return s.do(req, limit)
 }
 
-func (s *site) do(req *http.Request) (answer, error) {
+func (s *site) do(req *http.Request, limit int64) (answer, error) {
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", "application/json, text/html;q=0.9, */*;q=0.8")
 	req.Header.Set("Accept-Language", "ar,en;q=0.8")
@@ -93,7 +103,9 @@ func (s *site) do(req *http.Request) (answer, error) {
 	out := answer{header: res.Header, at: res.Request.URL}
 	switch res.StatusCode {
 	case http.StatusOK:
-	case http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests, http.StatusServiceUnavailable:
+	case http.StatusTooManyRequests:
+		return out, errLimited
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusServiceUnavailable:
 		return out, errBlocked
 	default:
 		if res.StatusCode >= 500 {
@@ -101,7 +113,7 @@ func (s *site) do(req *http.Request) (answer, error) {
 		}
 		return out, errNotStore
 	}
-	if out.body, err = readAll(res.Body); err != nil {
+	if out.body, out.cut, err = readAll(res.Body, limit); err != nil {
 		return out, err
 	}
 	// A sitemap may be a gzip file (.xml.gz), which is not the same as a compressed answer.
@@ -110,19 +122,19 @@ func (s *site) do(req *http.Request) (answer, error) {
 		if err != nil {
 			return out, errNotStore
 		}
-		if out.body, err = readAll(z); err != nil {
+		if out.body, out.cut, err = readAll(z, limit); err != nil {
 			return out, err
 		}
 	}
 	return out, nil
 }
 
-func readAll(r io.Reader) ([]byte, error) {
-	b, err := io.ReadAll(io.LimitReader(r, maxPage+1))
-	if err == nil && len(b) > maxPage {
-		err = errNotStore
+func readAll(r io.Reader, limit int64) (b []byte, cut bool, err error) {
+	b, err = io.ReadAll(io.LimitReader(r, limit+1))
+	if int64(len(b)) > limit {
+		return b[:limit], true, nil
 	}
-	return b, err
+	return b, false, err
 }
 
 // json reads an address that answers JSON into v.
