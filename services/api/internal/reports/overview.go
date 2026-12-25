@@ -175,7 +175,7 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 			AND l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund')`, tid, start, end).Scan(&out.Received); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'held'), 0)::bigint,
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount_piasters - fees_piasters) FILTER (WHERE status = 'held'), 0)::bigint,
 			COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'out_for_delivery'), 0)::bigint
 			FROM collections WHERE tenant_id = $1`, tid).Scan(&out.HeldByCarriers, &out.ToCollect); err != nil {
 			return err
@@ -236,9 +236,9 @@ func (s *Store) carriers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, e
 	return rows.Err()
 }
 
-// heldByHolder sums the cash every holder keeps for the store now (one scan for all carriers).
+// heldByHolder sums what every holder owes the store now, less its fees as on the collections page (one scan for all carriers).
 func (s *Store) heldByHolder(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map[string]money.Piasters, error) {
-	rows, err := tx.Query(ctx, `SELECT COALESCE(holder, ''), COALESCE(SUM(amount_piasters), 0)::bigint FROM collections
+	rows, err := tx.Query(ctx, `SELECT COALESCE(holder, ''), COALESCE(SUM(amount_piasters - fees_piasters), 0)::bigint FROM collections
 		WHERE tenant_id = $1 AND status = 'held' GROUP BY holder`, tid)
 	if err != nil {
 		return nil, err

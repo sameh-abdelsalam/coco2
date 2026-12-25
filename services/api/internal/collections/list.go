@@ -171,8 +171,10 @@ func (s *PGStore) ListPage(ctx context.Context, tid uuid.UUID, p ListParams, now
 				COUNT(*) FILTER (WHERE status = 'held' AND holder_type = 'courier'),
 				COALESCE(SUM(amount_piasters - fees_piasters) FILTER (WHERE status = 'out_for_delivery'), 0)::bigint,
 				COUNT(*) FILTER (WHERE status = 'out_for_delivery'),
-				COALESCE(SUM(amount_piasters - fees_piasters) FILTER (WHERE status = 'remitted' AND remitted_at >= $2), 0)::bigint,
-				COUNT(*) FILTER (WHERE status = 'remitted' AND remitted_at >= $2)
+				-- A short remittance did arrive, less its missing part (read apart, so the rest stays on the index).
+				COALESCE(SUM(amount_piasters - fees_piasters) FILTER (WHERE status IN ('remitted', 'short') AND remitted_at >= $2), 0)::bigint
+					- (SELECT COALESCE(SUM(short_amount_piasters), 0)::bigint FROM collections WHERE tenant_id = $1 AND status = 'short' AND remitted_at >= $2),
+				COUNT(*) FILTER (WHERE status IN ('remitted', 'short') AND remitted_at >= $2)
 			FROM collections WHERE tenant_id = $1`, tid, monthStart).Scan(&sm.HeldCompanies.Amount, &sm.HeldCompanies.Count,
 			&sm.HeldCouriers.Amount, &sm.HeldCouriers.Count, &sm.NotCollected.Amount, &sm.NotCollected.Count,
 			&sm.RemittedThisMonth.Amount, &sm.RemittedThisMonth.Count); err != nil {

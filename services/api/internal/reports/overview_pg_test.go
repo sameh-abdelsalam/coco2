@@ -125,11 +125,11 @@ func TestOverviewCarrierHeldUnderEveryLabel(t *testing.T) {
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO collections (tenant_id, order_number, customer_name, holder, holder_type, amount_piasters, status) VALUES
-			($1, 'CL-1', 'عميل', 'الاسم القديم', 'company', 10000, 'held'),
-			($1, 'CL-2', 'عميل', 'الاسم الجديد', 'company', 5000, 'held'),
-			($1, 'CL-3', 'عميل', 'الاسم الجديد', 'company', 999, 'short'),
-			($1, 'CL-4', 'عميل', 'مندوب آخر', 'courier', 7000, 'held')`, tid)
+		_, err := tx.Exec(ctx, `INSERT INTO collections (tenant_id, order_number, customer_name, holder, holder_type, amount_piasters, fees_piasters, status) VALUES
+			($1, 'CL-1', 'عميل', 'الاسم القديم', 'company', 10000, 1000, 'held'),
+			($1, 'CL-2', 'عميل', 'الاسم الجديد', 'company', 5000, 0, 'held'),
+			($1, 'CL-3', 'عميل', 'الاسم الجديد', 'company', 999, 0, 'short'),
+			($1, 'CL-4', 'عميل', 'مندوب آخر', 'courier', 7000, 0, 'held')`, tid)
 		return err
 	})
 	if err != nil {
@@ -142,7 +142,7 @@ func TestOverviewCarrierHeldUnderEveryLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(o.Carriers) != 1 || o.Carriers[0].Label != "الاسم الجديد" || o.Carriers[0].Shipments != 2 || o.Carriers[0].Held != 15000 {
+	if len(o.Carriers) != 1 || o.Carriers[0].Label != "الاسم الجديد" || o.Carriers[0].Shipments != 2 || o.Carriers[0].Held != 14000 { // less the fees they keep, as the collections page says
 		t.Fatalf("carrier row: %+v", o.Carriers)
 	}
 }

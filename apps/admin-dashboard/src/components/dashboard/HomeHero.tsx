@@ -19,7 +19,7 @@ export function HomeHero({ o }: { o: Overview }) {
   const top = o.carriers.slice(0, 3);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <Card icon={ClipboardCheck} title="التأكيد والشحن" description="يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم." className="lg:col-span-2">
+      <Card icon={ClipboardCheck} title="التأكيد والشحن" description="الطلبات الجديدة وتأكيدها عبر واتساب، وما شُحن اليوم." className="lg:col-span-2">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <Stat label="طلبات اليوم" value={o.todayOrders} />
           <Stat label="بانتظار التأكيد" value={o.new} tone={o.new > 0 ? 'text-amber-700' : undefined} />
