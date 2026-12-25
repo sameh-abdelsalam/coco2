@@ -54,13 +54,13 @@ export default function App() {
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
   useDesktopSmoothScroll();
 
-  // The store's data is already here (StoreLoader), so its loading screen only fades out over the first
-  // page; moving between pages shows the next page at once.
+  // The loading screen fades out over the first page once the design is known; moving between pages
+  // shows the next page at once, as the store's data is already here (StoreLoader).
   const [isSplashScreenVisible, setIsSplashScreenVisible] = useState(true);
+  useEffect(() => forceScrollToTop(), []);
   useEffect(() => {
-    forceScrollToTop();
-    setIsSplashScreenVisible(false);
-  }, []);
+    if (fullTheme === false) setIsSplashScreenVisible(false);
+  }, [fullTheme]);
 
   // Synchronize state from HTML5 History API URL Path (Pathname)
   // A malformed percent escape in the address must land on the unknown-record path, not crash routing.

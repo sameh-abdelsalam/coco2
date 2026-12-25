@@ -190,8 +190,9 @@ func (s *Store) entries(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, en
 	return nil
 }
 
+// Never kept: light to count, and its list of entries is long.
 func (h *Handler) money(w http.ResponseWriter, r *http.Request) {
-	h.answer(w, r, "money", true, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
+	h.answer(w, r, "money", false, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
 		return h.store.Money(ctx, tid, start, end)
 	})
 }

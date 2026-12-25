@@ -59,7 +59,7 @@ func TestSlots(t *testing.T) {
 	pool := testdb.Open(t)
 	slots, ctx := db.NewSlots(pool), context.Background()
 	var release func()
-	for range max(2, int(pool.Config().MaxConns)/4) {
+	for range cap(slots) {
 		var err error
 		if release, err = slots.Take(ctx); err != nil {
 			t.Fatal(err)
