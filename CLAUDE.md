@@ -76,7 +76,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 ## 5. Data tables (details: `docs/14` section 5)
 
 - Every table uses `src/components/data-table/`, sits in `TABLE_CARD`, 30 rows a page, `EmptyTableRow`, `table-auto w-full even-cols`, centered cells, no hover backgrounds, no horizontal scroll.
-- On a phone (under 768px) nothing is a table, every row is a card (owner, 2026-12-25): every table is `DataTable`, never a raw `<table>`; its cards are drawn only in `src/index.css` (`.data-table`). The side menu closes once a page is chosen.
+- On a phone (under 768px) nothing is a table, every row is a small card, one frame with its open details (owner, 2026-12-25): every table is `DataTable`, never a raw `<table>`; its cards are drawn only in `src/index.css` (`.data-table`). The side menu closes once a page is chosen.
 - Details open in `AccordionRow` as a bordered `DetailsTable` / `AccordionFields`; variants use `VariantTag`.
 - Row actions edit, preview, delete (delete confirms); edit navigates to `/<module>/<id>/edit`; preview of orders, products and customers opens the record's own page `/<module>/<id>` (`DetailsHeader`); bulk actions only in `FloatingActionBar`.
 

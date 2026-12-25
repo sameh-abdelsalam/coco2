@@ -10,7 +10,7 @@ export function splitDateTime(text: string): [string, string] {
 export function DateLines({ text, className }: { text: string; className?: string }) {
   const [day, time] = splitDateTime(text);
   return (
-    <span className={`inline-flex flex-col items-center leading-tight ${className ?? ''}`}>
+    <span className={`inline-flex flex-col items-center max-md:items-start leading-tight ${className ?? ''}`}>
       <span>{day}</span>
       {time && <span dir="ltr">{time}</span>}
     </span>

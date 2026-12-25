@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ar, openCart, order, readyStore, STORE } from './lib';
 
 // Every page on a phone, a tablet and a computer: nothing wider than the screen, and no serious
@@ -128,12 +128,25 @@ test('the dashboard works from a phone', async ({ page }) => {
   await expect(card.locator('td[data-cell="head"]')).toContainText('OR-');
   await expect(card.locator('td[data-label="الإجمالي"]')).toContainText('450');
   const edit = card.getByRole('button', { name: ar('تعديل الطلب') });
-  expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  const at = async (l: Locator) => (await l.boundingBox())!;
+  const button = await at(edit);
+  expect(button.height).toBeGreaterThanOrEqual(36);
+  // Small (owner, 2026-12-25): the actions stand at the left, beside the title, not under the values.
+  const title = await at(card.locator('td[data-cell="head"]'));
+  expect(button.x + button.width).toBeLessThanOrEqual(title.x + 1);
+  expect(button.y).toBeLessThan(title.y + title.height);
+  expect((await at(card)).height).toBeLessThan(220);
   const found = await tables(page, 'orders');
 
   // What opens under the card, the filters, the search, the bar and a window all fit.
   await card.locator('td[data-label="المنتجات"] button').click();
   await page.waitForTimeout(500);
+  // The card and what opened under it have one colour and touch each other.
+  const details = card.locator('xpath=following-sibling::tr[1]');
+  const colour = (l: Locator) => l.evaluate((e) => getComputedStyle(e).backgroundColor + getComputedStyle(e).borderRightColor);
+  expect(await colour(details)).toBe(await colour(card));
+  const box = await at(card);
+  expect(Math.abs((await at(details)).y - box.y - box.height)).toBeLessThan(2);
   found.push(...(await tables(page, 'order products')), ...(await tooWide(page, 'order products')));
   const filters = page.getByRole('button', { name: ar('فلاتر الطلبات') });
   await expect(filters).toHaveAttribute('aria-expanded', 'false');

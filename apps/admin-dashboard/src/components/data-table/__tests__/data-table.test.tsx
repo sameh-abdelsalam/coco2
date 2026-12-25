@@ -24,7 +24,9 @@ const table = (rows: string[], plain = false) => (
           <td>img</td>
           <td>{r}</td>
           <td>{r} price</td>
-          <td>edit</td>
+          <td>
+            <button>edit</button>
+          </td>
         </tr>
       ))}
       <tr>
@@ -40,6 +42,7 @@ it('writes on every cell its title and its place in the phone card, on rows adde
   expect(places()).toEqual(['pick', 'picture', 'head', 'field', 'actions']);
   expect(screen.getByText('A price').dataset.label).toBe('السعر');
   expect(screen.getByText('A price').hasAttribute('data-wide')).toBe(true); // alone on its line
+  expect(screen.getByText('edit').closest('td')!.hasAttribute('data-wide')).toBe(true); // words: a line of its own
   expect(screen.getByText('details').dataset.cell).toBeUndefined();
   rerender(table(['A', 'B']));
   await waitFor(() => expect(screen.getByText('B price').dataset.label).toBe('السعر'));

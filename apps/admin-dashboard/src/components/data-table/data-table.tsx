@@ -27,15 +27,17 @@ export function labelCells(table: HTMLTableElement, plain: boolean) {
       [...row.cells].forEach((cell, i) => {
         cell.dataset.label = titles[i] ?? '';
         cell.dataset.cell = placeOf(i);
-        cell.toggleAttribute('data-wide', i === wide);
+        cell.toggleAttribute('data-second', fields.indexOf(i) % 2 === 1);
+        // Actions with words take a line of their own; icons stand at the card's side.
+        cell.toggleAttribute('data-wide', i === wide || (placeOf(i) === 'actions' && [...cell.querySelectorAll('a, button')].some((b) => b.textContent?.trim())));
       });
     }
 }
 
 /**
  * Every table of the dashboard. On a computer it is a plain table; on a phone it is never a table
- * (owner, 2026-12-25): each row is a card, the column's title above its value, the first column as
- * the card's title, the row's actions under it at a finger's size (`.data-table`, index.css).
+ * (owner, 2026-12-25): each row is a small card: the picture, the first column as its title, each value
+ * beside its column's title under it, and the row's actions at its left (`.data-table`, index.css).
  * `plain`: a details table, whose rows are parts of a card already, so they carry no box or title.
  */
 export function DataTable({ plain = false, className, children }: { plain?: boolean; className?: string; children: React.ReactNode }) {
