@@ -197,7 +197,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   restores it into a throwaway database and compares row counts with the live one; without the
   remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
 - `coco-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
-  site, disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
+  site, the same error in the services' log for about an hour (2026-12-25), disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/coco/ops.env`, sent by the server's Postfix.
 - Off-server copy (2026-12-03, quality S03): rclone remote `coco-r2` (Cloudflare R2, the private
   backup bucket from `.access/r2.env`, S3 keys that never expire) under the crypt remote

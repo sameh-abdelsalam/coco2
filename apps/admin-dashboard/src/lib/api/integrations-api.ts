@@ -73,12 +73,6 @@ const attempt = (run: () => Promise<unknown>): Promise<Result> => attemptWithFie
 /** CoCo Pay is installed and removed as its two channels (Vodafone Cash, InstaPay) together. */
 const partsOf = (app: Integration) => (app.id === COCO_PAY_ID ? TRANSFER_IDS.map((id) => integrationsStore.get(id)!) : [app]);
 
-export function installApp(app: Integration): Promise<Result> {
-  return attempt(async () => {
-    for (const a of partsOf(app).filter((x) => !x.installed)) await api('POST', `/admin/integrations/${a.id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
-  });
-}
-
 /**
  * Saves an app's on/off and settings. A shipping method that would serve a governorate another
  * enabled method serves is refused, with the message under that governorate (`rate:<name>`).
