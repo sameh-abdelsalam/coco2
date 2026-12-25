@@ -79,12 +79,18 @@ test('closing the picture keeps the order, held for the merchant', async ({ page
   expect(await orders(s, '&review=waiting')).toBe(1);
 });
 
-test('buy now orders the quantity on the screen, however many times it is pressed', async ({ page }) => {
+test('buy now never piles up, and keeps the quantity already in the cart', async ({ page }) => {
   await openCart(page);
-  const quantity = page.locator('li span[aria-live="polite"]');
-  for (const press of [1, 2]) {
-    await page.locator('li', { has: page.locator('span[aria-live="polite"]') }).locator('button:not([aria-hidden])').first().click(); // the product's name opens its page
+  const row = page.locator('li', { has: page.locator('span[aria-live="polite"]') });
+  const buyNow = async () => {
+    await row.locator('button:not([aria-hidden])').first().click(); // the product's name opens its page
     await page.locator('[data-coco-part="form-buy"]').click();
-    await expect(quantity, `press ${press}`).toHaveText('1');
-  }
+  };
+  const quantity = row.locator('span[aria-live="polite"]');
+  await buyNow();
+  await expect(quantity).toHaveText('1');
+  await row.locator('button[aria-label^="زيادة كمية"]').click();
+  await expect(quantity).toHaveText('2');
+  await buyNow();
+  await expect(quantity).toHaveText('2');
 });
