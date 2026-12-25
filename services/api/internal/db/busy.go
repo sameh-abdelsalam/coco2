@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -26,7 +27,7 @@ func BusyGuard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				c, err := pool.Acquire(ctx)
 				cancel()
 				if err != nil {
-					busy(w, r)
+					Busy(w, r)
 					return
 				}
 				c.Release()
@@ -36,26 +37,31 @@ func BusyGuard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 	}
 }
 
-// HeavyGuard lets the routes under it hold at most a quarter of the connections, so a few big
-// reports never keep orders and checkouts waiting; the reports wait for each other instead.
-func HeavyGuard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
-	slots := make(chan struct{}, max(2, int(pool.Config().MaxConns)/4))
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx, cancel := context.WithTimeout(r.Context(), busyWait)
-			defer cancel()
-			select {
-			case slots <- struct{}{}:
-				defer func() { <-slots }()
-				next.ServeHTTP(w, r)
-			case <-ctx.Done():
-				busy(w, r)
-			}
-		})
+// Slots are the places of the heavy reads: they hold at most a quarter of the connections, so a few
+// big reports never keep orders and checkouts waiting; the reports wait for each other instead.
+type Slots chan struct{}
+
+func NewSlots(pool *pgxpool.Pool) Slots {
+	return make(Slots, max(2, int(pool.Config().MaxConns)/4))
+}
+
+// ErrBusy is a heavy read that found no place for busyWait; answer it with Busy.
+var ErrBusy = errors.New("db: no place for a heavy read")
+
+// Take waits for a place; release gives it back.
+func (s Slots) Take(ctx context.Context) (release func(), err error) {
+	ctx, cancel := context.WithTimeout(ctx, busyWait)
+	defer cancel()
+	select {
+	case s <- struct{}{}:
+		return func() { <-s }, nil
+	case <-ctx.Done():
+		return nil, ErrBusy
 	}
 }
 
-func busy(w http.ResponseWriter, r *http.Request) {
+// Busy answers that the request should come back in a few seconds.
+func Busy(w http.ResponseWriter, r *http.Request) {
 	if r.Context().Err() != nil {
 		return // the visitor left
 	}

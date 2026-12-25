@@ -401,7 +401,7 @@ func main() {
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
 				// Reports have their own share, two a store: they never hold up its bulk work, nor one store
-				// every report place on this server (db.HeavyGuard).
+				// every report place on this server (db.Slots).
 				reportsHandler.Routes(r.With(fairshare.NewPerStore(2, auth.TenantID).Middleware))
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log

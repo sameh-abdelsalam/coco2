@@ -8,9 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
-	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -193,14 +191,7 @@ func (s *Store) entries(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, en
 }
 
 func (h *Handler) money(w http.ResponseWriter, r *http.Request) {
-	start, end, ok := h.periodOf(w, r)
-	if !ok {
-		return
-	}
-	m, err := h.store.Money(r.Context(), auth.TenantID(r), start, end)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": m})
+	h.answer(w, r, "money", true, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
+		return h.store.Money(ctx, tid, start, end)
+	})
 }

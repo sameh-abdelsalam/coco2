@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -53,31 +54,24 @@ func TestBusyGuard(t *testing.T) {
 	}
 }
 
-// The heavy routes hold a quarter of the connections at most; one more waits for its turn.
-func TestHeavyGuard(t *testing.T) {
+// The heavy reads hold a quarter of the connections at most; one more waits for its turn.
+func TestSlots(t *testing.T) {
 	pool := testdb.Open(t)
-	in, leave := make(chan struct{}, 100), make(chan struct{})
-	h := db.HeavyGuard(pool)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { in <- struct{}{}; <-leave }))
-	slots := max(2, int(pool.Config().MaxConns)/4)
-	done := make(chan struct{})
-	for range slots + 1 {
-		go func() {
-			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
-			done <- struct{}{}
-		}()
+	slots, ctx := db.NewSlots(pool), context.Background()
+	var release func()
+	for range max(2, int(pool.Config().MaxConns)/4) {
+		var err error
+		if release, err = slots.Take(ctx); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for range slots {
-		<-in
+	short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	if _, err := slots.Take(short); !errors.Is(err, db.ErrBusy) {
+		t.Fatalf("no place left: %v", err)
 	}
-	select {
-	case <-in:
-		t.Fatal("more heavy requests than the slots")
-	case <-time.After(100 * time.Millisecond):
-	}
-	leave <- struct{}{}
-	<-in // the one that waited
-	close(leave)
-	for range slots + 1 {
-		<-done
+	time.AfterFunc(50*time.Millisecond, release)
+	if _, err := slots.Take(ctx); err != nil {
+		t.Fatalf("a freed place: %v", err)
 	}
 }

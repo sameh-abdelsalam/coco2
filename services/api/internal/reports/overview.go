@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
@@ -325,12 +324,8 @@ func (s *Store) products(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, e
 }
 
 // Handler serves GET /admin/reports/overview?from=&to= (reports.view).
-type Handler struct{ store *Store }
-
-func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 
 func (h *Handler) Routes(r chi.Router) {
-	r = r.With(db.HeavyGuard(h.store.pool))
 	r.Get("/reports/overview", h.overview)
 	r.Get("/reports/money", h.money)
 	r.Get("/reports/profit", h.profit)
@@ -354,15 +349,7 @@ func (h *Handler) periodOf(w http.ResponseWriter, r *http.Request) (time.Time, t
 }
 
 func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
-	start, end, ok := h.periodOf(w, r)
-	if !ok {
-		return
-	}
-	o, err := h.store.Overview(r.Context(), auth.TenantID(r), start, end, now)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": o})
+	h.answer(w, r, "overview", true, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
+		return h.store.Overview(ctx, tid, start, end, time.Now())
+	})
 }
