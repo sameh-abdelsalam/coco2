@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -19,19 +21,20 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
   if (!context.mounted) return;
 
   showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.progress, title: 'جارٍ قراءة الشرائح', message: 'ومطابقتها مع أرقام المحافظ في إعدادات الدفع.'));
-  final simsFuture = Device.sims();
-  final List<WalletNumber> wallets;
+  final (List<WalletNumber>, List<SimCard>) read;
   try {
-    wallets = await fetchWalletNumbers(session.api);
-  } catch (e) {
+    read = await (fetchWalletNumbers(session.api), Device.sims()).wait;
+  } on ParallelWaitError catch (e) {
     nav.pop();
-    if (context.mounted) _error(context, 'تعذّر جلب أرقام المحافظ', e is ApiError ? e.message : 'حدث خطأ غير متوقع.');
+    final AsyncError? api = (e.errors as (AsyncError?, AsyncError?)).$1;
+    final cause = api?.error;
+    if (context.mounted) _error(context, api == null ? 'تعذّرت قراءة شرائح الهاتف' : 'تعذّر جلب أرقام المحافظ', cause is ApiError ? cause.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');
     return;
   }
-  final sims = await simsFuture;
   nav.pop();
   if (!context.mounted) return;
 
+  final (wallets, sims) = read;
   if (wallets.isEmpty) {
     _error(context, 'لا توجد أرقام محافظ', 'أضف رقم المحفظة من لوحة التحكم في طرق الدفع (فودافون كاش أو غيرها)، ثم حاول مرة أخرى.', tone: SheetTone.info);
     return;
@@ -64,23 +67,24 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
         );
   if (sim == null || !context.mounted) return;
 
-  WalletNumber? wallet;
-  if (sim.number.isNotEmpty) {
-    wallet = wallets.where((w) => w.number == sim.number).firstOrNull;
-    if (wallet == null) {
+  // The SIM's own number when it is one of the store's; otherwise the merchant chooses: from all of
+  // them when the SIM does not store its number, or from the InstaPay addresses when it does.
+  var wallet = wallets.where((w) => w.number == sim.number).firstOrNull;
+  if (wallet == null) {
+    final choices = sim.number.isEmpty ? wallets : wallets.where((w) => !w.number.startsWith('01')).toList();
+    if (choices.isEmpty) {
       _error(context, 'الرقم غير مضاف في إعدادات الدفع', 'رقم الشريحة ${sim.number} ليس من أرقام المحافظ في المتجر. أضفه من لوحة التحكم أو اختر الشريحة الأخرى.');
       return;
     }
-  } else {
     wallet = await showCocoSheet<WalletNumber>(
       context,
       CocoSheet(
         tone: SheetTone.info,
         icon: LucideIcons.wallet,
-        title: 'ما رقم هذه الشريحة؟',
-        message: 'الشريحة لا تحفظ رقمها، فاختره من أرقام المحافظ في إعدادات الدفع.',
+        title: 'ما الحساب المرتبط بهذه الشريحة؟',
+        message: 'اختر رقم المحفظة أو عنوان انستا باي من إعدادات الدفع.',
         body: Column(children: [
-          for (final w in wallets)
+          for (final w in choices)
             ChoiceTile(
               icon: LucideIcons.wallet,
               title: w.number,

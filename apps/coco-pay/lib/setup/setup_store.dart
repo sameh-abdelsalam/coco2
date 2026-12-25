@@ -8,7 +8,7 @@ import '../api/api_client.dart';
 import '../templates/receipt_template.dart';
 import 'device.dart';
 
-/// The wallet numbers the store set in its installed payment apps (Vodafone Cash, Etisalat Cash,
+/// The wallet numbers and InstaPay addresses the store set in its installed payment apps (Vodafone Cash, Etisalat Cash,
 /// Orange Money... `accounts` in the app's settings), from GET /admin/integrations.
 class WalletNumber {
   const WalletNumber({required this.number, required this.app, this.appId = ''});
@@ -31,8 +31,11 @@ Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
     final settings = i['settings'];
     final accounts = settings is Map ? settings['accounts'] : null;
     for (final acc in (accounts is List ? accounts : const [])) {
-      final n = localPhone('$acc');
-      if (RegExp(r'^01[0125][0-9]{8}$').hasMatch(n)) out.add(WalletNumber(number: n, app: '${i['name'] ?? ''}', appId: '${i['id'] ?? ''}'));
+      final phone = localPhone('$acc');
+      final mobile = RegExp(r'^01[0125][0-9]{8}$').hasMatch(phone);
+      // InstaPay also receives on an address (name@instapay).
+      final n = mobile ? phone : '$acc'.trim();
+      if (mobile || (i['id'] == 'instapay' && n.isNotEmpty)) out.add(WalletNumber(number: n, app: '${i['name'] ?? ''}', appId: '${i['id'] ?? ''}'));
     }
   }
   return out;
@@ -120,6 +123,9 @@ class SetupStore extends ChangeNotifier {
       await p.setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
       await p.setBool(_dirtyKey, false);
       await syncSendersToPhone();
+      // The phone forgot which apps it reads: those among the restored senders are chosen again,
+      // or their transfers would be missed with every step showing as done.
+      await chooseNotificationApps([for (final a in await notificationApps()) if (a.chosen || senders.contains(a.label)) a.package]);
       notifyListeners();
     } on ApiError {
       // offline: the phone is set up by hand or on the next start

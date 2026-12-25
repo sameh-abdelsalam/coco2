@@ -244,7 +244,9 @@ class Reader {
       perms['phone'] = await Permission.phone.isGranted;
       perms['notifications'] = await Permission.notification.isGranted;
       perms['battery'] = await Permission.ignoreBatteryOptimizations.isGranted;
-      perms['notificationAccess'] = await _bg.invokeMethod<bool>('notificationAccess') ?? false;
+      // null while no app is chosen: SMS alone needs no notification access.
+      final access = await _bg.invokeMethod<bool>('notificationAccess');
+      if (access != null) perms['notificationAccess'] = access;
     } catch (_) {
       // permissions cannot be read from here: sent without them
     }

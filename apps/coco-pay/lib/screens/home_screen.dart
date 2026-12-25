@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/session.dart';
 import '../theme/coco_theme.dart';
-import '../widgets/coco_sheet.dart';
 import '../setup/permissions.dart';
 import '../setup/permissions_screen.dart';
 import '../setup/senders_screen.dart';
@@ -17,9 +16,7 @@ import '../reader/receipts.dart';
 import '../widgets/account_card.dart';
 import '../widgets/list_row.dart';
 
-/// The home screen: whether automatic confirmation runs on this phone and the steps left to turn it
-/// on. The steps (wallet SIM, senders, templates) arrive in the next phases
-/// (plans/handoffs/PLAN_coco_pay_app_2026-11-26.md); until then they say so.
+/// The home screen: whether automatic confirmation runs on this phone, and the steps to turn it on.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session});
   final Session session;
@@ -48,12 +45,6 @@ class HomeScreen extends StatelessWidget {
     ]));
   }
 }
-
-/// A step that arrives in the next update of the app.
-void showSoonSheet(BuildContext context, String title) => showCocoSheet(
-      context,
-      CocoSheet(tone: SheetTone.info, icon: LucideIcons.hourglass, title: title, message: 'هذه الخطوة تُضاف في التحديث القادم من التطبيق.', action: 'حسنًا'),
-    );
 
 /// Whether automatic confirmation runs, organized (owner, 2026-11-26): a state icon, the title and
 /// one line, a bar of the steps done, and while permissions are missing a button that opens the

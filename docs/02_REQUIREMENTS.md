@@ -576,6 +576,8 @@ A late reminder sends the same pay link with a new deadline.
 
 Nothing is lost (2026-12-26): a message leaves the phone's queue only after it is saved in the app; each pass also reads the chosen senders' SMS that arrived while the phone had stopped the app (never older than the sign-in; without its message center it is `suspect`); the service starts again after a restart or an app update.
 
+Screens (2026-12-26): the header's search finds a transfer by amount, numbers or mobile; the bell sums up today's confirmations and what waits for the merchant. Notification access is asked for only once a notification app is chosen (a store on SMS alone is ready without it). The receiving SIM may be tied to an InstaPay address, not only a wallet number. The permissions page explains Android's restricted settings and the phone maker's auto-start. A restored setup chooses its notification apps again.
+
 ## 5. Qualities the platform keeps
 
 | What | How |

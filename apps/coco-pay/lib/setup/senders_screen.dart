@@ -58,6 +58,7 @@ Future<void> openNotificationAppsScreen(BuildContext context, SetupStore setup, 
     return;
   }
   await Navigator.of(context).push(CocoRoute<void>(SendersScreen(setup: setup, apps: true)));
+  await perms.refresh(); // the access is needed once an app is chosen
 }
 
 class SendersScreen extends StatefulWidget {
