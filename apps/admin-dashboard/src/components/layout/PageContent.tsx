@@ -46,6 +46,7 @@ const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsMan
 const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
 const CreateDamagedPage = lazy(() => import('@/components/damaged/CreateDamagedPage').then((m) => ({ default: m.CreateDamagedPage })));
 const CollectionsManagementPage = lazy(() => import('@/components/collections/CollectionsManagementPage').then((m) => ({ default: m.CollectionsManagementPage })));
+const SetupPage = lazy(() => import('@/components/setup/SetupPage').then((m) => ({ default: m.SetupPage })));
 const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 const HomePage = lazy(() => import('@/components/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
@@ -182,8 +183,11 @@ export function PageContent({
       // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
       if (tab === 'tracking') return <Navigate to="/channels" replace />;
       if (tab === 'confirmation') return <Navigate to="/confirmation" replace />;
+      if (tab === 'setup') return <Navigate to="/setup" replace />;
       if (tab === 'style') return <Navigate to="/design" replace />;
       return <SettingsPage tab={tab} />;
+    case 'setup':
+      return <SetupPage step={tab} />;
     case 'design':
       return <StoreDesignPage tab={tab} />;
     case 'landing':

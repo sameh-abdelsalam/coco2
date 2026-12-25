@@ -1,6 +1,6 @@
 # 03. Database tables
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0129` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-25.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0130` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-25.
 
 ---
 
@@ -51,7 +51,7 @@ erDiagram
 - **`idempotency_keys`**: `tenant_id UUID NOT NULL`, `key TEXT NOT NULL`, `method TEXT NOT NULL`, `path TEXT NOT NULL`, `status_code INT`, `response_body JSONB`, `created_at TIMESTAMPTZ`, `PRIMARY KEY (tenant_id, key)`.
 
 ### 3.2 Settings & Integrations
-- **`store_settings`**: `tenant_id UUID PK`, `store`, `tracking`, `confirmation`, `order_flow`, `cart_recovery` (`0026`) and `wa_messages` (`0080`), all `JSONB NOT NULL DEFAULT '{}'`, `updated_at TIMESTAMPTZ NOT NULL`. (`owner_pin_hash` was dropped by `0111`; `0073` had named `tenants`, which never had it.)
+- **`store_settings`**: `tenant_id UUID PK`, `store`, `tracking`, `confirmation`, `order_flow`, `cart_recovery` (`0026`), `wa_messages` (`0080`) and `setup` (`0130`: `{reviewed: [step], hidden}`), all `JSONB NOT NULL DEFAULT '{}'`, `updated_at TIMESTAMPTZ NOT NULL`. (`owner_pin_hash` was dropped by `0111`; `0073` had named `tenants`, which never had it.)
 - **`integrations`**: `id TEXT NOT NULL`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0021`), `kind TEXT NOT NULL CHECK (kind IN ('payment', 'shipping'))`, `name TEXT NOT NULL`, `installed BOOLEAN NOT NULL DEFAULT false`, `enabled BOOLEAN NOT NULL DEFAULT false`, `settings JSONB NOT NULL DEFAULT '{}'::jsonb`, `updated_at TIMESTAMPTZ NOT NULL`, `PRIMARY KEY (tenant_id, id)`.
 
 ### 3.3 Catalog & Discounts
@@ -193,8 +193,9 @@ erDiagram
 - `0128_cart_timed`: `storefront_carts.timed`: the time from the cart to the order counts as the buyer's (false for a merchant's own site or server).
 - `0127_review_signals`: indexes for the suspect order check: `idx_storefront_carts_visitor` (address, last hour, ordered carts), `idx_orders_same_address` (hash of the written address, store orders).
 - `0129_first_refusal`: `customer_rating`: one refusal alone is risky, not critical; every stored tier counted again.
+- `0130_store_setup` (2026-12-25): `store_settings.setup`, the guided setup's steps gone through and whether it opens by itself.
 
-### 3.10 Table inventory (96 live tables at `0129`, plus `schema_migrations`)
+### 3.10 Table inventory (96 live tables at `0130`, plus `schema_migrations`)
 
 `0121` added `carrier_ship_attempts`. 71 tables have forced row security:
 `abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `incoming_transfers`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_devices`, `pay_links`, `product_variants`, `products`, `return_cases`, `refused_checkouts`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.

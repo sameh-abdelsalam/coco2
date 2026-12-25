@@ -141,12 +141,6 @@ const SHIPPING_TABS = [
 
 /** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. A settings tab holds the policy text (2026-12-17). */
 export const ShippingAppsPage: React.FC = () => {
-  const [apps] = useCollection(integrationsStore);
-  const [adding, setAdding] = useState(false);
-  const [deleting, setDeleting] = useState<Integration | null>(null);
-  const shipping = apps.filter((a) => a.kind === 'shipping');
-  const companies = shipping.filter((a) => isCompany(a.id) && a.installed);
-  const overlap = overlaps(apps);
   const [params] = useSearchParams();
   // The settings tab (owner, 2026-12-17): the policy text customers read; the owner only saves settings.
   const owner = currentUser()?.role === 'owner';
@@ -162,6 +156,20 @@ export const ShippingAppsPage: React.FC = () => {
   return (
     <div className="space-y-3 pb-4">
       <PageTabs tabs={tabs} active="companies" label="أقسام الشحن" />
+      <ShippingCompanies />
+    </div>
+  );
+};
+
+/** The store's shipping companies and their connections: the shipping page, and a step of the guided setup. */
+export const ShippingCompanies: React.FC = () => {
+  const [apps] = useCollection(integrationsStore);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<Integration | null>(null);
+  const companies = apps.filter((a) => a.kind === 'shipping' && isCompany(a.id) && a.installed);
+  const overlap = overlaps(apps);
+  return (
+    <>
       {overlap.length > 0 && (
         <div role="alert" className="motion-enter rounded-surface border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
           <p className="flex items-center gap-1.5">
@@ -215,6 +223,6 @@ export const ShippingAppsPage: React.FC = () => {
         onCancel={() => setDeleting(null)}
       />
       <AddShippingDialog open={adding} onClose={() => setAdding(false)} />
-    </div>
+    </>
   );
 };

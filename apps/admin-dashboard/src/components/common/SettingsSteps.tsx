@@ -7,6 +7,7 @@ import { SectionActions } from '@/components/common/form';
 import { NeedsConnection } from '@/components/common/NeedsConnection';
 import { currentUser } from '@/lib/api/session';
 import type { Section } from '@/lib/section-save';
+import { useUnsaved } from '@/lib/unsaved';
 
 const Steps = createContext<{ open: string | null; toggle: (id: string) => void } | null>(null);
 
@@ -70,6 +71,7 @@ export function SettingsStep({
 }) {
   const steps = useContext(Steps);
   const open = steps?.open === id;
+  useUnsaved(!!section?.dirty); // closed too, when its save row is not on the page
   return (
     <Card
       icon={icon}

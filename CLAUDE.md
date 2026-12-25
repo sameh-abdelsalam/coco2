@@ -85,6 +85,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Every module: list page, full-width create page, edit route; data in `createCollection` stores through `src/lib/api/`; production only, no sample data.
 - Orders: every status change and amount goes through the server order engine; screens show only allowed next steps; payment statuses come from the ledger. Lifecycle: `docs/11_ORDER_LIFECYCLE.md`.
 - Every record number is two letters, a dash and a running number, given by the API; every number opens its record (the products list shows none under the name, owner 2026-12-13: search by it still opens it).
+- Guided setup (owner, 2026-12-25): `/setup` holds every setting step by step by showing the same blocks as their pages; a new setting's block is added to its step in `components/setup/setup-content.tsx`.
 - Products import has two ways only (owner, 2026-12-25): our own Excel file (the add-product fields, no column matching; a new product field is added to `product-template.ts` too) and the previous store's link.
 - Returns are registered only in `ReturnWizardModal`; customer tiers only from SQL `customer_rating`; every order change goes through the order engine on the server.
 - WhatsApp and Meta (owner, 2026-12-08): official Meta ways only. CoCo Done is parked, not deleted (`COCO_DONE=on` and `coco-done.service` turn it back on); the confirmation page offers only the official number; Meta's pixel and the Facebook, Instagram and WhatsApp channels connect only through Meta login / Embedded Signup, never typed by hand.

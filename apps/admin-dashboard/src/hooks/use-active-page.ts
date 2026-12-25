@@ -8,8 +8,8 @@ const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|t
 const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
 /** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */
 const APP_ROUTE = /^\/(payments|shipping)\/(?!new\/?$)([^/]+)\/?$/;
-/** Pages with tabs in the address: /settings/<tab>, /design/<tab>, /abandoned-carts/<tab>, /suspect-orders/<tab>. */
-const TAB_ROUTE = /^\/(settings|design|abandoned-carts|suspect-orders)(?:\/([^/]+))?\/?$/;
+/** Pages with tabs in the address: /settings/<tab>, /setup/<step>, /design/<tab>, /abandoned-carts/<tab>, /suspect-orders/<tab>. */
+const TAB_ROUTE = /^\/(settings|setup|design|abandoned-carts|suspect-orders)(?:\/([^/]+))?\/?$/;
 
 /**
  * Reads the current URL into a page id (a PAGE_METADATA key such as "orders", "orders/new",
