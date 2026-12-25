@@ -315,6 +315,8 @@ func main() {
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).WithStore(storeKeys.ByHost).WithOldLinks(oldLinks).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
+		// No browser or proxy keeps an answer unless its route says so (public catalog, guides).
+		r.Use(middleware.SetHeader("Cache-Control", "no-store"))
 		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang
 		payPage.Routes(r)
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).

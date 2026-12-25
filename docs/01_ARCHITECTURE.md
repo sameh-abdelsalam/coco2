@@ -118,6 +118,25 @@ The platform is designed for large scale from day one, so that growth only ever 
 - **Clear module boundaries:** each module talks to the others through defined interfaces, so a busy module can later move to its own servers without changing the rest.
 - **Measured, not assumed:** load tests and monitoring show which part to scale next.
 
+### What is kept, where and for how long
+
+Orders, stock in a cart or checkout, payments and permissions are never answered from a kept copy: they are read from PostgreSQL each time.
+
+| Place | What | How long | Dropped when |
+| --- | --- | --- | --- |
+| Browser and Cloudflare | Built files (`/assets/*`, names carry a hash) | 1 year | the next build has other names |
+| Browser | Page HTML | asked again each time (`no-cache`) | a deploy |
+| Browser | Every API answer, unless listed here | not kept (`no-store`, set once in `cmd/api/main.go`) | |
+| Browser, shared caches | Public catalog (`storefront/httpcache.go`) | asked again each time with its ETag (304 when unchanged); a shared cache up to its `s-maxage` | the content changes |
+| Browser, shared caches | Sitemaps, theme and AI guides 1 hour; product feed 5 minutes | as said | time |
+| Cloudflare R2 | Product images | 1 year | a new image has a new name |
+| Dashboard memory and tab storage | Last answer of each screen (`lib/last-seen.ts`) | the visit, per member and build | a live event of its areas, sign-out |
+| Store page memory | Settings, categories, products (`coco/store-data.ts`) | the visit | a live event, or every 2 minutes without a connection |
+| API memory | Store's public catalog and settings (`storefront/cache.go`) | 1 minute at most; 10 seconds while Redis is down | the store's version in Redis grows |
+| API memory | Store key and address (`storekeys`) | 30 seconds | time |
+| API memory | A store's usual number of orders (`orders/flood.go`) | 10 minutes | time |
+| Redis | Rate limits, sign-up codes, live event streams, store versions | their own expiry | expiry |
+
 ### Starting on one server
 
 The platform starts on a single server. The API, the queue workers, PostgreSQL and Redis run there as separate services, so each one can later move to its own server without code changes (usual order: database first, then more API and worker servers, then database read replicas). Two things are required even with one server, from the first day in production:
