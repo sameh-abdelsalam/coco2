@@ -54,7 +54,7 @@ test('contact details and accounts saved in the settings show in the store', asy
   await save(page, 'حسابات التواصل الاجتماعي');
 
   await page.route('**/api/v1/**', async (route) => {
-    if (route.request().url().includes('/storefront/live')) return route.abort();
+    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort();
     const headers = { ...route.request().headers() };
     delete headers.origin; // the test machine's address is not one of the store's
     const api = process.env.API_URL || 'http://127.0.0.1:8080/api/v1';

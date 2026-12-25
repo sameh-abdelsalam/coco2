@@ -66,12 +66,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         section={step('accounts', ['enabled', 'accounts'], checkAccounts)}
       >
         <div>
-          <Switch
-            checked={enabled}
-            onChange={turn}
-            label="هذه الطريقة ظاهرة للعملاء"
-            className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
-          />
+          <Switch checked={enabled} onChange={turn} label="هذه الطريقة ظاهرة للعملاء" className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]" />
           <FieldError message={errors.enabled} />
         </div>
         {enabled && !canTurnOn && app.enabled && (

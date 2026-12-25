@@ -119,7 +119,12 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 };
 
 /** Shipping cost policies: free shipping threshold, COD fee, and who pays refusals, returns and exchanges. */
-export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void; /** What the server holds, for the closed head. */ was: Policies; section: Section }> = ({ value, onChange, was, section }) => {
+export const ShippingPoliciesSection: React.FC<{
+  value: Policies;
+  onChange: (v: Policies) => void;
+  /** What the server holds, for the closed head. */ was: Policies;
+  section: Section;
+}> = ({ value, onChange, was, section }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
     <SettingsStep

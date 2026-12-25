@@ -6,6 +6,8 @@ import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
 import { notify } from '@/lib/notify';
 
+type Wait = Pick<PrepaySettings, 'timeoutMinutes' | 'reminderAuto' | 'reminderMinutes'>;
+
 /** One payment method as its page edits it: amounts stay as typed, so "12." can be written. */
 export interface MethodDraft {
   enabled: boolean;
@@ -13,24 +15,24 @@ export interface MethodDraft {
   prepaidDiscount: string;
   extraFee: string;
   maxOrderValue: string;
-  prepay: PrepaySettings;
-  /** The time part of `prepay`, apart because it has its own step. */
-  wait: Pick<PrepaySettings, 'timeoutMinutes' | 'reminderAuto' | 'reminderMinutes'>;
+  prepay: Omit<PrepaySettings, keyof Wait>;
+  /** The time part of the prepay settings, apart because it has its own step. */
+  wait: Wait;
 }
 
 const text = (n?: number) => (n === undefined || n === null ? '' : String(n));
 const number = (s: string) => (s === '' ? undefined : Number(s));
 
 const draftOf = (app: Integration): MethodDraft => {
-  const prepay = prepayFromSettings(app.settings.prepay);
+  const { timeoutMinutes, reminderAuto, reminderMinutes, ...prepay } = prepayFromSettings(app.settings.prepay);
   return {
-  enabled: app.enabled,
-  accounts: app.settings.accounts?.length ? app.settings.accounts : [''],
-  prepaidDiscount: text(app.settings.prepaidDiscount),
-  extraFee: text(app.settings.extraFee),
-  maxOrderValue: text(app.settings.maxOrderValue),
-  prepay,
-  wait: { timeoutMinutes: prepay.timeoutMinutes, reminderAuto: prepay.reminderAuto, reminderMinutes: prepay.reminderMinutes },
+    enabled: app.enabled,
+    accounts: app.settings.accounts?.length ? app.settings.accounts : [''],
+    prepaidDiscount: text(app.settings.prepaidDiscount),
+    extraFee: text(app.settings.extraFee),
+    maxOrderValue: text(app.settings.maxOrderValue),
+    prepay,
+    wait: { timeoutMinutes, reminderAuto, reminderMinutes },
   };
 };
 
@@ -63,7 +65,11 @@ export function useMethodSettings(app: Integration) {
         return failed.error || 'تعذّر الحفظ';
       }
       // The screen shows what was saved: no empty number rows, and "20.50" as 20.5.
-      const clean = { ...d, accounts: accounts.length ? accounts : [''], ...Object.fromEntries((['prepaidDiscount', 'extraFee', 'maxOrderValue'] as const).map((k) => [k, text(number(d[k]))])) };
+      const clean = {
+        ...d,
+        accounts: accounts.length ? accounts : [''],
+        ...Object.fromEntries((['prepaidDiscount', 'extraFee', 'maxOrderValue'] as const).map((k) => [k, text(number(d[k]))])),
+      };
       setDraft((now) => scope(clean, now));
       notify.success(`تم حفظ إعدادات ${app.name}`);
       return undefined;
@@ -72,13 +78,17 @@ export function useMethodSettings(app: Integration) {
 
   /** One step: the fields it owns, and the errors that stop its save. */
   const step = (id: string, keys: (keyof MethodDraft)[], check?: () => FieldErrors) =>
-    section(id, (from, onto) => ({ ...onto, ...Object.fromEntries(keys.map((k) => [k, from[k]])) }), () => {
-      const found = check?.() ?? {};
-      setErrors(found);
-      if (!Object.keys(found).length) return true;
-      scrollToFirstError();
-      return false;
-    });
+    section(
+      id,
+      (from, onto) => ({ ...onto, ...Object.fromEntries(keys.map((k) => [k, from[k]])) }),
+      () => {
+        const found = check?.() ?? {};
+        setErrors(found);
+        if (!Object.keys(found).length) return true;
+        scrollToFirstError();
+        return false;
+      },
+    );
 
   return { saved, draft, set: (p: Partial<MethodDraft>) => setDraft((d) => ({ ...d, ...p })), errors, setErrors, step };
 }

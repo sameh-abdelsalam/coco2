@@ -1,6 +1,7 @@
 import { Clock, Server } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
+import { StatusNote } from '@/components/data-table/status-note';
 import { SettingsStep } from '@/components/common/SettingsSteps';
 import { PLATFORM_NAME, PURCHASE_MOMENTS, type TrackingStepProps } from './tracking-config';
 
@@ -24,6 +25,9 @@ export function ServerSendingStep({ t, was, set, section, locked }: TrackingStep
         label={`إرسال الأحداث من ${PLATFORM_NAME}`}
         description="يلزم حفظ رمز الوصول لكل منصة من «ربط القنوات»."
       />
+      {!t.serverSide && was.purchaseAt !== 'ordered' && (
+        <StatusNote tone="danger" text="الشراء يُحتسب بعد الطلب، فلن يصل أي شراء إلى المنصات أثناء الإيقاف. اختر «لحظة الطلب» من «وقت احتساب الشراء» أولًا." />
+      )}
     </SettingsStep>
   );
 }
@@ -63,6 +67,7 @@ export function PurchaseMomentCard({ t, was, set, section, locked }: TrackingSte
           );
         })}
       </div>
+      {!was.serverSide && t.purchaseAt !== 'ordered' && <StatusNote tone="danger" text="«الإرسال من المنصة» متوقف، فلن يُحتسب أي شراء بهذا الاختيار. شغّله أولًا." />}
     </SettingsStep>
   );
 }

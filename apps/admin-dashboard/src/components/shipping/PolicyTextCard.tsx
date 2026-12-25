@@ -25,26 +25,26 @@ export function PolicyTextCard() {
         affects="صفحة كل منتج، إلا المنتج الذي كُتبت له سياسة خاصة. النص للقراءة فقط: من يدفع المصاريف يُحدد في إعدادات شركة الشحن."
         section={partOf('store')('policies', ['shippingPolicy', 'returnPolicy'])}
       >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Field label="سياسة الشحن">
-          <textarea
-            value={s.shippingPolicy}
-            onChange={(e) => set({ shippingPolicy: e.target.value })}
-            rows={4}
-            placeholder="يصل الطلب خلال 2 إلى 4 أيام عمل..."
-            className={textareaCls}
-          />
-        </Field>
-        <Field label="سياسة الاستبدال والاسترجاع">
-          <textarea
-            value={s.returnPolicy}
-            onChange={(e) => set({ returnPolicy: e.target.value })}
-            rows={4}
-            placeholder="يمكن الاستبدال خلال 14 يومًا من الاستلام..."
-            className={textareaCls}
-          />
-        </Field>
-      </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Field label="سياسة الشحن">
+            <textarea
+              value={s.shippingPolicy}
+              onChange={(e) => set({ shippingPolicy: e.target.value })}
+              rows={4}
+              placeholder="يصل الطلب خلال 2 إلى 4 أيام عمل..."
+              className={textareaCls}
+            />
+          </Field>
+          <Field label="سياسة الاستبدال والاسترجاع">
+            <textarea
+              value={s.returnPolicy}
+              onChange={(e) => set({ returnPolicy: e.target.value })}
+              rows={4}
+              placeholder="يمكن الاستبدال خلال 14 يومًا من الاستلام..."
+              className={textareaCls}
+            />
+          </Field>
+        </div>
       </SettingsStep>
     </SettingsSteps>
   );

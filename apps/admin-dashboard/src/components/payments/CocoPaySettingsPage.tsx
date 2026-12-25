@@ -43,19 +43,17 @@ export const CocoPaySettingsPage: React.FC = () => {
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
-      {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
-      {loaded ? (
-        <SettingsSteps first={`${channels[0].id}-accounts`} team>
-          {channels.map((app) => (
-            <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />
-          ))}
-          <TransferLateCard />
-        </SettingsSteps>
-      ) : (
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
-      )}
+      <SettingsSteps first={`${channels[0].id}-accounts`} team>
+        {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
+        {loaded ? (
+          channels.map((app) => <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />)
+        ) : (
+          <div className="flex justify-center py-6">
+            <DotsSpinner />
+          </div>
+        )}
+        <TransferLateCard />
+      </SettingsSteps>
       <CocoPayDevicesCard />
     </div>
   );

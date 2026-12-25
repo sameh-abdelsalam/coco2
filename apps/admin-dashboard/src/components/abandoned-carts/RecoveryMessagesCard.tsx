@@ -5,7 +5,7 @@ import { ConnectFirst } from '@/components/common/NeedsConnection';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { Field, FieldError, UnitInput, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
-import { QuietHoursCard } from '@/components/settings/QuietHoursCard';
+import { QuietHoursCard } from '@/components/abandoned-carts/QuietHoursCard';
 import { FreeTextCard } from '@/components/abandoned-carts/FreeTextCard';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
