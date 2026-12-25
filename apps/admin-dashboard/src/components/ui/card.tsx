@@ -39,7 +39,8 @@ export const Card: React.FC<{
 }> = ({ icon: Icon, iconNode, title, description, aside, className, bodyClassName, containerRef, open, onToggle, children }) => {
   const head = (
     <>
-      <div className="flex items-start gap-3 min-w-0">
+      {/* On a phone only a wide `aside` (a record's buttons) goes to a line of its own. */}
+      <div className="flex items-start gap-3 min-w-0 max-sm:grow max-sm:basis-48">
         {iconNode ?? (
           <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-brand)] text-[var(--c-on-brand)] flex items-center justify-center">
             {Icon && <Icon className="w-4 h-4" strokeWidth={2} aria-hidden />}

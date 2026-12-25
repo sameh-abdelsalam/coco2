@@ -141,6 +141,8 @@ test('the dashboard works from a phone', async ({ page }) => {
   await expect(filters).toHaveAttribute('aria-expanded', 'true');
   await page.waitForTimeout(500);
   found.push(...(await tooWide(page, 'filters')));
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: ar('فتح البحث') }).click();
   await expect(page.getByRole('searchbox', { name: ar('البحث العام') })).toBeFocused();
   found.push(...(await tooWide(page, 'search')));
