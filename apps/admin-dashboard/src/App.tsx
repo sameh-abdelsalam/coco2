@@ -1,15 +1,17 @@
 import { Suspense, startTransition, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { PageFrame } from '@/components/layout/PageFrame';
 import { PageContent, PageLoading } from '@/components/layout/PageContent';
 import { PageNoticesHost } from '@/components/common/page-notices';
 import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
+import { usePageKey } from '@/hooks/use-page-key';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { Toaster } from '@/components/ui/toaster';
@@ -22,14 +24,14 @@ import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
- * The page wrapper is keyed by the page id so every page plays the motion-page entrance.
+ * The page frame is keyed by the page, so every page plays its entrance (PageFrame).
  */
 export function App() {
   const navigate = useNavigate();
-  // A number opened from another page (?q=CU-1001) opens the list again with that search.
-  const location = useLocation();
   const route = useActivePage();
   const { activePage } = route;
+  // A number opened from another page (?q=CU-1001) opens the list again with that search.
+  const frame = usePageKey(activePage);
   // Lives here, not in the home page, so the chosen sub-tab survives leaving the home page.
   const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
   // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
@@ -66,11 +68,11 @@ export function App() {
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
-          <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+          <PageFrame key={frame.key} still={frame.inside}>
             <PageNoticesHost title={currentMeta.title}>
               <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
             </PageNoticesHost>
-          </div>
+          </PageFrame>
         </Suspense>
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />

@@ -5,8 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <!-- The font is Thmanyah Sans, the owner's own files: declared in src/fonts.css and bundled
-         with the app, so there is nothing to fetch from another host and nothing to preload here. -->
+    <!-- Thmanyah Sans (src/fonts.css): asked for with the page, not after its code. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/thmanyah-sans/thmanyahsans-Regular.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/thmanyah-sans/thmanyahsans-Medium.woff2" />
     <title>CoCo Orders</title>
   </head>
   <body class="antialiased">
