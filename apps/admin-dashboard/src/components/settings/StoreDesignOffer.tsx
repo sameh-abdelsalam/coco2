@@ -43,10 +43,8 @@ export const StoreDesignOffer: React.FC = () => {
   const open = list.find((r) => r.status === 'new' || r.status === 'in_progress');
   const locked = !subscribed || !!open;
 
-  const addFiles = async (files: FileList | null) => {
-    const urls = await upload(Array.from(files ?? []).slice(0, MAX_SHOTS - shots.length - uploading));
-    setShots((prev) => [...prev, ...urls].slice(0, MAX_SHOTS));
-  };
+  const addFiles = (files: FileList | null) =>
+    upload(Array.from(files ?? []), MAX_SHOTS - shots.length - uploading, (url) => setShots((prev) => [...prev, url].slice(0, MAX_SHOTS)));
 
   const send = async () => {
     const e: Record<string, string> = {};

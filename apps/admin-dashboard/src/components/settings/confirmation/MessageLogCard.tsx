@@ -100,7 +100,10 @@ export const MessageLogCard: React.FC = () => {
                     <div className="w-0 min-w-full space-y-2">
                       {m.status === 'failed' && <StatusNote tone="danger" text={`لم تصل الرسالة للعميل${m.error ? `: ${m.error}` : '.'}`} />}
                       {m.status === 'waiting' && (
-                        <StatusNote tone="waiting" text={m.error ? `لم تُرسل بعد: ${m.error}.` : 'الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي.'} />
+                        <StatusNote
+                          tone="waiting"
+                          text={`${m.error ? `آخر محاولة: ${m.error}. ` : ''}الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي.`}
+                        />
                       )}
                       <DetailsTable
                         headers={['نص الرسالة']}
