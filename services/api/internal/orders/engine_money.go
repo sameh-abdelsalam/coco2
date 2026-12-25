@@ -26,7 +26,7 @@ var errTransferRefUsed = &StepError{Message: "رقم العملية هذا مس�
 func stepConfirmTransfer(s *step, in ActionInput) error {
 	o := &s.order
 	missing := MoneySummary(*o).PrepaidMissing
-	ref := strings.TrimSpace(in.Reference)
+	ref := cleanReference(in.Reference)
 	amount := money.FromEGP(in.Amount)
 	if ref == "" {
 		return refuse("اكتب رقم العملية.")
@@ -133,7 +133,7 @@ func stepRefund(s *step, in ActionInput) error {
 	if to == "" {
 		return refuse("اكتب الرقم أو الحساب الذي رُدّ إليه المبلغ.")
 	}
-	ref := strings.TrimSpace(in.Reference)
+	ref := cleanReference(in.Reference)
 	fee := money.FromEGP(in.Fee)
 	if amount <= 0 {
 		return refuse("لا يوجد مبلغ مستحق للعميل.")
@@ -166,7 +166,7 @@ func stepCompensation(s *step, in ActionInput) error {
 	}
 	// The carrier never owes more than its agreed share (or the loss when no share was agreed):
 	// recording more, or the same receipt twice, invents money in the reports.
-	ref := strings.TrimSpace(in.Reference)
+	ref := cleanReference(in.Reference)
 	for _, e := range o.Ledger {
 		if e.Kind == "compensation" && ref != "" && e.Reference == ref {
 			return refuse("سُجّل تعويض برقم العملية نفسه من قبل.")
@@ -374,7 +374,7 @@ func stepRequestPrepay(s *step, in ActionInput) error {
 	if sender != "" && !customers.IsEgyptMobile(sender) {
 		return refuse("اكتب الرقم الذي حوّل منه العميل صحيحًا، مثل 01012345678.")
 	}
-	if in.Arrived && strings.TrimSpace(in.Reference) == "" {
+	if in.Arrived && cleanReference(in.Reference) == "" {
 		return refuse("اكتب رقم العملية.")
 	}
 	prepay, err := LoadPrepay(s.ctx, s.tx, s.tid, channel)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../coco/money';
+import { countProducts } from '../utils/count-products';
 import { latinDigits } from '../utils/latin-digits';
 import { searchText } from '../utils/search-text';
 import { deliveryDetailErrors, normalizeEgyptianPhone, normalizeOrderNumber, validateEgyptianPhone } from '../utils/validation';
@@ -10,6 +11,12 @@ describe('store money', () => {
     expect(formatEGP(1450)).toBe('1,450 ج.م');
     expect(formatEGP(99.999)).toBe('100 ج.م');
     expect(formatEGP(12.5)).toBe('12.5 ج.م');
+  });
+});
+
+describe('counted words', () => {
+  it('says each count the Arabic way', () => {
+    expect([0, 1, 2, 5, 11, 100, 103].map(countProducts)).toEqual(['لا توجد منتجات', 'منتج واحد', 'منتجان', '5 منتجات', '11 منتجًا', '100 منتج', '103 منتجات']);
   });
 });
 

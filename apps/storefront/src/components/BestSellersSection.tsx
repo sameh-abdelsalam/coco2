@@ -1,20 +1,16 @@
 import { thumb } from '../coco/images';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Heart, ShoppingBag, Eye, ChevronRight, ChevronLeft } from 'lucide-react';
-import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';
+import { getLiveWebsiteProducts, getLiveWebsiteProductById, type WebsiteProduct } from '../services/productService';
 import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
+import { CardBadge } from './CardBadge';
 
-interface ProductItem {
-  id: string;
+interface ProductItem extends WebsiteProduct {
   rank: number;
-  title: string;
-  category: string;
   priceEgp: string;
-  oldPrice?: string;
-  discount?: string;
   image: string;
 }
 
@@ -34,13 +30,9 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
 
   const bestSellersList: ProductItem[] = useMemo(() => {
     return liveProducts.map((p, idx) => ({
-      id: p.id,
+      ...p,
       rank: idx + 1,
-      title: p.title,
-      category: p.category,
       priceEgp: p.price,
-      oldPrice: p.oldPrice,
-      discount: p.discount,
       image: p.images[0] || '',
     }));
   }, [liveProducts]);
@@ -149,11 +141,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
                       />
 
                       {/* Discount Badge */}
-                      {product.discount && (
-                        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                          خصم {product.discount}
-                        </span>
-                      )}
+                      <CardBadge product={product} className="top-2 left-2" />
 
                       {/* Subtle Like Button */}
                       <button

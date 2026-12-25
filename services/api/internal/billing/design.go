@@ -14,6 +14,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 )
 
@@ -137,7 +138,14 @@ func (s *Store) DesignCounts(ctx context.Context) (map[string]int, error) {
 // ErrNoRequest: no such design request in that store.
 var ErrNoRequest = errors.New("billing: no such design request")
 
-// AnswerDesignRequest sets a request's status and the reply the store sees.
+// designNotices is what the store's bell says for each status the panel sets.
+var designNotices = map[string]string{
+	"in_progress": "بدأ تنفيذ طلب تصميم المتجر",
+	"done":        "تم تنفيذ طلب تصميم المتجر",
+	"rejected":    "تعذّر تنفيذ طلب تصميم المتجر",
+}
+
+// AnswerDesignRequest sets a request's status and the reply the store sees, and rings the store's bell.
 func (s *Store) AnswerDesignRequest(ctx context.Context, tid, id uuid.UUID, status, reply string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('design:' || $1::text))`, tid); err != nil {
@@ -152,13 +160,20 @@ func (s *Store) AnswerDesignRequest(ctx context.Context, tid, id uuid.UUID, stat
 				return errOpenRequest
 			}
 		}
-		tag, err := tx.Exec(ctx, `UPDATE design_requests SET status = $3, reply = $4, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
-			tid, id, status, reply)
-		if err == nil && tag.RowsAffected() == 0 {
+		var was, said string
+		err := tx.QueryRow(ctx, `UPDATE design_requests d SET status = $3, reply = $4, updated_at = NOW()
+			FROM design_requests old WHERE d.tenant_id = $1 AND d.id = $2 AND old.id = d.id RETURNING old.status, old.reply`,
+			tid, id, status, reply).Scan(&was, &said)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoRequest
 		}
 		if err != nil {
 			return err
+		}
+		if title := designNotices[status]; title != "" && (was != status || said != reply) {
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindDesign, title, reply, "/design/request", ""); err != nil {
+				return err
+			}
 		}
 		return events.Notify(ctx, tx, tid, "design-requests.changed", map[string]string{"id": id.String()})
 	})

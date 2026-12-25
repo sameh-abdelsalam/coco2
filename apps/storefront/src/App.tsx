@@ -166,7 +166,7 @@ export default function App() {
 
   // The browser tab names the open page and the store.
   useEffect(() => {
-    document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId, currentOrderId);
+    document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId, currentOrderId ?? undefined);
     // Description, canonical address, link preview and structured data for search engines.
     applyPageSeo(viewMode, selectedProductId, selectedCategoryId, window.location.origin + appPath('/'));
   }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, storeVersion]);

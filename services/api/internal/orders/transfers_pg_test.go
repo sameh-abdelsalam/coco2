@@ -77,6 +77,36 @@ func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
 
 // A receipt the phone could not trust (another SMS message center) never pays an order by itself;
 // the same receipt arriving from a trusted source (the wallet app's notification) clears it and matches.
+// The number the customer types in Arabic digits with a space is the one the phone read; a receipt with that
+// number and another amount pays nothing, and its notice opens the order.
+func TestTypedReferenceMatchesInAnyDigits(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 38000)
+	v, err := s.SubmitTransferReference(ctx, tid, o.ID, " ٥٥٥ ٦٦٦١ ", "")
+	if err != nil || v.Transfer.Reference != "5556661" {
+		t.Fatalf("reference %+v %v", v.Transfer, err)
+	}
+	in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 30000, Reference: "5556661"})
+	if err != nil || in.OrderID != nil {
+		t.Fatalf("a short transfer paid the order: %+v %v", in, err)
+	}
+	var link, body string
+	if err := pool.QueryRow(ctx, `SELECT link, body FROM notifications WHERE tenant_id = $1 AND kind = 'transfer_unmatched'`, tid).Scan(&link, &body); err != nil ||
+		link != "/orders/"+o.ID || !strings.Contains(body, o.OrderNumber) {
+		t.Fatalf("notice %q %q %v", link, body, err)
+	}
+	o2 := newWalletOrder(t, s, tid, 45000)
+	if _, err := s.SubmitTransferReference(ctx, tid, o2.ID, "٧٧٧ ١", ""); err != nil {
+		t.Fatal(err)
+	}
+	if in, err = s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 45000, Reference: "7771"}); err != nil || in.OrderID == nil {
+		t.Fatalf("the typed number did not match: %+v %v", in, err)
+	}
+}
+
 func TestSuspectTransferNeverMatches(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SectionBackgroundTitle } from '../SectionBackgroundTitle';
 import { CardLink } from '../CardLink';
+import { CardBadge } from '../CardBadge';
 import type { WebsiteProduct } from '../../services/productService';
 
 interface RelatedProductsProps {
@@ -104,9 +105,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
                       className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
                     />
                   )}
-                  {rel.discount && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">{rel.discount}</span>
-                  )}
+                  <CardBadge product={rel} className="top-2 right-2" />
                 </div>
                 <div className="flex flex-col pt-2.5 sm:pt-3.5 pb-0.5">
                   <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{rel.category}</span>

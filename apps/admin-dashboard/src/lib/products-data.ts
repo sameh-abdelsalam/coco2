@@ -2,6 +2,7 @@
  * Product types and helpers (stock, price range, codes), shared by the products page and the
  * create-order page. The products themselves come from the API (`productsStore`).
  */
+import { settingsStore } from '@/lib/settings-store';
 
 export interface ProductVariant {
   id: string;
@@ -58,9 +59,6 @@ export interface Product {
   shipping?: { weight?: number; length?: number; width?: number; height?: number };
 }
 
-/** Stock at or below this number counts as low. */
-export const LOW_STOCK_LIMIT = 5;
-
 export const productStock = (p: Product) => p.variants.reduce((s, x) => s + x.stock, 0);
 
 export const productPriceRange = (p: Product) => {
@@ -78,7 +76,9 @@ export const STOCK_STATUSES: { id: StockStatus; label: string }[] = [
   { id: 'out_of_stock', label: 'نفد المخزون' },
 ];
 
-export const stockStatusOf = (stock: number): StockStatus => (stock <= 0 ? 'out_of_stock' : stock <= LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock');
+/** Low is the store's own alert limit (`orderFlow.lowStockAt`), so the list and the bell say the same. */
+export const stockStatusOf = (stock: number): StockStatus =>
+  stock <= 0 ? 'out_of_stock' : stock <= (settingsStore.get('default')?.orderFlow.lowStockAt ?? 3) ? 'low_stock' : 'in_stock';
 
 export const STOCK_TEXT_COLOR: Record<StockStatus, string> = {
   in_stock: 'text-[var(--c-text)]',

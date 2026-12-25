@@ -39,7 +39,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
         <div className="py-16 text-center bg-[#171719] rounded-3xl border border-white/5 my-6 p-8 text-neutral-400">
           <Layers className="w-12 h-12 text-neutral-500 mx-auto mb-3" />
           <h2 className="text-lg font-bold text-neutral-200">لا توجد تصنيفات متاحة حالياً</h2>
-          <p className="text-xs text-neutral-400 mt-1">جميع الفئات والأقسام في المتجر مفعلة ومربوطة بالنظام مباشرة</p>
+          <p className="text-xs text-neutral-400 mt-1">ستظهر فئات المتجر هنا فور إضافتها.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -10,6 +10,7 @@ import {
   PackageCheck,
   PackageMinus,
   PackageX,
+  Palette,
   PlugZap,
   ShoppingBag,
   Undo2,
@@ -44,6 +45,7 @@ export const NOTICE_KINDS: Record<string, { icon: typeof Bell; tone: string }> =
   channel: { icon: PlugZap, tone: 'text-rose-700 bg-rose-50' },
   billing: { icon: CalendarClock, tone: 'text-amber-700 bg-amber-50' },
   transfer_unmatched: { icon: HandCoins, tone: 'text-amber-700 bg-amber-50' },
+  design: { icon: Palette, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
 };
 
 /** Tells the bell to read again (a live notification, or the live stream came back). */

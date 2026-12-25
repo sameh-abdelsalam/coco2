@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 
@@ -155,5 +156,37 @@ func TestWokenPassLeavesFailedBodies(t *testing.T) {
 	}
 	if waiting() {
 		t.Fatal("the timed pass left a failed body")
+	}
+}
+
+// A tap on a confirmation button never rings; the question typed after it does, once.
+func TestTypedMessageAfterButtonRings(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	ext := "PH-" + tid.String()[:8]
+	for _, q := range []string{
+		`INSERT INTO tenants (id, slug, name) VALUES ($1, 'tb-' || left($1::uuid::text, 8), 'متجر')`,
+		`INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ('` + ext + `', $1)`,
+		`INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token) VALUES ($1, 'whatsapp', '` + ext + `', '\x00')`,
+	} {
+		if _, err := pool.Exec(ctx, q, tid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Now().Add(-time.Hour)
+	for i, step := range []struct {
+		kind string
+		want int
+	}{{"button", 0}, {"text", 1}, {"text", 1}} {
+		m := incoming{channelExternalID: ext, contactID: "201000000001", contactPhone: "201000000001", messageID: ext + strconv.Itoa(i),
+			kind: step.kind, text: "x", at: at.Add(time.Duration(i) * time.Minute)}
+		if err := saveIncoming(ctx, pool, nil, m); err != nil {
+			t.Fatal(err)
+		}
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'message'`, tid).Scan(&n); err != nil || n != step.want {
+			t.Fatalf("step %d (%s): %d notices, want %d (%v)", i, step.kind, n, step.want, err)
+		}
 	}
 }

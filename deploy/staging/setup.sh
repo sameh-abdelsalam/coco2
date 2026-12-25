@@ -120,7 +120,7 @@ turn() { sed -E -e "s#/live/(dashboard\.|wild\.)?${BASE//./\\.}/#/live/@CERT@/#g
 grep -E '^(limit_req_zone|upstream)' $N/conf.d/coco-http.conf | sed -E 's/coco_api/coco_staging_api/g; s/:8080/:8180/; s/:8081/:8181/' > $N/conf.d/coco-staging-http.conf
 turn $N/snippets/coco-api.conf > $N/snippets/coco-staging-api.conf
 { cat $N/snippets/coco-headers.conf; echo 'add_header X-Robots-Tag "noindex, nofollow" always;'; } > $N/snippets/coco-staging-headers.conf
-echo "location ^~ /panel/ { alias $W/platform/; index platform.html; add_header Cache-Control \"no-cache\"; include $N/snippets/coco-staging-headers.conf; }" > $N/snippets/coco-staging-platform.conf
+echo "location ^~ /panel/ { alias $W/platform/; index platform.html; add_header Cache-Control \"no-cache\"; add_header Content-Security-Policy \"script-src 'self' https://static.cloudflareinsights.com\" always; include $N/snippets/coco-staging-headers.conf; }" > $N/snippets/coco-staging-platform.conf
 { turn $N/sites-available/coco; turn $N/sites-available/coco-subdomains
   cat <<EOF
 server {

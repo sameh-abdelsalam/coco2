@@ -10,7 +10,8 @@ export type WaLogTab = 'all' | WaLogStatus;
 
 export interface WaLogMessage {
   id: string;
-  kind: 'confirmation' | 'transfer_reminder' | 'cart_recovery' | string;
+  /** One of WA_KIND_LABEL. */
+  kind: string;
   status: WaLogStatus;
   phone: string;
   text: string;
@@ -31,7 +32,13 @@ export interface WaLogPage {
 
 export const WA_KIND_LABEL: Record<string, string> = {
   confirmation: 'تأكيد طلب',
+  confirm_reminder: 'تذكير بالتأكيد',
+  payment_link: 'تأكيد مع دفع مقدم',
   transfer_reminder: 'تذكير بالتحويل',
+  payment_received: 'وصول المبلغ',
+  reply: 'الرد على العميل',
+  shipped: 'شحن الطلب',
+  delivered: 'تسليم الطلب',
   cart_recovery: 'استرجاع سلة متروكة',
 };
 

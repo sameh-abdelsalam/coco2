@@ -15,6 +15,7 @@ import { deleteProducts, productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import { useCollection } from '@/lib/collection';
+import { settingsStore } from '@/lib/settings-store';
 import { useCategories } from '@/lib/categories-store';
 import {
   ConfirmDialog,
@@ -35,6 +36,7 @@ import { ProductRow } from './ProductRow';
 const ProductsList: React.FC = () => {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
+  const [settings] = useCollection(settingsStore); // holds the low stock limit the tabs and rows read
   const categories = useCategories();
 
   // Filters
@@ -71,7 +73,7 @@ const ProductsList: React.FC = () => {
 
   const filteredProducts = useMemo(
     () => products.filter((p) => matchesProduct(p, { tab: activeTab, stock: stockFilter, category: categoryFilter, search: searchQuery })),
-    [products, activeTab, stockFilter, categoryFilter, searchQuery],
+    [products, settings, activeTab, stockFilter, categoryFilter, searchQuery],
   );
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));

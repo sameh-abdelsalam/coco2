@@ -99,7 +99,12 @@ export const MessageLogCard: React.FC = () => {
                   <AccordionRow open={open} colSpan={COLS} className={DETAILS_ROW}>
                     <div className="w-0 min-w-full space-y-2">
                       {m.status === 'failed' && <StatusNote tone="danger" text={`لم تصل الرسالة للعميل${m.error ? `: ${m.error}` : '.'}`} />}
-                      {m.status === 'waiting' && <StatusNote tone="waiting" text="الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي." />}
+                      {m.status === 'waiting' && (
+                        <StatusNote
+                          tone="waiting"
+                          text={`${m.error ? `آخر محاولة: ${m.error}. ` : ''}الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي.`}
+                        />
+                      )}
                       <DetailsTable
                         headers={['نص الرسالة']}
                         rows={[

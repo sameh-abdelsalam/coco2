@@ -58,6 +58,7 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات التطبيق غير صالحة.", nil)
 		return
 	}
+	req.Settings.latinDigits()
 	if errs := req.Settings.Validate(); len(errs) > 0 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات التطبيق.", errs)
 		return
@@ -114,6 +115,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	if req.Settings == nil {
 		it, err = h.store.SetEnabled(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled)
 	} else {
+		req.Settings.latinDigits()
 		if errs := req.Settings.Validate(); len(errs) > 0 {
 			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع الإعدادات المحددة.", errs)
 			return

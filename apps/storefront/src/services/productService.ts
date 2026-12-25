@@ -142,3 +142,6 @@ export function singleVariant(product: WebsiteProduct): ProductVariant | undefin
 }
 
 export const isBuyable = (v: ProductVariant | undefined) => v !== undefined && v.availability !== 'sold_out';
+
+/** Something of the product can be bought now. */
+export const inStock = (p: WebsiteProduct) => p.available && p.variants.some(isBuyable);

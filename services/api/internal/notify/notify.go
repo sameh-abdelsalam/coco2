@@ -39,6 +39,7 @@ const (
 	KindBilling        = "billing" // plan or message balance running out
 	// A transfer CoCo Pay read that paid no order (owner, 2026-12-14).
 	KindTransferUnmatched = "transfer_unmatched"
+	KindDesign            = "design" // the platform answered the store's design request
 )
 
 // AddInTx writes a notification inside the caller's tenant transaction and, on commit, sends it to the

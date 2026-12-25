@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -28,6 +29,18 @@ func pricesInvalid(p ShippingPrices) bool {
 
 func policyInvalid(p CostPolicy) bool {
 	return (p.Rule != "" && !costRules[p.Rule]) || p.FixedAmount < 0
+}
+
+// latinDigits stores the numbers customers and couriers are reached or paid on in English digits,
+// however they were typed.
+func (s *IntegrationSettings) latinDigits() {
+	for i := range s.Accounts {
+		s.Accounts[i] = egypt.LatinDigits(s.Accounts[i])
+	}
+	for i := range s.Couriers {
+		s.Couriers[i].Phone = egypt.LatinDigits(s.Couriers[i].Phone)
+	}
+	s.ContactPhone = egypt.LatinDigits(s.ContactPhone)
 }
 
 // Validate checks the settings of one app and returns one message per field (the same keys the

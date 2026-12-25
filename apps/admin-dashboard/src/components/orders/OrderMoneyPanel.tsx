@@ -7,7 +7,7 @@ import { notify } from '@/lib/notify';
 import { AccordionFields, DetailsTable, NotAvailable, StatusNote } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
-import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
+import { atTheDoor, MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
 import { getIntegrationName } from '@/lib/order-flow/payment-options';
 import type { FullOrder } from '@/types';
@@ -22,10 +22,6 @@ function planLabel(order: FullOrder, plan: keyof typeof PLAN_LABELS) {
   if (plan !== 'deposit' || credit <= 0) return PLAN_LABELS[plan];
   return credit >= order.total ? 'مغطى برصيد الاستبدال، ولا يوجد مبلغ مطلوب' : 'رصيد الاستبدال، والباقي عند الاستلام';
 }
-const NOT_DELIVERED = ['delivery_refused', 'cancelled_before_ship', 'full_return', 'lost'];
-// The delivery status alone decides: a refunded order that was reopened is delivered again and
-// collected at the door, so the payment status is not used here.
-const noDoorCollection = (o: FullOrder) => NOT_DELIVERED.includes(o.deliveryStatus);
 
 /**
  * Copies the order's payment page link (the one sent to the customer on WhatsApp), so the merchant
@@ -61,6 +57,7 @@ function CopyPayLink({ orderId }: { orderId: string }) {
 /** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
 export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?: boolean }) {
   const m = moneySummary(order);
+  const door = atTheDoor(order);
   const due = refundDue(order);
   const t = order.transfer;
   return (
@@ -73,9 +70,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           { label: 'إجمالي الطلب', value: formatMoney(order.total) },
           { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
           { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },
-          // Nothing is collected at the door from an order that will not be delivered (refused,
-          // cancelled, fully returned, lost; third live review, H-14).
-          { label: 'يحصّله المندوب', value: noDoorCollection(order) ? 'لا يوجد' : formatMoney(m.dueOnDelivery) },
+          { label: 'يحصّله المندوب', value: door === null ? 'لا يوجد' : formatMoney(door) },
           { label: 'مع شركة الشحن', value: m.heldByCarrier ? formatMoney(m.heldByCarrier) : undefined },
           { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },
         ]}
