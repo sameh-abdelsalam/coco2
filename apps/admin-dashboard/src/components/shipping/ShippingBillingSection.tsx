@@ -1,10 +1,10 @@
 import { cn } from 'cn';
 import { Receipt } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { SettingsStep } from '@/components/common/SettingsSteps';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { formatMoney } from '@/lib/money';
-import { Chips, Field, FieldError, SectionActions, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, FieldError, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
 import type { Section } from '@/lib/section-save';
 import { MoneyInput, useNumberText } from '@/components/shipping/ShippingPolicies';
 import { CarrierAccountPanel } from '@/components/shipping/CarrierAccountPanel';
@@ -29,6 +29,7 @@ export function ShippingBillingSection({
   errors,
   onBilling,
   onFees,
+  was,
   section,
 }: {
   appId: string;
@@ -38,7 +39,9 @@ export function ShippingBillingSection({
   onBilling: (v: ShippingBilling) => void;
   onFees: (v: CarrierFees) => void;
   /** The save row of this container; it saves the way the store pays the company and its fees only. */
-  section?: Section;
+  section: Section;
+  /** What the server holds, for the closed head. */
+  was?: ShippingBilling;
 }) {
   const set = (patch: Partial<ShippingBilling>) => onBilling({ ...billing, ...patch });
   const pickup = PICKUP.find((p) => p.id === fees.pickupMode);
@@ -48,11 +51,15 @@ export function ShippingBillingSection({
   const [percentText, setPercentText] = useNumberText(fees.collectionPercent || undefined);
   const exampleFee = Math.round(((1000 * (fees.collectionPercent ?? 0)) / 100 + (fees.collectionFixed ?? 0)) * 100) / 100;
   return (
-    <Card
+    <SettingsStep
+      id="billing"
       icon={Receipt}
       title="المحاسبة مع الشركة"
-      description="طريقة الدفع لشركة الشحن ورسومها. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار."
-      bodyClassName="p-4 sm:p-5 space-y-5"
+      description="كيف يدفع المتجر لشركة الشحن؟ وما رسومها؟"
+      value={BILLING_MODES.find((m) => m.id === (was?.mode ?? 'deduct'))?.label ?? ''}
+      example="شركة تخصم الشحن من التحصيل: طلب حسابه 500 ج.م وشحنه 60 ج.م تحوّل عنه 440 ج.م."
+      affects="المبالغ المتوقعة في صفحة التحصيلات، وتكلفة كل طلب في التقارير."
+      section={section}
     >
       <div className="space-y-2">
         <span className="block text-xs text-[var(--c-text)]">كيف تدفع للشركة سعر الشحن؟</span>
@@ -135,9 +142,7 @@ export function ShippingBillingSection({
           </p>
         </Collapse>
       </div>
-
-      {section && <SectionActions saveLabel="حفظ المحاسبة" section={section} />}
-    </Card>
+    </SettingsStep>
   );
 }
 

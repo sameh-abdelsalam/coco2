@@ -1,47 +1,24 @@
-import { Card } from '@/components/ui/card';
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cn } from 'cn';
-import { Switch } from '@/components/ui/switch';
-import { integrationsStore } from '@/lib/integrations-store';
+import { Coins, Scale } from 'lucide-react';
+import { integrationsStore, type Integration } from '@/lib/integrations-store';
 import { useCollection } from '@/lib/collection';
-import { saveAppSettings } from '@/lib/api/integrations-api';
-import { AppTile } from '@/components/payments/PaymentAppsPage';
 import { CocoPaySettingsPage } from '@/components/payments/CocoPaySettingsPage';
+import { MethodHead } from '@/components/payments/MethodHead';
+import { useMethodSettings } from '@/components/payments/use-method-settings';
 import { COCO_PAY_ID, isTransferId } from '@/lib/coco-pay';
-import { Field, FormActions, RecordNotFound, UnitInput } from '@/components/common/form';
-import { notify } from '@/lib/notify';
-
-const toStr = (n?: number) => (n === undefined ? '' : String(n));
-const toNum = (s: string) => (s === '' ? undefined : Number(s));
+import { validateAmounts } from '@/lib/payment-prepay';
+import { formatMoney } from '@/lib/money';
+import { Field, RecordNotFound, UnitInput } from '@/components/common/form';
+import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 
 /** Settings of one installed payment app: CoCo Pay (with its transfer channels) or cash on delivery. */
-export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =>
-  appId === COCO_PAY_ID || isTransferId(appId) ? <CocoPaySettingsPage /> : <CodSettings appId={appId} />;
-
-/** Cash on delivery: its own fee and a maximum order value. */
-const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
+export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) => {
   const navigate = useNavigate();
-  useCollection(integrationsStore);
-  const app = integrationsStore.get(appId);
-  const [enabled, setEnabled] = useState(app?.enabled ?? true);
-  const [extraFee, setExtraFee] = useState(toStr(app?.settings.extraFee));
-  const [maxOrderValue, setMaxOrderValue] = useState(toStr(app?.settings.maxOrderValue));
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const available = Boolean(app?.installed && app.kind === 'payment');
-  const wasAvailable = useRef(available);
-  useEffect(() => {
-    if (available && !wasAvailable.current && app) {
-      setEnabled(app.enabled);
-      setExtraFee(toStr(app.settings.extraFee));
-      setMaxOrderValue(toStr(app.settings.maxOrderValue));
-    }
-    wasAvailable.current = available;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [available]);
-
-  if (!app || !app.installed || app.kind !== 'payment') {
+  const [apps] = useCollection(integrationsStore);
+  if (appId === COCO_PAY_ID || isTransferId(appId)) return <CocoPaySettingsPage />;
+  const app = apps.find((a) => a.id === appId);
+  if (!app || !app.installed || app.kind !== 'payment')
     return (
       <RecordNotFound
         message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الدفع هذه غير موجودة.'}
@@ -49,57 +26,45 @@ const CodSettings: React.FC<{ appId: string }> = ({ appId }) => {
         onBack={() => navigate('/payments')}
       />
     );
-  }
+  return <CodSettings app={app} />;
+};
 
-  const handleSave = async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    const error = await saveAppSettings(app, enabled, { extraFee: toNum(extraFee), maxOrderValue: toNum(maxOrderValue) });
-    savingRef.current = false;
-    setSaving(false);
-    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
-    notify.success(`تم حفظ إعدادات ${app.name}`);
-    navigate('/payments');
-  };
-
+/** Cash on delivery: its own fee and a maximum order value. On and off is the switch on its card. */
+const CodSettings: React.FC<{ app: Integration }> = ({ app }) => {
+  const { saved, draft, set, errors, step } = useMethodSettings(app);
   return (
     <div className="space-y-3 pb-8">
-      <Card
-        iconNode={<AppTile app={app} size="lg" />}
-        title={app.name}
-        description={app.howItWorks}
-        aside={
-          <span
-            className={cn(
-              'px-2 py-0.5 rounded-badge text-[11px] font-bold',
-              app.enabled ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]' : 'bg-[var(--c-brand-soft)] text-[var(--c-text-2)]',
-            )}
-          >
-            {app.enabled ? 'مفعّلة' : 'موقوفة'}
-          </span>
-        }
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          <Field label="رسوم الدفع عند الاستلام (اختياري)" hint="تُضاف إلى الطلب عند اختيار الدفع عند الاستلام. مثال: رسوم 10 ج.م تجعل طلب 500 ج.م يُحصَّل منه 510 ج.م.">
-            <UnitInput value={extraFee} onChange={setExtraFee} unit="ج.م" />
+      <MethodHead app={app} />
+      <SettingsSteps first="fee" team>
+        <SettingsStep
+          id="fee"
+          icon={Coins}
+          title="رسوم الدفع عند الاستلام"
+          description="هل يُضاف مبلغ على الطلب إذا اختار العميل الدفع عند الاستلام؟"
+          value={saved.extraFee ? formatMoney(Number(saved.extraFee)) : 'بدون رسوم'}
+          example="رسوم 10 ج.م تجعل طلب 500 ج.م يُحصّل 510 ج.م."
+          affects="المبلغ الذي يدفعه العميل للمندوب في الطلبات الجديدة."
+          section={step('fee', ['extraFee'], () => validateAmounts({ extraFee: draft.extraFee }))}
+        >
+          <Field error={errors.extraFee} label="الرسوم" hint="اتركها فارغة لعدم إضافة رسوم." className="max-w-sm">
+            <UnitInput value={draft.extraFee} onChange={(extraFee) => set({ extraFee })} unit="ج.م" />
           </Field>
-          <Field label="أقصى قيمة للطلب (اختياري)" hint="لا تظهر هذه الطريقة للطلبات الأعلى من هذه القيمة.">
-            <UnitInput value={maxOrderValue} onChange={setMaxOrderValue} unit="ج.م" />
+        </SettingsStep>
+        <SettingsStep
+          id="limit"
+          icon={Scale}
+          title="أقصى قيمة للطلب"
+          description="حتى أي قيمة يمكن للعميل اختيار الدفع عند الاستلام؟"
+          value={saved.maxOrderValue ? `حتى ${formatMoney(Number(saved.maxOrderValue))}` : 'كل الطلبات'}
+          example="مع 3000 ج.م: طلب بقيمة 4500 ج.م لا يظهر له الدفع عند الاستلام، ويدفع العميل بطريقة أخرى."
+          affects="طرق الدفع الظاهرة للعميل في صفحة إتمام الطلب."
+          section={step('limit', ['maxOrderValue'], () => validateAmounts({ maxOrderValue: draft.maxOrderValue }))}
+        >
+          <Field error={errors.maxOrderValue} label="أقصى قيمة" hint="اتركها فارغة لتظهر الطريقة لكل الطلبات." className="max-w-sm">
+            <UnitInput value={draft.maxOrderValue} onChange={(maxOrderValue) => set({ maxOrderValue })} unit="ج.م" />
           </Field>
-        </div>
-
-        <Switch
-          checked={enabled}
-          onChange={setEnabled}
-          label="هذه الطريقة ظاهرة لعملائك"
-          description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
-        />
-
-        {/* The save sits inside the container it saves (owner, 2026-12-04), at its end, on the left. */}
-        <FormActions saveLabel="حفظ الإعدادات" saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/payments')} cancelLabel="رجوع" />
-      </Card>
+        </SettingsStep>
+      </SettingsSteps>
     </div>
   );
 };

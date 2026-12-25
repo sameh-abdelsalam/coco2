@@ -10,8 +10,8 @@ const toNum = (s: string) => (s === '' ? undefined : Number(s));
 
 /**
  * The advance-payment rules of one transfer method (Vodafone Cash, InstaPay): what the customer pays
- * ahead, how the deposit is worked out, the waiting time and the reminder. The parent keeps the
- * `prepay` object; this only renders the fields and reports each change.
+ * ahead and how the deposit is worked out. The parent keeps the `prepay` object; this only renders
+ * the fields and reports each change.
  */
 export const PrepaySettingsFields: React.FC<{
   prepay: PrepaySettings;
@@ -69,7 +69,12 @@ export const PrepaySettingsFields: React.FC<{
         <UnitInput value={numStr(p.depositMinOrder)} onChange={(v) => onChange({ depositMinOrder: toNum(v) })} unit="ج.م" />
       </Field>
     </Collapse>
+  </div>
+);
 
+/** How long the customer has to transfer, and the one reminder. */
+export const PrepayTimeFields: typeof PrepaySettingsFields = ({ prepay: p, onChange, errors }) => (
+  <div className="space-y-4">
     <Field error={errors.timeoutMinutes} label="مهلة التحويل" hint="بعدها يظهر الطلب كتحويل لم يصل. من دقيقة إلى 60 دقيقة." className="max-w-sm">
       <UnitInput value={numStr(p.timeoutMinutes)} onChange={(v) => onChange({ timeoutMinutes: Number(v) || 0 })} unit="دقيقة" integer />
     </Field>
