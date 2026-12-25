@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -121,7 +122,11 @@ var downUntil atomic.Int64
 const downFor = 5 * time.Second
 
 func publish(tid string, b []byte) {
-	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
+	if rdb == nil {
+		return
+	}
+	if time.Now().UnixMilli() < downUntil.Load() {
+		missed(tid)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
@@ -131,13 +136,43 @@ func publish(tid string, b []byte) {
 		grow = "0"
 	}
 	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow).Err(); err != nil {
-		// The change is saved; dashboards see it on their next read or reconnect.
+		// The change is saved; the store's open pages are told to read again once Redis answers.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())
+		missed(tid)
 		return
 	}
 	if name, ok := toPlatform[eventName(string(b))]; ok && tid != Platform.String() {
 		publish(Platform.String(), []byte(`{"event":"`+name+`"}`))
+	}
+}
+
+// behind are the stores with a change that was not announced, because Redis did not answer: their
+// pages stayed connected and would show the old data until the next change.
+var (
+	behindMu    sync.Mutex
+	behind      = map[string]bool{}
+	behindTimer *time.Timer
+)
+
+func missed(tid string) {
+	behindMu.Lock()
+	defer behindMu.Unlock()
+	if len(behind) == 0 {
+		behindTimer = time.AfterFunc(downFor, tellBehind)
+	}
+	behind[tid] = true
+}
+
+// tellBehind sends each of them one reset (read everything again), which also grows the store's
+// version. One that fails again is missed again, so it is tried until Redis answers.
+func tellBehind() {
+	behindMu.Lock()
+	tids := behind
+	behind = map[string]bool{}
+	behindMu.Unlock()
+	for tid := range tids {
+		publish(tid, []byte(`{"event":"reset"}`))
 	}
 }
 
