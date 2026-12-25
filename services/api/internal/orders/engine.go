@@ -58,6 +58,8 @@ type ActionInput struct {
 	// number it came from.
 	Arrived     bool   `json:"arrived"`
 	SenderPhone string `json:"senderPhone"`
+	// mark_fake: block the customer too
+	Block bool `json:"block"`
 }
 
 // StepError is a refusal with the message the merchant sees (422).
@@ -130,6 +132,9 @@ var steps = map[string]func(*step, ActionInput) error{
 	"request_prepay":    stepRequestPrepay,
 	"refund":            stepRefund,
 	"compensation":      stepCompensation,
+	"release":           stepRelease,
+	"mark_fake":         stepMarkFake,
+	"drop_duplicate":    stepDropDuplicate,
 }
 
 // ErrReturnWindow answers steps that are registered in the return window, not as a plain step.

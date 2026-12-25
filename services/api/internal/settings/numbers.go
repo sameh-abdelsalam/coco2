@@ -27,6 +27,7 @@ var numberSettings = map[string]map[string]numberRange{
 		"rateWindowOrders":       {1, 1000, "عدد الطلبات المحسوبة"},
 		"rateWindowMonths":       {1, 120, "مدة الطلبات المحسوبة"},
 		"lowStockAt":             {0, 1000000, "تنبيه المخزون"},
+		"reviewHours":            {1, 72, "مدة المراجعة"},
 	},
 }
 

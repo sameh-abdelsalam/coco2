@@ -47,6 +47,9 @@ var ActionDone = map[string]string{
 	"request_prepay":    "سُجّل العربون",
 	"refund":            "تم رد المبلغ للعميل",
 	"compensation":      "تم تسجيل تعويض شركة الشحن",
+	"release":           "بدأ تأكيد الطلب",
+	"mark_fake":         "أُلغي الطلب الوهمي",
+	"drop_duplicate":    "أُلغي الطلب المكرر",
 }
 
 // FinalStatuses are the stored statuses that close an order (it can only be reopened).
@@ -119,6 +122,8 @@ type ActionRule struct {
 	When     func(o FullOrder, ctx RuleContext) bool
 	Blocked  func(o FullOrder) string
 	NeedsPin bool
+	// Held steps are the only ones a held order has, and no other order has them (review.go).
+	Held bool
 }
 
 func waitingTransfer(o FullOrder) string {
@@ -153,6 +158,10 @@ func lostNotStore(o FullOrder) bool { return o.Lost == nil || o.Lost.Bearer != "
 
 // ActionRules are the steps in the order the dashboard shows them, same as ACTION_RULES in rules.ts.
 var ActionRules = []ActionRule{
+	{ID: "release", Label: "طلب سليم", Group: "delivery", Tone: "primary", Held: true},
+	{ID: "mark_fake", Label: "طلب وهمي", Group: "delivery", Tone: "danger", Held: true},
+	{ID: "drop_duplicate", Label: "إلغاء المكرر", Group: "delivery", Tone: "danger", Held: true,
+		When: func(o FullOrder, _ RuleContext) bool { return o.Review.Kind == "duplicate" }},
 	{ID: "confirm", Label: "تأكيد الطلب", Group: "delivery", Tone: "primary", From: []string{"new"}, Blocked: waitingTransfer},
 	{ID: "send_confirmation", Label: "إرسال رسالة التأكيد عبر واتساب", Group: "delivery", Tone: "normal", From: []string{"new"},
 		When: func(o FullOrder, ctx RuleContext) bool {
@@ -220,7 +229,11 @@ type AvailableAction struct {
 // availableActions in rules.ts.
 func AvailableActions(o FullOrder, ctx RuleContext) []AvailableAction {
 	var out []AvailableAction
+	held := Held(o)
 	for _, r := range ActionRules {
+		if r.Held != held {
+			continue
+		}
 		if r.From != nil && !contains(r.From, o.DeliveryStatus) {
 			continue
 		}

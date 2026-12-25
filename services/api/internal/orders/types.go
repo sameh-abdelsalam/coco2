@@ -142,6 +142,8 @@ type FullOrder struct {
 	History             []OrderEvent       `json:"history,omitempty"`
 	// Pricing is how the total was made; nil on orders saved before 2026-12-02.
 	Pricing *OrderPricing `json:"pricing,omitempty"`
+	// Review is set on an order that was held as suspect (review.go).
+	Review *Review `json:"review,omitempty"`
 }
 
 // OrderPricing keeps every amount the order's total was made from (owner, 2026-12-01: the order

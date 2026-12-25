@@ -28,6 +28,20 @@ type flowSettings struct {
 	ReplyHours      int
 	AutoCancelHours int
 	WA              WAMessages // store_settings.wa_messages
+	Review          reviewSettings
+}
+
+// reviewSettings are the suspect orders page's settings (order_flow, its «الإعدادات» tab).
+type reviewSettings struct {
+	On         bool // hold suspect orders at all
+	Duplicates bool // hold the second copy of an order
+	HoldHours  int  // a held order nobody touched goes on after this
+}
+
+type rawReview struct {
+	On         *bool `json:"reviewOn"`
+	Duplicates *bool `json:"reviewDuplicates"`
+	HoldHours  *int  `json:"reviewHours"`
 }
 
 // rawConfirmation holds the confirmation fields the order engine reads (amounts in pounds, as the
@@ -45,7 +59,7 @@ type rawConfirmation struct {
 
 // defaultFlowSettings are the dashboard's defaults (settings-store.ts) for a store that saved none.
 func defaultFlowSettings() flowSettings {
-	return flowSettings{AutoSend: true, ReplyHours: 6}
+	return flowSettings{AutoSend: true, ReplyHours: 6, Review: reviewSettings{On: true, Duplicates: true, HoldHours: 2}}
 }
 
 func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettings, error) {
@@ -53,8 +67,9 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	var storeName string
 	var confJSON []byte
 	var waJSON []byte
-	err := tx.QueryRow(ctx, `SELECT COALESCE(store->>'name', ''), confirmation, wa_messages
-		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&storeName, &confJSON, &waJSON)
+	var flowJSON []byte
+	err := tx.QueryRow(ctx, `SELECT COALESCE(store->>'name', ''), confirmation, wa_messages, order_flow
+		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&storeName, &confJSON, &waJSON, &flowJSON)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, nil
 	}
@@ -67,6 +82,12 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 			return s, err
 		}
 	}
+	var rv rawReview
+	_ = json.Unmarshal(flowJSON, &rv) // a value it cannot read keeps the default, never stops an order
+	setBool(&s.Review.On, rv.On)
+	setBool(&s.Review.Duplicates, rv.Duplicates)
+	setInt(&s.Review.HoldHours, rv.HoldHours)
+	s.Review.HoldHours = min(max(s.Review.HoldHours, 1), 72)
 	var c rawConfirmation
 	if len(confJSON) > 0 {
 		if err := json.Unmarshal(confJSON, &c); err != nil {

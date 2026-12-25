@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/ads"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/discounts"
@@ -45,6 +46,8 @@ type OrderResult struct {
 	TransferBy    string         `json:"transferBy,omitempty"`
 	PayURL        string         `json:"payUrl,omitempty"` // the order's pay page, for a transfer
 	Next          string         `json:"next"`             // confirmation | transfer
+	// PurchaseLater: the store page does not count the purchase for ads now; the server does later.
+	PurchaseLater bool `json:"purchaseLater,omitempty"`
 }
 
 // CheckoutError carries the field messages that stop an order.
@@ -191,8 +194,12 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		// The bell tells the merchant about every order from the store.
-		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, "طلب جديد من المتجر: "+view.OrderNumber,
-			name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID, "order:"+view.ID+":created"); err != nil {
+		title, link := "طلب جديد من المتجر: ", "/orders/"+view.ID
+		if orders.Held(view.FullOrder) {
+			title, link = "طلب قيد المراجعة: ", "/suspect-orders"
+		}
+		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, title+view.OrderNumber,
+			name+"، "+cart.Totals.Total.Format(), link, "order:"+view.ID+":created"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
@@ -201,6 +208,9 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		result = resultFrom(view.FullOrder, cfg.Payments)
+		if result.PurchaseLater, err = purchaseLater(ctx, tx, tid, view.FullOrder); err != nil {
+			return err
+		}
 		result.PayURL, err = payURLOf(ctx, tx, tid, view.ID, result)
 		return err
 	})
@@ -220,8 +230,21 @@ func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number
 		return OrderResult{}, err
 	}
 	r := resultFrom(view.FullOrder, cfg.Payments)
+	if r.PurchaseLater, err = purchaseLater(ctx, tx, tid, view.FullOrder); err != nil {
+		return r, err
+	}
 	r.PayURL, err = payURLOf(ctx, tx, tid, id, r)
 	return r, err
+}
+
+// purchaseLater: a held order is reported to ads once released, when the server can do it for every
+// pixel; a store with a browser-only pixel reports it now, or it would never be reported.
+func purchaseLater(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.FullOrder) (bool, error) {
+	if !orders.Held(o) {
+		return false, nil
+	}
+	cfg, err := ads.LoadConfig(ctx, tx, tid)
+	return err == nil && cfg.AllFromServer(), err
 }
 
 // payURLOf is the pay page of an order still waiting for its transfer, empty otherwise.

@@ -16,6 +16,7 @@ const PAGE_FILES: Record<string, () => Promise<unknown>> = {
   payments: () => import('@/components/payments/PaymentAppsPage'),
   shipping: () => import('@/components/payments/PaymentAppsPage'),
   'abandoned-carts': () => import('@/components/abandoned-carts/AbandonedCartsPage'),
+  'suspect-orders': () => import('@/components/suspect-orders/SuspectOrdersPage'),
   messages: () => import('@/components/messages/MessagesPage'),
   returns: () => import('@/components/returns/ReturnsManagementPage'),
   damaged: () => import('@/components/damaged/DamagedManagementPage'),

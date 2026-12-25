@@ -141,12 +141,24 @@ func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin boo
 	return a, true
 }
 
+// mayBlock: blocking the customer with the step needs the customers' permission too.
+func mayBlock(w http.ResponseWriter, r *http.Request, in ActionInput) bool {
+	if in.Block && !auth.Can(r.Context(), "customers.manage") {
+		auth.WriteNoPermission(w, "customers.manage")
+		return false
+	}
+	return true
+}
+
 // Action runs one step on an order (POST /orders/{id}/actions/{action}).
 func (h *Handler) Action(w http.ResponseWriter, r *http.Request) {
 	action := chi.URLParam(r, "action")
 	var in ActionInput
 	if err := httpx.DecodeJSON(r, &in, 64<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	if !mayBlock(w, r, in) {
 		return
 	}
 	rule, _ := RuleOf(action)
@@ -192,6 +204,9 @@ func (h *Handler) BulkStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	if !auth.Can(r.Context(), auth.StepPermission(req.Action)) {
 		auth.WriteNoPermission(w, auth.StepPermission(req.Action))
+		return
+	}
+	if !mayBlock(w, r, req.Payload) {
 		return
 	}
 	actor, _ := h.stepActor(w, r, false)

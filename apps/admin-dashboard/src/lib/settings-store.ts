@@ -156,6 +156,10 @@ export interface OrderFlowSettings {
   platformRisky?: 'warn' | 'critical' | 'block';
   /** Stock: the bell warns when a variant's stock reaches this many pieces (0 = off). */
   lowStockAt?: number;
+  /** Suspect orders (server default on): hold them, hold the second copy of an order, and for how many hours (default 2). */
+  reviewOn?: boolean;
+  reviewDuplicates?: boolean;
+  reviewHours?: number;
 }
 
 const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true });

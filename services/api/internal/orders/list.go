@@ -35,6 +35,7 @@ type ListParams struct {
 	CustomerStatus string // high_delivery | risky | new | duplicate | blocked
 	Delivery       string // one delivery status id (new, shipped...), the stored status
 	Number         string // one order number (OR-10401), exact
+	Review         string // the suspect orders page: waiting | duplicate | done
 	Customer       string // a customer's phone: the orders of that number (main or extra)
 	Page, Limit    int
 }
@@ -50,6 +51,7 @@ func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams
 		CustomerStatus: orAll(q.Get("customerStatus")),
 		Delivery:       strings.TrimSpace(q.Get("deliveryStatus")),
 		Number:         strings.ToUpper(strings.TrimSpace(q.Get("number"))),
+		Review:         strings.TrimSpace(q.Get("review")),
 		Customer:       customers.NormalizePhone(q.Get("customer")),
 		Page:           atoiOr(q.Get("page"), 1),
 		Limit:          atoiOr(q.Get("limit"), defaultPageSize),
@@ -95,8 +97,21 @@ func (p ListParams) whereClause() (string, []any) {
 		args = append(args, v)
 		conds = append(conds, fmt.Sprintf(cond, len(args)))
 	}
+	switch p.Review {
+	case "":
+	case "done":
+		conds = append(conds, "review IS NOT NULL AND review->>'state' <> 'waiting'")
+	case "duplicate":
+		conds = append(conds, "status_view = 'under_review' AND review->>'kind' = 'duplicate'")
+	default:
+		conds = append(conds, "status_view = 'under_review'")
+	}
 	switch p.Tab {
 	case "all":
+		// A held order is on its own page; here only a search for it, or its customer, finds it.
+		if p.Review == "" && p.Search == "" && p.Number == "" && p.Customer == "" {
+			conds = append(conds, "status_view <> 'under_review'")
+		}
 	case "waiting_payment":
 		conds = append(conds, "waits_for_transfer AND status_view <> 'action_needed'")
 	default:
@@ -165,14 +180,14 @@ type TabCounts map[string]int
 const tabCountsQuery = `WITH g AS (
 		SELECT status_view, waits_for_transfer AS w, SUM(n) AS n
 		FROM order_tab_counts WHERE tenant_id = $1 GROUP BY 1, 2)
-	SELECT 'all', COALESCE(SUM(n), 0)::int FROM g
+	SELECT 'all', COALESCE(SUM(n) FILTER (WHERE status_view <> 'under_review'), 0)::int FROM g
 	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w AND status_view <> 'action_needed'), 0)::int FROM g
 	UNION ALL SELECT status_view, SUM(n)::int FROM g WHERE NOT w OR status_view = 'action_needed' GROUP BY status_view`
 
 // onlyTab is true when the list has no filter but its tab, so its total is that tab's counter.
 func (p ListParams) onlyTab() bool {
 	return p.Search == "" && p.From.IsZero() && p.PaymentStatus == "all" && p.PaymentMethod == "all" &&
-		p.CustomerStatus == "all" && p.Delivery == "" && p.Number == "" && p.Customer == ""
+		p.CustomerStatus == "all" && p.Delivery == "" && p.Number == "" && p.Customer == "" && p.Review == ""
 }
 
 func orAll(s string) string {

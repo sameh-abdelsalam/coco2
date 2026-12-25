@@ -19,6 +19,7 @@ var DeliveryStatusLabels = map[string]string{
 // Labels of the shown statuses, same as STATUS_VIEW_LABELS in order-statuses.ts.
 var StatusViewLabels = map[string]string{
 	"new":                   "جديد",
+	"under_review":          "قيد المراجعة",
 	"awaiting_confirmation": "قيد التأكيد",
 	"action_needed":         "يحتاج إجراء",
 	"confirmed_manual":      "تم التأكيد يدويًا",
@@ -42,6 +43,9 @@ var StatusViewLabels = map[string]string{
 func OrderStatusView(o FullOrder) string {
 	switch o.DeliveryStatus {
 	case "new":
+		if Held(o) {
+			return UnderReview
+		}
 		if o.Confirmation != nil && o.Confirmation.State == "waiting_reply" {
 			return "awaiting_confirmation"
 		}

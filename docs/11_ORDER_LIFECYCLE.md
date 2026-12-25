@@ -18,6 +18,7 @@ The table, the tabs and the filters show them as separate statuses.
 | Shown status | Set by | Notes |
 | --- | --- | --- |
 | جديد | system | Order came from the store, or was created by hand in the dashboard |
+| قيد المراجعة | system | A store order held as suspect before its confirmation (`review.go`, stored as `new`); ends by a decision on `/suspect-orders` or by itself after the review time |
 | تم التأكيد يدويًا | dashboard user | Records who and when |
 | تم التأكيد تلقائيًا | system | The customer replied to the WhatsApp message with the confirm number |
 | يحتاج إجراء | system | Any problem that waits for the merchant (owner 2026-12-17), shown over the order's own status with the problem and what to do (`internal/orders/action_need.go`): no reply within the reply window (default 6 hours); a WhatsApp message refused or failed by Meta (its reason; a "failed" webhook after "sent" finds the outbox row by `wamid`); a call needed (order at or above the call amount, or a risky customer, by the rules «رسالة واتساب ثم مكالمة» / «مكالمة فقط» / «رسالة واتساب فقط»); the customer wrote a text instead of a button; the customer's WhatsApp confirm or cancel could not be applied; a wallet transfer that did not arrive in time (actions: remind, switch to cash on delivery, confirm by hand, cancel); money owed to the customer; a lost shipment awaiting the carrier's compensation |

@@ -376,6 +376,9 @@ func stepReopen(s *step, in ActionInput) error {
 			s.order.Transfer = startTransfer(prepay, s.now, channel, missing)
 		}
 	}
+	if err := s.reopenReview(); err != nil {
+		return err
+	}
 	s.log("delivery", "أُعيد فتح الطلب")
 	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
 		return err

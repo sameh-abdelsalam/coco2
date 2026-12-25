@@ -37,6 +37,15 @@ func (c Config) sends() bool {
 	return slices.ContainsFunc(Platforms, c.SendsFromServer)
 }
 
+// AllFromServer reports whether the server reports every pixel the store uses, so an order's purchase
+// may wait for the server instead of the browser.
+func (c Config) AllFromServer() bool {
+	return !slices.ContainsFunc(Platforms, func(p string) bool {
+		px := c.Pixel(p)
+		return px.Enabled && px.ID != "" && !c.SendsFromServer(p)
+	})
+}
+
 // QueueSignals queues the order signals that became true since the last run: the purchase at the
 // moment the merchant chose, and the confirmed, delivered and paid-online events they turned on.
 // Each (order, signal) is recorded in ad_signals, so it is queued once whatever moved the order.
@@ -58,7 +67,7 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 			o.customer_phone, o.customer_governorate, o.total_piasters, o.created_at,
 			COALESCE(c.attribution::text, '{}'), COALESCE(c.client_ip, ''), COALESCE(c.user_agent, '')
 		FROM orders o LEFT JOIN storefront_carts c ON c.tenant_id = o.tenant_id AND c.order_id = o.id
-		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.created_at > $2 AND o.updated_at > $3`, tid, now.Add(-SignalWindow), since.Add(-time.Minute))
+		WHERE o.tenant_id = $1 AND o.channel = 'store' AND NOT o.uncounted AND o.created_at > $2 AND o.updated_at > $3`, tid, now.Add(-SignalWindow), since.Add(-time.Minute))
 	if err != nil {
 		return err
 	}

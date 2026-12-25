@@ -8,6 +8,7 @@ import { orderStatusView } from './order-statuses';
  */
 const STATUS_VIEW_NOTES: Record<OrderStatusViewId, { tone: NoteTone; text: string }> = {
   new: { tone: 'info', text: 'طلب جديد لم يُؤكَّد بعد. تُرسل رسالة التأكيد للعميل على واتساب، أو يمكن تأكيده يدويًا.' },
+  under_review: { tone: 'waiting', text: 'الطلب قيد المراجعة، ولم تُرسل للعميل رسالة التأكيد بعد.' },
   awaiting_confirmation: { tone: 'waiting', text: 'رسالة التأكيد في طريقها إلى العميل على واتساب، وفي انتظار رده.' },
   action_needed: { tone: 'danger', text: 'الطلب يحتاج إجراء من المتجر.' },
   confirmed_manual: { tone: 'success', text: 'أُكِّد الطلب يدويًا، وهو جاهز للتجهيز.' },
@@ -30,6 +31,7 @@ const STATUS_VIEW_NOTES: Record<OrderStatusViewId, { tone: NoteTone; text: strin
  */
 export function deliveryStatusNote(o: FullOrder): { tone: NoteTone; text: string } {
   const view = orderStatusView(o);
+  if (view === 'under_review' && o.review) return { tone: 'waiting', text: [...o.review.reasons, STATUS_VIEW_NOTES.under_review.text].join('\n') };
   if (view === 'new' && o.transfer?.state === 'awaiting')
     return { tone: 'waiting', text: 'الطلب في انتظار تحويل العميل. لا يمكن تأكيده أو تجهيزه حتى يصل التحويل، أو يُحوَّل إلى الدفع عند الاستلام.' };
   if (view === 'new' && o.transfer?.state === 'checking') return { tone: 'waiting', text: 'أرسل العميل رقم عملية التحويل ويجري فحصه. يُؤكَّد الطلب بعد التأكد من وصول المبلغ.' };

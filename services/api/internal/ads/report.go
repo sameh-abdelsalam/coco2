@@ -61,7 +61,7 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 			COUNT(*) FILTER (WHERE delivery_status = 'cancelled_before_ship'),
 			COALESCE(SUM(total_piasters), 0)::bigint,
 			COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN ('delivered','partial_return','exchanged')), 0)::bigint
-			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted
 			GROUP BY 1, 2 ORDER BY 3 DESC`, tid, from, end)
 		if err != nil {
 			return err

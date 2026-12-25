@@ -131,7 +131,7 @@ func (s *Store) payments(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, e
 	rows, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(o.payment_plan, ''), o.payment_method, ''), COUNT(*),
 		COUNT(*) FILTER (WHERE o.delivery_status IN `+receivedSQL+`), COUNT(*) FILTER (WHERE o.delivery_status = 'delivery_refused'),
 		COALESCE(SUM(o.total_piasters), 0)::bigint, COALESCE(SUM(rcv.got), 0)::bigint
-		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
+		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func (s *Store) governorates(ctx context.Context, tx pgx.Tx, tid uuid.UUID, star
 	rows, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(TRIM(customer_governorate), ''), 'غير محددة'), COUNT(*),
 		COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+`), COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'),
 		COUNT(*) FILTER (WHERE delivery_status IN ('partial_return', 'full_return', 'exchanged'))
-		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
+		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -216,15 +216,15 @@ func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 	// read once and joined by the one phone form (load test 2026-12-20: a lookup per buyer passed
 	// 60 s on a store of 200,000 orders).
 	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
-			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone_digits <> ''),
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted AND customer_phone_digits <> ''),
 		p AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
-			WHERE tenant_id = $1 AND created_at < $2 AND customer_phone_digits <> '')
+			WHERE tenant_id = $1 AND created_at < $2 AND NOT uncounted AND customer_phone_digits <> '')
 		SELECT COUNT(*), COUNT(p.d) FROM b LEFT JOIN p ON p.d = b.d`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
 		return err
 	}
 	c.New = c.Buyers - c.Returning
 	rows, err := tx.Query(ctx, `SELECT MAX(o.customer_name), `+canonicalPhoneDigits("o.customer_phone_digits")+`, COUNT(*), COALESCE(SUM(rcv.got), 0)::bigint AS got
-		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.customer_phone_digits <> ''
+		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted AND o.customer_phone_digits <> ''
 		GROUP BY 2 ORDER BY got DESC, 3 DESC LIMIT 10`, tid, start, end)
 	if err != nil {
 		return err
@@ -245,7 +245,7 @@ func (s *Store) discounts(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 	rows, err := tx.Query(ctx, keptSalesSQL+`SELECT UPPER(TRIM(a.discount_code)), COUNT(*), COALESCE(SUM(a.code_discount_piasters), 0)::bigint,
 		COALESCE(SUM(k.kept), 0)::bigint
 		FROM orders a LEFT JOIN k ON k.id = a.id
-		WHERE a.tenant_id = $1 AND a.created_at >= $2 AND a.created_at < $3 AND COALESCE(TRIM(a.discount_code), '') <> ''
+		WHERE a.tenant_id = $1 AND a.created_at >= $2 AND a.created_at < $3 AND NOT a.uncounted AND COALESCE(TRIM(a.discount_code), '') <> ''
 		GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
 	if err != nil {
 		return err

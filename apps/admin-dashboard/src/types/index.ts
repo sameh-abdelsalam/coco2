@@ -146,6 +146,8 @@ export interface FullOrder {
   attribution?: OrderAttribution;
   /** Activity log: every status change, carrier assignment and edit, oldest first. */
   history?: OrderEvent[];
+  /** Set on an order that was held as suspect (`internal/orders/review.go`). */
+  review?: OrderReview;
   /** Warnings computed by the server (`internal/orders/flags.go`); absent when there is none. */
   flags?: OrderFlags;
   /** The order's money, computed by the server from the ledger. */
@@ -194,6 +196,17 @@ export interface AvailableAction {
  * Warnings shown under the customer of an order (owner, 2026-11-28): other orders from the same
  * mobile within a day (a likely duplicate), and a blocked customer (any of their numbers).
  */
+export interface OrderReview {
+  state: 'waiting' | 'released' | 'fake' | 'duplicate';
+  kind: 'duplicate' | 'suspect';
+  reasons: string[];
+  /** The first order (id and number) when this one repeats it. */
+  duplicateOf?: string;
+  duplicateOfNumber?: string;
+  /** The order goes on by itself then; absent waits for the merchant. */
+  releaseAt?: string;
+}
+
 export interface OrderFlags {
   /** Numbers of the other orders from the same mobile within a day. */
   duplicateOf?: string[];
@@ -240,6 +253,7 @@ export type StatusActor = 'manual' | 'auto';
  */
 export type OrderStatusViewId =
   | 'new'
+  | 'under_review'
   | 'awaiting_confirmation'
   | 'action_needed'
   | 'confirmed_manual'

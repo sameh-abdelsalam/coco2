@@ -39,6 +39,9 @@ func (s *Store) Sweep(ctx context.Context) error {
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM orders WHERE tenant_id = $1 AND sweep_due)`, tid).Scan(&open); err != nil || !open {
 				return err
 			}
+			if err := s.releaseDue(ctx, tx, tid, now); err != nil {
+				return err
+			}
 			if err := s.matchTransfers(ctx, tx, tid); err != nil {
 				return err
 			}

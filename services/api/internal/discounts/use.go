@@ -34,6 +34,16 @@ func UseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string, subtota
 	return Amount(d, subtotal), "", nil
 }
 
+// CountUseInTx adds to a code's uses (or takes off, for an order that was not real); a store without
+// the code changes nothing.
+func CountUseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string, by int) error {
+	if code == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE discounts SET used = GREATEST(used + $3, 0) WHERE tenant_id = $1 AND code = $2`, tid, NormalizeCode(code), by)
+	return err
+}
+
 // FindInTx reads a code inside the caller's transaction without counting a use (prices shown
 // before an order is saved); ok is false when the store has no such code.
 func FindInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string) (Discount, bool, error) {

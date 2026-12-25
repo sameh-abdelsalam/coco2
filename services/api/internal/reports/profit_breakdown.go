@@ -49,7 +49,7 @@ type CarrierProfit struct {
 const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping_cost_piasters, shipping_billing,
 		COALESCE(NULLIF(carrier_label, ''), carrier, '') AS carrier, COALESCE(source, '') AS platform,
 		COALESCE(attribution->>'campaign', '') AS campaign
-		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3),
+		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted),
 	l AS (SELECT l.order_id,
 		COALESCE(SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END)
 			FILTER (WHERE l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund', 'charge')), 0) AS income,

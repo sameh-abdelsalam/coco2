@@ -118,7 +118,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `importtemplates` | 114 | Saved column mappings for imports |
 | `platform/*` | 1046 | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0124` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`).
+Migrations: `services/api/migrations/0001` to `0125` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)
@@ -137,7 +137,7 @@ Record numbers come from the database trigger `assign_number`.
 | `components/data-table` | 21 | The smart table system: selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
 | `components/ui` | 19 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
 | `components/layout` | 8 | Header, sidebar, `PageContent`, `BottomBars` |
-| `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `messages` (customer chats, comment and post replies), `payments`, `team` |
+| `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `suspect-orders`, `messages` (customer chats, comment and post replies), `payments`, `team` |
 | `platform-admin` | 14 | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings; its memory and stream in `use-list.ts` (`usePlatformRead`) |
 | `lib/api` | 32 | API client, sync after sign-in (`sync.ts`), one file per area |
 | `lib/last-seen.ts`, `lib/live-areas.ts` | 2 | Live cache: every read's last answer with the version of its live areas (`useLastSeen` / `useRead`, `isFresh`); the areas, their versions and the record a signal named (`announceArea`, `lastIdOf`, `followAreas`) |

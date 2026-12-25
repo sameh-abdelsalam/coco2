@@ -2,7 +2,7 @@ import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { FullOrder } from '@/types';
 import type { OrderFlags } from '@/types';
-import { SelectionCheckbox, StableBadge, selectedRowClass, textColorOf } from '@/components/data-table';
+import { SelectionCheckbox, StableBadge, StatusNote, selectedRowClass, textColorOf } from '@/components/data-table';
 import { AccordionCell, rowClass } from '@/components/common/ModulePage';
 import { TierBadge } from '@/components/common/tier-badge';
 import { PAYMENT_STATUSES, getPaymentStatus } from '@/lib/payment-status';
@@ -95,13 +95,13 @@ export function OrderRow({
                 عميل محظور
               </span>
             )}
-            {flags?.duplicateOf && (
-              <span className="text-[10px] text-amber-700 block" title={`طلبات من نفس الرقم خلال يوم: ${flags.duplicateOf.join('، ')}`}>
-                طلب مكرر
-              </span>
-            )}
           </span>
         </AccordionCell>
+        {flags?.duplicateOf && (
+          <div className="mt-1 flex justify-center" title={`طلبات من نفس الرقم خلال يوم: ${flags.duplicateOf.join('، ')}`}>
+            <StatusNote tone="waiting" text="طلب مكرر" />
+          </div>
+        )}
       </td>
 
       <td className="py-3 px-0.5 text-center align-middle whitespace-nowrap">

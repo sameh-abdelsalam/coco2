@@ -67,8 +67,13 @@ func webhookOrder(o FullOrder, d derivedRow) WebhookOrder {
 // queueWebhooks queues the store's webhooks for what this step changed: a new order, a new
 // delivery status, a payment that became complete.
 func queueWebhooks(ctx context.Context, tx pgx.Tx, tid uuid.UUID, before, after FullOrder, d derivedRow, created bool) error {
+	// A held order is new to the store's systems only once it is released; a fake one never is.
+	unseen := func(o FullOrder) bool { return o.Review != nil && o.Review.State != reviewReleased }
+	if unseen(after) {
+		return nil
+	}
 	data := webhookOrder(after, d)
-	if created {
+	if created || unseen(before) {
 		return webhooks.EnqueueInTx(ctx, tx, tid, webhooks.OrderCreated, data)
 	}
 	if after.DeliveryStatus != before.DeliveryStatus {

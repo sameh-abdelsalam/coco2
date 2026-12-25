@@ -73,7 +73,7 @@ type ProductProfit struct {
 
 // Orders created in the period, by the store.
 const periodOrdersSQL = `SELECT id, delivery_status, shipping_cost_piasters, shipping_billing FROM orders
-	WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`
+	WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted`
 
 // Statuses whose goods left the store for good (received ones; lost ones are gone too).
 const keptSQL = `('delivered', 'partial_return', 'full_return', 'exchanged', 'lost')`

@@ -98,7 +98,7 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 				SELECT COUNT(*) AS n,
 					SUM(o.total_piasters) FILTER (WHERE o.delivery_status IN ('delivered', 'partial_return')) AS total,
 					(array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
-				FROM orders o WHERE o.tenant_id = c.tenant_id
+				FROM orders o WHERE o.tenant_id = c.tenant_id AND NOT o.uncounted
 				  AND (o.customer_phone_digits = c.phone_digits
 				       OR (c.alt_phone_digits <> '' AND o.customer_phone_digits = c.alt_phone_digits))
 			) s ON true
