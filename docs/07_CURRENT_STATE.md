@@ -31,7 +31,7 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 
 ## 2. Run, check and deploy
 
-- Local: `bash tools/testdb.sh start` (PostgreSQL on 5433, Redis on 6380), then the launch configs in
+- Local (optional): put the PostgreSQL 18 Windows binaries in `.tools/postgres` (removed from the owner's computer 2026-12-25), `bash tools/testdb.sh start` (PostgreSQL on 5433, Redis on 6380), then the launch configs in
   `.claude/launch.json`: `coco-api` (`tools/dev-api.sh`, port 8080), `admin-dashboard-api` (proxies `/api`),
   `storefront`, `landing-site`, `admin-dashboard-live` (local dashboard against the live API through `API_TARGET`).
   Test account in `.tools/dev-account.txt` (not in git). There is no sample mode.
@@ -72,8 +72,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Should the return rate change the customer tier.
 - A daily totals table for reports of very big stores.
 - Second server (F-1136) and the Google Play release key and account (F-1016).
-- Old dumps on the server (`/var/backups/coco-before-rename`, `/var/backups/before-*.dump`) and fareda's reset dump (after filming): keep or delete.
-- Kept on the server, small (72 MB): PostgreSQL 16 of the first install (stopped), `/var/www/coco/store*`, old setting copies in `/root/koko-*`.
+- fareda's reset dump on the server (`/var/lib/postgresql/coco-before-fareda-reset-2026-12-17.dump`): delete after filming.
 - Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).
 
 **Approved, postponed until the owner says (2026-12-13)**
