@@ -1,5 +1,5 @@
 import { Suspense, startTransition, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
@@ -11,6 +11,7 @@ import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
+import { usePageKey } from '@/hooks/use-page-key';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { Toaster } from '@/components/ui/toaster';
@@ -21,20 +22,16 @@ import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
 import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
-/** What a list starts with (a search, a status) rebuilds the page; anything else in the address
- * (an open chat, the notifications tab, a settings step) is followed by the page as it stands. */
-const startsWith = (search: string) => ['q', 'search', 'tab'].map((k) => new URLSearchParams(search).get(k) ?? '').join('|');
-
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
  * The page frame is keyed by the page, so every page plays its entrance (PageFrame).
  */
 export function App() {
   const navigate = useNavigate();
-  // A number opened from another page (?q=CU-1001) opens the list again with that search.
-  const location = useLocation();
   const route = useActivePage();
   const { activePage } = route;
+  // A number opened from another page (?q=CU-1001) opens the list again with that search.
+  const frame = usePageKey(activePage);
   // Lives here, not in the home page, so the chosen sub-tab survives leaving the home page.
   const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
   // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
@@ -71,7 +68,7 @@ export function App() {
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
-          <PageFrame key={`${activePage}|${startsWith(location.search)}`} still={!!(location.state as { tab?: boolean } | null)?.tab}>
+          <PageFrame key={frame.key} still={frame.inside}>
             <PageNoticesHost title={currentMeta.title}>
               <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
             </PageNoticesHost>

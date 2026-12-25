@@ -37,7 +37,7 @@ export const ConversationsView: React.FC = () => {
 
   const choose = (c: Conversation) => {
     setKept(c);
-    setParams({ c: c.id }, { replace: true });
+    setParams({ c: c.id }, { replace: true, state: { tab: true } });
   };
 
   return (

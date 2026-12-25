@@ -577,8 +577,9 @@ tr[data-leaving] {
   pointer-events: none;
 }
 
-/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row. */
-[data-notices-open] ~ :not(.notices-panel) {
+/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row, and its floating bar. */
+[data-notices-open] ~ :not(.notices-panel),
+body:has([data-notices-open]) #bottom-bars {
   display: none !important;
 }
 /* Edge's own eye on password boxes shows only while typing; PasswordInput (form.tsx) has its own, always there. */

@@ -93,7 +93,7 @@ export const ChannelsPage: React.FC = () => {
         t={t}
         set={set}
         openPlatform={(params.get('platform') as AdPlatform | null) ?? null}
-        onPlatformOpened={() => setParams({}, { replace: true })}
+        onPlatformOpened={() => setParams({}, { replace: true, state: { tab: true } })}
         sectionOf={partOf('tracking')}
         validate={validatePlatform}
       />
