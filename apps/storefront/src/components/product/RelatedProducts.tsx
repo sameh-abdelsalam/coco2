@@ -111,7 +111,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
                 <div className="flex flex-col pt-2.5 sm:pt-3.5 pb-0.5">
                   <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{rel.category}</span>
                   <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
-                    <CardLink to={`/product/${encodeURIComponent(rel.id)}`} onOpen={() => onSelectProduct(rel.id)}>
+                    <CardLink to={`/product/${encodeURIComponent(rel.id)}`} onOpen={() => onSelectProduct(rel.id)} copy={looping && rel._loopSet !== 2}>
                       {rel.title}
                     </CardLink>
                   </h4>
