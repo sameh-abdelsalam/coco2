@@ -1,6 +1,7 @@
 package storefront
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
