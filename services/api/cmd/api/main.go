@@ -116,7 +116,7 @@ func main() {
 
 	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
 	limiter := ratelimit.NewRedisLimiter(rdb)
-	// Fairness (plan C6): at most 4 heavy requests (reports and bulk operations) per store run at once
+	// Fairness (plan C6): at most 4 bulk operations per store run at once
 	// per server, so one store cannot hold the shared connections; the rest wait, none is refused.
 	heavy := fairshare.NewPerStore(4, auth.TenantID).Middleware
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
@@ -400,7 +400,7 @@ func main() {
 				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
-				reportsHandler.Routes(r.With(heavy))
+				reportsHandler.Routes(r)
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)

@@ -8,10 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"coco/services/api/internal/auth"
 	"coco/services/api/internal/catalog"
 	"coco/services/api/internal/db"
-	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -277,16 +275,9 @@ func (s *Store) stock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out *Insigh
 }
 
 func (h *Handler) insights(w http.ResponseWriter, r *http.Request) {
-	start, end, ok := h.periodOf(w, r)
-	if !ok {
-		return
-	}
-	in, err := h.store.Insights(r.Context(), auth.TenantID(r), start, end)
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": in})
+	h.answer(w, r, "insights", true, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
+		return h.store.Insights(ctx, tid, start, end)
+	})
 }
 
 // canonicalPhoneDigits is a stored phone's digits in the local 01 form, so one customer who

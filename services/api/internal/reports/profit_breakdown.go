@@ -78,31 +78,36 @@ const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping
 		FROM o LEFT JOIN l ON l.order_id = o.id LEFT JOIN g ON g.order_id = o.id LEFT JOIN r ON r.order_id = o.id)
 	`
 
+// breakdown reads the days, campaigns and carriers in one pass over the period's orders (three
+// passes took two thirds of the report, load test 2026-12-25).
 func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	if err := s.profitDays(ctx, tx, tid, start, end, out); err != nil {
-		return err
-	}
-	if err := s.profitCampaigns(ctx, tx, tid, start, end, out); err != nil {
-		return err
-	}
-	return s.profitCarriers(ctx, tx, tid, start, end, out)
-}
-
-func (s *Store) profitDays(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	rows, err := tx.Query(ctx, perOrderSQL+`SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS d, COUNT(*),
-		SUM(income)::bigint, SUM(goods + ship + trips + fees)::bigint FROM po GROUP BY d`, tid, start, end)
+	const byDay, byCampaign, byCarrier = 3, 5, 6 // GROUPING: a bit is 0 for the column grouped by
+	rows, err := tx.Query(ctx, perOrderSQL+`SELECT GROUPING(day, platform, shipper), COALESCE(day, ''), COALESCE(platform, ''), COALESCE(campaign, ''), COALESCE(shipper, ''),
+		COUNT(*), COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'), SUM(income)::bigint, SUM(goods + ship + trips + fees)::bigint,
+		SUM(ship)::bigint, SUM(trips)::bigint
+		FROM (SELECT po.*, to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day,
+			CASE WHEN delivery_status IN `+shippedSQL+` THEN carrier ELSE '' END AS shipper FROM po) p
+		GROUP BY GROUPING SETS ((day), (platform, campaign), (shipper)) ORDER BY 6 DESC`, tid, start, end)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	byDay := map[string]DayProfit{}
+	days := map[string]DayProfit{}
 	for rows.Next() {
-		var d DayProfit
-		if err := rows.Scan(&d.Date, &d.Orders, &d.Income, &d.Costs); err != nil {
+		var set, orders, refused int
+		var day, platform, campaign, carrier string
+		var income, costs, ship, trips money.Piasters
+		if err := rows.Scan(&set, &day, &platform, &campaign, &carrier, &orders, &refused, &income, &costs, &ship, &trips); err != nil {
 			return err
 		}
-		d.Net = d.Income - d.Costs
-		byDay[d.Date] = d
+		switch {
+		case set == byDay:
+			days[day] = DayProfit{Date: day, Orders: orders, Income: income, Costs: costs, Net: income - costs}
+		case set == byCampaign:
+			out.Campaigns = append(out.Campaigns, CampaignProfit{Platform: platform, Campaign: campaign, Orders: orders, Income: income, Costs: costs})
+		case set == byCarrier && carrier != "":
+			out.Carriers = append(out.Carriers, CarrierProfit{Label: carrier, Shipments: orders, Refused: refused, Shipping: ship, ReturnShipping: trips, Income: income})
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -110,34 +115,20 @@ func (s *Store) profitDays(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start,
 	// Every day of the period, so the chart has no gaps.
 	for t := start.In(s.loc); t.Before(end); t = t.AddDate(0, 0, 1) {
 		key := t.Format("2006-01-02")
-		d, ok := byDay[key]
+		d, ok := days[key]
 		if !ok {
 			d = DayProfit{Date: key}
 		}
 		out.Days = append(out.Days, d)
 	}
-	return nil
+	return s.campaignSpend(ctx, tx, tid, start, end, out)
 }
 
-func (s *Store) profitCampaigns(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	rows, err := tx.Query(ctx, perOrderSQL+`SELECT platform, campaign, COUNT(*), SUM(income)::bigint, SUM(goods + ship + trips + fees)::bigint
-		FROM po GROUP BY 1, 2`, tid, start, end)
-	if err != nil {
-		return err
-	}
+// campaignSpend adds each campaign's ad spend and its net.
+func (s *Store) campaignSpend(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
 	index := map[[2]string]int{}
-	for rows.Next() {
-		var c CampaignProfit
-		if err := rows.Scan(&c.Platform, &c.Campaign, &c.Orders, &c.Income, &c.Costs); err != nil {
-			rows.Close()
-			return err
-		}
-		index[[2]string{c.Platform, c.Campaign}] = len(out.Campaigns)
-		out.Campaigns = append(out.Campaigns, c)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
+	for i, c := range out.Campaigns {
+		index[[2]string{c.Platform, c.Campaign}] = i
 	}
 	// Spend of each campaign, by the period's share of each month (a campaign with spend and no
 	// orders still shows: money spent for nothing).
@@ -173,22 +164,4 @@ func (s *Store) profitCampaigns(ctx context.Context, tx pgx.Tx, tid uuid.UUID, s
 		c.Net = c.Income - c.Costs - c.Spend
 	}
 	return nil
-}
-
-func (s *Store) profitCarriers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	rows, err := tx.Query(ctx, perOrderSQL+`SELECT carrier, COUNT(*), COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'),
-		SUM(ship)::bigint, SUM(trips)::bigint, SUM(income)::bigint
-		FROM po WHERE delivery_status IN `+shippedSQL+` AND carrier <> '' GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var c CarrierProfit
-		if err := rows.Scan(&c.Label, &c.Shipments, &c.Refused, &c.Shipping, &c.ReturnShipping, &c.Income); err != nil {
-			return err
-		}
-		out.Carriers = append(out.Carriers, c)
-	}
-	return rows.Err()
 }
