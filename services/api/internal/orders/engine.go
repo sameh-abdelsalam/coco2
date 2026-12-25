@@ -214,7 +214,7 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		return OrderView{}, err
 	}
 	// Also after the end: money kept at first and refunded later leaves the amount owed again.
-	if endedUncollected(o.DeliveryStatus) && !keptWhole(o, st.rules) {
+	if endedUncollected(o.DeliveryStatus) && !keepsCarried(o, st.rules) {
 		if err := freeCarriedCases(st.ctx, st.tx, st.tid, o); err != nil {
 			return OrderView{}, err
 		}

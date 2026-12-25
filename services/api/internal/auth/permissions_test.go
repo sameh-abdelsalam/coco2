@@ -15,6 +15,7 @@ func TestRequiredPermissions(t *testing.T) {
 		{"POST", "/api/v1/admin/orders", []string{"orders.edit"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/confirm", []string{"orders.confirm"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/ship", []string{"orders.fulfil"}, true},
+		{"POST", "/api/v1/admin/orders/o1/resend", []string{"orders.edit", "orders.fulfil"}, true},
 		{"POST", "/api/v1/admin/orders/o1/actions/confirm_transfer", []string{"money.transfers"}, true},
 		{"GET", "/api/v1/admin/products", []string{"catalog.view", "catalog.manage", "orders.edit"}, true},
 		{"PUT", "/api/v1/admin/products/p1", []string{"catalog.manage"}, true},

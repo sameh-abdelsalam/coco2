@@ -111,8 +111,8 @@ var rules = []rule{
 	ruleOf("POST", "/orders/quote", "orders.edit"), // the create page asks the server for the order's money
 	ruleOf("PUT", "/orders"+idSeg, "orders.edit"),
 	ruleOf("DELETE", "/orders"+idSeg, "orders.edit"),
-	ruleOf("POST", "/orders"+idSeg+"/resend", "orders.edit"),
-	ruleOf("POST", "/orders"+idSeg+"/refusal-disputed", "returns.manage"), // who records a refusal corrects it
+	ruleOf("POST", "/orders"+idSeg+"/resend", "orders.edit", "orders.fulfil"), // the end of the lost step (orders.fulfil)
+	ruleOf("POST", "/orders"+idSeg+"/refusal-disputed", "returns.manage"),     // who records a refusal corrects it
 	ruleOf("POST", "/orders/bulk/ship", "orders.fulfil"),
 	ruleOf("POST", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil"),
 	ruleOf("GET", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil", "orders.view"),

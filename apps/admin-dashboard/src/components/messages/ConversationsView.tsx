@@ -125,7 +125,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
   // member read the chat first; the list follows through the live event.
   useEffect(() => {
     void markRead(c.id).catch(() => undefined);
-  }, [c.id, c.lastAt]);
+  }, [c.id, c.lastAt, c.unread]);
   // The newest message stays in view inside the chat box only, never moving the page, and
   // never yanking the merchant away from older messages being read.
   const firstLoad = useRef(true);

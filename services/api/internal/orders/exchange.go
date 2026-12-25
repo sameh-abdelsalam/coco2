@@ -207,7 +207,13 @@ func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, a
 		if err != nil {
 			return err
 		}
-		if again.PreviousDue > 0 {
+		if original.PreviousDue > 0 {
+			// The new order locked the customer: what was read above must still stand.
+			if owed, err := owedFor(ctx, tx, tid, phone, original.OrderNumber); err != nil {
+				return err
+			} else if owed != again.PreviousDue {
+				return &StepError{Message: "تغيّر المستحق على العميل أثناء إعادة الإرسال. حاول مرة أخرى."}
+			}
 			if err := freeCarriedCases(ctx, tx, tid, original); err != nil {
 				return err
 			}

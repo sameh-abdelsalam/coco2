@@ -22,12 +22,15 @@ func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orde
 	return err
 }
 
-// owedFor locks the customer and reads what they owe from earlier returns that no order carries,
-// with what orderNumber itself still carries. Every path locks the customer before their cases.
+// lockCustomer makes two orders of one customer wait for each other before their cases are read.
+func lockCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM customers WHERE tenant_id = $1 AND phone_digits = $2 FOR UPDATE`, tid, phone)
+	return err
+}
+
+// owedFor reads what a customer owes from earlier returns that no order carries, with what
+// orderNumber itself still carries.
 func owedFor(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) (owed money.Piasters, err error) {
-	if _, err = tx.Exec(ctx, `SELECT 1 FROM customers WHERE tenant_id = $1 AND phone_digits = $2 FOR UPDATE`, tid, phone); err != nil {
-		return 0, err
-	}
 	err = tx.QueryRow(ctx, `SELECT COALESCE(SUM(GREATEST(customer_share_piasters + surcharge_piasters - paid_by_customer_piasters, 0)), 0)::bigint
 		FROM return_cases WHERE tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order IN ('', $3) AND customer_phone_digits = $2`,
 		tid, phone, orderNumber).Scan(&owed)
@@ -49,9 +52,12 @@ func endedUncollected(deliveryStatus string) bool {
 	return deliveryStatus == "cancelled_before_ship" || deliveryStatus == "delivery_refused" || deliveryStatus == "lost"
 }
 
-// keptWhole says the customer paid the whole order in advance, the carried amount with it, and the
-// store keeps it all: that amount is settled, not owed again.
-func keptWhole(o FullOrder, rules RuleContext) bool {
+// keepsCarried says an order that ended still holds its carried amount: a lost shipment to be sent
+// again takes it along, and a full payment the store keeps has settled it.
+func keepsCarried(o FullOrder, rules RuleContext) bool {
+	if o.DeliveryStatus == "lost" && o.Lost != nil && o.Lost.Resolution == "resend" {
+		return true
+	}
 	return MoneySummary(o).Net >= o.Total && RefundDue(o, rules) == 0
 }
 
@@ -64,6 +70,9 @@ func carryAgain(s *step) error {
 		return nil
 	}
 	phone := customers.NormalizePhone(o.CustomerPhone)
+	if err := lockCustomer(s.ctx, s.tx, s.tid, phone); err != nil {
+		return err
+	}
 	owed, err := owedFor(s.ctx, s.tx, s.tid, phone, o.OrderNumber)
 	if err != nil {
 		return err

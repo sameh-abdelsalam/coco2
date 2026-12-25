@@ -145,7 +145,7 @@ export const OrdersManagementPage: React.FC = () => {
   const selectionActions: TableAction[] = [
     {
       id: 'status',
-      hidden: !can('orders.confirm') && !can('orders.fulfil'),
+      hidden: !['orders.confirm', 'orders.fulfil', 'money.transfers'].some(can),
       label: 'تغيير الحالة',
       icon: ListChecks,
       variant: 'primary',

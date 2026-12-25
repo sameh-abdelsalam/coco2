@@ -17,5 +17,9 @@ export const canEdit = (module: string) => !(module in EDIT) || can(EDIT[module 
 const CONFIRM: OrderActionId[] = ['confirm', 'cancel', 'send_confirmation', 'reopen', 'release', 'mark_fake', 'drop_duplicate'];
 const MONEY: OrderActionId[] = ['confirm_transfer', 'remind_transfer', 'switch_cod', 'request_prepay', 'refund', 'compensation'];
 
+/** These steps open the returns window, which saves a case. */
+const CASES: OrderActionId[] = ['refuse', 'return', 'exchange'];
+
 /** Whether the member may take an order step, the same split as StepPermission on the server. */
-export const canStep = (id: OrderActionId) => !currentUser() || can(CONFIRM.includes(id) ? 'orders.confirm' : MONEY.includes(id) ? 'money.transfers' : 'orders.fulfil');
+export const canStep = (id: OrderActionId) =>
+  !currentUser() || can(CONFIRM.includes(id) ? 'orders.confirm' : MONEY.includes(id) ? 'money.transfers' : CASES.includes(id) ? 'returns.manage' : 'orders.fulfil');

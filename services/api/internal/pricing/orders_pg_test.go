@@ -260,12 +260,24 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	step(lost.ID, "process", orders.ActionInput{})
 	step(lost.ID, "ship", orders.ActionInput{Carrier: "own"})
 	step(lost.ID, "lost", orders.ActionInput{Kind: "lost", Bearer: "store", Resolution: "resend"})
-	if q := quote(base); q.Owed != 4000 {
+	if q := quote(base); q.Owed != 0 {
 		t.Fatalf("owed after the loss: %v", q.Owed)
 	}
 	again, err := store.ResendLost(ctx, tid, lost.ID, owner)
 	if err != nil || again.PreviousDue != 4000 || again.Total != lost.Total || quote(base).Owed != 0 {
 		t.Fatalf("sent again: due %v total %v, want %v: %v", again.PreviousDue, again.Total, lost.Total, err)
+	}
+
+	// Lost with nothing decided: the 40 is owed again, and another order may take it.
+	step(again.ID, "process", orders.ActionInput{})
+	step(again.ID, "ship", orders.ActionInput{Carrier: "own"})
+	step(again.ID, "lost", orders.ActionInput{Kind: "lost", Bearer: "store"})
+	if q := quote(base); q.Owed != 4000 {
+		t.Fatalf("owed after an undecided loss: %v", q.Owed)
+	}
+	carry("collected")
+	if third, err := store.ResendLost(ctx, tid, again.ID, owner); err != nil || third.PreviousDue != 0 || third.Total != lost.Total-4000 {
+		t.Fatalf("sent again without the due: due %v total %v %v", third.PreviousDue, third.Total, err)
 	}
 
 	// Paid in full, cancelled, and the 40 settled meanwhile: reopening would leave the customer

@@ -1,4 +1,4 @@
-import { canEdit } from '@/lib/permissions';
+import { canEdit, canStep } from '@/lib/permissions';
 import { countWords } from '@/lib/count-words';
 import React, { useRef, useState } from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
@@ -167,7 +167,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 {moneyOf(c.moneyStatus).label}
                 {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
               </span>
-              {c.moneyStatus === 'refund_pending' && canEdit('returns') && (
+              {c.moneyStatus === 'refund_pending' && canStep('refund') && (
                 <button
                   type="button"
                   onClick={() => onMoney('refund')}

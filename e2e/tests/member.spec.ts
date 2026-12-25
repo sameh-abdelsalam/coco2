@@ -7,7 +7,7 @@ test('a team member sees only the buttons and pages they may use', async ({ page
   expect(created.status, await created.clone().text()).toBe(201);
   const { data } = await created.json();
   const phone = uniquePhone();
-  const member = await store.call('POST', '/admin/team', { name: 'عضو يرى فقط', phone, password: 'Member-pass-123', permissions: ['orders.view'] });
+  const member = await store.call('POST', '/admin/team/members', { name: 'عضو يرى فقط', phone, password: 'Member-pass-123', permissions: ['orders.view'] });
   expect(member.status, await member.clone().text()).toBeLessThan(300);
 
   await page.goto('/');
