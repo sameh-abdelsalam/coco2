@@ -15,7 +15,8 @@ import (
 const maxSitemaps = 30
 
 var (
-	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/منتج|product_id=\d`)
+	productLink = regexp.MustCompile(`(?i)/products?/[^/]|/p\d+/?$|/shop/[^/]+-\d+/?$|/items?/[^/]|/منتج`)
+	productID   = regexp.MustCompile(`(?:^|&)product_id=\d`)
 	productMap  = regexp.MustCompile(`(?i)product`)
 	otherMap    = regexp.MustCompile(`(?i)product[-_]?(cat|tag|brand)|categor|image`)
 	language    = regexp.MustCompile(`^/(ar|en|fr)(?:[-_][a-zA-Z]{2})?(?:/|$)`)
@@ -160,7 +161,7 @@ func productLinks(links []string) []string {
 			continue
 		}
 		all = append(all, l)
-		if productLink.MatchString(u.Path + "?" + u.RawQuery) {
+		if productLink.MatchString(u.Path) || productID.MatchString(u.RawQuery) {
 			products = append(products, l)
 		}
 	}
