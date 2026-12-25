@@ -2,7 +2,6 @@ package storeimport
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
