@@ -16,8 +16,8 @@ import { ApiError } from '@/lib/api/client';
 import { readStore } from '@/lib/api/store-import-api';
 
 const product = (name: string) => ({ name, link: `https://old.test/${name}`, pictures: [], variants: [{ price: 1, stock: 1 }] });
-const answer = (names: string[], todo: string[] = []) => ({
-  data: { platform: 'pages', label: 'X', url: 'https://old.test', currency: 'EGP', products: names.map(product), todo },
+const answer = (names: string[], todo: string[] = [], missed = 0) => ({
+  data: { platform: 'pages', label: 'X', url: 'https://old.test', currency: 'EGP', products: names.map(product), todo, missed },
 });
 const go = () => readStore('old.test', () => {}, new AbortController().signal);
 
@@ -48,10 +48,10 @@ it('tries a failed part again, then goes on and says something is missing', asyn
     .mockResolvedValueOnce(answer(['a']))
     .mockRejectedValueOnce(new ApiError(422, 'store_unreadable', 'slow'))
     .mockRejectedValueOnce(new ApiError(422, 'store_unreadable', 'slow'))
-    .mockResolvedValueOnce(answer(['c']));
+    .mockResolvedValueOnce(answer(['c'], [], 2));
   const got = await go();
   expect(got.products.map((p) => p.name)).toEqual(['a', 'c']);
-  expect(got.missed).toBe(1);
+  expect(got.missed).toBe(3); // a part that failed twice, and two products inside a read part
 });
 
 it('keeps what was read when the website starts refusing, and asks it nothing more', async () => {

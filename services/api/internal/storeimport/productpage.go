@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"html"
 	"net/url"
+	"slices"
 	"strings"
 
 	xhtml "golang.org/x/net/html"
@@ -349,6 +350,8 @@ func amount(v any) float64 {
 
 // ---- microdata (Odoo) ----
 
+var microKeys = map[string]bool{"name": true, "price": true, "priceCurrency": true, "listPrice": true, "sku": true, "description": true, "image": true, "availability": true}
+
 func microProduct(p page) Product {
 	if p.root == nil {
 		return Product{}
@@ -357,7 +360,7 @@ func microProduct(p page) Product {
 	var photos []string
 	var choices optionGroups
 	walk(p.root, func(n *xhtml.Node) {
-		if key := attr(n, "itemprop"); key != "" {
+		if key := attr(n, "itemprop"); microKeys[key] && props[key] == "" {
 			value := attr(n, "content")
 			if value == "" {
 				value = attr(n, "href")
@@ -368,9 +371,7 @@ func microProduct(p page) Product {
 			if value == "" {
 				value = textOf(n)
 			}
-			if _, ok := props[key]; !ok && value != "" {
-				props[key] = value
-			}
+			props[key] = value
 		}
 		if attr(n, "id") == "o-carousel-product" {
 			walk(n, func(i *xhtml.Node) {
@@ -412,6 +413,19 @@ func (g *optionGroups) see(n *xhtml.Node) {
 	if group == "" || name == "" {
 		return
 	}
+	at, all := -1, 0
+	for i, had := range *g {
+		all += len(had.values)
+		if had.name == group {
+			at = i
+			if slices.ContainsFunc(had.values, func(v optionValue) bool { return v.name == name }) {
+				return
+			}
+		}
+	}
+	if all >= 5*maxVariants {
+		return // no real product has so many choices
+	}
 	v := optionValue{name: name, chosen: hasAttr(n, "checked") || hasAttr(n, "selected")}
 	around := n
 	if n.Data == "input" {
@@ -433,16 +447,9 @@ func (g *optionGroups) see(n *xhtml.Node) {
 			}
 		}
 	})
-	for i := range *g {
-		if (*g)[i].name == group {
-			for _, had := range (*g)[i].values {
-				if had.name == name {
-					return
-				}
-			}
-			(*g)[i].values = append((*g)[i].values, v)
-			return
-		}
+	if at >= 0 {
+		(*g)[at].values = append((*g)[at].values, v)
+		return
 	}
 	*g = append(*g, optionGroup{group, []optionValue{v}})
 }

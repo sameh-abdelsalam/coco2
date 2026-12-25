@@ -17,7 +17,10 @@ import (
 
 var flight = regexp.MustCompile(`self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)`)
 
-const wuiltProductMark = `{"__typename":"Product","id"`
+const (
+	wuiltProductMark = `{"__typename":"Product","id"`
+	maxMarks         = 500 // tried in one page: a page made to waste time ends here
+)
 
 type wuiltProduct struct {
 	Title    string
@@ -89,10 +92,10 @@ func wuiltProducts(page []byte) []wuiltProduct {
 	data := b.String()
 	var out []wuiltProduct
 	seen := map[string]bool{}
-	for at := 0; ; {
+	for at, tried := 0, 0; tried < maxMarks; tried++ {
 		i := strings.Index(data[at:], wuiltProductMark)
 		if i < 0 {
-			return out
+			break
 		}
 		at += i
 		var p wuiltProduct
@@ -109,6 +112,7 @@ func wuiltProducts(page []byte) []wuiltProduct {
 			out = append(out, p)
 		}
 	}
+	return out
 }
 
 func (w wuiltProduct) product(s *site) Product {

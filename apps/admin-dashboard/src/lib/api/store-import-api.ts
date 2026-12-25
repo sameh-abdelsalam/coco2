@@ -25,6 +25,8 @@ interface Answer {
   currency: string;
   products: RemoteProduct[];
   todo: string[];
+  /** Products of this part that are there but could not be read now. */
+  missed: number;
 }
 
 export interface RemoteStore {
@@ -65,12 +67,13 @@ export async function readStore(url: string, onProgress: (found: number, left: n
   };
   add(first.products);
   const todo = [...first.todo];
-  let missed = 0;
+  let missed = first.missed;
   while (todo.length && products.size < MAX_PRODUCTS) {
     onProgress(products.size, todo.length);
     const task = todo.shift() as string;
     try {
       const next = await askTwice({ url: first.url, platform: first.platform, task }, signal);
+      missed += next.missed;
       // A website that answers every page number with the same page would never end.
       if (add(next.products) || !next.products.length) todo.push(...next.todo);
     } catch (e) {

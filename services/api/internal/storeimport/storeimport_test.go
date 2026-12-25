@@ -150,8 +150,8 @@ func TestWooCommerce(t *testing.T) {
 		"/wp-json/wc/store/v1/products?type=variation&per_page=100&parent=9": `[{"id":91,"parent":9,` + prices("39900", "39900") + `,"is_in_stock":true},{"id":92,"parent":9,` + prices("25900", "25900") + `,"is_in_stock":false}]`,
 	})
 	out, all := readAllOf(t, h, "https://old.example/shop?x=1")
-	if out.Label != "WooCommerce" {
-		t.Errorf("label %q", out.Label)
+	if out.Label != "WooCommerce" || out.Missed != 1 {
+		t.Errorf("label %q, missed %d", out.Label, out.Missed)
 	}
 	// "Broken" is left out: its prices did not open, and a product with a wrong price is worse than none.
 	wantLines(t, all, "Tea – Green: =219<250 x3", "Sandwich: 12 إنش=399<0 x?; 6 inch=259<0 x0")
@@ -298,6 +298,32 @@ func TestRefusals(t *testing.T) {
 	for name, c := range cases {
 		if _, err := c.h.run(context.Background(), c.in); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", name, err, c.want)
+		}
+	}
+}
+
+// Pages made to keep the server busy: each must end at once, not after minutes.
+func TestPagesMadeToWasteTime(t *testing.T) {
+	nested, _ := json.Marshal(strings.Repeat(wuiltProductMark+":", 60_000))
+	pages := map[string]string{
+		"products inside products": `<script>self.__next_f.push([1,` + string(nested) + `])</script>`,
+		"endless choices":          strings.Repeat(`<input data-attribute_name="a" data-value_name="b">`, 40_000),
+		"numbered choices":         "",
+		"deep data":                `<script type="application/ld+json">` + strings.Repeat(`{"offers":[`, 100_000) + `</script>`,
+		"deep page":                strings.Repeat(`<div itemprop="x">`, 100_000),
+	}
+	var b strings.Builder
+	for i := range 40_000 {
+		fmt.Fprintf(&b, `<input data-attribute_name="a" data-value_name="%d">`, i)
+	}
+	pages["numbered choices"] = b.String()
+	for name, body := range pages {
+		start := time.Now()
+		p := productOf(readPage([]byte(body)), nil)
+		p.tidy()
+		wuiltProducts([]byte(body))
+		if took := time.Since(start); took > 10*time.Second {
+			t.Errorf("%s took %s", name, took)
 		}
 	}
 }

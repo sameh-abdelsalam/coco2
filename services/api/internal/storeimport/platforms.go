@@ -181,8 +181,9 @@ func readWoo(ctx context.Context, s *site, task string) (batch, error) {
 		return batch{}, errNotStore
 	}
 	found := make([]Product, len(in))
-	each(len(in), func(i int) { found[i] = wooRead(ctx, s, in[i]) })
-	out := batch{}
+	failed := make([]bool, len(in))
+	each(len(in), func(i int) { found[i], failed[i] = wooRead(ctx, s, in[i]) })
+	out := batch{missed: count(failed)}
 	for _, p := range found {
 		out.add(p)
 	}
@@ -193,7 +194,8 @@ func readWoo(ctx context.Context, s *site, task string) (batch, error) {
 	return out, nil
 }
 
-func wooRead(ctx context.Context, s *site, w wooProduct) Product {
+// wooRead is the whole product; failed when its options' prices could not be read, since it would be wrong without them.
+func wooRead(ctx context.Context, s *site, w wooProduct) (_ Product, failed bool) {
 	p := Product{Name: html.UnescapeString(w.Name), Link: w.Permalink, Code: w.Sku, Currency: w.Prices.Currency, Description: plainText(w.Description)}
 	if p.Description == "" {
 		p.Description = plainText(w.Short)
@@ -209,7 +211,7 @@ func wooRead(ctx context.Context, s *site, w wooProduct) Product {
 	}
 	if len(w.Variations) == 0 {
 		p.Variants = []Variant{w.variant()}
-		return p
+		return p, false
 	}
 
 	names := map[int]string{}
@@ -224,7 +226,7 @@ func wooRead(ctx context.Context, s *site, w wooProduct) Product {
 	}
 	var priced []wooProduct
 	if _, err := s.json(ctx, wooPath+"type=variation&per_page=100&parent="+strconv.Itoa(w.ID), &priced); err != nil {
-		return Product{} // without its prices the product would be wrong: left out, a second run reads it
+		return Product{}, true
 	}
 	for _, v := range priced {
 		one := v.variant()
@@ -236,7 +238,7 @@ func wooRead(ctx context.Context, s *site, w wooProduct) Product {
 		}
 		p.Variants = append(p.Variants, one)
 	}
-	return p
+	return p, false
 }
 
 // termName is the shown name of an attribute value, which variations give as its address form.
@@ -387,15 +389,16 @@ func readZid(ctx context.Context, s *site, task string) (batch, error) {
 	if in.Results == nil {
 		return batch{}, errNotStore
 	}
+	failed := make([]bool, len(in.Results))
 	each(len(in.Results), func(i int) {
 		var full zidProduct
 		if _, err := s.json(ctx, "/api/v1/products/"+url.PathEscape(in.Results[i].ID), &full); err == nil && full.Name != "" {
 			in.Results[i] = full
 		} else if in.Results[i].HasOptions {
-			in.Results[i].Name = "" // without its options it would be wrong: left out, a second run reads it
+			in.Results[i].Name, failed[i] = "", true // without its options it would be wrong
 		}
 	})
-	var out batch
+	out := batch{missed: count(failed)}
 	for _, z := range in.Results {
 		if z.ParentID != nil {
 			continue
@@ -435,6 +438,15 @@ func readZid(ctx context.Context, s *site, task string) (batch, error) {
 		out.todo = pages(2, in.Pages, perPage)
 	}
 	return out, nil
+}
+
+func count(marks []bool) (n int) {
+	for _, m := range marks {
+		if m {
+			n++
+		}
+	}
+	return n
 }
 
 // add keeps a product that can be sold.

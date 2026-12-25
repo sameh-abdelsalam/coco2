@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -37,22 +38,22 @@ func readPages(ctx context.Context, s *site, task string) (batch, error) {
 		links[i] = own
 	}
 	found := make([]Product, len(links))
-	refused := make([]bool, len(links))
+	refused, failed := make([]bool, len(links)), make([]bool, len(links))
 	each(len(links), func(i int) {
 		a, err := s.get(ctx, links[i])
 		if err != nil {
-			refused[i] = err == errBlocked
+			refused[i], failed[i] = err == errBlocked, err != errNotStore // a removed page is not a loss
 			return
 		}
 		found[i] = productOf(readPage(a.body), a.at)
 		found[i].Link = links[i]
 	})
-	var out batch
+	out := batch{missed: count(failed)}
 	for _, p := range found {
 		out.add(p)
 	}
 	// A website that starts refusing half way is said, not shown as "no products here".
-	if len(out.products) == 0 && refused[0] && refused[len(refused)-1] {
+	if !slices.Contains(refused, false) {
 		return batch{}, errBlocked
 	}
 	return out, nil
