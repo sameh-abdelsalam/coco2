@@ -109,7 +109,7 @@ func TestCartToOrder(t *testing.T) {
 	}
 
 	tracked, err := svc.TrackOrder(ctx, tid, res.OrderNumber, "01012345678")
-	if err != nil || tracked.Total != 106000 || len(tracked.Items) != 1 || tracked.StatusLabel == "" {
+	if err != nil || tracked.Total != 106000 || len(tracked.Items) != 1 || tracked.StatusLabel == "" || tracked.PayOnDelivery != 106000 {
 		t.Fatalf("track: %+v %v", tracked, err)
 	}
 	if _, err := svc.TrackOrder(ctx, tid, res.OrderNumber, "01199999999"); !errors.Is(err, ErrNotFound) {
