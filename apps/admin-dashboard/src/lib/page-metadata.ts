@@ -173,6 +173,10 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'السلات المتروكة',
     description: 'تابع السلات التي لم تكتمل، واسترجعها برسائل واتساب تلقائية.',
   },
+  'suspect-orders': {
+    title: 'الطلبات المشكوك فيها',
+    description: 'طلبات متجرك التي تحتاج نظرة قبل تأكيدها، مثل الطلب المكرر من نفس العميل.',
+  },
   confirmation: {
     title: 'تأكيد الطلبات',
     description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
@@ -259,6 +263,7 @@ export const BUILT_PAGES = [
   'payments',
   'payments/app',
   'abandoned-carts',
+  'suspect-orders',
   'confirmation',
   'confirmation/quick',
   'confirmation/official',

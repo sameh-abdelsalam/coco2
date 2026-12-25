@@ -21,7 +21,7 @@ const orderColumns = `id::text, order_number, order_date, channel, source, sourc
 	shipping_fee_piasters, previous_due_piasters, discount_code, code_discount_piasters, currency,
 	payment_method, payment_plan, payment_channel, deposit_amount_piasters, delivery_status,
 	COALESCE(confirmed_by, ''), COALESCE(cancelled_by, ''), stock_held, carrier, carrier_label,
-	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier, pricing, customer_platform_tier, refusal_disputed`
+	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier, pricing, customer_platform_tier, refusal_disputed, review`
 
 func scanOrder(row pgx.Row) (FullOrder, error) {
 	var o FullOrder
@@ -33,7 +33,7 @@ func scanOrder(row pgx.Row) (FullOrder, error) {
 		&o.ShippingFee, &o.PreviousDue, &o.DiscountCode, &o.CodeDiscount, &o.Currency,
 		&o.PaymentMethod, &o.PaymentPlan, &o.PaymentChannel, &o.DepositAmount, &o.DeliveryStatus,
 		&o.ConfirmedBy, &o.CancelledBy, &o.StockHeld, &o.Carrier, &o.CarrierLabel,
-		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier, &o.Pricing, &o.CustomerPlatformTier, &o.RefusalDisputed)
+		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier, &o.Pricing, &o.CustomerPlatformTier, &o.RefusalDisputed, &o.Review)
 	o.CustomerHasWhatsApp = &hasWhatsApp
 	return o, err
 }
@@ -174,7 +174,7 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		carrier=$31, carrier_label=$32, tracking_number=$33, transfer=$34, confirmation=$35, lost=$36,
 		attribution=$37, notes=$38, status_view=$39, payment_status=$40, paid_amount_piasters=$41,
 		needs_action_reason=$42, waits_for_transfer=$43, pricing=$44, customer_tier=$45, customer_platform_tier=$46,
-		customer_delivered_orders=$47, customer_refused_orders=$48, customer_open_orders=$49
+		customer_delivered_orders=$47, customer_refused_orders=$48, customer_open_orders=$49, review=$50
 		WHERE tenant_id = $1 AND id = coco_uuid($2)`,
 		tid, o.ID, o.Channel, o.Source, o.SourceLabel, o.SourceColor,
 		o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
@@ -185,7 +185,7 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		o.Carrier, o.CarrierLabel, o.TrackingNumber, o.Transfer, o.Confirmation, o.Lost,
 		o.Attribution, o.Notes, d.StatusView, d.PaymentStatus, d.PaidAmount,
 		d.NeedsActionReason, d.WaitsForTransfer, o.Pricing, o.CustomerTier, o.CustomerPlatformTier,
-		o.CustomerDeliveredOrders, o.CustomerRefusedOrders, o.CustomerOpenOrders)
+		o.CustomerDeliveredOrders, o.CustomerRefusedOrders, o.CustomerOpenOrders, o.Review)
 	return err
 }
 

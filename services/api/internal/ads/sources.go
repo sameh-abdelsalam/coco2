@@ -43,7 +43,7 @@ func (s *Store) Sources(ctx context.Context, tid uuid.UUID, from, to time.Time) 
 				COALESCE(SUM(GREATEST(o.total_piasters - COALESCE(r.refunded, 0), 0))
 					FILTER (WHERE o.delivery_status IN ('delivered','partial_return','exchanged')), 0)::bigint
 			FROM orders o LEFT JOIN refunds r ON r.order_id = o.id
-			WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3
+			WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted
 			GROUP BY 1 ORDER BY 2 DESC, 1`, tid, from, end)
 		if err != nil {
 			return err

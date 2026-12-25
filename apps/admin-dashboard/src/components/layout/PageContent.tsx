@@ -40,6 +40,7 @@ const ConfirmationPage = lazy(() => import('@/components/confirmation/Confirmati
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
 const ChannelsPage = lazy(() => import('@/components/channels/ChannelsPage').then((m) => ({ default: m.ChannelsPage })));
 const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
+const SuspectOrdersPage = lazy(() => import('@/components/suspect-orders/SuspectOrdersPage').then((m) => ({ default: m.SuspectOrdersPage })));
 const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
 const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
 const CreateDamagedPage = lazy(() => import('@/components/damaged/CreateDamagedPage').then((m) => ({ default: m.CreateDamagedPage })));
@@ -189,6 +190,8 @@ export function PageContent({
       return <CreateLandingPage key={editId} editId={editId} />;
     case 'abandoned-carts':
       return <AbandonedCartsPage tab={tab} />;
+    case 'suspect-orders':
+      return <SuspectOrdersPage tab={tab} />;
     case 'ads/platforms':
       // Connections moved to «ربط القنوات» (owner, 2026-12-10); an old link keeps its platform.
       return <Navigate to={`/channels${window.location.search}`} replace />;

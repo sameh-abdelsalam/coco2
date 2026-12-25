@@ -91,7 +91,11 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		where, args := p.whereClause()
 		args[0] = tid
-		if err := readTabCounts(ctx, tx, tid, page.TabCounts); err != nil {
+		if p.Review != "" {
+			if err := readReviewCounts(ctx, tx, tid, page.TabCounts); err != nil {
+				return err
+			}
+		} else if err := readTabCounts(ctx, tx, tid, page.TabCounts); err != nil {
 			return err
 		}
 		if p.onlyTab() {
@@ -353,6 +357,11 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		confirmed = true
 	}
 	if !confirmed {
+		if err := screen(st); err != nil {
+			return OrderView{}, err
+		}
+	}
+	if !confirmed && !Held(st.order) {
 		if err := startConfirmation(st); err != nil {
 			return OrderView{}, err
 		}

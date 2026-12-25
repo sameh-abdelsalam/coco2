@@ -236,6 +236,8 @@ export interface OrderResult {
   /** The order's pay page, for a transfer. */
   payUrl?: string;
   next: 'confirmation' | 'transfer';
+  /** The purchase is not counted for ads now; the server reports it later. */
+  purchaseLater?: boolean;
 }
 
 export interface TrackedOrder {

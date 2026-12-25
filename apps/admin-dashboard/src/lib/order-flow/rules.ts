@@ -30,7 +30,10 @@ export type OrderActionId =
   | 'switch_cod'
   | 'request_prepay'
   | 'refund'
-  | 'compensation';
+  | 'compensation'
+  | 'release'
+  | 'mark_fake'
+  | 'drop_duplicate';
 
 export interface ActionRule {
   id: OrderActionId;
@@ -60,6 +63,9 @@ const ACTION_RULES: Record<OrderActionId, ActionRule> = {
   request_prepay: { id: 'request_prepay', label: 'تسجيل عربون', group: 'money', tone: 'normal' },
   refund: { id: 'refund', label: 'رد المبلغ للعميل', group: 'money', tone: 'primary', needsPin: true },
   compensation: { id: 'compensation', label: 'تسجيل تعويض شركة الشحن', group: 'money', tone: 'normal' },
+  release: { id: 'release', label: 'طلب سليم', group: 'delivery', tone: 'primary' },
+  mark_fake: { id: 'mark_fake', label: 'طلب وهمي', group: 'delivery', tone: 'danger' },
+  drop_duplicate: { id: 'drop_duplicate', label: 'إلغاء المكرر', group: 'delivery', tone: 'danger' },
 };
 
 export const ruleOf = (id: OrderActionId) => ACTION_RULES[id];
@@ -103,4 +109,7 @@ export const ACTION_DONE: Record<OrderActionId, string> = {
   request_prepay: 'سُجّل العربون',
   refund: 'تم رد المبلغ للعميل',
   compensation: 'تم تسجيل تعويض شركة الشحن',
+  release: 'بدأ تأكيد الطلب',
+  mark_fake: 'أُلغي الطلب الوهمي',
+  drop_duplicate: 'أُلغي الطلب المكرر',
 };

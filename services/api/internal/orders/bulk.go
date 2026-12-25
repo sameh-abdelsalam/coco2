@@ -14,7 +14,8 @@ import (
 
 // BulkSteps are the simple steps that can run on many orders at once. Steps that need details per
 // order (refusal, return, exchange, lost, a lower amount on delivery, refunds, reopening) are never here.
-var BulkSteps = map[string]bool{"confirm": true, "send_confirmation": true, "remind_transfer": true, "process": true, "deliver": true, "cancel": true}
+var BulkSteps = map[string]bool{"confirm": true, "send_confirmation": true, "remind_transfer": true, "process": true, "deliver": true, "cancel": true,
+	"release": true, "mark_fake": true, "drop_duplicate": true}
 
 // BulkResult lists the orders that changed and the ones left as they were, with why.
 type BulkResult struct {

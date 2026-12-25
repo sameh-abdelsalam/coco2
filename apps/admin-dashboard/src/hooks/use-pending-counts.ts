@@ -23,6 +23,7 @@ export function usePendingCounts(): Record<string, PendingCount> {
     orders: { count: count('orders'), to: '/orders?tab=action_needed' },
     returns: { count: count('returns'), to: `/returns${at}` },
     'abandoned-carts': { count: count('abandoned-carts'), to: `/abandoned-carts${at}` },
+    'suspect-orders': { count: count('suspect-orders'), to: '/suspect-orders' },
     collections: { count: count('collections'), to: `/collections${at}` },
     damaged: { count: count('damaged'), to: `/damaged${at}` },
   };

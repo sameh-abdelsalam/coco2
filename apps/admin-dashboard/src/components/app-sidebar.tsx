@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   LayoutDashboard,
   ShoppingBag,
+  ShieldAlert,
   ShoppingCart,
   Package,
   Users,
@@ -39,6 +40,7 @@ const navSections: NavSection[] = [
     items: [
       { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag },
       { id: 'abandoned-carts', title: 'السلات المتروكة', url: '/abandoned-carts', icon: ShoppingCart },
+      { id: 'suspect-orders', title: 'الطلبات المشكوك فيها', url: '/suspect-orders', icon: ShieldAlert },
       { id: 'confirmation', title: 'تأكيد الطلبات', url: '/confirmation', icon: MessageSquareCheck },
       { id: 'messages', title: 'رسائل العملاء', url: '/messages', icon: MessagesSquare },
       { id: 'returns', title: 'إدارة المرتجعات', url: '/returns', icon: Undo2 },
@@ -94,6 +96,7 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   orders: ['orders.view'],
   'abandoned-carts': ['carts.view'],
+  'suspect-orders': ['orders.view'],
   messages: ['inbox.reply'],
   returns: ['returns.view', 'returns.manage'],
   damaged: ['returns.view', 'returns.manage'],

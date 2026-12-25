@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calculator, Compass, CreditCard, FileText, History, Package, Pencil, Printer, Star, Trash2, Truck, UserRound } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
-import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
+import { AccordionFields, ActionResultDialog, ConfirmDialog, StatusNote, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound } from '@/components/common/form';
 import { PlatformBadge, RecommendationBadge, TierBadge } from '@/components/common/tier-badge';
 import { useTierTexts } from '@/lib/customer-tier';
@@ -16,6 +16,7 @@ import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { getPaymentStatus } from '@/lib/payment-status';
 import { getStatusTextColor } from './order-statuses';
+import { deliveryStatusNote } from './order-status-notes';
 import { deliveryRateText } from './orders-list-config';
 import { OrderProductsPanel } from './OrderProductsPanel';
 import { OrderCarrierPanel } from './OrderCarrierPanel';
@@ -130,6 +131,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         />
 
         {order.actionNeed && <ActionNeedNote need={order.actionNeed} />}
+        {order.statusView === 'under_review' && <StatusNote {...deliveryStatusNote(order)} />}
       </DetailsHeader>
 
       {/* Every section full width, one under the other (owner, 2026-11-30). */}

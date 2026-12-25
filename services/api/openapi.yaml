@@ -98,6 +98,7 @@ components:
         accounts: { type: array, items: { type: string }, description: "Wallet numbers to transfer to" }
         transferBy: { type: string }
         next: { type: string, enum: [confirmation, transfer] }
+        purchaseLater: { type: boolean, description: "True: do not report the purchase to ads pixels now, the server reports it later" }
   responses:
     Problem:
       description: Refused, with the Arabic message and per-field messages

@@ -74,6 +74,11 @@ export const recordCompensation = (id: string, input: StepInputs['recordCompensa
 /** Sends (or sends again) the WhatsApp confirmation message. */
 export const sendConfirmation = (id: string, actor: Actor) => remote(id, 'send_confirmation', {}, actor);
 
+/** The three decisions on a held order (the suspect orders page). */
+export const releaseOrder = (id: string, actor: Actor) => remote(id, 'release', {}, actor);
+export const markFake = (id: string, block: boolean, actor: Actor) => remote(id, 'mark_fake', { block }, actor);
+export const dropDuplicate = (id: string, actor: Actor) => remote(id, 'drop_duplicate', {}, actor);
+
 /** A lost shipment sent again as a new order. */
 export async function resendLostOrder(id: string): Promise<Result> {
   try {

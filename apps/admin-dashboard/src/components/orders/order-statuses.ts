@@ -10,6 +10,7 @@ export interface OrderStatusDef {
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   new: 'جديد',
+  under_review: 'قيد المراجعة',
   awaiting_confirmation: 'قيد التأكيد',
   action_needed: 'يحتاج إجراء',
   confirmed_manual: 'تم التأكيد يدويًا',
@@ -56,12 +57,14 @@ const VIEW_IDS = Object.keys(STATUS_VIEW_LABELS) as OrderStatusViewId[];
 export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
   { id: 'all', label: 'الكل' },
   { id: 'waiting_payment', label: 'انتظار التحويل' },
-  ...VIEW_IDS.map((id) => ({ id, label: STATUS_VIEW_LABELS[id] })),
+  // Held orders have their own page (/suspect-orders).
+  ...VIEW_IDS.filter((id) => id !== 'under_review').map((id) => ({ id, label: STATUS_VIEW_LABELS[id] })),
 ];
 
 /** Solid color of each shown status (selected button; text color in the table). */
 export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
   new: 'bg-sky-600',
+  under_review: 'bg-amber-600',
   awaiting_confirmation: 'bg-cyan-600',
   action_needed: 'bg-rose-600',
   confirmed_manual: 'bg-emerald-600',

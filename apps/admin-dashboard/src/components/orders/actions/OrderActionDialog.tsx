@@ -12,6 +12,7 @@ import type { Actor } from '@/lib/order-flow/steps';
 import type { ActionFormProps, ActionOutcome } from './action-form';
 import * as D from './delivery-forms';
 import * as M from './money-forms';
+import * as R from './review-forms';
 
 /** The form shown for each action (refusal, return and exchange open the return window instead). */
 const FORMS: Partial<Record<OrderActionId, React.FC<ActionFormProps>>> = {
@@ -29,6 +30,9 @@ const FORMS: Partial<Record<OrderActionId, React.FC<ActionFormProps>>> = {
   request_prepay: M.RequestPrepayForm,
   refund: M.RefundForm,
   compensation: M.CompensationForm,
+  release: R.ReleaseForm,
+  mark_fake: R.MarkFakeForm,
+  drop_duplicate: R.DropDuplicateForm,
 };
 
 export interface ActionRequest {

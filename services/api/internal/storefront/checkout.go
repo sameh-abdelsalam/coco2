@@ -45,6 +45,8 @@ type OrderResult struct {
 	TransferBy    string         `json:"transferBy,omitempty"`
 	PayURL        string         `json:"payUrl,omitempty"` // the order's pay page, for a transfer
 	Next          string         `json:"next"`             // confirmation | transfer
+	// PurchaseLater: the store page does not count the purchase for ads now; the server does later.
+	PurchaseLater bool `json:"purchaseLater,omitempty"`
 }
 
 // CheckoutError carries the field messages that stop an order.
@@ -191,8 +193,12 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		// The bell tells the merchant about every order from the store.
-		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, "طلب جديد من المتجر: "+view.OrderNumber,
-			name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID, "order:"+view.ID+":created"); err != nil {
+		title, link := "طلب جديد من المتجر: ", "/orders/"+view.ID
+		if orders.Held(view.FullOrder) {
+			title, link = "طلب قيد المراجعة: ", "/suspect-orders"
+		}
+		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, title+view.OrderNumber,
+			name+"، "+cart.Totals.Total.Format(), link, "order:"+view.ID+":created"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
@@ -233,7 +239,8 @@ func payURLOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, r O
 }
 
 func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
-	r := OrderResult{OrderNumber: o.OrderNumber, Total: o.Total, PayOnDelivery: o.Total, Payment: o.PaymentChannel, Next: "confirmation"}
+	r := OrderResult{OrderNumber: o.OrderNumber, Total: o.Total, PayOnDelivery: o.Total, Payment: o.PaymentChannel, Next: "confirmation",
+		PurchaseLater: orders.Held(o)}
 	if o.Transfer != nil && o.Transfer.State != "matched" {
 		r.PayNow = o.Transfer.Amount
 		r.PayOnDelivery = o.Total - o.Transfer.Amount

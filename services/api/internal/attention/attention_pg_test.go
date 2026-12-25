@@ -40,7 +40,7 @@ func TestCounts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) != 5 || all["abandoned-carts"] != 1 || all["orders"] != 0 || all["returns"] != 1 {
+	if len(all) != 6 || all["suspect-orders"] != 0 || all["abandoned-carts"] != 1 || all["orders"] != 0 || all["returns"] != 1 {
 		t.Fatalf("owner counts: %v", all)
 	}
 	onlyCarts, err := s.Count(ctx, u.TenantID, func(p string) bool { return p == "carts.view" })

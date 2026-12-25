@@ -166,7 +166,7 @@ var rules = []rule{
 // the bulk status change).
 func StepPermission(action string) string {
 	switch action {
-	case "confirm", "cancel", "send_confirmation", "reopen":
+	case "confirm", "cancel", "send_confirmation", "reopen", "release", "mark_fake", "drop_duplicate":
 		return "orders.confirm"
 	case "confirm_transfer", "remind_transfer", "switch_cod", "request_prepay", "refund", "compensation":
 		return "money.transfers"

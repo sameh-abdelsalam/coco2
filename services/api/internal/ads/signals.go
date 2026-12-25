@@ -58,7 +58,7 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 			o.customer_phone, o.customer_governorate, o.total_piasters, o.created_at,
 			COALESCE(c.attribution::text, '{}'), COALESCE(c.client_ip, ''), COALESCE(c.user_agent, '')
 		FROM orders o LEFT JOIN storefront_carts c ON c.tenant_id = o.tenant_id AND c.order_id = o.id
-		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.created_at > $2 AND o.updated_at > $3`, tid, now.Add(-SignalWindow), since.Add(-time.Minute))
+		WHERE o.tenant_id = $1 AND o.channel = 'store' AND NOT o.uncounted AND o.created_at > $2 AND o.updated_at > $3`, tid, now.Add(-SignalWindow), since.Add(-time.Minute))
 	if err != nil {
 		return err
 	}

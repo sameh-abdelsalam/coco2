@@ -161,7 +161,7 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 			COUNT(*) FILTER (WHERE COALESCE(confirmation->>'sentAt', '') <> ''),
 			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND COALESCE(confirmed_by, '') <> ''),
 			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'trusted')
-			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`, tid, start, end).Scan(
+			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted`, tid, start, end).Scan(
 			&out.Orders, &out.New, &out.Confirmed, &out.Processing, &out.Shipped, &out.Delivered, &out.Refused,
 			&out.Returned, &out.Cancelled, &out.Lost, &finished, &out.WhatsAppSent, &out.WhatsAppConfirmed, &out.AutoConfirmed); err != nil {
 			return err
@@ -183,7 +183,7 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 		}
 		// Today from the date index and needs-action from the kept tab counters (migration 0055), never
 		// a pass over all of the store's orders.
-		if err := tx.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND created_at >= $2),
+		if err := tx.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND NOT uncounted),
 			(SELECT COALESCE(SUM(n), 0)::int FROM order_tab_counts WHERE tenant_id = $1 AND needs_action)`, tid, dayStart).Scan(&out.TodayOrders, &out.NeedsAction); err != nil {
 			return err
 		}
@@ -262,7 +262,7 @@ func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end t
 	// (as keptSalesSQL: its total less what came back, nothing on a full return).
 	rows, err := tx.Query(ctx, `WITH o AS (SELECT id, created_at, total_piasters, delivery_status,
 			delivery_status IN `+receivedSQL+` AS got FROM orders
-			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3),
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted),
 		r AS (SELECT rc.order_id, SUM(ri.quantity * ri.unit_price_piasters) AS value
 			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
 			WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o WHERE got))

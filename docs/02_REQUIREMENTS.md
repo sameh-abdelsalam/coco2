@@ -91,6 +91,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
 | Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
 | Abandoned carts | `/abandoned-carts` | - |
+| Suspect orders | `/suspect-orders`, `/suspect-orders/settings` | - |
 | Returns (refusal, return, exchange) | `/returns` | floating window, no route |
 | Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
 | Collections (cash on delivery) | `/collections` | - |
@@ -344,6 +345,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   The server still keeps each channel as its own app.
 - Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,
   stop or restart, new password, and the team's performance in a period.
+
+### 1.4b Suspect orders (owner 2026-12-25, `internal/orders/review.go`)
+- A second store order from the same mobile with the same products within 24 hours is saved with its number and held: shown status «قيد المراجعة», no confirmation message, out of the orders lists, counters, reports, webhooks and ads events. The customer sees the normal thank-you page.
+- Never held: a trusted or good number (store or platform), an order paid in advance, an order made in the dashboard. A failure in the check lets the order through.
+- Page «الطلبات المشكوك فيها»: the reason, the first order, and the decisions «الاثنان مطلوبان / طلب سليم» (confirmation starts), «طلب وهمي» (cancelled, counted nowhere, code use given back, optional block), «إلغاء المكرر»; one or many. Untouched, it goes on by itself after `orderFlow.reviewHours` (default 2, 1 to 72).
+- Settings (owner only): `reviewOn`, `reviewDuplicates`, `reviewHours`.
 
 ### 1.5 Returns, damaged goods, collections, abandoned carts
 

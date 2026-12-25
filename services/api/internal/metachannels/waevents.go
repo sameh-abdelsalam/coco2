@@ -50,7 +50,7 @@ func (s *Sender) syncStoreWAOrders(ctx context.Context, tid uuid.UUID) (int, err
 		rows, err := tx.Query(ctx, `SELECT DISTINCT ON (o.id) o.id, o.total_piasters, o.created_at, c.ctwa_clid, ch.id, ch.waba_id, ch.dataset_id
 			FROM conversations c
 			JOIN meta_channels ch ON ch.id = c.channel_id AND ch.tenant_id = $1 AND ch.kind = 'whatsapp' AND ch.waba_id <> '' AND ch.status = 'connected'
-			JOIN orders o ON o.tenant_id = $1 AND o.customer_phone_digits <> ''
+			JOIN orders o ON o.tenant_id = $1 AND NOT o.uncounted AND o.customer_phone_digits <> ''
 				AND right(o.customer_phone_digits, 10) = right(regexp_replace(c.contact_phone, '[^0-9]', '', 'g'), 10)
 				AND o.created_at >= c.ctwa_at AND o.created_at < c.ctwa_at + $2::interval
 			WHERE c.tenant_id = $1 AND c.ctwa_clid <> '' AND c.ctwa_at > NOW() - $2::interval - INTERVAL '1 day'

@@ -215,11 +215,12 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
         payment,
         plan,
       });
-      trackPurchase(
-        result.orderNumber,
-        result.total,
-        cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })),
-      );
+      if (!result.purchaseLater)
+        trackPurchase(
+          result.orderNumber,
+          result.total,
+          cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })),
+        );
       rememberOrder({ result, phone: normalizeEgyptianPhone(phone), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
       // A transfer is paid on the order's pay page (amount, numbers, live state).
