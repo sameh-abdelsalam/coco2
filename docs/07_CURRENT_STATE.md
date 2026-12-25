@@ -50,7 +50,7 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- CoCo Pay has no release signing key; its Flutter tests do not run in CI.
+- CoCo Pay has no release signing key; it was never tried on a real phone (`plans/handoffs/PLAN_COCO_PAY.md`).
 - Wide tables are crowded on a phone (no sideways scroll, on purpose).
 
 ## 4. Next steps
@@ -120,7 +120,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 **Quality and tests**
 - Load: orders counters and search on big stores; database and API pool settings that follow the server size.
 - E2E still missing: password reset and email change, import, recovery link, domain, themes, a broken network while saving.
-- CI gate: required check, a flaky test fails, coverage floor per package; CoCo Pay Flutter tests.
+- CI gate: required check, a flaky test fails, coverage floor per package.
 - Server calculations (paused by the owner 2026-11-30, continue only when asked): every dashboard figure on the server, no whole-table reads, workers only on due work, retention on growing logs.
 
 **Dropped** (owner 2026-12-07): courier app, voice-call confirmation, customer wallet, staff targets, marketplace, dropshipping. Customer reviews postponed.

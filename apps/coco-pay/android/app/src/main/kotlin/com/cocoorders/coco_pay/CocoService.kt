@@ -70,7 +70,11 @@ class CocoService : Service() {
         bg = io.flutter.plugin.common.MethodChannel(e.dartExecutor.binaryMessenger, "coco/bg").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "takeInbox" -> result.success(Inbox.take(applicationContext))
+                    "readInbox" -> result.success(Inbox.read(applicationContext))
+                    "dropInbox" -> { Inbox.drop(applicationContext, call.argument<List<String>>("ids") ?: emptyList()); result.success(null) }
+                    "smsSince" -> result.success(
+                        SmsInbox.since(applicationContext, call.argument<List<String>>("senders") ?: emptyList(), call.argument<Number>("since")?.toLong() ?: Long.MAX_VALUE)
+                    )
                     "notificationAccess" -> result.success(
                         androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(applicationContext).contains(packageName)
                     )
@@ -174,10 +178,11 @@ class CocoService : Service() {
     }
 }
 
-/** Starts the service again after the phone restarts, while the merchant is signed in. */
+/** Starts the service again after the phone restarts or the app is updated, while the merchant is signed in. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED && CocoService.wanted(context)) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (CocoService.wanted(context)) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
             } catch (_: Exception) {

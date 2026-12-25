@@ -574,6 +574,8 @@ back still send at once); the dashboard counts a phone connected for 20 minutes.
 before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
 A late reminder sends the same pay link with a new deadline.
 
+Nothing is lost (2026-12-26): a message leaves the phone's queue only after it is saved in the app; each pass also reads the chosen senders' SMS that arrived while the phone had stopped the app (never older than the sign-in; without its message center it is `suspect`); the service starts again after a restart or an app update.
+
 ## 5. Qualities the platform keeps
 
 | What | How |
