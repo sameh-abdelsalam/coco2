@@ -38,7 +38,7 @@ export function SetupButton() {
       <button
         type="button"
         onClick={() => void navigate(`/setup/${left[0]}`)}
-        className="motion-micro motion-press pointer-events-auto relative flex w-full sm:w-80 h-13 items-center gap-3 overflow-hidden px-3 rounded-control border border-[var(--c-brand)] bg-[var(--c-surface)] text-[var(--c-text)] text-start shadow-lg hover:bg-[var(--c-brand-soft)] cursor-pointer [#bottom-bars>:not(:only-child)>&]:hidden"
+        className="motion-micro motion-press pointer-events-auto relative flex w-full sm:w-80 h-13 items-center gap-3 overflow-hidden px-3 rounded-control border border-[var(--c-brand)] bg-[var(--c-surface)] text-[var(--c-text)] text-start shadow-lg hover:bg-[var(--c-brand-soft)] cursor-pointer [#bottom-bars:has([role=toolbar][aria-hidden=false])_&]:hidden"
       >
         <ListChecks className="w-5 h-5 shrink-0 text-[var(--c-brand)]" aria-hidden />
         <span className="min-w-0 flex-1 leading-tight">
