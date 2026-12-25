@@ -134,7 +134,8 @@ func (s *Service) sweepWith(ctx context.Context, tid uuid.UUID, now time.Time, c
 				    order_number = c.order_number, recovered_at = $2,
 				    recovered_total = COALESCE((SELECT o.total_piasters FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id), 0)
 			FROM storefront_carts c
-			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL`, tid, now)
+			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id AND o.uncounted)`, tid, now)
 		if err != nil {
 			return err
 		}

@@ -37,6 +37,15 @@ func (c Config) sends() bool {
 	return slices.ContainsFunc(Platforms, c.SendsFromServer)
 }
 
+// AllFromServer reports whether the server reports every pixel the store uses, so an order's purchase
+// may wait for the server instead of the browser.
+func (c Config) AllFromServer() bool {
+	return !slices.ContainsFunc(Platforms, func(p string) bool {
+		px := c.Pixel(p)
+		return px.Enabled && px.ID != "" && !c.SendsFromServer(p)
+	})
+}
+
 // QueueSignals queues the order signals that became true since the last run: the purchase at the
 // moment the merchant chose, and the confirmed, delivered and paid-online events they turned on.
 // Each (order, signal) is recorded in ad_signals, so it is queued once whatever moved the order.

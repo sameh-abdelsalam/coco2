@@ -8,7 +8,7 @@ import { useSettingsDraft } from '@/lib/settings-draft';
 import type { OrderFlowSettings } from '@/lib/settings-store';
 
 /** What the store holds for review and for how long (`orderFlow.review*`, read by orders/review.go). */
-export function ReviewSettingsCard() {
+export function ReviewSettings() {
   const { draft, setDraft, partOf } = useSettingsDraft();
   const f = draft.orderFlow;
   const set = (p: Partial<OrderFlowSettings>) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }));

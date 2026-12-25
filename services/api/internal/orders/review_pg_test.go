@@ -88,6 +88,11 @@ func TestDuplicateIsHeld(t *testing.T) {
 		t.Errorf("review list: %d %v", p.Total, p.TabCounts)
 	}
 
+	// The first order is gone: dropping the copy would leave the customer with nothing.
+	run(t, s, tid, first.ID, "cancel", ActionInput{Reason: "خطأ"})
+	if _, err := s.RunAction(ctx, tid, second.ID, "drop_duplicate", ActionInput{}, owner); err == nil {
+		t.Fatal("the customer's only order was dropped")
+	}
 	v := run(t, s, tid, second.ID, "release", ActionInput{})
 	if v.StatusView != "awaiting_confirmation" || outboxCount(t, s, tid, "confirmation") != 3 {
 		t.Fatalf("released: %s", v.StatusView)

@@ -23,7 +23,7 @@ import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { dropDuplicate, markFake, releaseOrder } from '@/lib/order-flow/steps';
 import type { FullOrder } from '@/types';
-import { ReviewSettingsCard } from './ReviewSettingsCard';
+import { ReviewSettings } from './ReviewSettings';
 import { SuspectOrderRow } from './SuspectOrderRow';
 
 const TABS = [
@@ -51,7 +51,7 @@ export const SuspectOrdersPage: React.FC<{ tab?: string }> = ({ tab }) => {
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
       <PageTabs tabs={TABS} active={page} label="أقسام الطلبات المشكوك فيها" />
-      {page === 'settings' ? <ReviewSettingsCard /> : <ReviewList />}
+      {page === 'settings' ? <ReviewSettings /> : <ReviewList />}
     </div>
   );
 };

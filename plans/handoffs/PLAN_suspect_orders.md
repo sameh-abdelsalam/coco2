@@ -51,6 +51,7 @@ Tabs: قيد المراجعة | مكررة | محاولات لم تكتمل | ت
 No merchants yet, so the numbers start mild and are tuned from released / fake decisions once real traffic comes. A patient person ordering by hand from a new number still passes to the WhatsApp confirmation.
 
 ## Progress log
+- 2026-12-25: PR 229: API and E2E green; review: 5 findings fixed (ads purchase with browser-only pixels, recovered carts, dropping the only order, blocking a deleted customer, file name).
 - 2026-12-25: owner: yes to everything. S1 written (migration 0125, `orders/review.go`, page, settings tab moved here from S3). Next: CI, review, merge, live check.
 - 2026-12-25: owner: our own captcha instead of Google; mockup shown, waits for a yes.
 - 2026-12-25: owner: Google captcha in the order, own domains dropped, nothing paid; S5 rewritten.

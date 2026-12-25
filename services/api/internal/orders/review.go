@@ -140,16 +140,30 @@ func stepMarkFake(s *step, in ActionInput) error {
 	if err := s.dropHeld(reviewFake, "طلب وهمي"); err != nil || !in.Block {
 		return err
 	}
-	if _, err := s.tx.Exec(s.ctx, `UPDATE customers SET blocked = true, blocked_reason = 'طلب وهمي' WHERE tenant_id = $1 AND `+samePhone,
-		s.tid, customers.NormalizePhone(s.order.CustomerPhone)); err != nil {
+	phone := customers.NormalizePhone(s.order.CustomerPhone)
+	tag, err := s.tx.Exec(s.ctx, `UPDATE customers SET blocked = true, blocked_reason = 'طلب وهمي' WHERE tenant_id = $1 AND `+samePhone, s.tid, phone)
+	if err == nil && tag.RowsAffected() == 0 { // deleted while the order was held
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO customers (tenant_id, name, phone, governorate, blocked, blocked_reason) VALUES ($1, $2, $3, $4, true, 'طلب وهمي')`,
+			s.tid, s.order.CustomerName, phone, s.order.CustomerGovernorate)
+	}
+	if err != nil {
 		return err
 	}
 	s.log("delivery", "حُظر رقم العميل")
 	return events.Notify(s.ctx, s.tx, s.tid, "customers.changed", nil)
 }
 
-// stepDropDuplicate cancels the second copy of an order the customer placed twice.
+// stepDropDuplicate cancels the second copy of an order the customer placed twice, only while the
+// first one still stands: the customer is never left with no order.
 func stepDropDuplicate(s *step, _ ActionInput) error {
+	var stands bool
+	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE tenant_id = $1 AND id = coco_uuid($2)
+		AND delivery_status <> 'cancelled_before_ship')`, s.tid, s.order.Review.DuplicateOf).Scan(&stands); err != nil {
+		return err
+	}
+	if !stands {
+		return refuse("الطلب الأول أُلغي أو حُذف، فهذا هو الطلب الوحيد للعميل.")
+	}
 	return s.dropHeld(reviewDuplicate, "طلب مكرر")
 }
 
@@ -159,6 +173,11 @@ func (s *step) dropHeld(state, reason string) error {
 		return err
 	}
 	s.endReview(state)
+	// Its cart was neither abandoned nor recovered.
+	if _, err := s.tx.Exec(s.ctx, `DELETE FROM abandoned_carts a USING storefront_carts c WHERE a.tenant_id = $1 AND c.tenant_id = $1
+		AND a.cart_id = c.id AND c.order_id = coco_uuid($2)`, s.tid, s.order.ID); err != nil {
+		return err
+	}
 	return discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, -1)
 }
 
