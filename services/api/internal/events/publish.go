@@ -126,7 +126,7 @@ func publish(tid string, b []byte) {
 		return
 	}
 	if time.Now().UnixMilli() < downUntil.Load() {
-		missed(tid)
+		missed(tid, b)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
@@ -136,10 +136,10 @@ func publish(tid string, b []byte) {
 		grow = "0"
 	}
 	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow).Err(); err != nil {
-		// The change is saved; the store's open pages are told to read again once Redis answers.
+		// The change is saved; the event goes out once Redis answers.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())
-		missed(tid)
+		missed(tid, b)
 		return
 	}
 	if name, ok := toPlatform[eventName(string(b))]; ok && tid != Platform.String() {
@@ -147,32 +147,42 @@ func publish(tid string, b []byte) {
 	}
 }
 
-// behind are the stores with a change that was not announced, because Redis did not answer: their
-// pages stayed connected and would show the old data until the next change.
+// behind holds, for each store, the events Redis did not take: its pages stayed connected and would
+// show the old data until the next change. They go out again, in order, once Redis answers.
 var (
 	behindMu    sync.Mutex
-	behind      = map[string]bool{}
+	behind      = map[string][][]byte{}
 	behindTimer *time.Timer
 )
 
-func missed(tid string) {
+// behindMax is how many events are held for one store; past it a reset (read everything again)
+// stands for the rest. StoreStatus is always held: it ends the streams of a stopped store.
+const behindMax = 20
+
+func missed(tid string, b []byte) {
 	behindMu.Lock()
 	defer behindMu.Unlock()
 	if len(behind) == 0 {
 		behindTimer = time.AfterFunc(downFor, tellBehind)
 	}
-	behind[tid] = true
+	switch held := behind[tid]; {
+	case len(held) < behindMax || eventName(string(b)) == StoreStatus:
+		behind[tid] = append(held, b)
+	case len(held) == behindMax:
+		behind[tid] = append(held, []byte(`{"event":"reset"}`))
+	}
 }
 
-// tellBehind sends each of them one reset (read everything again), which also grows the store's
-// version. One that fails again is missed again, so it is tried until Redis answers.
+// tellBehind sends them. One that fails again is held again, so it is tried until Redis answers.
 func tellBehind() {
 	behindMu.Lock()
-	tids := behind
-	behind = map[string]bool{}
+	all := behind
+	behind = map[string][][]byte{}
 	behindMu.Unlock()
-	for tid := range tids {
-		publish(tid, []byte(`{"event":"reset"}`))
+	for tid, held := range all {
+		for _, b := range held {
+			publish(tid, b)
+		}
 	}
 }
 
