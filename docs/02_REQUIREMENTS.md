@@ -91,6 +91,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Payments | `/payments` | `/payments/<app-id>` (settings) |
 | Shipping | `/shipping` | `/shipping/<app-id>` (settings) |
 | Abandoned carts | `/abandoned-carts` | - |
+| Guided setup | `/setup`, `/setup/<step>` | - |
 | Suspect orders | `/suspect-orders`, `/suspect-orders/attempts`, `/suspect-orders/settings` | - |
 | Returns (refusal, return, exchange) | `/returns` | floating window, no route |
 | Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
@@ -173,6 +174,19 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   out once after the method's N minutes. The customer gives the number they transferred from, used in
   matching (reference + amount, else sender + amount, else the order's phone + amount). Every order
   waiting for a transfer gets a payment link (`/pay/<code>`).
+
+### 1.2c Guided setup (owner, 2026-12-25)
+
+- `/setup` (`components/setup/`, steps and rules in `lib/setup.ts`; owner only): every setting step by step, from the most
+  to the least needed: store, products, shipping and prices, payment, WhatsApp confirmation, customers and suspect orders,
+  channels and ads, abandoned carts, design, team and protection. Each step says why it is needed and shows the same
+  blocks as the setting's own page, so nothing is kept twice.
+- Done: store (a phone or WhatsApp), products (one published), shipping (an enabled company with a price in a
+  governorate) and payment (a method the checkout offers) are read from the store itself; the others when the owner goes
+  past them. Orders need products, shipping and payment.
+- It opens instead of the home page when the dashboard opens (right after sign-up too) while something is left; a button
+  on it turns that off and on. A floating button on every other page opens the first step left, until none is.
+  Settings has a link to it always. An edit not saved keeps the step open.
 
 ### 1.3 Catalog, customers and discounts
 

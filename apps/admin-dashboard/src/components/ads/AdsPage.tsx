@@ -41,16 +41,13 @@ export type AdsPageId = 'performance' | 'links' | 'audiences' | 'events' | 'sett
  */
 export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const navigate = useNavigate();
-  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const { draft, setDraft } = useSettingsDraft();
   const { domain } = useStoreDomain();
   const address = storeAddress(draft.store.link, domain);
   // Changes when the spend card saves, so the performance card reads its figures again.
   const [spentAt, setSpentAt] = useState(0);
   const t = draft.tracking;
   const set = (p: Partial<Tracking>) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }));
-  const section = partOf('tracking');
-  const anyPlatform = PLATFORMS.some((p) => isConnected(t[p.key]));
-  const step = { t, was: saved.tracking, set, locked: !anyPlatform };
 
   // Saving tracking settings is the owner's (the API refuses others), as it was in Settings.
   if (currentUser()?.role !== 'owner')
@@ -85,17 +82,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
             <ProductFeedCard storeLink={draft.store.link} />
           </>
         )}
-        {page === 'settings' && (
-          <>
-            {!anyPlatform && <ConnectFirst text="إعدادات الإعلانات مقفولة لأنه لا توجد منصة إعلانات مربوطة. اربط منصة واحدة على الأقل من «ربط القنوات»." />}
-            <SettingsSteps first="sending">
-              <ServerSendingStep {...step} section={section('sending', ['serverSide'])} />
-              <PurchaseMomentCard {...step} section={section('moment', ['purchaseAt'])} />
-              <ConversionSignalsCard {...step} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
-              <StoreEventsCard {...step} section={section('events', ['events'])} />
-            </SettingsSteps>
-          </>
-        )}
+        {page === 'settings' && <AdsSettings />}
         {page === 'events' && (
           <>
             <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
@@ -106,5 +93,26 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
         )}
       </div>
     </div>
+  );
+};
+
+/** What is sent to the ad platforms and when: a tab of the ads pages, and a step of the guided setup. */
+export const AdsSettings: React.FC = () => {
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const t = draft.tracking;
+  const set = (p: Partial<Tracking>) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }));
+  const section = partOf('tracking');
+  const anyPlatform = PLATFORMS.some((p) => isConnected(t[p.key]));
+  const step = { t, was: saved.tracking, set, locked: !anyPlatform };
+  return (
+    <>
+      {!anyPlatform && <ConnectFirst text="إعدادات الإعلانات مقفولة لأنه لا توجد منصة إعلانات مربوطة. اربط منصة واحدة على الأقل من «ربط القنوات»." />}
+      <SettingsSteps first="sending">
+        <ServerSendingStep {...step} section={section('sending', ['serverSide'])} />
+        <PurchaseMomentCard {...step} section={section('moment', ['purchaseAt'])} />
+        <ConversionSignalsCard {...step} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
+        <StoreEventsCard {...step} section={section('events', ['events'])} />
+      </SettingsSteps>
+    </>
   );
 };

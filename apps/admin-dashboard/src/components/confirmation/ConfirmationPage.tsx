@@ -21,7 +21,6 @@ const TABS = [
  * confirmations, the messages, the rules and the log, in one place apart from the inbox channels.
  */
 export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> = ({ way, tab }) => {
-  const { saved, draft, setDraft, partOf } = useSettingsDraft();
   // Saving these settings is the owner's (the API refuses others), as it was in Settings.
   if (currentUser()?.role !== 'owner')
     return (
@@ -32,18 +31,26 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> =
   return (
     <div className="space-y-3 pb-8">
       <PageTabs tabs={TABS} active={tab} label="أقسام تأكيد الطلبات" />
-      <ConfirmationSettings
-        c={draft.confirmation}
-        was={saved}
-        set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
-        storeName={draft.store.name}
-        section={partOf('confirmation')}
-        wa={draft.waMessages}
-        setWa={(p) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, ...p } }))}
-        waSection={partOf('waMessages')}
-        way={way}
-        tab={tab}
-      />
+      <ConfirmationBody way={way} tab={tab} />
     </div>
+  );
+};
+
+/** One part of the order confirmation with its draft: a tab of its page, and a part of the guided setup's step. */
+export const ConfirmationBody: React.FC<{ way?: ConfirmWay; tab: ConfirmTab }> = ({ way, tab }) => {
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  return (
+    <ConfirmationSettings
+      c={draft.confirmation}
+      was={saved}
+      set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
+      storeName={draft.store.name}
+      section={partOf('confirmation')}
+      wa={draft.waMessages}
+      setWa={(p) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, ...p } }))}
+      waSection={partOf('waMessages')}
+      way={way}
+      tab={tab}
+    />
   );
 };

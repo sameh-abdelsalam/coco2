@@ -92,7 +92,7 @@ test('every dashboard page fits every screen and can be used by everyone', async
   await page.getByRole('button', { name: ar('تسجيل الدخول') }).click();
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
   for (const id of PAGES) {
-    await page.goto(id === 'home' ? '/' : `/${id}`);
+    await page.goto(`/${id}`);
     await expect(page.locator('h1').first(), id).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(700); // the blocks have faded in: a half-seen text has no true contrast
     found.push(...(await look(page, id)));

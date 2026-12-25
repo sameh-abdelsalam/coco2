@@ -1,27 +1,25 @@
-import { isSocialAccount } from '@/lib/social-account';
 import React, { useEffect } from 'react';
-import { CreditCard, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { SideTabs, type SideTab } from '@/components/common/SideTabs';
-import { useSettingsDraft } from '@/lib/settings-draft';
-import { StoreSettings } from '@/components/settings/StoreSettings';
+import { StoreTab } from '@/components/settings/StoreTab';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { SubscriptionSettings } from '@/components/settings/SubscriptionSettings';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
-import type { FieldErrors } from '@/components/common/form';
+import { useCollection } from '@/lib/collection';
+import { settingsStore } from '@/lib/settings-store';
 
 export const SETTINGS_TABS: SideTab[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
   { id: 'subscription', label: 'اشتراك المنصة', hint: 'خطط الاشتراك ودفعه إلكترونيًا', icon: CreditCard },
+  { id: 'setup', label: 'تجهيز المتجر', hint: 'كل الإعدادات خطوة بخطوة', icon: ListChecks },
   { id: 'profile', label: 'البيانات الشخصية', hint: 'بيانات الحساب المسجل به الدخول', icon: UserRound },
 ];
 
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { currentUser } from '@/lib/api/session';
 import { Card } from '@/components/ui/card';
-const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /* ------------------------------ Tabs ------------------------------ */
 
@@ -29,7 +27,7 @@ const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /** Settings with an inner side navigation; the tab comes from the URL (/settings/<tab>). */
 export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
-  const { saved, draft, setDraft, errors, show, partOf } = useSettingsDraft();
+  const [[{ store }]] = useCollection(settingsStore);
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
     void prefetchApprovalStatus();
@@ -48,37 +46,12 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
   return (
     <SideTabs base="settings" tabs={SETTINGS_TABS} active={active.id} label="أقسام الإعدادات">
-      {active.id === 'store' && (
-        <StoreSettings
-          errors={errors}
-          s={draft.store}
-          was={saved.store}
-          set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
-          section={partOf('store')}
-          validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}
-          validateSocial={() =>
-            show(
-              Object.fromEntries(
-                Object.entries(draft.store.social)
-                  .filter(([k, v]) => !isSocialAccount(k, v))
-                  .map(([k]) => [k, 'اكتب اسم الحساب أو رابطه على نفس المنصة.']),
-              ),
-            )
-          }
-          validateContact={() => {
-            const e: FieldErrors = {};
-            if (!isMobile(draft.store.phone)) e.phone = PHONE_ERROR;
-            if (!isMobile(draft.store.whatsapp)) e.whatsapp = PHONE_ERROR;
-            if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email = 'البريد الإلكتروني غير صحيح.';
-            return show(e);
-          }}
-        />
-      )}
+      {active.id === 'store' && <StoreTab />}
 
       {/* Saves itself through its own routes; the page's save button does not apply. */}
       {active.id === 'manager-approval' && <ManagerApprovalSettings />}
       {active.id === 'store-connection' && <StoreConnectionSettings />}
-      {active.id === 'subscription' && <SubscriptionSettings storePhone={draft.store.phone || draft.store.whatsapp} />}
+      {active.id === 'subscription' && <SubscriptionSettings storePhone={store.phone || store.whatsapp} />}
       {active.id === 'profile' && <ProfileSettings />}
     </SideTabs>
   );

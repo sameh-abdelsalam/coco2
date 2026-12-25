@@ -114,6 +114,7 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   channels: 'owner',
   // Only the owner can save settings (the API refuses others), so team members do not see the page.
   settings: 'owner',
+  setup: 'owner',
   // Ads save the store's tracking settings, which only the owner may save.
   ads: 'owner',
   // The store design saves the theme, which only the owner may save.

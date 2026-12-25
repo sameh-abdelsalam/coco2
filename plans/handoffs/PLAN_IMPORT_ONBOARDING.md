@@ -30,3 +30,4 @@ Two features, each shipped and checked alone. Stage done = review + green CI + d
 ## Progress log
 - 2026-12-25: 11 platforms probed on real stores; plan written; branch `feat/store-import`, worktree `D:/koko-wt-import`.
 - 2026-12-25: stages 1 and 2 written with docs and tests; CI not run yet.
+- 2026-12-25: stage 4 written in `D:/koko-wt-setup`, branch `feat/onboarding` (on top of `feat/store-import`), with tests and docs.

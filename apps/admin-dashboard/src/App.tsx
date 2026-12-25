@@ -20,6 +20,7 @@ import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { ExportColumnsPrompt } from '@/components/common/ExportColumnsPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
+import { SetupButton, useSetupFirst } from '@/components/setup/SetupButton';
 import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
 /**
@@ -47,6 +48,7 @@ export function App() {
   // Stopped by the platform, or ended unpaid: the closed-store page replaces the whole dashboard (owner 2026-12-14).
   const sub = useSubscription();
   const closed = sub.suspended ? 'suspended' : sub.ended ? (sub.trial ? 'trial' : 'ended') : null;
+  useSetupFirst(!closed);
   useDocumentTitle(closed ? (closed === 'suspended' ? 'المتجر موقوف' : 'الاشتراك') : currentMeta.title);
 
   if (closed)
@@ -74,6 +76,7 @@ export function App() {
             </PageNoticesHost>
           </PageFrame>
         </Suspense>
+        {activePage !== 'setup' && <SetupButton />}
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
       </SidebarInset>
