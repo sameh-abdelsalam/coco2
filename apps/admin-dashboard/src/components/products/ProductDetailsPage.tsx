@@ -9,6 +9,7 @@ import { AccordionFields, ConfirmDialog, DetailsTable, VariantTag } from '@/comp
 import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn } from '@/components/common/details-header';
 import { useCollection } from '@/lib/collection';
+import { settingsStore } from '@/lib/settings-store';
 import { deleteProducts, productsStore } from '@/lib/products-store';
 import { STOCK_STATUSES, STOCK_TEXT_COLOR, productStock, stockStatusOf } from '@/lib/products-data';
 import { reportFailure } from '@/lib/api/records';
@@ -28,6 +29,7 @@ const optionalMoney = (v?: number) => (v == null ? '-' : money(v));
 export function ProductDetailsPage({ productId }: { productId?: string }) {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
+  useCollection(settingsStore); // the low stock limit lives there: redraw when it changes
   const product = products.find((p) => p.id === productId);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
