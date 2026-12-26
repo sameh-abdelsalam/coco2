@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -65,13 +64,9 @@ func (s *Service) SweepCarts(ctx context.Context) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	var errs []error
-	for _, id := range list {
-		if err := s.sweepTenant(ctx, id, time.Now()); err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", id, err))
-		}
-	}
-	return errors.Join(errs...)
+	return errors.Join(db.EachStore(ctx, "carts store", list, func(ctx context.Context, tid uuid.UUID) error {
+		return s.sweepTenant(ctx, tid, time.Now())
+	})...)
 }
 
 // recoverySettings reads the store's setting, complete (defaults for what is missing).
