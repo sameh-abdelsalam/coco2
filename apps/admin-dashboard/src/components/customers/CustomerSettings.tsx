@@ -56,7 +56,7 @@ export function CustomerSettings() {
         title="العميل الجيد"
         description="ما نسبة الطلبات التي يستلمها العميل ليكون تقييمه «جيد»؟"
         value={`من ${was.goodRate ?? 70}%`}
-        example="عميل استلم 8 طلبات من 10 نسبته 80%، فيكون «جيد» إذا كان الرقم 70. وإذا كانت نسبته 60% يكون «خطر»."
+        example="إذا كانت أقل نسبة 70%: عميل استلم 8 طلبات من 10 نسبته 80% فتقييمه «جيد»، وعميل استلم 6 من 10 نسبته 60% فتقييمه «خطر»."
         affects="تقييم كل عميل، وما يلزم قبل تجهيز طلبه كما في الجدول. الطلب المرتجع يُحسب مستلمًا."
         section={flow('good', ['goodRate'])}
       >
@@ -80,7 +80,7 @@ export function CustomerSettings() {
         title="العميل الموثوق"
         description="متى يُؤكَّد طلب العميل تلقائيًا دون رسالة أو مكالمة؟"
         value={`من ${saved.confirmation.trustedRate ?? 85}% بعد ${was.minDeliveredForTrusted ?? 3} طلبات`}
-        example="مع 85% و3 طلبات: عميل استلم 3 طلبات من 3 يصبح موثوقًا، وعميل استلم طلبين فقط ينتظر الثالث."
+        example="إذا كانت أقل نسبة 85% وأقل عدد 3 طلبات: عميل استلم طلباته الثلاثة يصبح موثوقًا، وعميل استلم طلبين فقط لا يصبح موثوقًا قبل استلام الثالث."
         affects="تأكيد الطلب: طلب الموثوق يُؤكَّد تلقائيًا، إلا الطلب الكبير الذي يحتاج مكالمة."
         section={partsOf('trusted', { confirmation: ['trustedRate'], orderFlow: ['minDeliveredForTrusted'] })}
       >
@@ -103,7 +103,7 @@ export function CustomerSettings() {
         title="العميل كثير الرفض"
         description="بعد كم طلب مرفوض يصبح العميل خطرًا جدًا أو يُحظر؟"
         value={was.autoBlockRefusals ? `يُحظر بعد ${was.autoBlockRefusals} مرات` : 'الحظر التلقائي متوقف'}
-        example="مع 2 و3: عميل رفض طلبين هذا الشهر يصبح «خطر جدًا»، وإذا رفض الثالث يُحظر رقمه."
+        example="إذا كان «خطر جدًا» بعد رفض طلبين والحظر بعد 3: عميل رفض طلبين هذا الشهر يصبح «خطر جدًا»، وإذا رفض طلبًا ثالثًا يُحظر رقمه."
         affects="قبول الطلب: الرقم المحظور لا يستطيع الطلب من المتجر ما دام عدد طلباته المرفوضة ضمن الطلبات المحسوبة."
         section={flow('refusals', ['criticalRefusals30d', 'autoBlockRefusals'])}
       >
@@ -119,7 +119,7 @@ export function CustomerSettings() {
         title="الطلبات التي يُحسب منها التقييم"
         description="كم طلبًا سابقًا يدخل في نسبة الاستلام؟"
         value={`أحدث ${was.rateWindowOrders ?? 10} خلال ${countWords(was.rateWindowMonths ?? 12, 'month', true)}`}
-        example="مع 10 طلبات و12 شهرًا: رفض قديم من سنتين لا يُحسب، فيتحسن تقييم العميل مع الوقت."
+        example="إذا كان العدد 10 طلبات والمدة 12 شهرًا: طلب رفضه العميل قبل سنتين لا يُحسب عليه، فيتحسن تقييمه مع الوقت."
         affects="نسبة الاستلام، ومنها تقييم العميل الجيد والموثوق والخطر."
         section={flow('window', ['rateWindowOrders', 'rateWindowMonths'])}
       >

@@ -14,7 +14,7 @@ export function ServerSendingStep({ t, was, set, section, locked }: TrackingStep
       title="الإرسال من المنصة"
       description="هل تُرسل الأحداث من المنصة أيضًا، أم من متصفح العميل فقط؟"
       value={was.serverSide ? 'يعمل' : 'متوقف'}
-      example="عميل على هاتفه مانع إعلانات: متصفحه لا يرسل الشراء، فترسله المنصة."
+      example="عميل يستخدم مانع إعلانات: لا يستطيع متصفحه إبلاغ منصة الإعلانات بالشراء، فتبلغها كوكو أوردرز بدلًا منه."
       affects="كل ما يصل إلى منصات الإعلانات. عند الإيقاف لا تُرسل إشارات الطلبات، ولا يُحتسب الشراء إلا لحظة الطلب."
       section={section}
       locked={locked}
@@ -41,7 +41,7 @@ export function PurchaseMomentCard({ t, was, set, section, locked }: TrackingSte
       title="وقت احتساب الشراء"
       description="متى يُقال لمنصة الإعلانات إن الإعلان جاء بعملية شراء؟"
       value={PURCHASE_MOMENTS.find(([id]) => id === was.purchaseAt)?.[1] ?? ''}
-      example="100 طلب رُفض منها 30: عند اختيار التسليم يُحتسب 70 شراء فقط."
+      example="وصل 100 طلب ورفض العملاء استلام 30 منها: إذا كان الاحتساب عند التسليم تُحتسب 70 عملية شراء فقط، وإذا كان لحظة الطلب تُحتسب 100."
       affects="تقارير الشراء في منصات الإعلانات، ونوع العملاء الذين تبحث عنهم إعلاناتك."
       section={section}
       locked={locked}

@@ -106,7 +106,7 @@ export const RecoveryMessagesCard: React.FC = () => {
           title="تشغيل رسائل الاسترجاع"
           description="هل تُرسل رسالة واتساب للعميل الذي ترك سلته؟ ومتى تُعتبر السلة متروكة؟"
           value={saved.enabled ? `تعمل، بعد ${countWords(saved.abandonAfterMinutes, 'minute', true)}` : 'متوقفة'}
-          example="مع 15 دقيقة: عميل كتب رقمه ثم خرج دون إكمال الطلب، فتظهر سلته في الجدول بعد 15 دقيقة وتبدأ رسائلها."
+          example={`عميل كتب رقمه ثم خرج دون إكمال الطلب: بعد ${countWords(draft.abandonAfterMinutes, 'minute', true)} تظهر سلته في الجدول${draft.enabled ? '، ويبدأ حساب مواعيد رسائلها' : ''}.`}
           affects="كل السلات. تُسجل السلة في الجدول حتى لو كانت الرسائل متوقفة، وتتوقف الرسائل فور إكمال العميل طلبه."
           section={part('sending', ['enabled', 'abandonAfterMinutes'])}
           locked={locked}
@@ -133,7 +133,7 @@ export const RecoveryMessagesCard: React.FC = () => {
           title="الرسائل ومواعيدها"
           description="كم رسالة تُرسل؟ ومتى؟ وهل معها كود خصم؟"
           value={active ? `عدد الرسائل: ${active}` : 'لا توجد رسالة مفعّلة'}
-          example="الأولى بعد 30 دقيقة بدون خصم، والثانية بعد يوم (1440 دقيقة) مع خصم 5%، والثالثة بعد يومين مع خصم 10%."
+          example="الرسالة الأولى بعد 30 دقيقة بدون خصم، والثانية بعد يوم (1440 دقيقة) مع خصم 5%، والثالثة بعد يومين مع خصم 10%."
           affects="ما يصل للعميل وتكلفته: كل رسالة تسويق يدفع المتجر مقابلها إلى Meta. النص ثابت ومعتمد من Meta."
           section={part('messages', ['messages'])}
           locked={locked}
@@ -154,7 +154,7 @@ export const RecoveryMessagesCard: React.FC = () => {
           title="من تصله الرسائل"
           description="أي السلات والعملاء تستحق إرسال رسالة؟"
           value={saved.minCartValue ? `السلات من ${formatMoney(saved.minCartValue)}` : 'كل السلات'}
-          example="مع 200 ج.م و3 رسائل: سلة بقيمة 90 ج.م لا تُرسل لها رسالة، والعميل الذي ترك 5 سلات لا تصله أكثر من 3 رسائل في الأسبوع."
+          example="إذا كانت أقل قيمة للسلة 200 ج.م وأقصى عدد 3 رسائل في الأسبوع: سلة بقيمة 90 ج.م لا تُرسل لها رسالة، وعميل ترك 5 سلات لا تصله أكثر من 3 رسائل."
           affects="رسائل الاسترجاع فقط. السلة التي لا تُرسل لها رسالة تبقى ظاهرة في الجدول."
           section={part('who', ['minCartValue', 'weeklyLimit', 'skipLowRate', 'minDeliveryRate'])}
           locked={locked}

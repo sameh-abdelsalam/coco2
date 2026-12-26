@@ -19,7 +19,7 @@ export function ConversionSignalsCard({ t, was, set, section, locked }: Tracking
       title="إشارات الطلبات الحقيقية"
       description="ما الذي يُرسل إلى منصات الإعلانات بعد الطلب نفسه؟"
       value={`${SIGNALS.filter(([key]) => was[key]).length} من ${SIGNALS.length} تعمل`}
-      example="أكد العميل طلبه عبر واتساب: تصل إشارة «طلب مؤكد»، فيمكن توجيه الإعلان إلى من يشبهه."
+      example="عميل أكد طلبه على واتساب: تعرف منصة الإعلانات أن الطلب مؤكد، فيمكن عرض الإعلان لمن يشبهون هذا العميل."
       affects="منصات الإعلانات المربوطة فقط، وتحتاج إلى تشغيل «الإرسال من المنصة». الطلب نفسه لا يتغير."
       section={section}
       locked={locked}
@@ -44,7 +44,7 @@ export function StoreEventsCard({ t, was, set, section, locked }: TrackingStepPr
       title="أحداث المتجر"
       description="أي خطوات العميل داخل المتجر تُرسل إلى منصات الإعلانات؟"
       value={`${EVENT_SWITCHES.filter(([key]) => saved[key]).length} من ${EVENT_SWITCHES.length} تعمل`}
-      example="أضاف العميل منتجًا إلى السلة ولم يطلب: بحدث «إضافة إلى السلة» يمكن عرض إعلان له مرة أخرى."
+      example="عميل أضاف منتجًا إلى السلة ولم يطلب: تعرف منصة الإعلانات ذلك، فيمكن عرض إعلان المنتج له مرة أخرى."
       affects="ما تعرفه منصات الإعلانات عن زوار المتجر. الشراء لا يتوقف من هنا."
       section={section}
       locked={locked}

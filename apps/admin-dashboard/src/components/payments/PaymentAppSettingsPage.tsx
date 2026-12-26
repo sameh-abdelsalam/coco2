@@ -42,7 +42,7 @@ const CodSettings: React.FC<{ app: Integration }> = ({ app }) => {
           title="رسوم الدفع عند الاستلام"
           description="هل يُضاف مبلغ على الطلب إذا اختار العميل الدفع عند الاستلام؟"
           value={saved.extraFee ? formatMoney(Number(saved.extraFee)) : 'بدون رسوم'}
-          example="رسوم 10 ج.م تجعل طلب 500 ج.م يُحصّل 510 ج.م."
+          example="إذا كانت الرسوم 10 ج.م: طلب بقيمة 500 ج.م يدفع فيه العميل للمندوب 510 ج.م."
           affects="المبلغ الذي يدفعه العميل للمندوب في الطلبات الجديدة."
           section={step('fee', ['extraFee'], () => validateAmounts({ extraFee: draft.extraFee }))}
         >
@@ -56,7 +56,7 @@ const CodSettings: React.FC<{ app: Integration }> = ({ app }) => {
           title="أقصى قيمة للطلب"
           description="حتى أي قيمة يمكن للعميل اختيار الدفع عند الاستلام؟"
           value={saved.maxOrderValue ? `حتى ${formatMoney(Number(saved.maxOrderValue))}` : 'كل الطلبات'}
-          example="مع 3000 ج.م: طلب بقيمة 4500 ج.م لا يظهر له الدفع عند الاستلام، ويدفع العميل بطريقة أخرى."
+          example="إذا كانت أقصى قيمة 3000 ج.م: عميل طلبه بقيمة 4500 ج.م لا يظهر له الدفع عند الاستلام، ويختار طريقة أخرى."
           affects="طرق الدفع الظاهرة للعميل في صفحة إتمام الطلب."
           section={step('limit', ['maxOrderValue'], () => validateAmounts({ maxOrderValue: draft.maxOrderValue }))}
         >

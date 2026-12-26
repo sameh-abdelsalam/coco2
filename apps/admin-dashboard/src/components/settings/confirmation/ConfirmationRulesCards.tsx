@@ -61,7 +61,9 @@ export const ConfirmationRulesCards: React.FC<{
             ? `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، وإلغاء بعد ${countWords(was.autoCancelHours, 'hour', true)}`
             : `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، بدون إلغاء`
         }
-        example="مع 6 و48: طلب وصل الساعة 10 AM يظهر في «يحتاج إجراء» الساعة 4 PM، ويُلغى بعد يومين إذا بقي دون تأكيد."
+        example={`عميل وصلته رسالة التأكيد ولم يرد: بعد ${countWords(c.replyHours ?? 6, 'hour', true)} يظهر طلبه في «يحتاج إجراء»، ${
+          c.autoCancelHours ? `وبعد ${countWords(c.autoCancelHours, 'hour', true)} يُلغى الطلب إذا بقي دون تأكيد` : 'ويبقى الطلب كما هو ولا يُلغى تلقائيًا'
+        }.`}
         affects="الطلبات التي تنتظر رد العميل فقط. الطلب المؤكد لا يُلغى."
         section={section(
           'reply',
@@ -84,7 +86,7 @@ export const ConfirmationRulesCards: React.FC<{
         title="الطلبات التي تحتاج مكالمة"
         description="أي الطلبات لا تكفيها رسالة واتساب؟"
         value={callAbove ? `من ${formatMoney(callAbove)}` : 'العملاء الخطرون فقط'}
-        example="مع 1000 ج.م: طلب بقيمة 1500 ج.م يؤكده العميل على واتساب، ثم يظهر في «يحتاج إجراء» حتى يُتصل به."
+        example="إذا كان الطلب الكبير يبدأ من 1000 ج.م: طلب بقيمة 1500 ج.م يُؤكَّد بالطريقة المختارة للطلب الكبير، وطلب بقيمة 800 ج.م تكفيه رسالة واتساب."
         affects="تأكيد الطلب الكبير، حتى من العميل الموثوق، وطلبات العملاء بتقييم «خطر» و«خطر جدًا»."
         section={section('calls', ['callAbove', 'bigOrders', 'riskyCustomers'])}
       >
