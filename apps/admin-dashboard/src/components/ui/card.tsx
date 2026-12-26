@@ -46,7 +46,8 @@ export const Card: React.FC<{
             {Icon && <Icon className="w-4 h-4" strokeWidth={2} aria-hidden />}
           </span>
         )}
-        <div className="min-w-0">
+        {/* Takes the free width, so an icon that centres itself stays beside the title. */}
+        <div className="min-w-0 grow">
           <h2 className="text-sm sm:text-base font-bold text-[var(--c-text)]">{title}</h2>
           {description && <p className="text-xs text-[var(--c-text-2)] mt-0.5 leading-relaxed">{description}</p>}
         </div>

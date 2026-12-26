@@ -34,7 +34,8 @@ export async function readGoogleSheet(link: string): Promise<SheetRows> {
   const m = link.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);
   if (!m) throw new Error('الرابط ليس رابط Google Sheets.');
   const gid = link.match(/[#&?]gid=(\d+)/)?.[1] ?? '0';
-  const res = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gid}`);
-  if (!res.ok) throw new Error('تعذّر فتح الشيت. اجعل المشاركة «أي شخص لديه الرابط» ثم حاول مرة أخرى.');
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gid}`).catch(() => null);
+  // A sheet that is not shared sends the browser to Google's sign-in, which it refuses.
+  if (!res?.ok) throw new Error('تعذّر فتح الشيت. اجعل المشاركة «أي شخص لديه الرابط» وتأكد من الاتصال بالإنترنت، ثم حاول مرة أخرى.');
   return csvRecords(await res.text());
 }
