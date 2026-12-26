@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ChevronDown, Scale } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
 import { decimalDigits } from '@/components/common/form';
@@ -75,8 +76,10 @@ const ruleText = (v: CostPolicy) =>
 /** One "who pays" question as a row that opens on a tap (owner, 2026-12-01), closed at first with the chosen answer showing. */
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useOpenInView(open, box);
   return (
-    <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)]">
+    <div ref={box} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

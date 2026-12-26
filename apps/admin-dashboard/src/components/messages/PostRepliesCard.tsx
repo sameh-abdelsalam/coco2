@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
 import { Field, FormActions, chipCls, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
@@ -96,6 +97,8 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
       setSaving(false);
     }
   };
+  const box = useRef<HTMLDivElement>(null);
+  useOpenInView(open, box);
   const remove = async () => {
     try {
       await removePostRule(channelId, post.id);
@@ -107,7 +110,7 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
   };
 
   return (
-    <div className={cn('rounded-control border', open ? 'border-[var(--c-brand)]' : 'border-[var(--c-line)]')}>
+    <div ref={box} className={cn('rounded-control border', open ? 'border-[var(--c-brand)]' : 'border-[var(--c-line)]')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 p-3 text-start cursor-pointer">
         {post.picture ? (
           <img src={post.picture} alt="" className="w-12 h-12 rounded-control object-cover shrink-0" />

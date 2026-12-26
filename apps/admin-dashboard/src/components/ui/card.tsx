@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from 'cn';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { Collapse } from '@/components/ui/collapse';
 import { SmoothHeight } from '@/components/ui/smooth-height';
 
@@ -42,6 +43,8 @@ export const Card: React.FC<{
   onToggle?: () => void;
   children: React.ReactNode;
 }> = ({ icon: Icon, iconNode, title, description, aside, value, className, bodyClassName, containerRef, open, onToggle, children }) => {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useOpenInView(!!open, bodyRef, (body) => body.closest('section'));
   const head = (
     <>
       {/* On a phone only a wide `aside` (a record's buttons) goes to a line of its own. */}
@@ -98,7 +101,9 @@ export const Card: React.FC<{
       )}
       {onToggle ? (
         <Collapse open={!!open}>
-          <div className={cn('p-4 sm:p-5 space-y-4', bodyClassName)}>{children}</div>
+          <div ref={bodyRef} className={cn('p-4 sm:p-5 space-y-4', bodyClassName)}>
+            {children}
+          </div>
         </Collapse>
       ) : (
         <SmoothHeight className={cn('p-4 sm:p-5 space-y-4', bodyClassName)}>{children}</SmoothHeight>
