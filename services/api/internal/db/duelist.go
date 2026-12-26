@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,13 +12,14 @@ import (
 
 // DueList is the stores with work waiting for one worker job, so a pass costs nothing for the
 // others, however many there are. A trigger adds a store to Table (tenant_id, since) when its work is
-// written; Done takes it off. One goroutine uses a list.
+// written; Done takes it off. One pass at a time uses a list; Done may be called for several stores at once.
 type DueList struct {
 	Table string // "wa_outbox_due"
 	Has   string // SQL condition on the store $1: it has work waiting
 
 	cursor  uuid.UUID
 	resting time.Time
+	mu      sync.Mutex // again: Done runs for several stores at once
 	again   []cleared
 }
 
@@ -85,7 +87,9 @@ func (l *DueList) Stores(ctx context.Context, pool *pgxpool.Pool, limit int) ([]
 func (l *DueList) Done(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID, has string) error {
 	waits, err := l.list(ctx, pool, tid, has, `DELETE FROM `+l.Table+` WHERE tenant_id = $1`)
 	if err == nil && !waits {
+		l.mu.Lock()
 		l.again = append(l.again, cleared{tid, time.Now()})
+		l.mu.Unlock()
 	}
 	return err
 }

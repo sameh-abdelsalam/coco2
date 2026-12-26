@@ -54,12 +54,13 @@ type Worker struct {
 	// claimIdle: how long an event stays unacknowledged before this worker claims it back and
 	// tries again. Tests shrink it to recover an event in milliseconds.
 	claimIdle time.Duration
-	due       db.DueList // the stores with messages waiting (Deliver runs on one goroutine)
+	due       db.DueList    // the stores with messages waiting
+	turn      time.Duration // db.StoreTurn; tests shorten it
 }
 
 // NewWorker returns the WhatsApp worker.
 func NewWorker(pool *pgxpool.Pool, rdb *redis.Client, sender Sender, ordersStore *orders.Store, log *slog.Logger) *Worker {
-	return &Worker{pool: pool, rdb: rdb, sender: sender, orders: ordersStore, log: log, now: time.Now, claimIdle: time.Minute, due: db.DueList{Table: "wa_outbox_due",
+	return &Worker{pool: pool, rdb: rdb, sender: sender, orders: ordersStore, log: log, now: time.Now, claimIdle: time.Minute, turn: db.StoreTurn, due: db.DueList{Table: "wa_outbox_due",
 		Has: `EXISTS (SELECT 1 FROM whatsapp_outbox WHERE tenant_id = $1 AND status IN ('queued', 'handed'))`}}
 }
 
@@ -115,14 +116,13 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, tid := range tenants {
+	for _, err := range db.EachStore(ctx, "wa-deliver store", tenants, func(ctx context.Context, tid uuid.UUID) error {
 		if err := w.deliverStore(ctx, tid); err != nil {
-			w.log.Error("whatsapp delivery failed", "tenant", tid, "error", err)
-			continue
+			return err
 		}
-		if err := w.due.Done(ctx, w.pool, tid, w.due.Has); err != nil {
-			w.log.Error("whatsapp due list", "tenant", tid, "error", err)
-		}
+		return w.due.Done(ctx, w.pool, tid, w.due.Has)
+	}) {
+		w.log.Error("whatsapp delivery failed", "error", err)
 	}
 	return nil
 }
@@ -504,7 +504,15 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		return official, err
 	}
 	defer logChanged(tid, len(batch))
-	for _, m := range batch {
+	began := time.Now()
+	for i, m := range batch {
+		if time.Since(began) > w.turn {
+			ids := make([]string, 0, len(batch)-i)
+			for _, left := range batch[i:] {
+				ids = append(ids, left.id)
+			}
+			return true, w.putBack(ctx, tid, ids)
+		}
 		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
 		if m.tries > officialTries {
 			// The last passing reason (such as a template still in review) says why, not a guess.
@@ -547,4 +555,13 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		}
 	}
 	return true, nil
+}
+
+// putBack returns the messages the store's turn did not reach to the line, as if never taken.
+func (w *Worker) putBack(ctx context.Context, tid uuid.UUID, ids []string) error {
+	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL, attempts = attempts - 1
+			WHERE tenant_id = $1 AND id = ANY($2::uuid[]) AND status = 'handed'`, tid, ids)
+		return err
+	})
 }

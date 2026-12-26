@@ -46,16 +46,7 @@ func (p *Poller) RunOnce(ctx context.Context) error {
 	}
 	// One store's failure never stops the others, and it is reported, not swallowed: the worker
 	// logs it, so a store whose shipments stopped updating is visible.
-	var errs []error
-	for _, tid := range tenants {
-		if err := p.pollTenant(ctx, tid); err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
-			errs = append(errs, err)
-		}
-	}
-	return errors.Join(errs...)
+	return errors.Join(db.EachStore(ctx, "carriers store", tenants, p.pollTenant)...)
 }
 
 type openShipment struct {
@@ -114,6 +105,10 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		cancel()
 		if err != nil {
 			p.h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			if errors.Is(err, context.DeadlineExceeded) {
+				a.err = err // the company does not answer: its other shipments wait for the next pass
+				accounts[s.carrier] = a
+			}
 			continue
 		}
 		if !a.ok {

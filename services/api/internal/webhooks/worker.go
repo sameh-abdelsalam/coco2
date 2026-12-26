@@ -29,10 +29,11 @@ type Worker struct {
 	// checkURL refuses addresses CoCo Orders will not call (CheckURL); tests replace it to reach a local server.
 	checkURL func(string) error
 	due      db.DueList
+	turn     time.Duration // db.StoreTurn; tests shorten it
 }
 
 func NewWorker(pool *pgxpool.Pool, sealer *Sealer) *Worker {
-	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL,
+	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL, turn: db.StoreTurn,
 		due: db.DueList{Table: "webhooks_due", Has: `EXISTS (SELECT 1 FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id = d.endpoint_id
 			WHERE d.tenant_id = $1 AND d.status = 'pending' AND e.active)`},
 		client: &http.Client{Transport: PublicTransport(), Timeout: 15 * time.Second,
@@ -63,13 +64,9 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var errs []error
-	for _, tid := range tenants {
-		if err := errors.Join(w.runTenant(ctx, tid, time.Now()), w.due.Done(ctx, w.pool, tid, w.due.Has)); err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", tid, err))
-		}
-	}
-	return errors.Join(errs...)
+	return errors.Join(db.EachStore(ctx, "webhooks store", tenants, func(ctx context.Context, tid uuid.UUID) error {
+		return errors.Join(w.runTenant(ctx, tid, time.Now()), w.due.Done(ctx, w.pool, tid, w.due.Has))
+	})...)
 }
 
 func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) error {
@@ -113,7 +110,11 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	if len(list) > 0 {
 		defer events.Publish(tid, "webhooks.changed", nil) // the open log shows the answers
 	}
-	for _, d := range list {
+	began := time.Now()
+	for i, d := range list {
+		if time.Since(began) > w.turn {
+			return w.putBack(ctx, tid, list[i:])
+		}
 		// Each delivery is signed and recorded at its own time: the batch can take minutes,
 		// and a signature stamped at the batch start is already old when the tail is sent
 		// (receivers refuse old signatures), with its backoff already past.
@@ -124,6 +125,18 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		}
 	}
 	return nil
+}
+
+// putBack ends the claim of the deliveries the store's turn did not reach: they are due again at once.
+func (w *Worker) putBack(ctx context.Context, tid uuid.UUID, left []due) error {
+	ids := make([]uuid.UUID, len(left))
+	for i, d := range left {
+		ids[i] = d.id
+	}
+	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND status = 'pending'`, tid, ids)
+		return err
+	})
 }
 
 // Send makes one signed call; a 2xx answer is a success.

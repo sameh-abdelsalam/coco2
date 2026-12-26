@@ -57,18 +57,14 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var errs []error
-	for _, tid := range tenants {
+	return errors.Join(db.EachStore(ctx, "ads store", tenants, func(ctx context.Context, tid uuid.UUID) error {
 		sends, err := w.runTenant(ctx, tid, time.Now())
 		has := w.due.Has
 		if err == nil && !sends {
 			has = eventsWaiting // no platform is on: its orders queue nothing
 		}
-		if err := errors.Join(err, w.due.Done(ctx, w.pool, tid, has)); err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", tid, err))
-		}
-	}
-	return errors.Join(errs...)
+		return errors.Join(err, w.due.Done(ctx, w.pool, tid, has))
+	})...)
 }
 
 type queued struct {
@@ -141,7 +137,11 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) (s
 		return sends, err
 	}
 	defer events.Publish(tid, "ads.changed", nil) // the open log shows the answers
-	for _, q := range due {
+	began := time.Now()
+	for i, q := range due {
+		if time.Since(began) > db.StoreTurn {
+			return sends, w.putBack(ctx, tid, due[i:])
+		}
 		if !cfg.SendsFromServer(q.platform) {
 			// Switched off (or the token was removed) after queueing is not a refusal: the event
 			// waits and goes out when the merchant turns it back on. Only an event too old for
@@ -167,6 +167,18 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) (s
 		}
 	}
 	return sends, nil
+}
+
+// putBack ends the claim of the events the store's turn did not reach: they are due again at once.
+func (w *Worker) putBack(ctx context.Context, tid uuid.UUID, left []queued) error {
+	ids := make([]uuid.UUID, len(left))
+	for i, q := range left {
+		ids[i] = q.id
+	}
+	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND status = 'pending'`, tid, ids)
+		return err
+	})
 }
 
 // failMsg is the reason saved on an event, capped so one long platform answer cannot fill the log.
