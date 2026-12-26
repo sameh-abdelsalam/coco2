@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/captcha"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/fairshare"
@@ -255,6 +256,21 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, c)
 }
 
+// checkoutWait is how long an order waits for its store's turn: well under the 30 s the page waits.
+var checkoutWait = 12 * time.Second // tests shorten it
+
+// orderTurn waits for one of the store's places; nil: none came free and the page was told to come back.
+func (h *Handler) orderTurn(w http.ResponseWriter, r *http.Request, tid uuid.UUID) (leave func()) {
+	ctx, cancel := context.WithTimeout(r.Context(), checkoutWait)
+	defer cancel()
+	leave, err := h.share.Take(ctx, tid)
+	if err != nil {
+		db.Busy(w, r)
+		return nil
+	}
+	return leave
+}
+
 func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	id, ok := cartID(w, r)
 	if !ok {
@@ -265,15 +281,16 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	// Before the puzzle and the tries are counted: a busy answer ran nothing, and the page sends it again.
+	leave := h.orderTurn(w, r, storekeys.TenantID(r))
+	if leave == nil {
+		return
+	}
+	defer leave()
 	in.Check = h.buyerCheck(r, id, in.Check)
 	if !h.checkoutAllowed(w, r, id, &in) {
 		return
 	}
-	leave, err := h.share.Take(r.Context(), storekeys.TenantID(r))
-	if err != nil {
-		return // the buyer left
-	}
-	defer leave()
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
 	if errors.Is(err, orders.ErrTooManyTries) {
 		h.tooMany(w, r, id, in, time.Hour)
