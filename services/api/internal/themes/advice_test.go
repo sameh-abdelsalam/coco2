@@ -27,12 +27,20 @@ func TestAdviseNamesEachMistake(t *testing.T) {
 		}
 	}
 	// A later rule fixes an unreadable color, as it does in the browser.
-	d.Style += `:root{--coco-text:#111;--coco-surface-2:#fff;--coco-muted:#555}`
+	d.Style += `:root{--coco-text:#111;--coco-surface-2:#fff;--coco-muted:#555;--coco-danger:#b91c1c;--coco-warn:#92400e}`
 	if out := strings.Join(Advise(d, nil, "https://s.shop", nil), "\n"); strings.Contains(out, "صعب القراءة") {
 		t.Errorf("a fixed color is still reported:\n%s", out)
 	}
 	if n := strings.Count(out, "فارغ أو #"); n != 1 {
 		t.Errorf("dead link lines: %d", n)
+	}
+}
+
+// A mistake in the footer is one line naming the pages, not a line for each.
+func TestAdviseGroupsPages(t *testing.T) {
+	out := Advise(Design{}, map[string]string{"cart": `<a href="/gone">x</a><a href="/gone">y</a>`, "track": `<a href="/gone">x</a>`}, "https://s.shop", nil)
+	if n := strings.Count(strings.Join(out, "\n"), "/gone"); n != 1 || !strings.HasPrefix(out[0], "cart, track: ") {
+		t.Fatalf("%d lines: %v", n, out)
 	}
 }
 

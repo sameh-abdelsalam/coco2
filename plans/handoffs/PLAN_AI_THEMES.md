@@ -12,12 +12,13 @@ Owner: «راجع واختبر كل شئ وطور نظام الثيمات بال
 
 ## Stages
 
-- [ ] 1. Data: category, products and search pages carry their own products with `pagination` and sorting; `related` from the whole category; `data-coco-cart-count`; the starter theme uses them.
-- [ ] 2. Advice: every `save_design` answers with what is wrong in the rendered pages; guide corrected.
-- [ ] 3. End-to-end test: connect, save, preview, publish, browse pages, order, go back; docs.
+- [x] 1. Data: category, products and search pages carry their own products with `pagination` and sorting; `related` from the whole category; `data-coco-cart-count`; the starter theme uses them.
+- [x] 2. Advice: every `save_design` answers with what is wrong in the rendered pages; guide corrected.
+- [x] 3. End-to-end test: connect, save, preview, publish, browse pages, order, go back; docs.
 - [ ] 4. Settings the merchant changes without the AI (colors, texts, pictures) from the dashboard. New screens: agree the design with the owner first.
 
 ## Progress log
 
 - 2026-12-26: code read, plan written.
 - 2026-12-26: stages 1 to 3 written on `feat/ai-themes` in one pull request (the end-to-end test covers all three); review and CI next.
+- 2026-12-26: stages 1 to 3 live (PR 267, dafef3c4). Tried on staging with a wood shop theme on a phone size; found and fixed on `fix/ai-themes-trial`: order tracking ignored the theme colors, red and amber texts unreadable on a light theme, repeated advice lines, small category links.

@@ -174,14 +174,14 @@ var Starter = Design{
   {% if pagination.pages > 1 %}<nav class="pager" aria-label="صفحات المنتجات">{% if pagination.prev_url != "" %}<a href="{{ pagination.prev_url }}">السابق</a>{% endif %}<span>{{ pagination.page }} من {{ pagination.pages }}</span>{% if pagination.next_url != "" %}<a href="{{ pagination.next_url }}">التالي</a>{% endif %}</nav>{% endif %}
 </section>`,
 
-		"cart":      `<section class="container block"><h1 class="block__title">السلة</h1><div data-coco-cart></div></section>`,
-		"checkout":  `<section class="container block"><h1 class="block__title">إتمام الطلب</h1><div data-coco-checkout></div></section>`,
-		"track":     `<section class="container block"><h1 class="block__title">تتبع طلبك</h1><div data-coco-track></div></section>`,
+		"cart":      `<section class="container block"><div data-coco-cart></div></section>`,
+		"checkout":  `<section class="container block"><div data-coco-checkout></div></section>`,
+		"track":     `<section class="container block"><div data-coco-track></div></section>`,
 		"not_found": `<section class="container block empty"><h1>الصفحة غير موجودة</h1><a class="btn" href="{{ links.home }}">العودة للرئيسية</a></section>`,
 	},
 	ThemeData: map[string]any{},
 	Style: `:root{--bg:#fff;--text:#1d1d1f;--muted:#6b6b6b;--line:#e6e6e6;--accent:#0b7a44;--accent-ink:#fff;--radius:10px;--space:8px;
---coco-text:#1d1d1f;--coco-text-2:#333;--coco-muted:#6b6b6b;--coco-faint:#8a8a8a;--coco-accent:#0b7a44;--coco-accent-hover:#08603a;--coco-accent-ink:#fff;--coco-surface:#f6f6f6;--coco-surface-2:#fff;--coco-line:#e6e6e6;--coco-line-soft:#f0f0f0;--coco-line-strong:#c8c8c8;--coco-soft:#f4f4f4;--coco-soft-2:#ececec;--coco-soft-3:#e2e2e2;--coco-radius:10px}
+--coco-text:#1d1d1f;--coco-text-2:#333;--coco-muted:#6b6b6b;--coco-faint:#6b6b6b;--coco-accent:#0b7a44;--coco-accent-hover:#08603a;--coco-accent-ink:#fff;--coco-surface:#f6f6f6;--coco-surface-2:#fff;--coco-line:#e6e6e6;--coco-line-soft:#f0f0f0;--coco-line-strong:#c8c8c8;--coco-soft:#f4f4f4;--coco-soft-2:#ececec;--coco-soft-3:#e2e2e2;--coco-danger:#b91c1c;--coco-warn:#92400e;--coco-radius:10px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.6}
 img{max-width:100%;display:block}
@@ -201,7 +201,8 @@ a{color:inherit;text-decoration:none}
 .cart-count{position:absolute;inset-block-start:2px;inset-inline-end:2px;min-width:18px;padding-inline:4px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;line-height:18px;text-align:center}
 .cart-count[data-empty]{display:none}
 .icon-btn:hover{background:#f4f4f4}
-.cats{display:flex;gap:calc(var(--space)*2.5);overflow-x:auto;padding-block:var(--space);font-size:15px;white-space:nowrap}
+.cats{display:flex;gap:calc(var(--space)*2.5);overflow-x:auto;font-size:15px;white-space:nowrap}
+.cats a{display:inline-flex;align-items:center;min-height:44px}
 .cats a:hover{color:var(--accent)}
 .hero{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
 .hero__slide{flex:0 0 100%;scroll-snap-align:start}
@@ -235,7 +236,7 @@ a{color:inherit;text-decoration:none}
 .chips a[data-active]{border-color:var(--accent);color:var(--accent)}
 .pager{display:flex;justify-content:center;align-items:center;gap:calc(var(--space)*2);padding-block:calc(var(--space)*4)}
 .pager a{display:inline-flex;align-items:center;min-height:44px;padding-inline:calc(var(--space)*2.5);border:1px solid var(--line);border-radius:var(--radius)}
-.chips a{border:1px solid var(--line);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.chips a{border:1px solid var(--line);border-radius:999px;display:inline-flex;align-items:center;min-height:44px;padding-inline:14px;white-space:nowrap}
 .product{display:grid;gap:calc(var(--space)*4);padding-block:calc(var(--space)*4)}
 @media (min-width:900px){.product{grid-template-columns:1.1fr 1fr}}
 .product__gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--radius)}

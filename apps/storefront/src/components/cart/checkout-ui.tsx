@@ -39,7 +39,7 @@ export const StepActions: React.FC<{ onBack?: () => void; backLabel?: string; ch
 
 export const FieldError: React.FC<{ id: string; message?: string }> = ({ id, message }) =>
   message ? (
-    <p id={id} role="alert" className="text-xs text-red-400 mt-1.5">
+    <p id={id} role="alert" className="text-xs text-(--coco-danger) mt-1.5">
       {message}
     </p>
   ) : null;

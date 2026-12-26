@@ -90,7 +90,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
               }`}
             >
               <span>{val}</span>
-              {isDisabled && <span className="text-[10px] mr-1 text-red-400 font-normal">(نفد)</span>}
+              {isDisabled && <span className="text-[10px] mr-1 text-(--coco-danger) font-normal">(نفد)</span>}
             </button>
           );
         })}
@@ -110,7 +110,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
       <div data-coco-part="form-price" className="flex items-baseline gap-3">
         <span className="text-3xl sm:text-4xl font-extrabold text-(--coco-accent)">{labels.price}</span>
         {labels.oldPrice && <span className="text-lg text-(--coco-faint) line-through font-medium">{labels.oldPrice}</span>}
-        {labels.discount && <span className="text-xs px-2.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold border border-red-500/30">وفر {labels.discount}</span>}
+        {labels.discount && <span className="text-xs px-2.5 py-0.5 rounded bg-red-500/20 text-(--coco-danger) font-bold border border-red-500/30">وفر {labels.discount}</span>}
       </div>
 
       {/* Variant choices: main names, then the sub names of the picked main */}
@@ -125,7 +125,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
       {!buyable && (
         <div
           data-coco-part="form-stock"
-          className="p-3.5 rounded-(--coco-radius) bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-semibold flex items-center gap-2.5"
+          className="p-3.5 rounded-(--coco-radius) bg-red-500/10 border border-red-500/30 text-(--coco-danger) text-xs font-semibold flex items-center gap-2.5"
         >
           <div className="w-2 h-2 rounded-full bg-red-500" />
           <span>{choice.showChoices ? 'عفواً! هذا الاختيار نفد من المخزون وغير متاح للشراء حالياً' : 'عفواً! هذا المنتج نفد من المخزون وغير متاح للشراء حالياً'}</span>

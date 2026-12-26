@@ -24,7 +24,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
       <StepHead title="منتجات السلة" text="راجع المنتجات والكميات قبل المتابعة." />
 
       {cart.problems.products && (
-        <div role="alert" className="p-3 rounded-(--coco-radius) bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm flex items-center gap-2">
+        <div role="alert" className="p-3 rounded-(--coco-radius) bg-amber-500/10 border border-amber-500/30 text-(--coco-warn) text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{cart.problems.products}</span>
         </div>
@@ -54,7 +54,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
                     {item.name}
                   </button>
                   {item.variantName && <span className="block text-xs text-(--coco-muted) mt-0.5">{item.variantName}</span>}
-                  {item.availability === 'sold_out' && <span className="block text-xs text-red-400 font-medium mt-0.5">نفدت الكمية</span>}
+                  {item.availability === 'sold_out' && <span className="block text-xs text-(--coco-danger) font-medium mt-0.5">نفدت الكمية</span>}
                 </div>
                 <div className="text-left shrink-0">
                   <span className="block text-sm sm:text-base font-bold text-(--coco-text)">{formatEGP(item.unitPrice * item.quantity)}</span>
@@ -91,7 +91,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
                   onClick={() => checkout.removeItem(idx)}
                   disabled={busy}
                   aria-label={`حذف ${item.name} من السلة`}
-                  className="min-h-10 px-2 flex items-center gap-1.5 text-xs text-(--coco-muted) hover:text-red-400 transition-colors cursor-pointer disabled:opacity-40"
+                  className="min-h-10 px-2 flex items-center gap-1.5 text-xs text-(--coco-muted) hover:text-(--coco-danger) transition-colors cursor-pointer disabled:opacity-40"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>حذف</span>

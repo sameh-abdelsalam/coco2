@@ -33,20 +33,29 @@ const phoneWidth = 360
 
 // formDefaults are the order form's own colors (apps/storefront/src/index.css), dark.
 var formDefaults = map[string]string{"--coco-text": "#fff", "--coco-muted": "#a3a3a3", "--coco-accent": "#d8f946", "--coco-accent-ink": "#000",
-	"--coco-surface": "#18181a", "--coco-surface-2": "#121214"}
+	"--coco-surface": "#18181a", "--coco-surface-2": "#121214", "--coco-danger": "#ff6467", "--coco-warn": "#ffd230"}
 
 // formPairs are the texts of the order form over what they sit on.
-var formPairs = [][2]string{{"--coco-text", "--coco-surface"}, {"--coco-text", "--coco-surface-2"}, {"--coco-muted", "--coco-surface"}, {"--coco-accent-ink", "--coco-accent"}}
+var formPairs = [][2]string{{"--coco-text", "--coco-surface"}, {"--coco-text", "--coco-surface-2"}, {"--coco-muted", "--coco-surface"}, {"--coco-accent-ink", "--coco-accent"},
+	{"--coco-danger", "--coco-surface"}, {"--coco-warn", "--coco-surface"}}
 
 // Advise reads d and its rendered pages (page name to the HTML customers get). storeURL is the
 // store's address and own its own pages by name: true when customers can open the page now.
 func Advise(d Design, pages map[string]string, storeURL string, own map[string]bool) []string {
 	out := []string{}
-	seen := map[string]bool{}
+	seen := map[string]int{} // a mistake to its place in out
 	add := func(format string, a ...any) {
-		if s := fmt.Sprintf(format, a...); !seen[s] {
-			seen[s] = true
+		s := fmt.Sprintf(format, a...)
+		where, what, _ := strings.Cut(s, ": ")
+		at, ok := seen[what]
+		if !ok {
+			seen[what] = len(out)
 			out = append(out, s)
+			return
+		}
+		// The same mistake on several pages (a link in the footer) is one line that names them all.
+		if pages, _, _ := strings.Cut(out[at], ": "); !strings.Contains(", "+pages+",", ", "+where+",") {
+			out[at] = pages + ", " + where + ": " + what
 		}
 	}
 	for _, page := range FullPages {
