@@ -311,9 +311,9 @@ func (s *Server) advice(ctx context.Context, tid uuid.UUID, d themes.Design) []s
 	if err != nil {
 		return nil
 	}
-	own := make([]string, 0, len(list))
+	own := map[string]bool{}
 	for _, l := range list {
-		own = append(own, l.Slug)
+		own[l.Slug] = l.Published
 	}
 	return themes.Advise(d, pages, s.designs.StoreLink(ctx, tid, s.storeHost), own)
 }

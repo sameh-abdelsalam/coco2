@@ -39,8 +39,8 @@ var formDefaults = map[string]string{"--coco-text": "#fff", "--coco-muted": "#a3
 var formPairs = [][2]string{{"--coco-text", "--coco-surface"}, {"--coco-text", "--coco-surface-2"}, {"--coco-muted", "--coco-surface"}, {"--coco-accent-ink", "--coco-accent"}}
 
 // Advise reads d and its rendered pages (page name to the HTML customers get). storeURL is the
-// store's address and own its own pages' names.
-func Advise(d Design, pages map[string]string, storeURL string, own []string) []string {
+// store's address and own its own pages by name: true when customers can open the page now.
+func Advise(d Design, pages map[string]string, storeURL string, own map[string]bool) []string {
 	out := []string{}
 	seen := map[string]bool{}
 	add := func(format string, a ...any) {
@@ -58,13 +58,9 @@ func Advise(d Design, pages map[string]string, storeURL string, own []string) []
 			add("%s: لا توجد روابط صفحات، فلا يصل الزبون لما بعد أول 24 منتجًا. ضع pagination.prev_url وpagination.next_url.", page)
 		}
 	}
-	ownPages := map[string]bool{}
-	for _, slug := range own {
-		ownPages[slug] = true
-	}
 	for _, page := range StorePages {
 		if src, ok := pages[page]; ok {
-			adviseHTML(page, src, storeURL, ownPages, add)
+			adviseHTML(page, src, storeURL, own, add)
 		}
 	}
 	adviseCSS(d.Style, add)
@@ -86,9 +82,10 @@ func adviseHTML(page, src, storeURL string, own map[string]bool, add func(string
 			continue
 		}
 		t := z.Token()
-		at := map[string]string{}
+		at, action := map[string]string{}, false
 		for _, a := range t.Attr {
 			at[a.Key] = strings.TrimSpace(a.Val)
+			action = action || strings.HasPrefix(a.Key, "data-coco-")
 		}
 		if at["id"] != "" {
 			ids[at["id"]] = true
@@ -106,11 +103,25 @@ func adviseHTML(page, src, storeURL string, own map[string]bool, add func(string
 		case "a":
 			href, ok := at["href"]
 			switch {
+			case action || (!ok && at["id"] != ""): // the platform runs it, or it is only a place to jump to
 			case !ok || href == "" || href == "#":
 				add("%s: رابط لا يفتح شيئًا (href فارغ أو #).", page)
 			case strings.HasPrefix(href, "#"):
-				anchors = append(anchors, href[1:])
-			case !storeLink(href, storeURL, own):
+				name := href[1:]
+				if plain, err := url.PathUnescape(name); err == nil {
+					name = plain // the cleaner writes Arabic names percent-encoded
+				}
+				anchors = append(anchors, name)
+			default:
+				ok, slug := storeLink(href, storeURL)
+				published, exists := own[slug]
+				if ok || published {
+					continue
+				}
+				if exists {
+					add("%s: الرابط %s لصفحة غير منشورة، فلا يفتحها الزبون. انشرها بـ publish_page عند موافقة التاجر على النشر.", page, href)
+					continue
+				}
 				add("%s: الرابط %s لا يفتح صفحة في المتجر. استخدم links وurl الخاص بالمنتج أو القسم، أو أنشئ الصفحة بـ save_page.", page, href)
 			}
 		}
@@ -125,35 +136,37 @@ func adviseHTML(page, src, storeURL string, own map[string]bool, add func(string
 	}
 }
 
-// storeLink says whether href opens something: an outside address, or a page this store has.
-func storeLink(href, storeURL string, own map[string]bool) bool {
+// storeLink says whether href opens something: an outside address, or one of the platform's store
+// pages. When it does not, slug is the own page it would open, if any.
+func storeLink(href, storeURL string) (ok bool, slug string) {
 	u, err := url.Parse(href)
 	if err != nil {
-		return false
+		return false, ""
 	}
 	if u.IsAbs() || u.Host != "" {
 		base, err := url.Parse(storeURL)
 		if err != nil || base.Host == "" || !strings.EqualFold(u.Host, base.Host) {
-			return true
+			return true, ""
 		}
 		u.Path = strings.TrimPrefix(u.Path, strings.TrimSuffix(base.Path, "/"))
 	} else if u.Path != "" && !strings.HasPrefix(u.Path, "/") {
-		return false // relative to the open page: right on one page, wrong on the next
+		return false, "" // relative to the open page: right on one page, wrong on the next
 	}
 	first, rest, _ := strings.Cut(strings.Trim(u.Path, "/"), "/")
 	if first == "category" || first == "product" {
-		return rest != ""
+		return rest != "", ""
 	}
-	return rest == "" && (storeRoutes[first] || own[first])
+	if rest != "" {
+		return false, ""
+	}
+	return storeRoutes[first], first
 }
 
 func adviseCSS(css string, add func(string, ...any)) {
-	css = cssComment.ReplaceAllString(css, "")
+	css = outsideAtRules(cssComment.ReplaceAllString(css, ""))
 	vars := map[string]string{}
 	for _, m := range formVar.FindAllStringSubmatch(css, -1) {
-		if _, ok := vars[m[1]]; !ok {
-			vars[m[1]] = strings.TrimSpace(m[2])
-		}
+		vars[m[1]] = strings.TrimSpace(m[2]) // the last one wins, as in the browser
 	}
 	missing := []string{}
 	for _, f := range formStyle {
@@ -177,7 +190,7 @@ func adviseCSS(css string, add func(string, ...any)) {
 			add("style: %s فوق %s صعب القراءة في فورم الطلب (التباين %.1f والمطلوب 4.5).", p[0], p[1], c)
 		}
 	}
-	for _, m := range fixedWidth.FindAllStringSubmatch(outsideAtRules(css), -1) {
+	for _, m := range fixedWidth.FindAllStringSubmatch(css, -1) {
 		if n, _ := strconv.Atoi(m[1]); n > phoneWidth {
 			add("style: عرض ثابت %dpx أكبر من شاشة الهاتف. استخدم max-width أو ضعه داخل @media (min-width).", n)
 		}

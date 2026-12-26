@@ -143,6 +143,8 @@ type ProductQuery struct {
 	Limit    int
 	// all returns every product in one page (the product feed); never set from a request.
 	all bool
+	// categoryName is one category by its exact name (theme pages); never set from a request.
+	categoryName string
 }
 
 // ProductPage is one page of products with the total count.
@@ -188,7 +190,7 @@ const maxPage = 500
 
 func listProducts(products []catalog.Product, categories []catalog.Category, q ProductQuery) ProductPage {
 	hidden := hiddenCategoryNames(categories)
-	catName := ""
+	catName := q.categoryName
 	if q.Category != "" {
 		for _, c := range categories {
 			if c.Slug == q.Category || c.Name == q.Category || c.ID == q.Category {

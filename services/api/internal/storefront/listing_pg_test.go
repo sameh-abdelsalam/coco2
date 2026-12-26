@@ -35,6 +35,11 @@ func TestThemeListsReachEveryProduct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Another category named like the old one's address must not take its place.
+	twin, err := cat.CreateCategory(ctx, tid, catalog.Category{Name: "old", Slug: "old-2", Status: "published"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	add := func(name, category string) {
 		if _, err := cat.CreateProduct(ctx, tid, catalog.Product{Name: name, Code: uuid.NewString()[:12], Category: category, Status: "published",
 			Variants: []catalog.ProductVariant{{Name: "أساسي", Price: 100, Stock: 5}}}); err != nil {
@@ -43,6 +48,7 @@ func TestThemeListsReachEveryProduct(t *testing.T) {
 	}
 	add("OLD-1", old.Name)
 	add("OLD-2", old.Name)
+	add("TWIN", twin.Name)
 	for i := range 60 {
 		add(fmt.Sprintf("NEW-%02d", i), catalog.Uncategorized)
 	}
@@ -60,13 +66,13 @@ func TestThemeListsReachEveryProduct(t *testing.T) {
 		}
 		return out
 	}
-	if out := render(themes.Ask{Page: "category", Ref: "old"}); !strings.Contains(out, "[OLD-1]") || !strings.Contains(out, "[OLD-2]") || strings.Contains(out, "NEW-") || !strings.Contains(out, "1/1/2") {
+	if out := render(themes.Ask{Page: "category", Ref: "old", Q: "NEW"}); !strings.Contains(out, "[OLD-1]") || !strings.Contains(out, "[OLD-2]") || strings.Contains(out, "NEW-") || strings.Contains(out, "TWIN") || !strings.Contains(out, "1/1/2") {
 		t.Fatalf("category: %s", out)
 	}
-	if out := render(themes.Ask{Page: "products"}); strings.Count(out, "[") != 24 || !strings.Contains(out, "1/3/62") {
+	if out := render(themes.Ask{Page: "products"}); strings.Count(out, "[") != 24 || !strings.Contains(out, "1/3/63") {
 		t.Fatalf("first page: %s", out)
 	}
-	if out := render(themes.Ask{Page: "products", PageNo: 99}); strings.Count(out, "[") != 14 || !strings.Contains(out, "3/3/62") {
+	if out := render(themes.Ask{Page: "products", PageNo: 99}); strings.Count(out, "[") != 15 || !strings.Contains(out, "3/3/63") {
 		t.Fatalf("past the end: %s", out)
 	}
 	if out := render(themes.Ask{Page: "search", Q: "NEW", PageNo: 2}); strings.Count(out, "[") != 24 || !strings.Contains(out, "2/3/60") {

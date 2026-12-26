@@ -50,7 +50,7 @@ func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Desi
 		category, _ := p["category"].(string)
 		b["related"] = []any{}
 		if category != "" {
-			list, _, err := s.themeList(ctx, tid, b, ProductQuery{Category: html.UnescapeString(category), Limit: 9})
+			list, _, err := s.themeList(ctx, tid, b, ProductQuery{categoryName: html.UnescapeString(category), Limit: 9})
 			if err != nil {
 				return nil, false, err
 			}
@@ -63,7 +63,8 @@ func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Desi
 			if c, ok := it.(map[string]any); ok && (c["id"] == themes.Esc(ref) || c["slug"] == themes.Esc(ref)) {
 				b["category"] = c
 				path, _ := c["url"].(string)
-				err := s.listPage(ctx, tid, b, "products", path, ProductQuery{Category: ref}, a)
+				name, _ := c["name"].(string)
+				err := s.listPage(ctx, tid, b, "products", path, ProductQuery{categoryName: html.UnescapeString(name)}, a)
 				return b, true, err
 			}
 		}
@@ -112,7 +113,7 @@ func (s *Service) listPage(ctx context.Context, tid uuid.UUID, b map[string]any,
 		return err
 	}
 	b[key] = list
-	b["pagination"] = themes.Pagination(path, a.Q, a.Sort, found.Page, found.Limit, found.Total)
+	b["pagination"] = themes.Pagination(path, q.Search, a.Sort, found.Page, found.Limit, found.Total)
 	return nil
 }
 

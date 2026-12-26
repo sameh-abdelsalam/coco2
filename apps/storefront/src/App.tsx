@@ -234,7 +234,7 @@ export default function App() {
               key={`${viewMode}:${refId || ''}:${searchQuery}:${listQuery}`}
               page={THEME_PAGES[viewMode] || 'not_found'}
               refId={refId || ''}
-              query={searchQuery}
+              query={viewMode === 'search' ? searchQuery : ''}
               listQuery={listQuery}
               orderNumber={currentOrderId || ''}
               onBuiltIn={setBuiltIn}
