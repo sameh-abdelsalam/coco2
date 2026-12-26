@@ -79,7 +79,7 @@ export function SettingsStep({
       description={description}
       open={open}
       onToggle={() => steps?.toggle(id)}
-      aside={section?.dirty ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : <span className="text-xs font-medium text-[var(--c-brand)]">{value}</span>}
+      value={section?.dirty ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : value}
     >
       <NeedsConnection ok={!locked}>{children}</NeedsConnection>
       <SettingFacts example={example} affects={affects} />
