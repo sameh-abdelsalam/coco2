@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { WaitInput } from '@/components/common/WaitInput';
-import { endsBefore, unitOf, waitWords } from '@/lib/wait-words';
+import { remindedBefore, unitOf, waitWords } from '@/lib/wait-words';
 
 afterEach(cleanup);
 
@@ -17,12 +17,15 @@ it('says a wait in the biggest unit that fits', () => {
   expect(unitOf(0, ['hour', 'day'])).toBe('hour');
 });
 
-it('says whether a reminder comes before the reply time ends, hours of the day counted', () => {
-  expect(endsBefore({ hours: 3 }, { hours: 6 })).toBe(24);
-  expect(endsBefore({ hours: 24 }, { hours: 6 })).toBe(0);
-  expect(endsBefore({ hours: 24, at: 10 }, { hours: 24, at: 16 })).toBe(24);
+it('says whether a reminder comes before the wait for a reply ends, hours of the day counted', () => {
+  expect(remindedBefore({ hours: 3 }, 1, [{ hours: 6 }])).toBe(24);
+  expect(remindedBefore({ hours: 24 }, 1, [{ hours: 6 }])).toBe(0);
+  expect(remindedBefore({ hours: 24, at: 10 }, 1, [{ hours: 24, at: 16 }])).toBe(24);
+  // The second of two reminders after 4 hours is at 8; the automatic cancel may come first too.
+  expect(remindedBefore({ hours: 4 }, 2, [{ hours: 6 }])).toBe(0);
+  expect(remindedBefore({ hours: 6 }, 1, [{ hours: 24 }, { hours: 3 }])).toBe(0);
   // 20 hours after a request at 8 PM is 4 PM, past the 9 AM the reply time ends at.
-  const some = endsBefore({ hours: 20 }, { hours: 24, at: 9 });
+  const some = remindedBefore({ hours: 20 }, 1, [{ hours: 24, at: 9 }]);
   expect(some > 0 && some < 24).toBe(true);
 });
 

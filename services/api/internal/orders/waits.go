@@ -30,7 +30,7 @@ func waitEnds(start time.Time, hours float64, at *int, loc *time.Location) time.
 func shortestWait(hours float64, at *int) time.Duration {
 	d := time.Duration(hours * float64(time.Hour))
 	if _, whole := wholeDays(hours); whole && at != nil {
-		return max(d-25*time.Hour, 0)
+		return max(d-25*time.Hour, shortestDayWait)
 	}
 	return d
 }

@@ -1,4 +1,4 @@
-import { endsBefore, waitWords } from '@/lib/wait-words';
+import { remindedBefore, waitWords, type Wait } from '@/lib/wait-words';
 import React from 'react';
 import { BellRing } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -26,8 +26,15 @@ export const ConfirmReminderStep: React.FC<{
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
   const now = was.confirmReminder;
-  // The hours of the day a request may arrive at and still get its reminder before the reply time ends.
-  const reached = endsBefore({ hours: r.afterHours, at: r.at }, { hours: replyHours, at: replyAt });
+  // The server reminds only while the order waits: not after the reply time, nor once it is cancelled.
+  const reached = (nth: number) => remindedBefore({ hours: r.afterHours, at: r.at }, nth, ends);
+  const note = !reached(1)
+    ? 'لن يُرسل هذا التذكير: ينتهي انتظار رد العميل قبل موعده.'
+    : r.count > 1 && !reached(2)
+      ? 'لن يُرسل التذكير الثاني: ينتهي انتظار رد العميل قبل موعده.'
+      : reached(r.count) < 24
+        ? 'قد لا يُرسل التذكير لبعض الطلبات: ينتهي انتظار رد العميل قبل موعده حسب ساعة وصول رسالة التأكيد.'
+        : '';
   return (
     <SettingsStep
       id="reminder"
@@ -60,19 +67,7 @@ export const ConfirmReminderStep: React.FC<{
           hourOfDay
           onChange={(afterHours, at) => setR({ afterHours, at })}
         />
-        {reached === 0 ? (
-          <StatusNote
-            tone="waiting"
-            text={`لن يُرسل هذا التذكير: مدة انتظار رد العميل ${waitWords(replyHours, 'hour', replyAt)} فقط. اختر مدة أقصر منها، أو زد مدة التنبيه في «العميل الذي لم يرد».`}
-          />
-        ) : (
-          reached < 24 && (
-            <StatusNote
-              tone="info"
-              text={`قد لا يُرسل التذكير لبعض الطلبات: مدة انتظار رد العميل ${waitWords(replyHours, 'hour', replyAt)}، وقد تنتهي قبل موعد التذكير حسب ساعة وصول رسالة التأكيد.`}
-            />
-          )
-        )}
+        {note && <StatusNote tone="waiting" text={`${note} اختر مدة أقصر، أو زد مدة الانتظار في «العميل الذي لم يرد».`} />}
         <Switch
           checked={r.showDeadline}
           onChange={(v) => setR({ showDeadline: v })}

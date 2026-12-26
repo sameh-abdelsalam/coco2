@@ -76,7 +76,7 @@ it('on a phone a held card is chosen, then a tap chooses another and opens nothi
   const List = () => {
     const [on, setOn] = useState<string[]>([]);
     return (
-      <DataTable>
+      <DataTable chosen={on.length}>
         <thead>
           <tr>
             <th>

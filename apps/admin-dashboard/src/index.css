@@ -762,6 +762,9 @@ input::-ms-clear {
     padding: 0.625rem 0 0;
     border-top: 1px solid var(--c-line);
   }
+  .data-table > tbody > tr:not(:has(> td[data-cell='picture'])) > td[data-cell='actions'][data-wide] {
+    grid-column: 2 / -1;
+  }
   .data-table > tbody > tr > td[data-cell='actions'][data-wide] > :is(div, span) {
     display: flex;
     gap: 0.5rem;

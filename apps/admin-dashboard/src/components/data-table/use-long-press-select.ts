@@ -41,7 +41,7 @@ export function useLongPressSelect(ref: RefObject<HTMLTableElement | null>) {
     const click = (e: MouseEvent) => {
       const box = boxOf(e.target);
       if (!box || e.target === box) return;
-      const choosing = !!table.querySelector("td[data-cell='pick'] input:checked");
+      const choosing = Number(table.dataset.chosen) > 0; // chosen on another page too
       if (!held && !choosing) return;
       e.preventDefault();
       e.stopPropagation();

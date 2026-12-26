@@ -40,9 +40,10 @@ export function labelCells(table: HTMLTableElement, plain: boolean) {
  * Every table of the dashboard. On a computer it is a plain table; on a phone it is never a table
  * (owner, 2026-12-25): each row is a small card: the picture, the first column as its title, each value
  * under its column's title, two on a line, and the row's actions at its left (`.data-table`, index.css).
+ * `chosen`: how many records are chosen, on every page of the list; while any is, a tap chooses.
  * `plain`: a details table, whose rows are parts of a card already, so they carry no box or title.
  */
-export function DataTable({ plain = false, className, children }: { plain?: boolean; className?: string; children: React.ReactNode }) {
+export function DataTable({ plain = false, chosen, className, children }: { plain?: boolean; chosen?: number; className?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLTableElement>(null);
   useLongPressSelect(ref);
   useLayoutEffect(() => {
@@ -55,7 +56,7 @@ export function DataTable({ plain = false, className, children }: { plain?: bool
     return () => seen.disconnect();
   }, [plain]);
   return (
-    <table ref={ref} data-plain={plain || undefined} className={cn('data-table', className)}>
+    <table ref={ref} data-plain={plain || undefined} data-chosen={chosen} className={cn('data-table', className)}>
       {children}
     </table>
   );

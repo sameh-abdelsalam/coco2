@@ -214,7 +214,7 @@ export const OrdersManagementPage: React.FC = () => {
 
       <div className={TABLE_CARD}>
         <div className="w-full">
-          <DataTable className="even-cols w-full text-center table-auto border-collapse">
+          <DataTable chosen={selection.count} className="even-cols w-full text-center table-auto border-collapse">
             <OrdersTableHead state={selection.headerState} onToggle={selection.togglePage} />
             <tbody className="divide-y divide-[var(--c-line)] text-xs">
               {list.loading || pageOrders.length === 0 ? (
