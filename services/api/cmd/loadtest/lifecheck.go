@@ -171,6 +171,8 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 	say("no buyer got the confirmation message twice", list(`SELECT tenant_id::text || ' order ' || order_id || ' x' || count(*) FROM whatsapp_outbox
 		WHERE tenant_id = ANY($1::uuid[]) AND created_at >= $2 AND kind = 'confirmation' GROUP BY tenant_id, order_id HAVING count(*) > 1`, was.stores, began))
 	say("no message left waiting", list(waitingSQL, was.stores, began))
+	say("no message failed", list(`SELECT tenant_id::text || ' ' || kind || ' ' || error FROM whatsapp_outbox
+		WHERE tenant_id = ANY($1::uuid[]) AND created_at >= $2 AND status = 'failed'`, was.stores, began))
 	drift, err := intMap(ctx, pool, driftSQL, was.stores)
 	var tabs []string
 	if err != nil {

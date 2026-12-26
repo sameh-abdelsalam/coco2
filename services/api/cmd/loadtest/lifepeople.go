@@ -262,7 +262,7 @@ func (p *person) handle(ctx context.Context, s *store, number string) {
 	steps := []move{
 		{"confirm", map[string]any{"channel": "manual"}},
 		{"process", map[string]any{}},
-		{"ship", map[string]any{"carrier": s.shipping, "trackingNumber": "LIFE-" + number}},
+		{"ship", map[string]any{"carrier": s.shipping, "carrierLabel": "شحن تجربة", "trackingNumber": "LIFE-" + number}},
 		{"deliver", map[string]any{}},
 	}
 	switch p.rng.IntN(10) {

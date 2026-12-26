@@ -74,8 +74,9 @@ func (l *DueList) Check(ctx context.Context, pool *pgxpool.Pool) error {
 
 // Stores are the listed stores that are open, the longest listed first; limit 0 is all of them.
 func (l *DueList) Stores(ctx context.Context, pool *pgxpool.Pool, limit int) ([]uuid.UUID, error) {
+	// A store can be listed twice: the triggers never wait for each other (migration 0132).
 	rows, err := pool.Query(ctx, `SELECT d.tenant_id FROM `+l.Table+` d JOIN tenants t ON t.id = d.tenant_id WHERE `+StoreOpen+`
-		ORDER BY d.since LIMIT NULLIF($1, 0)`, limit)
+		GROUP BY d.tenant_id ORDER BY MIN(d.since) LIMIT NULLIF($1, 0)`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +103,8 @@ func (l *DueList) list(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID, h
 				return err
 			}
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO `+l.Table+` (tenant_id) SELECT $1::uuid WHERE `+has+` ON CONFLICT DO NOTHING`, tid)
+		tag, err := tx.Exec(ctx, `INSERT INTO `+l.Table+` (tenant_id) SELECT $1::uuid
+			WHERE (`+has+`) AND NOT EXISTS (SELECT 1 FROM `+l.Table+` WHERE tenant_id = $1)`, tid)
 		added = tag.RowsAffected() > 0
 		return err
 	})

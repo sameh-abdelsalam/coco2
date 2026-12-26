@@ -33,9 +33,13 @@ type Handler struct {
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
-	// Orders of one store are written one after another (they wait for its order number), so more
-	// than 4 at once only hold the database places of other stores (real life test 2026-12-26).
-	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(4, storekeys.TenantID)}
+	// Orders of one store wait for each other (its order number), each holding a database place, so
+	// one store gets half of them at most (crowd test 2026-12-26: 4 was too few, buyers were refused).
+	places := 4
+	if svc != nil && svc.pool != nil {
+		places = max(places, int(svc.pool.Config().MaxConns)/2)
+	}
+	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(places, storekeys.TenantID)}
 }
 
 // WithLive lets the store's open pages follow its changes.
