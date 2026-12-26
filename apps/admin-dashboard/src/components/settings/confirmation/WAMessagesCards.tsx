@@ -19,9 +19,8 @@ export const ConfirmReminderStep: React.FC<{
   was: WAMessages;
   set: (p: Partial<WAMessages>) => void;
   section: SectionOf<WAMessages>;
-  replyHours: number;
-  replyAt?: number;
-}> = ({ m, was, set, section, replyHours, replyAt }) => {
+  ends: Wait[];
+}> = ({ m, was, set, section, ends }) => {
   const [error, setError] = React.useState('');
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
