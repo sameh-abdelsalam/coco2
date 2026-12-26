@@ -68,7 +68,8 @@ var offStore = map[string]bool{
 
 // offCatalog are the changes of a selling store that leave its products and settings as they were
 // (crowd test 2026-12-26: every order made the whole catalog be read again, 21,000 times in 16
-// minutes). A product that runs out or comes back says so itself: products.changed, catalog/stock_log.go.
+// minutes). A product that runs out, comes back or reaches its last pieces says so itself:
+// products.changed, catalog/stock_log.go.
 var offCatalog = map[string]bool{
 	"order.created": true, "order.updated": true, "order.deleted": true, "orders.changed": true,
 	"carts.changed": true, "customers.changed": true, "collections.changed": true, "refused-checkouts.changed": true,

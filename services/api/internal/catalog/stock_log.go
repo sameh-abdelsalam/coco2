@@ -61,6 +61,26 @@ func LowStockAt(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (int, error) {
 	return int(*v), nil
 }
 
+// standing is what a store page says of a stock: sold out, the last pieces, or in stock.
+func standing(stock int) int {
+	switch {
+	case stock <= 0:
+		return 0
+	case stock <= LowStockLimit:
+		return 1
+	}
+	return 2
+}
+
+// tellPages makes the store pages read the products again, once for a whole change: orders do not do
+// it by themselves (events.CatalogVersion).
+func tellPages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, changed bool) error {
+	if !changed {
+		return nil
+	}
+	return events.Notify(ctx, tx, tid, "products.changed", nil)
+}
+
 // logMovement records one change and warns once when the stock crosses the limit or runs out.
 func logMovement(ctx context.Context, tx pgx.Tx, tid uuid.UUID, variantID string, change, before int, ref StockRef) error {
 	if change == 0 {
@@ -82,11 +102,6 @@ func logMovement(ctx context.Context, tx pgx.Tx, tid uuid.UUID, variantID string
 		"change": change, "stock": after, "reason": ref.Reason, "reference": ref.Reference,
 	}); err != nil {
 		return err
-	}
-	if (before > 0) != (after > 0) { // the store pages show it as gone, or as back, at once
-		if err := events.Notify(ctx, tx, tid, "products.changed", nil); err != nil {
-			return err
-		}
 	}
 	return warnLowStock(ctx, tx, tid, productID, product, variant, before, after)
 }
@@ -137,12 +152,14 @@ func logEdit(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string, be
 	if err != nil {
 		return err
 	}
+	changed := false
 	for id, stock := range after {
+		changed = changed || standing(before[id]) != standing(stock)
 		if err := logMovement(ctx, tx, tid, id, stock-before[id], before[id], StockRef{Reason: reason, By: by}); err != nil {
 			return err
 		}
 	}
-	return nil
+	return tellPages(ctx, tx, tid, changed)
 }
 
 type actorKey struct{}

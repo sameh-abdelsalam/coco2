@@ -24,8 +24,9 @@ const (
 var usualOrders = ttlcache.New[int](10 * time.Minute)
 
 // waves keeps the answer of a store in a rush: the check reads all its last orders, so asked for every
-// order it was the database's heaviest read (crowd test 2026-12-26). A quiet store is asked each time.
-var waves = ttlcache.New[bool](5 * time.Second)
+// order it was the database's heaviest read (crowd test 2026-12-26). A quiet store is asked each time. A second only: a wave that
+// starts inside a rush must not pass on the answer before it.
+var waves = ttlcache.New[bool](time.Second)
 
 var errQuiet = errors.New("orders: too few orders for a wave") // an error is never kept
 

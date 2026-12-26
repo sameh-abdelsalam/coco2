@@ -146,6 +146,7 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 		}
 		m.qty += it.Quantity
 	}
+	changed := false
 	for _, id := range order {
 		m := byID[id]
 		if _, err := tx.Exec(ctx, `UPDATE product_variants SET stock = GREATEST(stock + $3, 0)
@@ -154,11 +155,12 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 		}
 		// The real change (never below zero), so the log matches the stock.
 		change := max(m.before+sign*m.qty, 0) - m.before
+		changed = changed || standing(m.before) != standing(m.before+change)
 		if err := logMovement(ctx, tx, tid, id, change, m.before, ref); err != nil {
 			return err
 		}
 	}
-	return nil
+	return tellPages(ctx, tx, tid, changed)
 }
 
 // UnitCostInTx is the purchase cost of one piece: the cost price the merchant set; zero
