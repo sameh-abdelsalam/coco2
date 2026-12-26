@@ -41,7 +41,7 @@ test('an AI tool designs the store, the customer shops in it, and the merchant g
 
   // Customers still see the platform's design; the preview link shows the draft.
   await page.goto(home);
-  await expect(page.locator('[data-coco-part="header"]')).toBeVisible();
+  await expect(page.locator('[data-coco-block="hero"]')).toBeVisible();
   await expect(theme).toHaveCount(0);
   await page.goto(home + new URL(fixed.previewUrl).search);
   await expect(theme.locator('header.header')).toBeVisible();
@@ -67,6 +67,6 @@ test('an AI tool designs the store, the customer shops in it, and the merchant g
   await expect(theme.locator('[data-coco-cart]')).toContainText('حقيبة');
 
   await tool('rollback_design');
-  await settled(home, () => expect(page.locator('[data-coco-part="header"]')).toBeVisible({ timeout: 5000 }));
+  await settled(home, () => expect(page.locator('[data-coco-block="hero"]')).toBeVisible({ timeout: 5000 }));
   await expect(theme).toHaveCount(0);
 });

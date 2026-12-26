@@ -14,7 +14,9 @@ func TestStarterThemeWorks(t *testing.T) {
 	if f := Starter.FullProblems(); len(f) > 0 {
 		t.Fatalf("starter misses parts: %v", f)
 	}
-	b := Bindings(samplePage())
+	sample := samplePage()
+	sample.Products[0].Image, sample.Slides[0].Image = "/x.jpg", "/s1.jpg" // outside pictures are dropped by the cleaner
+	b := Bindings(sample)
 	b["payments"] = []any{map[string]any{"name": "الدفع عند الاستلام", "pay_on_delivery": true}}
 	b["shipping"] = map[string]any{"free_from": 1000}
 	b["offers"] = []any{map[string]any{"code": "EID10", "label": "خصم 10%", "type": "percent", "value": 10.0, "min_subtotal": 500.0, "ends_at": ""}}
@@ -38,6 +40,9 @@ func TestStarterThemeWorks(t *testing.T) {
 		if w := want[page]; w != "" && !strings.Contains(html, w) {
 			t.Errorf("%s: %q missing after cleaning", page, w)
 		}
+	}
+	if !strings.Contains(pages["home"], `alt="قميص &lt;b&gt;`) {
+		t.Error("a product name with signs lost its picture text")
 	}
 	for _, a := range Advise(Starter, pages, "https://cocoorders.com/store/noor", nil) {
 		t.Error(a)

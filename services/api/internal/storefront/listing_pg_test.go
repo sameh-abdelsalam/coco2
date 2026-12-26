@@ -41,8 +41,9 @@ func TestThemeListsReachEveryProduct(t *testing.T) {
 		t.Fatal(err)
 	}
 	add := func(name, category string) {
-		if _, err := cat.CreateProduct(ctx, tid, catalog.Product{Name: name, Code: uuid.NewString()[:12], Category: category, Status: "published",
-			Variants: []catalog.ProductVariant{{Name: "أساسي", Price: 100, Stock: 5}}}); err != nil {
+		code := uuid.NewString()
+		if _, err := cat.CreateProduct(ctx, tid, catalog.Product{Name: name, Code: code, Category: category, Status: "published",
+			Variants: []catalog.ProductVariant{{Name: "أساسي", SKU: code, Price: 100, Stock: 5}}}); err != nil {
 			t.Fatal(err)
 		}
 	}
