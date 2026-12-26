@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORM_ERRORS_EVENT, notify, useToasts } from '@/lib/notify';
 import { createSignal } from '@/lib/signal';
 
+beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   cleanup();
+  act(() => void vi.runAllTimers()); // every message ends, so none is left for the next test
   vi.useRealTimers();
 });
 
@@ -24,7 +26,6 @@ describe('notify', () => {
   });
 
   it('an update after closing started keeps the toast', () => {
-    vi.useFakeTimers();
     const { result } = renderHook(() => useToasts());
     let id = '';
     act(() => {
@@ -51,7 +52,6 @@ describe('one message at a time', () => {
   });
 
   it('a message waiting behind another keeps its time', () => {
-    vi.useFakeTimers();
     const { result } = renderHook(() => useToasts());
     act(() => {
       notify.error('الأول');
@@ -66,7 +66,6 @@ describe('one message at a time', () => {
 
 describe('an error shown under its field', () => {
   it('is not repeated in a floating message, even when the pressed button was disabled meanwhile', () => {
-    vi.useFakeTimers();
     const { result } = renderHook(() => useToasts());
     document.body.innerHTML = '<form><p data-field-error>كلمة المرور غير صحيحة</p><button>دخول</button></form>';
     const [error, button] = [document.querySelector('p')!, document.querySelector('button')!];
@@ -82,7 +81,6 @@ describe('an error shown under its field', () => {
   });
 
   it('is not repeated when the form shows it in another place than the pressed button', () => {
-    vi.useFakeTimers();
     const { result } = renderHook(() => useToasts());
     document.body.innerHTML = '<section><p data-field-error>الاسم مطلوب</p></section>';
     Object.defineProperty(document.querySelector('p')!, 'offsetParent', { value: document.body });
