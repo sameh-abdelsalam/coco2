@@ -11,10 +11,12 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"coco/services/api/internal/platform/metaver"
 )
 
 // graphBase is Meta's Graph API with the version every call uses; tests point it at a fake.
-var graphBase = "https://graph.facebook.com/v24.0"
+var graphBase = metaver.Graph
 
 // No redirects: a redirect would carry the Authorization header to wherever it points, and
 // Graph answers the call itself or an error, never a redirect worth following.

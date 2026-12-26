@@ -24,6 +24,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/metaver"
 )
 
 // Config is the Meta app as the connect flow needs it (server env, docs/09).
@@ -171,7 +172,7 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 		// (coexistence) and its chats reach the inbox too.
 		q.Set("extras", `{"setup":{},"featureType":"whatsapp_business_app_onboarding","sessionInfoVersion":"3"}`)
 	}
-	httpx.JSON(w, http.StatusOK, map[string]string{"url": "https://www.facebook.com/v24.0/dialog/oauth?" + q.Encode()})
+	httpx.JSON(w, http.StatusOK, map[string]string{"url": "https://www.facebook.com/" + metaver.Version + "/dialog/oauth?" + q.Encode()})
 }
 
 // finishConnect takes the code Facebook handed back to the dashboard. The state must belong to the
