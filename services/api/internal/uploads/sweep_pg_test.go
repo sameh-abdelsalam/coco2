@@ -43,6 +43,11 @@ func TestSweepKeepsSavedImages(t *testing.T) {
 				return err
 			}
 		}
+		// A removed channel's chat files: more than one batch.
+		if _, err := tx.Exec(ctx, `INSERT INTO uploaded_images (tenant_id, key, thumb_key, created_at)
+			SELECT $1, k, k, $3 FROM (SELECT $2 || '/chat/left-' || g || '.ogg' AS k FROM generate_series(1, 501) g) f`, tid, tid.String(), old); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO categories (tenant_id, name, slug, image) VALUES ($1, 'تصنيف', 'cat', $2)`,
 			tid, "https://img.example/"+tid.String()+"/saved-l.webp")
 		return err
@@ -55,7 +60,7 @@ func TestSweepKeepsSavedImages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n < 1 || len(d.keys) < 2 {
+	if n < 502 || len(d.keys) < 504 {
 		t.Fatalf("deleted %d, files %v", n, d.keys)
 	}
 	for _, k := range d.keys {

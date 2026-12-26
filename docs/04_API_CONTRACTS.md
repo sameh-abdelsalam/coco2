@@ -298,7 +298,8 @@ Under `/api/v1/admin` (signed in; the inbox needs permission `inbox.reply`):
 - Audiences and catalog: `GET /meta/audiences`, `PUT /meta/audiences/{kind}` (buyers, refusers, carts); `GET|PUT|DELETE /meta/catalog`.
 - Comment answers: `GET|PUT /meta/comment-reply` (general rule), `GET /meta/channels/{id}/posts`, `PUT|DELETE /meta/channels/{id}/posts/{post}/reply`.
 - Official WhatsApp confirmation: `GET|PUT|DELETE /meta/whatsapp/confirmations`.
-- Inbox: `GET /conversations`, `GET|POST /conversations/{id}/messages`, `POST /conversations/{id}/read`.
+- Inbox: `GET /conversations` (`?c=<id>` reads one chat), `GET|POST /conversations/{id}/messages` (a message with a file has `mediaUrl`, `mediaType`, or `mediaPending` while it is copied from Meta), `POST /conversations/{id}/read`.
+- `POST /conversations/{id}/media` (multipart `kind` image, video or audio, `file`, `text` under a WhatsApp picture or video): JPG or PNG up to 5 MB, MP4 up to 16 MB, a voice as OGG, WebM, M4A or WAV; 422 names what is wrong.
 
 Public: `GET /api/v1/webhooks/meta` (Meta's verify challenge), `POST /api/v1/webhooks/meta` (signed with `X-Hub-Signature-256`).
 

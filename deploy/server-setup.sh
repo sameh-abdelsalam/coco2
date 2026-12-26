@@ -188,6 +188,8 @@ gzip_types text/css application/javascript application/json image/svg+xml text/p
 # limits each store's visitors and each store itself (audit A72).
 limit_req_zone $binary_remote_addr zone=coco_api:20m rate=100r/s;
 limit_req_status 429;
+# The microphone opens in the dashboard only, for voice messages in the chats (owner, 2026-12-26).
+map $host $coco_microphone { default "()"; "~^dashboard\." "(self)"; }
 # max_fails=0: a restarting API is skipped for that request only. The default bans it for 10 seconds, and
 # a deploy restarts the second API one second after the first, so both could be banned at once.
 upstream coco_api { server 127.0.0.1:8080 max_fails=0; server 127.0.0.1:8081 max_fails=0; keepalive 64; }
@@ -253,8 +255,8 @@ add_header X-Frame-Options "DENY" always;
 # No page may be framed, change its base address or load plugins; scripts are not limited here,
 # because the store loads the merchant's ad pixels and themes (2026-12-03, quality S03).
 add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
-# Camera, microphone, location, payment and USB are never used by coco pages.
-add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+# Camera, location, payment and USB are never used by coco pages; the microphone only in the dashboard's chats.
+add_header Permissions-Policy "camera=(), microphone=$coco_microphone, geolocation=(), payment=(), usb=()" always;
 EOF
 cat > /etc/nginx/sites-available/coco <<'EOF'
 server {

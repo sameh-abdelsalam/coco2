@@ -40,6 +40,7 @@ func (h *Handler) InboxRoutes(r chi.Router) {
 	r.Get("/conversations", h.listConversations)
 	r.Get("/conversations/{id}/messages", h.thread)
 	r.Post("/conversations/{id}/messages", h.reply)
+	r.Post("/conversations/{id}/media", h.replyMedia)
 	r.Post("/conversations/{id}/read", h.markRead)
 }
 
@@ -67,6 +68,10 @@ type Message struct {
 	Status    string    `json:"status"` // received | queued | sent | delivered | read | failed
 	Error     string    `json:"error,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
+	MediaURL  string    `json:"mediaUrl,omitempty"`
+	MediaType string    `json:"mediaType,omitempty"`
+	// MediaPending: the customer's file is still being copied from Meta.
+	MediaPending bool `json:"mediaPending,omitempty"`
 }
 
 func canReply(kind string, last *time.Time, now time.Time) bool {
@@ -85,6 +90,12 @@ func needsHumanAgent(kind string, last *time.Time, now time.Time) bool {
 func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	page = max(page, 1)
+	// ?c= reads one chat, wherever it is in the list (a link from a notification).
+	one, _ := uuid.Parse(r.URL.Query().Get("c"))
+	where, args := "", []any{InboxPageSize, (page - 1) * InboxPageSize}
+	if one != uuid.Nil {
+		where, args = "WHERE c.id = $3", []any{1, 0, one}
+	}
 	out := []Conversation{}
 	total := 0
 	now := time.Now()
@@ -94,8 +105,8 @@ func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `SELECT c.id, ch.kind, ch.name, c.contact_name, c.contact_phone, c.last_message_at,
 				c.last_customer_message_at, c.unread, c.last_text
-			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id
-			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, InboxPageSize, (page-1)*InboxPageSize)
+			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id `+where+`
+			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, args...)
 		if err != nil {
 			return err
 		}
@@ -127,7 +138,7 @@ func (h *Handler) thread(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []Message{}
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `SELECT id, direction, kind, text, status, error, created_at FROM (
+		rows, err := tx.Query(r.Context(), `SELECT id, direction, kind, text, status, error, created_at, media_key, media_type, media_source <> '' FROM (
 				SELECT * FROM messages WHERE conversation_id = $1 ORDER BY created_at DESC LIMIT $2) t
 			ORDER BY created_at`, id, threadLimit)
 		if err != nil {
@@ -136,8 +147,12 @@ func (h *Handler) thread(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var m Message
-			if err := rows.Scan(&m.ID, &m.Direction, &m.Kind, &m.Text, &m.Status, &m.Error, &m.CreatedAt); err != nil {
+			var key string
+			if err := rows.Scan(&m.ID, &m.Direction, &m.Kind, &m.Text, &m.Status, &m.Error, &m.CreatedAt, &key, &m.MediaType, &m.MediaPending); err != nil {
 				return err
+			}
+			if key != "" {
+				m.MediaURL = h.media.link(key)
 			}
 			out = append(out, m)
 		}
@@ -169,10 +184,16 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "اكتب الرسالة.", map[string]string{"text": "الرسالة مطلوبة، بحد أقصى 1000 حرف."})
 		return
 	}
+	msg, err := h.queue(r, id, Message{Kind: "text", Text: text}, "")
+	answerQueued(w, msg, err)
+}
+
+var errClosed, errReconnect = errors.New("closed"), errors.New("reconnect")
+
+// queue writes one answer to a chat for the worker to send; mediaKey is its stored file, if any.
+func (h *Handler) queue(r *http.Request, id uuid.UUID, msg Message, mediaKey string) (Message, error) {
 	tid := auth.TenantID(r)
-	var msg Message
-	errClosed, errReconnect := errors.New("closed"), errors.New("reconnect")
-	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		var lastCustomer *time.Time
 		var channelStatus, kind string
@@ -186,13 +207,18 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		if !canReply(kind, lastCustomer, time.Now()) {
 			return errClosed
 		}
-		msg = Message{Direction: "out", Kind: "text", Text: text, Status: "queued"}
-		if err := tx.QueryRow(r.Context(), `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, kind, text, status)
-			VALUES ($1, $2, $3, 'local:' || gen_random_uuid(), 'out', 'text', $4, 'queued') RETURNING id, created_at`,
-			tid, id, channelID, text).Scan(&msg.ID, &msg.CreatedAt); err != nil {
+		msg.Direction, msg.Status = "out", "queued"
+		if err := tx.QueryRow(r.Context(), `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, kind, text, status, media_key, media_type)
+			VALUES ($1, $2, $3, 'local:' || gen_random_uuid(), 'out', $4, $5, 'queued', $6, $7) RETURNING id, created_at`,
+			tid, id, channelID, msg.Kind, msg.Text, mediaKey, msg.MediaType).Scan(&msg.ID, &msg.CreatedAt); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(r.Context(), `UPDATE conversations SET last_message_at = NOW(), last_text = $2, unread = 0 WHERE id = $1`, id, text); err != nil {
+		if mediaKey != "" {
+			if err := h.media.list(r.Context(), tx, tid, mediaKey); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(r.Context(), `UPDATE conversations SET last_message_at = NOW(), last_text = $2, unread = 0 WHERE id = $1`, id, firstOf(msg.Text, mediaLabels[msg.Kind])); err != nil {
 			return err
 		}
 		if err := notify.ReadChatInTx(r.Context(), tx, r, id); err != nil {
@@ -204,6 +230,10 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		events.Wake(tx, events.WakeMetaSend)
 		return events.Notify(r.Context(), tx, tid, "inbox.message", map[string]string{"conversationId": id.String()})
 	})
+	return msg, err
+}
+
+func answerQueued(w http.ResponseWriter, msg Message, err error) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "المحادثة غير موجودة.", nil)

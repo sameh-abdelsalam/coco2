@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -52,21 +53,36 @@ func Sweep(ctx context.Context, pool *pgxpool.Pool, store Deleter, now time.Time
 	deleted := 0
 	var errs []error
 	for _, tid := range tids {
-		n, err := sweepStore(ctx, pool, store, tid, now)
-		deleted += n
-		if err != nil {
-			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
+		// Again while there is more: a removed channel leaves its whole chat history to delete.
+		for more := true; more; {
+			var n int
+			var err error
+			n, more, err = sweepStore(ctx, pool, store, tid, now)
+			deleted += n
+			if err != nil {
+				errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
+				break
+			}
 		}
 	}
 	return deleted, errors.Join(errs...)
 }
 
-func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid.UUID, now time.Time) (int, error) {
+// sweepBatch is how many uploads of one store a pass looks at.
+const sweepBatch = 500
+
+// chatFile: a chat's file is named by its message only, so once unmarked it is never searched for.
+func chatFile(tid uuid.UUID, key string) bool { return strings.HasPrefix(key, tid.String()+"/chat/") }
+
+// sweepStore looks at one batch; more says another waits (never when a file failed to delete, or the
+// same ones would come back for ever).
+func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid.UUID, now time.Time) (deleted int, more bool, err error) {
 	type upload struct{ key, thumb string }
 	var gone []upload
-	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+	seen := 0
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT key, thumb_key FROM uploaded_images
-			WHERE tenant_id = $1 AND used_at IS NULL AND created_at < $2 ORDER BY created_at LIMIT 500`, tid, now.Add(-SweepAfter))
+			WHERE tenant_id = $1 AND used_at IS NULL AND created_at < $2 ORDER BY created_at LIMIT $3`, tid, now.Add(-SweepAfter), sweepBatch)
 		if err != nil {
 			return err
 		}
@@ -83,7 +99,12 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 		if err := rows.Err(); err != nil {
 			return err
 		}
+		seen = len(all)
 		for _, u := range all {
+			if chatFile(tid, u.key) {
+				gone = append(gone, u)
+				continue
+			}
 			var used bool
 			if err := tx.QueryRow(ctx, usedSQL, tid, u.key, u.thumb).Scan(&used); err != nil {
 				return err
@@ -99,14 +120,16 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 		return nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
-	deleted := 0
 	for _, u := range gone {
 		// Recheck right before deleting: a product saved with this image after the first
 		// check (the sweep walks up to 500 uploads) must keep its picture.
 		var used bool
 		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			if chatFile(tid, u.key) {
+				return nil
+			}
 			if err := tx.QueryRow(ctx, usedSQL, tid, u.key, u.thumb).Scan(&used); err != nil {
 				return err
 			}
@@ -116,7 +139,7 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 			}
 			return nil
 		}); err != nil {
-			return deleted, err
+			return deleted, false, err
 		}
 		if used {
 			continue
@@ -129,9 +152,9 @@ func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid
 			_, err := tx.Exec(ctx, `DELETE FROM uploaded_images WHERE tenant_id = $1 AND key = $2 AND used_at IS NULL`, tid, u.key)
 			return err
 		}); err != nil {
-			return deleted, err
+			return deleted, false, err
 		}
 		deleted++
 	}
-	return deleted, nil
+	return deleted, seen == sweepBatch && deleted == len(gone), nil
 }

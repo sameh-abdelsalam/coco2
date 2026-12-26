@@ -181,7 +181,7 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
   not limited: the store loads ad pixels and themes; the dashboard's own block adds
   `script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:` and the platform panel's block the same `script-src`, both 2026-12-25) and a `Permissions-Policy` turning off camera,
-  microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
+  location, payment and USB, and the microphone except on `dashboard.*` (voice messages in the chats, `$coco_microphone` in `coco-http.conf`, 2026-12-26). SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-coco.conf`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`
   (stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done` first, and start them again after).

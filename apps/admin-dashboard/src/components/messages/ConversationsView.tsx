@@ -1,29 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Clock, MessagesSquare, SendHorizontal, ShoppingBag } from 'lucide-react';
-import { cn } from 'cn';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { MessagesSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { StatusNote } from '@/components/data-table/status-note';
 import { TablePagination } from '@/components/common/table-pagination';
-import { textareaCls } from '@/components/common/form';
-import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
-import { fetchConversations, fetchThread, markRead, sendReply, type ChatMessage, type Conversation } from '@/lib/api/inbox-api';
-import { errorMessage } from '@/lib/api/client';
+import { ChannelIcon, contactLabel } from '@/components/messages/ChannelIcon';
+import { ChatWindow } from '@/components/messages/ChatWindow';
+import { fetchConversation, fetchConversations, type Conversation } from '@/lib/api/inbox-api';
 import { useLastSeen } from '@/lib/last-seen';
-import { notify } from '@/lib/notify';
-import type { OrderFromChat } from '@/components/orders/use-order-customer';
 import { cairoFormat } from '@/lib/order-dates';
 import { DateLines } from '@/components/common/DateLines';
 
 const timeFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' });
-const MAX_REPLY = 1000;
 
-const contactLabel = (c: Conversation) => c.contactName || c.phone || `عميل ${CHANNEL_LABEL[c.kind]}`;
-
-const STATUS_TEXT: Record<ChatMessage['status'], string> = { received: '', queued: 'جارٍ الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', failed: 'لم تصل' };
-
-/** The «المحادثات» tab: every chat of every channel, newest first, and the open chat with its reply box. */
+/** The «المحادثات» tab: every chat of every channel, newest first; a press opens the chat in its own window. */
 export const ConversationsView: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const openId = params.get('c') ?? '';
@@ -35,13 +25,19 @@ export const ConversationsView: React.FC = () => {
   if (found && found !== kept) setKept(found);
   const open = found ?? (kept?.id === openId ? kept : undefined);
 
+  // A link (a notification) may name a chat that is not on the page shown.
+  const missing = !!list.data && !!openId && !open;
+  useEffect(() => {
+    if (missing) fetchConversation(openId).then(setKept, () => undefined);
+  }, [missing, openId]);
+
   const choose = (c: Conversation) => {
     setKept(c);
     setParams({ c: c.id }, { replace: true, state: { tab: true } });
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[22rem_1fr] gap-3 items-start">
+    <>
       <Card icon={MessagesSquare} title="المحادثات" description="رسائل واتساب وماسنجر وإنستجرام في مكان واحد، الأحدث أولًا." bodyClassName="p-0">
         {!list.data ? (
           <div className="flex justify-center py-6">{list.error ? <p className="text-xs text-rose-700">{list.error}</p> : <DotsSpinner />}</div>
@@ -55,11 +51,8 @@ export const ConversationsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => choose(c)}
-                    aria-current={c.id === openId ? 'true' : undefined}
-                    className={cn(
-                      'motion-micro w-full text-right px-4 py-3 flex items-start gap-2.5 cursor-pointer',
-                      c.id === openId ? 'bg-[var(--c-brand-soft)]' : 'hover:bg-[var(--c-surface-2)]',
-                    )}
+                    aria-haspopup="dialog"
+                    className="motion-micro w-full text-right px-4 py-3 flex items-start gap-2.5 cursor-pointer hover:bg-[var(--c-surface-2)]"
                   >
                     <ChannelIcon kind={c.kind} className="mt-0.5" />
                     <span className="min-w-0 flex-1">
@@ -96,150 +89,7 @@ export const ConversationsView: React.FC = () => {
         )}
       </Card>
 
-      {open ? (
-        <Thread key={open.id} conversation={open} />
-      ) : (
-        <Card icon={MessagesSquare} title="المحادثة" description="اختر محادثة من القائمة لعرض رسائلها والرد عليها.">
-          <p className="text-xs text-[var(--c-text-2)]">لم يتم اختيار محادثة.</p>
-        </Card>
-      )}
-    </div>
-  );
-};
-
-const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) => {
-  // Only this chat's own events read the thread again; the server announces every change.
-  const thread = useLastSeen(`thread:${c.id}`, () => fetchThread(c.id), { areas: [`thread:${c.id}`] });
-  const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const box = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  // A new order starts with this chat's customer; the merchant picks the products and saves.
-  const newOrder = () => {
-    const fromChat: OrderFromChat = { phone: c.phone ?? '', name: c.contactName ?? '', source: c.kind === 'whatsapp' ? 'whatsapp' : 'direct' };
-    navigate('/orders/new', { state: { fromChat } });
-  };
-
-  // Opening a chat clears its unread count and this member's own notices of it, also when another
-  // member read the chat first; the list follows through the live event.
-  useEffect(() => {
-    void markRead(c.id).catch(() => undefined);
-  }, [c.id, c.lastAt, c.unread]);
-  // The newest message stays in view inside the chat box only, never moving the page, and
-  // never yanking the merchant away from older messages being read.
-  const firstLoad = useRef(true);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !thread.data) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    if (firstLoad.current || nearBottom) el.scrollTo({ top: el.scrollHeight });
-    firstLoad.current = false;
-  }, [thread.data]);
-
-  const send = async () => {
-    if (sending) return;
-    const body = text.trim();
-    if (!body) return setError('اكتب الرسالة.');
-    setSending(true);
-    try {
-      await sendReply(c.id, body);
-      // Only the sent text is cleared; anything typed while it was on its way stays.
-      setText((t) => (t.trim() === body ? '' : t));
-    } catch (e) {
-      notify.error('تعذّر إرسال الرسالة', { description: errorMessage(e) });
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <Card
-      iconNode={
-        <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center">
-          <ChannelIcon kind={c.kind} />
-        </span>
-      }
-      title={contactLabel(c)}
-      description={`${CHANNEL_LABEL[c.kind]} - ${c.channelName}${c.phone ? ` - ${c.phone}` : ''}`}
-    >
-      <div ref={box} className="h-[28rem] overflow-y-auto rounded-control border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-2">
-        {!thread.data ? (
-          <div className="flex justify-center py-6">{thread.error ? <p className="text-xs text-rose-700">{thread.error}</p> : <DotsSpinner />}</div>
-        ) : (
-          thread.data.map((m) => (
-            <div key={m.id} className={cn('flex', m.direction === 'out' ? 'justify-start' : 'justify-end')}>
-              <div
-                className={cn(
-                  'max-w-[75%] rounded-control px-3 py-2 text-sm whitespace-pre-wrap break-words shadow-xs',
-                  m.direction === 'out' ? 'bg-[var(--c-brand-soft)] text-[var(--c-text)]' : 'bg-[var(--c-surface)] border border-[var(--c-line)] text-[var(--c-text)]',
-                )}
-              >
-                {m.text || <span className="text-[var(--c-muted)]">رسالة غير نصية</span>}
-                <span className="flex items-center gap-1 mt-1 text-[10px] text-[var(--c-muted)]">
-                  <DateLines text={timeFmt.format(new Date(m.createdAt))} />
-                  {m.direction === 'out' && STATUS_TEXT[m.status] && <span className={cn(m.status === 'failed' && 'text-rose-700')}>- {STATUS_TEXT[m.status]}</span>}
-                </span>
-                {m.status === 'failed' && m.error && <span className="block text-[11px] text-rose-700 mt-0.5">{m.error}</span>}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={newOrder}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
-        >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          إنشاء طلب
-        </button>
-      </div>
-
-      {c.canReply ? (
-        <div className="space-y-2">
-          {c.humanAgent && <StatusNote tone="info" icon={Clock} text="مرّ أكثر من 24 ساعة على آخر رسالة من العميل. يصل الرد الذي يكتبه أحد أفراد الفريق خلال 7 أيام من رسالته." />}
-          <textarea
-            value={text}
-            onChange={(e) => (setText(e.target.value), setError(''))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-            rows={3}
-            maxLength={MAX_REPLY}
-            placeholder="اكتب الرد..."
-            aria-label="نص الرد"
-            className={textareaCls}
-          />
-          {error && <p className="text-xs text-rose-700">{error}</p>}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={sending}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50"
-            >
-              {sending ? <DotsSpinner /> : <SendHorizontal className="w-3.5 h-3.5" />}
-              إرسال
-            </button>
-          </div>
-        </div>
-      ) : (
-        <StatusNote
-          tone="waiting"
-          icon={Clock}
-          text={
-            c.kind === 'whatsapp'
-              ? 'مرّ أكثر من 24 ساعة على آخر رسالة من العميل، لذلك لا يسمح ميتا بالرد الآن. يمكن الرد فور وصول رسالة جديدة منه.'
-              : 'مرّت 7 أيام على آخر رسالة من العميل، لذلك لا يسمح ميتا بالرد الآن. يمكن الرد فور وصول رسالة جديدة منه.'
-          }
-        />
-      )}
-    </Card>
+      <ChatWindow conversation={open} onClose={() => setParams({}, { replace: true, state: { tab: true } })} />
+    </>
   );
 };

@@ -2,6 +2,7 @@ package metachannels
 
 import (
 	"encoding/json"
+	"strconv"
 	"time"
 )
 
@@ -18,8 +19,36 @@ type incoming struct {
 	fromBusiness      bool   // an echo of a reply sent from the page or account itself
 	ctwaClid          string // WhatsApp: the click id of the click-to-WhatsApp ad that opened the chat
 	button            string // WhatsApp: the payload of a template quick-reply button the customer pressed
+	fileName          string // a document's name: shown when it came with no words, never read as the customer's words
+	media             string // where Meta holds the file: a WhatsApp media id, or a link (Messenger, Instagram)
 	history           bool   // WhatsApp: an old chat synced from the Business app (no unread, no bell, no order reply)
 }
+
+// waMedia is a file in a WhatsApp message, under the name of its type.
+type waMedia struct {
+	Image    waFile `json:"image"`
+	Video    waFile `json:"video"`
+	Audio    waFile `json:"audio"`
+	Sticker  waFile `json:"sticker"`
+	Document waFile `json:"document"`
+}
+
+type waFile struct {
+	ID       string `json:"id"`
+	Caption  string `json:"caption"`
+	Filename string `json:"filename"`
+}
+
+// of answers the file of a message of this type.
+func (m waMedia) of(kind string) waFile {
+	return map[string]waFile{"image": m.Image, "video": m.Video, "audio": m.Audio, "sticker": m.Sticker, "document": m.Document}[kind]
+}
+
+// mediaLabels name a message with no words in the chats list and its notification.
+var mediaLabels = map[string]string{"image": "صورة", "video": "فيديو", "audio": "رسالة صوتية", "sticker": "ملصق", "document": "ملف"}
+
+// attachmentKinds: Messenger and Instagram name a document "file".
+var attachmentKinds = map[string]string{"image": "image", "video": "video", "audio": "audio", "file": "document"}
 
 type webhookBody struct {
 	Object string `json:"object"`
@@ -51,8 +80,7 @@ type webhookBody struct {
 						Payload string `json:"payload"`
 						Text    string `json:"text"`
 					} `json:"button"`
-					// An interactive reply (a button or list the customer tapped) and media captions:
-					// without them the inbox showed an empty message and a tap never reached the order.
+					// An interactive reply (a button or list the customer tapped): without it the inbox showed an empty message and a tap never reached the order.
 					Interactive struct {
 						Type        string `json:"type"`
 						ButtonReply struct {
@@ -64,15 +92,7 @@ type webhookBody struct {
 							Title string `json:"title"`
 						} `json:"list_reply"`
 					} `json:"interactive"`
-					Image struct {
-						Caption string `json:"caption"`
-					} `json:"image"`
-					Document struct {
-						Caption string `json:"caption"`
-					} `json:"document"`
-					Video struct {
-						Caption string `json:"caption"`
-					} `json:"video"`
+					waMedia
 					Referral struct {
 						CtwaClid string `json:"ctwa_clid"`
 					} `json:"referral"`
@@ -87,6 +107,7 @@ type webhookBody struct {
 					Text      struct {
 						Body string `json:"body"`
 					} `json:"text"`
+					waMedia
 				} `json:"message_echoes"`
 				// history: the last 6 months of chats from the WhatsApp Business app, in chunks (coexistence).
 				History []struct {
@@ -140,7 +161,10 @@ type webhookBody struct {
 					Payload string `json:"payload"`
 				} `json:"quick_reply"`
 				Attachments []struct {
-					Type string `json:"type"`
+					Type    string `json:"type"`
+					Payload struct {
+						URL string `json:"url"`
+					} `json:"payload"`
 				} `json:"attachments"`
 			} `json:"message"`
 			Postback *struct {
@@ -190,12 +214,9 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				case "interactive":
 					last.button = firstOf(m.Interactive.ButtonReply.ID, m.Interactive.ListReply.ID)
 					last.text = firstOf(m.Interactive.ButtonReply.Title, m.Interactive.ListReply.Title)
-				case "image":
-					last.text = m.Image.Caption
-				case "document":
-					last.text = m.Document.Caption
-				case "video":
-					last.text = m.Video.Caption
+				case "image", "video", "audio", "sticker", "document":
+					f := m.of(m.Type)
+					last.media, last.text, last.fileName = f.ID, f.Caption, f.Filename
 				}
 			}
 			for _, h := range v.History {
@@ -214,9 +235,10 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				}
 			}
 			for _, m := range v.Echoes {
+				f := m.of(m.Type)
 				out = append(out, incoming{
 					channelExternalID: v.Metadata.PhoneNumberID, contactID: firstOf(m.To, m.ToUserID), contactPhone: m.To,
-					messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp), fromBusiness: true,
+					messageID: m.ID, kind: m.Type, text: firstOf(m.Text.Body, f.Caption), fileName: f.Filename, media: f.ID, at: unixString(m.Timestamp), fromBusiness: true,
 				})
 			}
 		}
@@ -236,10 +258,25 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				in.contactID = m.Recipient.ID
 			}
 			in.button = m.Message.QuickReply.Payload
-			if in.text == "" && len(m.Message.Attachments) > 0 {
-				in.kind = m.Message.Attachments[0].Type
+			// Several pictures sent together come as one message: each is shown as its own.
+			for i, a := range m.Message.Attachments {
+				one := in
+				switch kind := attachmentKinds[a.Type]; {
+				case kind != "":
+					one.kind, one.media = kind, a.Payload.URL
+				case i > 0:
+					continue // the card of a link in the words, and the like
+				case in.text == "":
+					one.kind = a.Type
+				}
+				if i > 0 {
+					one.messageID, one.text, one.button = in.messageID+":"+strconv.Itoa(i), "", ""
+				}
+				out = append(out, one)
 			}
-			out = append(out, in)
+			if len(m.Message.Attachments) == 0 {
+				out = append(out, in)
+			}
 		}
 	}
 	return out, nil

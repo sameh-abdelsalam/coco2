@@ -37,6 +37,12 @@ Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". M
 ## Sending (built)
 Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` at once (`events.Wake`; every 15 s as a safety net): WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token (WhatsApp with the system token; its failure never asks the merchant to reconnect); claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
+## Pictures, videos and voices (built, owner 2026-12-26; `media.go`)
+- In: the webhook gives a media id (WhatsApp) or a link (Messenger, Instagram); the message is saved at once and its file queued in `chat_media_due`. The worker (`chat-media`, woken at once) copies it to R2 under a random name `<store>/chat/<year>/<month>/`, up to 25 MB, its kind read from the content (pictures, videos, sound, PDF; anything else is never stored). CoCo's token goes to Meta's file hosts only; links are read from public addresses only. 10 tries over about 4 hours, then the chat says the file cannot be shown.
+- Out: `POST /conversations/{id}/media`, stored in R2, sent by link through `meta_outbox`. The browser makes pictures JPEG (the one kind all three take); a voice is Opus on WhatsApp (`voice: true`, WebM repacked as Ogg by `oggopus.go`, no conversion) and WAV on Messenger and Instagram.
+- A file opens for whoever has its random address, like product pictures. Files go when the channel is removed (daily sweep) or the store is deleted.
+- Not built: sending documents, media of old chats synced from the WhatsApp Business app.
+
 ## Tables (columns in `docs/03`)
 `meta_channel_routes` (id to store, no RLS: the webhook reads it before a store is known; `waba_id`), `meta_inbound` (raw webhook bodies, no RLS, 7 days), and with tenant_id + RLS: `meta_channels`, `conversations`, `messages`, `meta_outbox`, `wa_contacts`, `wa_templates`, `wa_own_templates`, `meta_comment_*`, `meta_ad_links`, `ad_spend_daily`, `meta_audiences`, `meta_wa_order_events`.
 
@@ -139,7 +145,7 @@ Secrets are typed only by the owner into the scripts (input hidden), never in ch
 ## Left before going live
 - A real WhatsApp connect test from «ربط القنوات» after the `META_SYSTEM_USER_ID` fix (2026-12-09): register, subscribed_apps and the 16 templates on the client WABA.
 - A real comment answered on a reconnected page (pages connected before 2026-12-05 must reconnect for the new permissions).
-- Images and media, a link that opens one chat.
+- A real picture, video and voice both ways on each channel from a real customer phone.
 - Each merchant: number on the WhatsApp Business Platform, and a payment method in Meta for messages the store starts.
 - «إنشاء طلب»: AI provider and its key (owner picks).
 - App Review: WhatsApp first (4 permissions, `docs/16`), the other 16 later; app unpublished, not submitted (2026-12-09).

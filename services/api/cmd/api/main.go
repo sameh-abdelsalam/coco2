@@ -223,13 +223,14 @@ func main() {
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
 	var imageDeleter billing.ObjectDeleter
+	var chatFiles metachannels.Files
 	if cfg.Images.Ready() {
 		client, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
 		if err != nil {
 			log.Error("image storage setup failed", "error", err)
 			os.Exit(1)
 		}
-		imageStore, imageDeleter = client, client
+		imageStore, imageDeleter, chatFiles = client, client, client
 	}
 	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL, pool)
 	// Live dashboard stream: changes go through Redis; each server reads only the stores connected to it.
@@ -248,6 +249,9 @@ func main() {
 		os.Exit(1)
 	}
 	metaHandler.WithLimiter(limiter)
+	if chatFiles != nil {
+		metaHandler.WithMedia(chatFiles, cfg.Images.PublicURL)
+	}
 	go hub.Run(ctx, log)
 	mailer := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
 	// Platform admins get an email for every new store, paid subscription and design request.

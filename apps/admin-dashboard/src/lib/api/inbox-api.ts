@@ -46,6 +46,11 @@ export interface ChatMessage {
   status: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   error?: string;
   createdAt: string;
+  /** The picture, video, voice or document of the message, once it is stored. */
+  mediaUrl?: string;
+  mediaType?: string;
+  /** The customer's file is still being copied from Meta. */
+  mediaPending?: boolean;
 }
 
 /** Meta's side changes without telling the dashboard every time (a template approved, a page removed): its answers are read again after this. */
@@ -57,8 +62,18 @@ export const removeChannel = (id: string) => api<void>('DELETE', `/admin/meta/ch
 export const fetchConnectUrl = (kind: 'pages' | 'whatsapp' | 'ads') => api<{ url: string }>('GET', `/admin/meta/connect-url?kind=${kind}`).then((r) => r.url);
 
 export const fetchConversations = (page: number) => api<ConversationsPage>('GET', `/admin/conversations?page=${page}`);
+/** One chat, wherever it is in the list (a link from a notification). */
+export const fetchConversation = (id: string) => api<ConversationsPage>('GET', `/admin/conversations?c=${id}`).then((r) => r.data[0]);
 export const fetchThread = (id: string) => api<{ data: ChatMessage[] }>('GET', `/admin/conversations/${id}/messages`).then((r) => r.data);
 export const sendReply = (id: string, text: string) => api<ChatMessage>('POST', `/admin/conversations/${id}/messages`, { text });
+/** Sends a picture, a video or a voice; `text` goes under a picture or a video, on WhatsApp only. */
+export function sendMedia(id: string, kind: 'image' | 'video' | 'audio', file: Blob, text = '') {
+  const form = new FormData();
+  form.append('kind', kind);
+  form.append('text', text);
+  form.append('file', file, kind);
+  return api<ChatMessage>('POST', `/admin/conversations/${id}/media`, form);
+}
 export const markRead = (id: string) => api<void>('POST', `/admin/conversations/${id}/read`);
 
 /** Finishes a connect with what Facebook handed back to /messages/channels (only for this store). */
