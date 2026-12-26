@@ -52,6 +52,7 @@ type due struct {
 	badSeal  bool // the secret did not open (APP_SECRET changed): fail this delivery, never send unsigned
 	event    string
 	payload  []byte
+	nextAt   time.Time
 	attempts int
 }
 
@@ -73,7 +74,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	var list []due
 	// Claim the due deliveries (moving next_at ahead), so a second worker never sends one twice.
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT d.id, e.id, e.url, e.secret_sealed, d.event, d.payload, d.attempts FROM webhook_deliveries d
+		rows, err := tx.Query(ctx, `SELECT d.id, e.id, e.url, e.secret_sealed, d.event, d.payload, d.attempts, d.next_at FROM webhook_deliveries d
 			JOIN webhook_endpoints e ON e.id = d.endpoint_id
 			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 AND e.active ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
 		if err != nil {
@@ -82,7 +83,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		for rows.Next() {
 			var d due
 			var sealed []byte
-			if err := rows.Scan(&d.id, &d.endpoint, &d.url, &sealed, &d.event, &d.payload, &d.attempts); err != nil {
+			if err := rows.Scan(&d.id, &d.endpoint, &d.url, &sealed, &d.event, &d.payload, &d.attempts, &d.nextAt); err != nil {
 				rows.Close()
 				return err
 			}
@@ -129,12 +130,14 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 
 // putBack ends the claim of the deliveries the store's turn did not reach: they are due again at once.
 func (w *Worker) putBack(ctx context.Context, tid uuid.UUID, left []due) error {
-	ids := make([]uuid.UUID, len(left))
+	ids, was := make([]uuid.UUID, len(left)), make([]time.Time, len(left))
 	for i, d := range left {
-		ids[i] = d.id
+		ids[i], was[i] = d.id, d.nextAt
 	}
 	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = NOW() WHERE tenant_id = $1 AND id = ANY($2) AND status = 'pending'`, tid, ids)
+		// Their own times, so an older event still goes before one queued meanwhile.
+		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries d SET next_at = x.at FROM unnest($2::uuid[], $3::timestamptz[]) x(id, at)
+			WHERE d.tenant_id = $1 AND d.id = x.id AND d.status = 'pending'`, tid, ids, was)
 		return err
 	})
 }

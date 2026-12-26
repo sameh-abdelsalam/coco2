@@ -129,10 +129,12 @@ const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: '
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
 /**
- * The keys of saves whose answer never came (the connection dropped): the server may have done them.
- * Pressing save again with the same content sends the same key, so the server answers what it did
- * the first time instead of making a second order (2026-12-26).
+ * The keys of new records whose answer never came (the connection dropped): the server may have
+ * made them. Pressing save again with the same content sends the same key, so the server answers
+ * what it did the first time instead of making a second order (2026-12-26). Only what adds
+ * something: an action done again after its opposite must run, not repeat its first answer.
  */
+const ADDS = /^\/admin\/(orders|products|customers|categories|returns|damaged|discounts|pages|collections\/remit|design-requests|webhooks|team\/members)$|\/(messages|shipments)$/;
 const unanswered = new Map<string, { path: string; key: string; at: number }>();
 const UNANSWERED_FOR = 10 * 60_000;
 
@@ -145,14 +147,13 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = csv ? 'text/csv' : 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
-  // approval must not reuse the first one. Only an unanswered POST is sent again under its own key
-  // (a PUT writes the same thing twice, harmless).
-  const same = method === 'POST' && !isForm && !csv ? `${path} ${JSON.stringify(body)}` : '';
+  // approval must not reuse the first one. Only an unanswered new record is sent again under its own key.
+  const same = method === 'POST' && !readOnly && !isForm && ADDS.test(path) ? `${path} ${JSON.stringify(body)}` : '';
   const before = unanswered.get(same);
   const key = before && Date.now() - before.at < UNANSWERED_FOR ? before.key : crypto.randomUUID();
   if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = key;
   const noAnswer = () => {
-    if (same && !readOnly) unanswered.set(same, { path, key, at: before?.key === key ? before.at : Date.now() });
+    if (same) unanswered.set(same, { path, key, at: before?.key === key ? before.at : Date.now() });
     return new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   };
   if (approval) headers['X-Manager-Code'] = approval.value;
@@ -191,9 +192,12 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   // A success whose body is not JSON (a proxy's page, a cut connection) is a failure: read as null
   // it became an empty list or a zero on screen (`res.data ?? []`).
   if (res.ok && parsed === unreadable) throw noAnswer();
-  // An answer settles it; a gateway that gave up (502, 504) or «still running» (in_progress) does not.
-  if (res.status === 502 || res.status === 504 || data?.code === 'in_progress') noAnswer();
-  else if (method !== 'GET') for (const [k, u] of unanswered) if (u.path === path) unanswered.delete(k);
+  // These say nothing about the first try: sent before the key is looked at, or still running.
+  const unsure = res.status >= 500 || [401, 402, 408, 429].includes(res.status) || data?.code === 'in_progress';
+  if (!unsure) unanswered.delete(same);
+  else if (before || res.status === 502 || res.status === 504 || data?.code === 'in_progress') noAnswer();
+  // Deleted or cancelled: making it again is a new one.
+  if (res.ok && (method === 'DELETE' || path.endsWith('/cancel'))) for (const [k, u] of unanswered) if (path.startsWith(`${u.path}/`)) unanswered.delete(k);
   if (!res.ok) {
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.

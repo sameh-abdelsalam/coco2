@@ -179,3 +179,49 @@ func TestTestButton(t *testing.T) {
 		}
 	}
 }
+
+// What a store's turn did not reach keeps its own time, so an older event still goes before a newer one.
+func TestPutBackKeepsOrder(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wb-"+suffix, "المالك", "", "wb-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	due := func() (n int) {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT count(*) FROM webhook_deliveries WHERE tenant_id = $1 AND status = 'pending' AND next_at = '2026-01-01'`, tid).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		id := uuid.New()
+		sealed, err := sealer.seal(tid, id, "whsec_test")
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO webhook_endpoints (id, tenant_id, url, secret_sealed, events) VALUES ($1, $2, 'https://example.com/h', $3, '{}')`, id, tid, sealed); err != nil {
+			return err
+		}
+		if err := EnqueueInTx(ctx, tx, tid, OrderCreated, map[string]string{"number": "OR-1"}); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = '2026-01-01' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w := NewWorker(pool, sealer)
+	w.turn = -1 // over before the first call
+	if err := w.runTenant(ctx, tid, time.Now()); err != nil || due() != 1 {
+		t.Fatalf("not put back at its own time: %d %v", due(), err)
+	}
+}

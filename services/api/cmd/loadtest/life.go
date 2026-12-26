@@ -290,6 +290,10 @@ func runLife(ctx context.Context, base, dbURL string, stores []*store, stages []
 	fmt.Println("(seen = errors on a person's screen after the page's own second tries; live = open live connections)")
 	l.slowest()
 	ok := l.judge(faults)
+	if l.acks.count() == 0 {
+		fmt.Println("WRONG: no buyer could order")
+		ok = false
+	}
 	twice(sentFile)
 	return lifeCheck(ctx, dbURL, before, &l.acks, began) && ok
 }
@@ -357,10 +361,15 @@ const recovery = 20 * time.Second
 // judge says what people saw during each fault and refuses any error outside one.
 func (l *life) judge(faults []fault) bool {
 	outside := 0
+	count, refused := map[string]int{}, map[string]int{}
 	seen := make([]int, len(faults))
 	last := make([]time.Time, len(faults))
 	kinds := map[string]int{}
 	for _, s := range l.log.steps {
+		count[s.name]++
+		if s.code >= 400 && s.code < 500 {
+			refused[s.name]++
+		}
 		if !s.failed() {
 			continue
 		}
@@ -402,5 +411,13 @@ func (l *life) judge(faults []fault) bool {
 		fmt.Printf("%6d x %s\n", kinds[k], k)
 	}
 	fmt.Printf("\nlive connections cut and opened again: %d\nerrors people saw outside any fault: %d\n", l.cuts.Load(), outside)
-	return outside == 0
+	// A step refused nearly every time tests nothing.
+	works := true
+	for name, n := range refused {
+		if n >= 20 && n*10 > count[name]*9 {
+			fmt.Printf("WRONG: %q was refused %d times of %d\n", name, n, count[name])
+			works = false
+		}
+	}
+	return outside == 0 && works
 }

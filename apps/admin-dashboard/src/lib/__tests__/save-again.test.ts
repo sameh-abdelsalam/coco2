@@ -17,18 +17,34 @@ it('sends a lost save again under its own key, and a new save under a new one', 
     (code: number, body: unknown = {}) =>
     () =>
       Promise.resolve(new Response(JSON.stringify(body), { status: code }));
-  const save = (name: string) => api('POST', '/admin/orders', { name }).catch(() => undefined);
+  const save = (name: string, path = '/admin/orders') => api('POST', path, { name }).catch(() => undefined);
 
-  answers.push(lost, status(504), status(409, { code: 'in_progress' }), status(201), status(201));
-  for (let i = 0; i < 5; i++) await save('a');
-  expect(new Set(keys.slice(0, 4)).size).toBe(1); // until it is answered
-  expect(keys[4]).not.toBe(keys[0]); // answered: the next one is a new order
+  answers.push(lost, status(504), status(500), status(409, { code: 'in_progress' }), status(201), status(201));
+  for (let i = 0; i < 6; i++) await save('a');
+  expect(new Set(keys.slice(0, 5)).size).toBe(1); // until it is answered
+  expect(keys[5]).not.toBe(keys[0]); // answered: the next one is a new order
 
-  // On (lost), off (done), on again: the last one must run, not repeat the first answer.
+  // A file of orders: the next line's answer does not forget the lost one.
+  keys.length = 0;
+  answers.push(lost, status(201), status(201));
+  await save('line 1');
+  await save('line 2');
+  await save('line 1');
+  expect(keys[2]).toBe(keys[0]);
+
+  // Deleted, then made again: a new one.
+  keys.length = 0;
+  answers.push(lost, status(200), status(201));
+  await save('b');
+  await api('DELETE', '/admin/orders/1');
+  await save('b');
+  expect(keys[2]).not.toBe(keys[0]);
+
+  // Show (lost), hide, show again: the last one must run, not repeat the first answer.
   keys.length = 0;
   answers.push(lost, status(200), status(200));
-  await save('on');
-  await save('off');
-  await save('on');
+  await save('', '/admin/pages/1/show');
+  await save('', '/admin/pages/1/hide');
+  await save('', '/admin/pages/1/show');
   expect(new Set(keys).size).toBe(3);
 });
