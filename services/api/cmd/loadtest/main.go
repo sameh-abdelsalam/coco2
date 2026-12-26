@@ -11,6 +11,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -36,6 +37,7 @@ import (
 
 type store struct {
 	id, user, token, key string
+	slug                 string
 	phone                string // the owner's sign-in mobile (seed password LoadTest-Pass-123)
 	shipping             string // the shipping company setUpCheckout added
 	big                  bool
@@ -85,6 +87,8 @@ func main() {
 	writes := flag.Bool("writes", true, "include writes (store carts)")
 	probe := flag.Bool("probe", false, "time each dashboard endpoint once, one request at a time")
 	creds := flag.String("creds", "", "write the first keyed store's owner token and store key to this file (two lines) and stop, for scanners")
+	lifeStages := flag.String("life", "", "a real day: buyers at once and for how long, stage by stage, like 200:2m,1000:5m")
+	faults := flag.String("faults", "", "with -life: the file faults.sh writes what it broke to")
 	flag.Parse()
 	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
 	// loopback. A comment saying "never live" is not a safeguard against a copied command.
@@ -110,6 +114,27 @@ func main() {
 		os.Exit(1)
 	}
 	client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{MaxIdleConns: 4000, MaxIdleConnsPerHost: 4000, MaxConnsPerHost: 0}}
+	if *lifeStages != "" {
+		stages, err := parseStages(*lifeStages)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // #nosec G402 -- this machine's own test certificate (loopbackTarget)
+		keyed := giveKeys(client, *base, stores, *storeKeys)
+		if len(keyed) == 0 {
+			fmt.Fprintln(os.Stderr, "no store got a key: the test stores are refused, check the seed")
+			os.Exit(1)
+		}
+		if err := connectWhatsApp(ctx, *dbURL, secret, keyed); err != nil {
+			fmt.Fprintln(os.Stderr, "whatsapp channels:", err)
+			os.Exit(1)
+		}
+		if !runLife(ctx, *base, *dbURL, keyed, stages, *faults) {
+			os.Exit(1)
+		}
+		return
+	}
 	eps := endpoints(*writes)
 	if *probe {
 		// One request at a time per dashboard endpoint, for the biggest and a small store: the
@@ -514,15 +539,15 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		return nil, err
 	}
 	defer pool.Close()
-	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
-		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 4 DESC`)
+	rows, err := pool.Query(ctx, `SELECT t.id::text, t.slug, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
+		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 5 DESC`)
 	if err != nil {
 		return nil, err
 	}
 	var out []*store
 	for rows.Next() {
 		s := &store{}
-		if err := rows.Scan(&s.id, &s.user, &s.phone, &s.orderCount); err != nil {
+		if err := rows.Scan(&s.id, &s.slug, &s.user, &s.phone, &s.orderCount); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
