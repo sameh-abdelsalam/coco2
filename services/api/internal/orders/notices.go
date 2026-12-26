@@ -25,6 +25,15 @@ var noticeKinds = map[string]string{
 	"lost":             notify.KindOrderFailed,
 }
 
+// reminderComing is a transfer whose time ended while its automatic reminder has not gone out yet
+// (autoRemindTransfers, which gives the customer new time): nothing waits for the merchant until that
+// time ends too, so the order is told once, not twice.
+func reminderComing(o FullOrder, rules RuleContext) bool {
+	t := o.Transfer
+	return o.StatusView == "action_needed" && t != nil && t.State == "failed" && t.RemindedAt == "" && t.RemindAfter > 0 &&
+		rules.WhatsAppReady && hasWhatsApp(o) && beforeShipping(o)
+}
+
 // orderNotices adds the bell notifications for one saved step. Only a real change makes one (a carrier
 // sending the same status twice changes nothing), so a status that comes back later is told again.
 // why is what the order waits for, or this step's line in the activity log.

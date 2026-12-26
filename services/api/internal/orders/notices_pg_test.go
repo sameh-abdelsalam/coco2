@@ -87,3 +87,28 @@ func TestOrderNoticeOfEveryKind(t *testing.T) {
 		t.Errorf("%d paid notices, want 1", n)
 	}
 }
+
+// A transfer that ran out is told once: not while its automatic reminder is still coming.
+func TestReminderComing(t *testing.T) {
+	order := func(change func(*TransferCheck)) FullOrder {
+		c := TransferCheck{State: "failed", RemindAfter: 30}
+		change(&c)
+		return FullOrder{StatusView: "action_needed", DeliveryStatus: "new", Transfer: &c}
+	}
+	ready := RuleContext{WhatsAppReady: true}
+	if !reminderComing(order(func(*TransferCheck) {}), ready) {
+		t.Error("told before the reminder")
+	}
+	if reminderComing(order(func(*TransferCheck) {}), RuleContext{}) {
+		t.Error("no WhatsApp, no reminder: must be told")
+	}
+	if reminderComing(order(func(c *TransferCheck) { c.RemindedAt = "2026-12-25T12:55:48Z" }), ready) {
+		t.Error("must be told after the reminder")
+	}
+	if reminderComing(order(func(c *TransferCheck) { c.RemindAfter = 0 }), ready) {
+		t.Error("a method without a reminder must be told")
+	}
+	if reminderComing(FullOrder{StatusView: "action_needed", DeliveryStatus: "new"}, ready) {
+		t.Error("another problem must be told")
+	}
+}

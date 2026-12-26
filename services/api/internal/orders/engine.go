@@ -241,8 +241,10 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 			why = e.Text
 		}
 	}
-	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, o, why); err != nil {
-		return OrderView{}, err
+	if !reminderComing(o, st.rules) {
+		if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, o, why); err != nil {
+			return OrderView{}, err
+		}
 	}
 	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {
 		return OrderView{}, err
