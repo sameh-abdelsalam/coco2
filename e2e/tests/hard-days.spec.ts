@@ -41,6 +41,7 @@ test('the account email changes only with the right password', async ({ page }) 
   expect((await refused).status()).toBe(422);
   expect(dbValue(`SELECT email FROM users WHERE email = '${owner.email}'`)).toBe(owner.email);
   await card.locator('input[type="password"]').fill(owner.password);
+  await page.waitForTimeout(700); // the save button takes a press within 0.6 s of another as one
   await save.click();
   await expect(page.getByText(email).first()).toBeVisible();
   await expect.poll(() => dbValue(`SELECT count(*) FROM users WHERE email = '${email}'`)).toBe('1');
@@ -48,6 +49,8 @@ test('the account email changes only with the right password', async ({ page }) 
 
 test('a file of orders is read, its bad line is told, and a lost answer never makes a second order', async ({ page }) => {
   const s = await readyStore();
+  const rates = { القاهرة: { ships: true, price: 60, areas: [{ name: 'الدقي', price: 50 }] } }; // no price of its own: not shipped to
+  expect((await s.call('PUT', `/admin/integrations/${s.carrierId}/settings`, { enabled: true, settings: { companyName: 'شركة الاختبار', rates } })).status).toBe(200);
   await signIn(page, s.phone);
   await inside(page);
   await page.goto('/orders');
@@ -97,6 +100,7 @@ test('with no connection the save is refused, what was typed stays, and it saves
   await expect(page.getByText(ar('تعذّر الاتصال بالخادم')).first()).toBeVisible();
   await expect(card.locator('input[type="email"]')).toHaveValue(email);
   await page.context().setOffline(false);
+  await page.waitForTimeout(700); // the save button takes a press within 0.6 s of another as one
   await card.getByRole('button', { name: ar('حفظ البريد الإلكتروني') }).click();
   await expect.poll(() => dbValue(`SELECT count(*) FROM users WHERE email = '${email}'`)).toBe('1');
 });
