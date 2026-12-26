@@ -129,7 +129,7 @@ func (w *Worker) Deliver(ctx context.Context) error {
 
 // logChanged refreshes the open message log (area wa-log) after a pass that touched n messages. A
 // store whose messages only wait announces nothing: it did every 15 s, and each time its open pages
-// and its storefront's kept catalog (events.StoreVersion) were read again.
+// and its storefront's kept catalog (events.CatalogVersion) were read again.
 func logChanged(tid uuid.UUID, n int) {
 	if n > 0 {
 		events.Publish(tid, "wa-log.changed", nil)

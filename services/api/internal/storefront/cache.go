@@ -16,11 +16,12 @@ import (
 // Cart pricing and checkout always read fresh data (catalogFresh, Config).
 const browseTTL = 10 * time.Second
 
-// With the store's change version (events.StoreVersion, live cache 2026-12-14) a copy is kept while
-// the store did not change, up to keepMax; a burst of changes reads at most once per keepMin.
+// With the store's change version (events.CatalogVersion, live cache 2026-12-14) a copy is kept while
+// its products and settings did not change, up to keepMax; a burst of changes reads at most once per keepMin.
 const (
 	keepMin = 2 * time.Second
-	// keepMax stays short: a few changes carry no event (a discount reaching its end time).
+	// keepMax stays short: a few changes carry no event (a discount reaching its end time, stock going
+	// down without running out).
 	keepMax = time.Minute
 )
 
@@ -93,6 +94,6 @@ func (c *ttlCache[V]) get(key string, load func() (V, error)) (V, error) {
 // newVersionedCache is a ttlCache keyed by store id that follows the store's change version.
 func newVersionedCache[V any]() *ttlCache[V] {
 	c := newTTLCache[V]()
-	c.version = func(tid string) (string, bool) { return events.StoreVersion(context.Background(), tid) }
+	c.version = func(tid string) (string, bool) { return events.CatalogVersion(context.Background(), tid) }
 	return c
 }

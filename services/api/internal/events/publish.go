@@ -40,6 +40,9 @@ func key(tid string) string { return "ev:{" + tid + "}" }
 // versionKey counts the store's changes (StoreVersion); same slot as its stream.
 func versionKey(tid string) string { return "sfv:{" + tid + "}" }
 
+// catalogKey counts only the changes a store page can show (CatalogVersion).
+func catalogKey(tid string) string { return "sfc:{" + tid + "}" }
+
 // addScript appends to the stream, publishes "<id> <json>" and grows the store's version, in one
 // atomic step.
 var addScript = redis.NewScript(`
@@ -50,28 +53,49 @@ if ARGV[5] == '1' then
   redis.call('INCR', KEYS[2])
   redis.call('PEXPIRE', KEYS[2], ARGV[4])
 end
+if ARGV[6] == '1' then
+  redis.call('INCR', KEYS[3])
+  redis.call('PEXPIRE', KEYS[3], ARGV[4])
+end
 return id`)
 
-// offStore are frequent changes that no store page can show: they leave the store's version, so a
-// busy store's kept catalog is not read again for each message or ad event sent.
+// offStore are frequent changes that no store page and no kept report shows: they leave both versions,
+// so nothing is read again for each message or ad event sent.
 var offStore = map[string]bool{
 	"ads.changed": true, "webhooks.changed": true, "wa-log.changed": true, "inbox.message": true, "inbox.read": true,
 	"notification.created": true, "notifications.changed": true,
+}
+
+// offCatalog are the changes of a selling store that leave its products and settings as they were
+// (crowd test 2026-12-26: every order made the whole catalog be read again, 21,000 times in 16
+// minutes). A product that runs out or comes back says so itself: products.changed, catalog/stock_log.go.
+var offCatalog = map[string]bool{
+	"order.created": true, "order.updated": true, "order.deleted": true, "orders.changed": true,
+	"carts.changed": true, "customers.changed": true, "collections.changed": true, "refused-checkouts.changed": true,
 }
 
 // versionTTL outlives any copy kept by the store's servers (storefront keepMax).
 const versionTTL = 7 * 24 * time.Hour
 
 // StoreVersion is how many changes the store had (a dashboard write, an order step, the
-// worker; not offStore): the storefront keeps its public catalog while it is unchanged (live cache,
-// 2026-12-14). ok is false when Redis cannot say; the caller then keeps its copy for a short time.
+// worker; not offStore): a report is kept while it is unchanged (live cache, 2026-12-14). ok is false when Redis cannot say; the caller then keeps its copy for a short time.
 func StoreVersion(ctx context.Context, tid string) (version string, ok bool) {
+	return readVersion(ctx, versionKey(tid))
+}
+
+// CatalogVersion is the same without the changes of orders (offCatalog): the storefront keeps its
+// public catalog and settings while it is unchanged.
+func CatalogVersion(ctx context.Context, tid string) (version string, ok bool) {
+	return readVersion(ctx, catalogKey(tid))
+}
+
+func readVersion(ctx context.Context, key string) (version string, ok bool) {
 	if rdb == nil || time.Now().UnixMilli() < downUntil.Load() {
 		return "", false
 	}
 	ctx, cancel := context.WithTimeout(ctx, versionWait)
 	defer cancel()
-	v, err := rdb.Get(ctx, versionKey(tid)).Result()
+	v, err := rdb.Get(ctx, key).Result()
 	if err == redis.Nil {
 		return "0", true
 	}
@@ -131,11 +155,13 @@ func publish(tid string, b []byte) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), publishWait)
 	defer cancel()
-	grow := "1"
-	if offStore[eventName(string(b))] {
-		grow = "0"
+	grow, growCatalog := "1", "1"
+	if name := eventName(string(b)); offStore[name] {
+		grow, growCatalog = "0", "0"
+	} else if offCatalog[name] {
+		growCatalog = "0"
 	}
-	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow).Err(); err != nil {
+	if err := addScript.Run(ctx, rdb, []string{key(tid), versionKey(tid), catalogKey(tid)}, keep, string(b), ttl.Milliseconds(), versionTTL.Milliseconds(), grow, growCatalog).Err(); err != nil {
 		// The change is saved; the event goes out once Redis answers.
 		slog.Error("events publish", "error", err)
 		downUntil.Store(time.Now().Add(downFor).UnixMilli())

@@ -14,6 +14,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/webhooks"
@@ -81,6 +82,11 @@ func logMovement(ctx context.Context, tx pgx.Tx, tid uuid.UUID, variantID string
 		"change": change, "stock": after, "reason": ref.Reason, "reference": ref.Reference,
 	}); err != nil {
 		return err
+	}
+	if (before > 0) != (after > 0) { // the store pages show it as gone, or as back, at once
+		if err := events.Notify(ctx, tx, tid, "products.changed", nil); err != nil {
+			return err
+		}
 	}
 	return warnLowStock(ctx, tx, tid, productID, product, variant, before, after)
 }

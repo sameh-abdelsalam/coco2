@@ -14,6 +14,7 @@
 | `REDIS_URL` | yes | none | Redis connection |
 | `APP_ENV` | no | `development` | `production` on the server |
 | `APP_ADDR` | no | `127.0.0.1:8080` | Where the API listens |
+| `PROFILE_ADDR` | no | empty (off) | Load tests only: a local address that answers what the processor is busy with. Never set on the server |
 | `BASE_DOMAIN` | no | `cocoorders.com` | CoCo Orders' domain; the addresses below default from it |
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
 | `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |

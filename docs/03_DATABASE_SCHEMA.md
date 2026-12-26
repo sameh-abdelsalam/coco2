@@ -244,7 +244,8 @@ Every table also has its key and `created_at` where rows are kept in order.
 | Key / stream | Type | Purpose |
 | :--- | :--- | :--- |
 | `ev:{<tenant>}` | Stream + publish channel | Live dashboard events: about 2000 entries, expires after a quiet day (`events/publish.go`); replayed by `Last-Event-ID` |
-| `sfv:{<tenant>}` | String counter | The store's change version, grown by every event, 7-day TTL (`events.StoreVersion`): the storefront keeps its public copy while it is unchanged |
+| `sfv:{<tenant>}` | String counter | The store's change version, grown by every event, 7-day TTL (`events.StoreVersion`): reports are kept while it is unchanged |
+| `sfc:{<tenant>}` | String counter | The same without the changes orders make (`events.CatalogVersion`), 7-day TTL: the storefront keeps its public copy while it is unchanged; a product that runs out or comes back grows it |
 | `signup:<phone>` | String (JSON) | Pending sign-up with the hashed 6-digit code, 10 minutes, 5 tries |
 | `signup:reset|<phone>` | String (JSON) | Pending password reset, same store and limits |
 | `platform-code:<email>` | String (JSON) | Platform admin password code, hashed, 10 minutes, 5 tries |

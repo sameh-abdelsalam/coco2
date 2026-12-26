@@ -62,7 +62,7 @@ jobs:
           bash tools/loadtest/watch.sh "$RUNNER_TEMP/watch.csv" & watcher=$!
           faults=()
           case ${{ matrix.test }} in
-            crowd) stages=$CROWD ;;
+            crowd) stages=$CROWD; (sleep 720; curl -fs "http://127.0.0.1:8070/?seconds=60" -o "$RUNNER_TEMP/cpu.prof") & ;;
             faults) stages=300:22m; faults=(-faults "$RUNNER_TEMP/faults.txt"); bash tools/loadtest/faults.sh "$RUNNER_TEMP/faults.txt" 150 50 & ;;
             long) stages=300:$((10#$HOURS * 60))m ;;
           esac
@@ -79,6 +79,10 @@ jobs:
           sudo journalctl -u coco-api -u coco-api-b -u coco-worker -u coco-worker-b --no-pager -o cat >"$RUNNER_TEMP/all.log" || true
           grep -E '"level":"(ERROR|WARN)"|panic|fatal|goroutine ' "$RUNNER_TEMP/all.log" >"$RUNNER_TEMP/errors.log" || true
           grep -oE '"msg":"[^"]*"(,"job":"[^"]*")?(,"err(or)?":"[^"]{0,160})?' "$RUNNER_TEMP/errors.log" | sort | uniq -c | sort -rn | head -40 || true
+          # Who used the processor, and what the API used it for in the fullest minutes.
+          { for u in coco-api coco-api-b coco-worker coco-worker-b coco-graph nginx docker; do echo "$u $(($(systemctl show "$u" -p CPUUsageNSec --value) / 1000000000)) s"; done
+            docker stats --no-stream; for c in pg redis; do echo "$c $(awk '/usage_usec/{print int($2 / 1000000)}' "/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' $c).scope/cpu.stat") s"; done
+            [ ! -s "$RUNNER_TEMP/cpu.prof" ] || for by in flat cum; do go tool pprof -top "-$by" -nodecount=70 "$RUNNER_TEMP/coco-api" "$RUNNER_TEMP/cpu.prof"; done; } >"$RUNNER_TEMP/cpu.txt" 2>&1 || true
           docker logs pg >"$RUNNER_TEMP/pg.log" 2>&1 || true
           docker exec -i pg psql -U postgres -d coco_load < tools/loadtest/top.sql >"$RUNNER_TEMP/top.txt" 2>&1 || true
           sudo tail -c 5000000 /var/log/nginx/error.log >"$RUNNER_TEMP/nginx.log" || true

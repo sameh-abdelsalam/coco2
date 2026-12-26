@@ -57,11 +57,11 @@ runs:
         EOF
         sudo install -d -o "$USER" -m 750 /var/lib/coco/certs; sudo chown "$USER" /var/lib/coco # as deploy/server-setup.sh
         unit() { # name, command, address
-          printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nEnvironment=PORT=8096\nExecStart=%s\nRestart=always\nRestartSec=2\nLimitNOFILE=65536\n' \
-            "$USER" "$RUNNER_TEMP/env" "$3" "$2" | sudo tee "/etc/systemd/system/$1.service" >/dev/null
+          printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nEnvironment=PROFILE_ADDR=%s\nEnvironment=PORT=8096\nExecStart=%s\nRestart=always\nRestartSec=2\nLimitNOFILE=65536\n' \
+            "$USER" "$RUNNER_TEMP/env" "$3" "${4:-}" "$2" | sudo tee "/etc/systemd/system/$1.service" >/dev/null
         }
         unit coco-graph "$(command -v node) $PWD/e2e/fake-graph.mjs"
-        unit coco-api "$RUNNER_TEMP/coco-api" 127.0.0.1:8080; unit coco-api-b "$RUNNER_TEMP/coco-api" 127.0.0.1:8081
+        unit coco-api "$RUNNER_TEMP/coco-api" 127.0.0.1:8080 127.0.0.1:8070; unit coco-api-b "$RUNNER_TEMP/coco-api" 127.0.0.1:8081
         unit coco-worker "$RUNNER_TEMP/coco-worker"; unit coco-worker-b "$RUNNER_TEMP/coco-worker"
         sudo systemctl daemon-reload
         sudo systemctl start coco-graph
