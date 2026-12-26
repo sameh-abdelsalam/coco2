@@ -113,4 +113,4 @@ How many at once (51919802882, main d2ef08a2, one 4-CPU machine that also runs t
 | 3000 | 969 | 7 ms | 179 ms | 3.7 s |
 | 3500 | 1099 | 68 ms | 403 ms | 4.5 s |
 
-17,512 orders in 17 minutes, no error on any screen. At 4000 the same machine is full (orders over a minute): more people need more processors, not other code. The live server has 6 processors and does not run the people.
+17,512 orders in 17 minutes, no error on any screen. At 4000 the same machine is full (some orders over a minute). The live server has 6 processors and does not run the people.
