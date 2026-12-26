@@ -373,10 +373,15 @@ var tokenHost = func(u *url.URL) bool {
 	return u.Scheme == "https" && u.Port() == "" && (strings.HasSuffix(u.Hostname(), ".fbsbx.com") || strings.HasSuffix(u.Hostname(), ".facebook.com"))
 }
 
-// mediaHTTP reads files from public addresses only and follows no redirect (one could carry the
-// token elsewhere); tests replace it.
+// mediaHTTP reads files from public addresses only, and never follows a redirect with the token on
+// it; tests replace it.
 var mediaHTTP = &http.Client{Timeout: 60 * time.Second, Transport: webhooks.PublicTransport(),
-	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+		if len(via) > 4 || via[0].Header.Get("Authorization") != "" {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}}
 
 func download(ctx context.Context, c *http.Client, link, token string) ([]byte, error) {
 	u, err := url.Parse(link)

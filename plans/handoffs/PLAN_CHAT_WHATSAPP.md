@@ -15,3 +15,4 @@ voice notes, pictures and videos both ways; a write box and send button like Wha
 - 2026-12-26: plan written, code read.
 - 2026-12-26: stage 1 written with tests (`media.go`, `oggopus.go`, `0131_chat_media`), not run yet: CI runs it with stage 2.
 - 2026-12-26: stage 2 written (`ChatWindow`, `ChatBubble`, `ChatComposer`, `VoicePlayer`, `lib/voice.ts`, `lib/product-message.ts`), docs written, header in `deploy/server-setup.sh`. Next: CI, review, then stage 3 on the server.
+- 2026-12-26: draft PR 263. First CI: server tests pass, one unused import. `/code-review`: 9 findings, all fixed (failed voice kept, one recording at a time, a file's name is not the customer's words, echo copy swept, text leaves the box at once, link never cut, product button by permission, sweep runs until done).

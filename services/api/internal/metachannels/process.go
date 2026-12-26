@@ -223,8 +223,9 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 	if m.contactName == "" && !m.fromBusiness && names != nil {
 		m.contactName = names.contactName(ctx, tid, m.channelExternalID, m.contactID)
 	}
-	preview := firstOf(m.text, mediaLabels[m.kind]) // for the chats list and the notification
-	known := false                                  // the store still has this channel
+	words := firstOf(m.text, m.fileName)
+	preview := firstOf(words, mediaLabels[m.kind]) // for the chats list and the notification
+	known := false                                 // the store still has this channel
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		if err := tx.QueryRow(ctx, `SELECT id FROM meta_channels WHERE external_id = $1`, m.channelExternalID).Scan(&channelID); err != nil {
@@ -258,7 +259,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		var msgID uuid.UUID
 		err := tx.QueryRow(ctx, `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, kind, text, status, created_at, media_source)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (channel_id, external_id) DO NOTHING RETURNING id`,
-			tid, convID, channelID, m.messageID, direction, m.kind, m.text, status, m.at, m.media).Scan(&msgID)
+			tid, convID, channelID, m.messageID, direction, m.kind, words, status, m.at, m.media).Scan(&msgID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // a repeated webhook
 		}

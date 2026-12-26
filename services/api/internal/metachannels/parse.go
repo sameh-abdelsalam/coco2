@@ -19,6 +19,7 @@ type incoming struct {
 	fromBusiness      bool   // an echo of a reply sent from the page or account itself
 	ctwaClid          string // WhatsApp: the click id of the click-to-WhatsApp ad that opened the chat
 	button            string // WhatsApp: the payload of a template quick-reply button the customer pressed
+	fileName          string // a document's name: shown when it came with no words, never read as the customer's words
 	media             string // where Meta holds the file: a WhatsApp media id, or a link (Messenger, Instagram)
 	history           bool   // WhatsApp: an old chat synced from the Business app (no unread, no bell, no order reply)
 }
@@ -38,10 +39,9 @@ type waFile struct {
 	Filename string `json:"filename"`
 }
 
-// of answers the file of a message of this type and the words that came with it.
-func (m waMedia) of(kind string) (id, text string) {
-	f := map[string]waFile{"image": m.Image, "video": m.Video, "audio": m.Audio, "sticker": m.Sticker, "document": m.Document}[kind]
-	return f.ID, firstOf(f.Caption, f.Filename)
+// of answers the file of a message of this type.
+func (m waMedia) of(kind string) waFile {
+	return map[string]waFile{"image": m.Image, "video": m.Video, "audio": m.Audio, "sticker": m.Sticker, "document": m.Document}[kind]
 }
 
 // mediaLabels name a message with no words in the chats list and its notification.
@@ -215,7 +215,8 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 					last.button = firstOf(m.Interactive.ButtonReply.ID, m.Interactive.ListReply.ID)
 					last.text = firstOf(m.Interactive.ButtonReply.Title, m.Interactive.ListReply.Title)
 				case "image", "video", "audio", "sticker", "document":
-					last.media, last.text = m.of(m.Type)
+					f := m.of(m.Type)
+					last.media, last.text, last.fileName = f.ID, f.Caption, f.Filename
 				}
 			}
 			for _, h := range v.History {
@@ -234,10 +235,10 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				}
 			}
 			for _, m := range v.Echoes {
-				media, words := m.of(m.Type)
+				f := m.of(m.Type)
 				out = append(out, incoming{
 					channelExternalID: v.Metadata.PhoneNumberID, contactID: firstOf(m.To, m.ToUserID), contactPhone: m.To,
-					messageID: m.ID, kind: m.Type, text: firstOf(m.Text.Body, words), media: media, at: unixString(m.Timestamp), fromBusiness: true,
+					messageID: m.ID, kind: m.Type, text: firstOf(m.Text.Body, f.Caption), fileName: f.Filename, media: f.ID, at: unixString(m.Timestamp), fromBusiness: true,
 				})
 			}
 		}

@@ -38,6 +38,11 @@ it("writes a product's details as a message: price, what is in stock, and its pa
     storePage: { shortDescription: 'قطن' },
   };
   expect(productMessage(p, 'shop.test')).toBe('قميص\nالسعر: من 100 ج.م إلى 150 ج.م\nالمتاح: أحمر، أسود\nقطن\nhttps://shop.test/product/p1');
+  // A long one is shortened before its link, never through it.
+  const long = productMessage({ ...p, storePage: { shortDescription: 'ا'.repeat(400) } }, 'shop.test', 120);
+  expect(long.length).toBeLessThanOrEqual(120);
+  expect(long.endsWith('...\nhttps://shop.test/product/p1')).toBe(true);
+  expect(productMessage(p, 'shop.test', 20)).toBe('');
   const one: Product = { ...p, status: 'draft', storePage: undefined, variants: [{ ...variant('أساسي', 80, 1), compareAtPrice: 100 }] };
   expect(productMessage(one, 'shop.test')).toBe('قميص\nالسعر: 80 ج.م بدلًا من 100 ج.م');
 });

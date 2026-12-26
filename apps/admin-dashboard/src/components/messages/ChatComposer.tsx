@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Mic, Package, SendHorizontal, Trash2, X } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -8,12 +8,14 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { sendMedia, sendReply, type Conversation } from '@/lib/api/inbox-api';
 import { chatImage } from '@/lib/api/uploads-api';
 import { errorMessage } from '@/lib/api/client';
+import { can } from '@/lib/api/session';
+import { notify } from '@/lib/notify';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 import { useCollection } from '@/lib/collection';
 import { productMessage } from '@/lib/product-message';
 import { productsStore } from '@/lib/products-store';
 import { settingsStore } from '@/lib/settings-store';
-import { clock, MAX_VOICE, toWav, useVoiceRecorder } from '@/lib/voice';
+import { clock, toWav, useVoiceRecorder } from '@/lib/voice';
 
 const MAX_REPLY = 1000;
 const MAX_VIDEO = 16 * 1024 * 1024;
@@ -40,6 +42,13 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const phone = useIsMobile();
+  // Who only answers chats cannot read the products (their purchase cost is among them).
+  const seesProducts = ['catalog.view', 'catalog.manage', 'orders.edit'].some(can);
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => void (closed.current = true);
+  }, []);
 
   const setText = (next: string) => {
     if (next) drafts.set(c.id, next);
@@ -70,7 +79,8 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
     try {
       await job();
     } catch (e) {
-      setError(errorMessage(e));
+      if (closed.current) notify.error('تعذّر إرسال الرسالة', { description: errorMessage(e) });
+      else setError(errorMessage(e));
     } finally {
       setSending(false);
     }
@@ -79,34 +89,45 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
   const send = () =>
     run(async () => {
       const words = text.trim();
-      if (file) {
-        const video = file.type === 'video/mp4';
-        // Only WhatsApp puts words under a picture; elsewhere they follow as their own message.
-        const under = c.kind === 'whatsapp' ? words : '';
-        await sendMedia(c.id, video ? 'video' : 'image', video ? file : await chatImage(file), under);
-        setFile(undefined);
-        if (under) return setText('');
-      }
-      if (!words) return;
-      await sendReply(c.id, words);
+      let picked = file;
+      // Off the box at once: a chat closed and opened again meanwhile never offers it a second time.
       setText('');
+      setFile(undefined);
+      try {
+        if (picked) {
+          const video = picked.type === 'video/mp4';
+          // Only WhatsApp puts words under a picture; elsewhere they follow as their own message.
+          const under = c.kind === 'whatsapp' ? words : '';
+          await sendMedia(c.id, video ? 'video' : 'image', video ? picked : await chatImage(picked), under);
+          picked = undefined;
+          if (under) return;
+        }
+        if (words) await sendReply(c.id, words);
+      } catch (e) {
+        if (!drafts.has(c.id)) setText(words);
+        setFile(picked);
+        throw e;
+      }
     });
 
   const sendVoice = () =>
     run(async () => {
       const recording = await voice.finish();
       if (recording) await sendMedia(c.id, 'audio', c.kind === 'whatsapp' ? recording : await toWav(recording));
+      voice.clear();
     });
 
   const record = async () => setError((await voice.start()) ?? '');
 
   return (
     <div className="space-y-2">
-      {picking && (
+      {picking && !sending && (
         <ProductPick
+          room={MAX_REPLY - (text.trim() ? text.trim().length + 2 : 0)}
           onPick={(message) => {
-            setText([text.trim(), message].filter(Boolean).join('\n\n').slice(0, MAX_REPLY));
             setPicking(false);
+            if (!message) return setError('النص المكتوب طويل ولا يتسع لتفاصيل المنتج.');
+            setText([text.trim(), message].filter(Boolean).join('\n\n'));
             box.current?.focus();
           }}
         />
@@ -114,12 +135,12 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
       {file && <Picked file={file} onRemove={() => setFile(undefined)} disabled={sending} />}
       {voice.seconds !== null ? (
         <div className="flex items-center gap-2">
-          <button type="button" onClick={voice.cancel} disabled={sending} aria-label="حذف التسجيل" title="حذف التسجيل" className={cn(iconBtn, 'text-rose-700')}>
+          <button type="button" onClick={voice.clear} disabled={sending} aria-label="حذف التسجيل" title="حذف التسجيل" className={cn(iconBtn, 'text-rose-700')}>
             <Trash2 className="w-5 h-5" />
           </button>
           <span role="status" className="flex-1 h-10 px-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] flex items-center gap-2 text-sm">
-            <span className={cn('w-2.5 h-2.5 rounded-full bg-rose-600', voice.seconds < MAX_VOICE && 'animate-pulse')} />
-            {voice.seconds < MAX_VOICE ? 'جارٍ التسجيل' : 'اكتمل التسجيل'}
+            <span className={cn('w-2.5 h-2.5 rounded-full bg-rose-600', voice.recording && 'animate-pulse')} />
+            {voice.recording ? 'جارٍ التسجيل' : 'اكتمل التسجيل'}
             <span dir="ltr" className="tabular-nums mr-auto">
               {clock(voice.seconds)}
             </span>
@@ -143,16 +164,19 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
               e.target.value = '';
             }}
           />
-          <button
-            type="button"
-            onClick={() => setPicking((p) => !p)}
-            aria-expanded={picking}
-            aria-label="إضافة تفاصيل منتج"
-            title="إضافة تفاصيل منتج"
-            className={cn(iconBtn, picking && 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
-          >
-            <Package className="w-5 h-5" />
-          </button>
+          {seesProducts && (
+            <button
+              type="button"
+              onClick={() => setPicking((p) => !p)}
+              disabled={sending}
+              aria-expanded={picking}
+              aria-label="إضافة تفاصيل منتج"
+              title="إضافة تفاصيل منتج"
+              className={cn(iconBtn, picking && 'bg-[var(--c-brand-soft)] text-[var(--c-brand)]')}
+            >
+              <Package className="w-5 h-5" />
+            </button>
+          )}
           <textarea
             ref={box}
             value={text}
@@ -177,7 +201,7 @@ export function ChatComposer({ conversation: c }: { conversation: Conversation }
             aria-invalid={!!error}
             className={cn(inputCls, 'flex-1 min-w-0 h-auto max-h-36 py-2 resize-none leading-relaxed')}
           />
-          {text.trim() || file ? (
+          {text.trim() || file || sending ? (
             <button type="button" onClick={() => void send()} disabled={sending} aria-label="إرسال" title="إرسال" className={mainBtn}>
               {sending ? <DotsSpinner /> : <SendHorizontal className="w-5 h-5 -scale-x-100" />}
             </button>
@@ -223,8 +247,8 @@ function Picked({ file, onRemove, disabled }: { file: File; onRemove: () => void
   );
 }
 
-/** Finds a product and answers its details as a ready message. */
-function ProductPick({ onPick }: { onPick: (message: string) => void }) {
+/** Finds a product and answers its details as a ready message, empty when they do not fit in `room`. */
+function ProductPick({ room, onPick }: { room: number; onPick: (message: string) => void }) {
   const [products] = useCollection(productsStore);
   const [settings] = useCollection(settingsStore);
   const { domain } = useStoreDomain();
@@ -234,7 +258,7 @@ function ProductPick({ onPick }: { onPick: (message: string) => void }) {
       value=""
       onChange={(id) => {
         const p = products.find((x) => x.id === id);
-        if (p) onPick(productMessage(p, storeAddress(settings[0]?.store.link ?? '', domain)));
+        if (p) onPick(productMessage(p, storeAddress(settings[0]?.store.link ?? '', domain), room));
       }}
       options={options}
       label="المنتج"

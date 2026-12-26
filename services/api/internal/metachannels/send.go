@@ -176,7 +176,13 @@ func (s *Sender) markSent(ctx context.Context, tid, msgID uuid.UUID, o outgoing,
 		tag, err := tx.Exec(ctx, `UPDATE messages SET external_id = $2, status = 'sent', error = '' WHERE id = $1 AND status = 'queued'
 			AND NOT EXISTS (SELECT 1 FROM messages WHERE channel_id = $3 AND external_id = $2)`, msgID, externalID, o.channelID)
 		if err == nil && tag.RowsAffected() == 0 {
-			// Meta's echo of this reply arrived first and is already stored: keep that one.
+			// Meta's echo of this reply arrived first and is already stored: keep that one, with its
+			// own copy of the file; ours is left to the daily sweep.
+			if o.mediaKey != "" {
+				if _, err := tx.Exec(ctx, `UPDATE uploaded_images SET used_at = NULL WHERE key = $1`, o.mediaKey); err != nil {
+					return err
+				}
+			}
 			_, err = tx.Exec(ctx, `DELETE FROM messages WHERE id = $1 AND status = 'queued'`, msgID)
 		}
 		if err != nil {

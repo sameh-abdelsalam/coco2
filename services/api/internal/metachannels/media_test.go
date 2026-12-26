@@ -127,7 +127,10 @@ func TestParseMedia(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, m := range msgs {
-			got = append(got, m.messageID+" "+m.kind+" "+m.media+" "+m.text)
+			got = append(got, m.messageID+" "+m.kind+" "+m.media+" "+m.text+m.fileName)
+			if m.kind == "document" && m.text != "" {
+				t.Error("a file's name was read as the customer's words")
+			}
 		}
 	}
 	want := []string{"1 image M1 hi", "2 audio M2 ", "3 document M3 a.pdf", "m image https://x/1 ", "m:1 video https://x/2 ", "n text  https://a.b"}

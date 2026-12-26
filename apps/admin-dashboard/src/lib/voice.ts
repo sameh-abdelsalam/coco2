@@ -15,10 +15,13 @@ interface Recording {
 /** Records one voice message at a time; the microphone closes when it ends or the screen leaves. */
 export function useVoiceRecorder() {
   const [seconds, setSeconds] = useState<number | null>(null);
+  const [recording, setRecording] = useState(false);
+  const starting = useRef(false);
   const current = useRef<Recording | null>(null);
   const left = useRef(false);
 
-  const cancel = () => {
+  /** Ends the recording, if any, and forgets it. */
+  const clear = () => {
     current.current?.stop();
     current.current = null;
     setSeconds(null);
@@ -34,6 +37,16 @@ export function useVoiceRecorder() {
 
   /** Starts recording; answers what went wrong, or nothing. */
   const start = async (): Promise<string | undefined> => {
+    if (starting.current || current.current) return; // a second press while the browser asks for the microphone
+    starting.current = true;
+    try {
+      return await open();
+    } finally {
+      starting.current = false;
+    }
+  };
+
+  const open = async (): Promise<string | undefined> => {
     const mimeType = typeof MediaRecorder === 'undefined' ? undefined : TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     if (!mimeType || !navigator.mediaDevices) return 'المتصفح لا يدعم تسجيل الصوت.';
     let stream: MediaStream;
@@ -53,6 +66,7 @@ export function useVoiceRecorder() {
     }, 250);
     const stop = () => {
       window.clearInterval(timer);
+      setRecording(false);
       if (recorder.state !== 'inactive') recorder.stop();
       stream.getTracks().forEach((t) => t.stop());
     };
@@ -60,21 +74,17 @@ export function useVoiceRecorder() {
     if (left.current) return void stop(); // the window closed while the browser was asking
     current.current = { recorder, done, stop };
     recorder.start();
+    setRecording(true);
     setSeconds(0);
   };
 
-  /** Ends the recording and answers it. */
+  /** Ends the recording and answers it; it is kept until clear(), so a failed send can be tried again. */
   const finish = async (): Promise<Blob | undefined> => {
-    const r = current.current;
-    if (!r) return undefined;
-    current.current = null;
-    r.stop();
-    const blob = await r.done;
-    setSeconds(null);
-    return blob;
+    current.current?.stop();
+    return current.current?.done;
   };
 
-  return { seconds, start, finish, cancel };
+  return { seconds, recording, start, finish, clear };
 }
 
 const WAV_RATE = 16_000;
