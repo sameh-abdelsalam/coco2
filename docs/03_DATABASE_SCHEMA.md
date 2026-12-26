@@ -196,7 +196,6 @@ erDiagram
 - `0130_store_setup` (2026-12-25): `store_settings.setup`, the guided setup's steps gone through and whether it opens by itself.
 - `0131_chat_media` (2026-12-26): `messages.media_key` (the file in object storage), `media_type`, `media_source` (where Meta holds an incoming file until it is copied, then empty); **`chat_media_due`** (`message_id PK`, `tenant_id`, `attempts`, `next_try_at`; ids only, no row security): incoming files the worker still has to copy. Chat files are listed in `uploaded_images` as used; removing a channel clears that mark, so the daily sweep deletes them.
 - `0132_wa_outbox_due_no_wait`, `0133_orders_sweep_due_no_wait`, `0134_webhooks_due_no_wait`, `0135_ads_due_no_wait` (2026-12-26): `wa_outbox_due`, `orders_sweep_due`, `webhooks_due` and `ads_due` lose their primary key for a plain index (`idx_<table>_tenant`): two orders of one store adding it to two lists in opposite orders deadlocked. A store may be listed twice for a moment; `db.DueList` reads it once and removes every row.
-- `0136_ordered_carts_index` (2026-12-26): `idx_storefront_carts_ordered`, a store's carts that became orders, newest first, for the wave check (`orders/flood.go`).
 
 ### 3.10 Table inventory (97 live tables at `0131`, plus `schema_migrations`)
 
