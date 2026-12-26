@@ -27,7 +27,7 @@ func TestAdviseNamesEachMistake(t *testing.T) {
 		}
 	}
 	// A later rule fixes an unreadable color, as it does in the browser.
-	d.Style += `:root{--coco-text:#111;--coco-surface-2:#fff;--coco-muted:#555;--coco-danger:#b91c1c;--coco-warn:#92400e}`
+	d.Style += `:root{--coco-text:#111;--coco-surface-2:#fff;--coco-muted:#555;--coco-accent:#0b7a44;--coco-accent-ink:#fff;--coco-danger:#b91c1c;--coco-warn:#92400e}`
 	if out := strings.Join(Advise(d, nil, "https://s.shop", nil), "\n"); strings.Contains(out, "صعب القراءة") {
 		t.Errorf("a fixed color is still reported:\n%s", out)
 	}

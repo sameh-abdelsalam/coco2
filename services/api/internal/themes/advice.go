@@ -37,6 +37,7 @@ var formDefaults = map[string]string{"--coco-text": "#fff", "--coco-muted": "#a3
 
 // formPairs are the texts of the order form over what they sit on.
 var formPairs = [][2]string{{"--coco-text", "--coco-surface"}, {"--coco-text", "--coco-surface-2"}, {"--coco-muted", "--coco-surface"}, {"--coco-accent-ink", "--coco-accent"},
+	{"--coco-accent", "--coco-surface"}, {"--coco-accent", "--coco-surface-2"},
 	{"--coco-danger", "--coco-surface"}, {"--coco-warn", "--coco-surface"}}
 
 // Advise reads d and its rendered pages (page name to the HTML customers get). storeURL is the

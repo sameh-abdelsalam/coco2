@@ -258,7 +258,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                   {order.items.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-(--coco-soft) border border-(--coco-line-soft) text-xs sm:text-sm">
                       <div className="flex items-center gap-3">
-                        {item.image && <img src={thumb(item.image)} alt="" loading="lazy" decoding="async" className="w-10 h-12 object-cover rounded-lg bg-neutral-900" />}
+                        {item.image && <img src={thumb(item.image)} alt="" loading="lazy" decoding="async" className="w-10 h-12 object-cover rounded-lg bg-(--coco-soft-2)" />}
                         <div>
                           <div className="font-bold text-(--coco-text)">{item.name}</div>
                           {item.variant && <div className="text-[11px] text-(--coco-muted)">الاختيار: {item.variant}</div>}

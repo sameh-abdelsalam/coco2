@@ -267,8 +267,8 @@ h6 {
 }
 
 /* Inside a full theme the page around the platform's blocks is the theme's own: no space kept for the
-   built-in floating header. */
-.coco-theme :is([data-coco-part='cart'], [data-coco-part='checkout'], [data-coco-part='track']) > div {
-  padding: 0;
+   built-in floating header. :where, so any rule of the theme wins. */
+:where(.coco-theme :is([data-coco-part='cart'], [data-coco-part='checkout'], [data-coco-part='track']) > div) {
+  padding-block: 1rem;
   min-height: 0;
 }
