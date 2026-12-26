@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -189,3 +191,21 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 
 const waitingSQL = `SELECT tenant_id::text || ' ' || kind || ' ' || status || ' ' || error FROM whatsapp_outbox
 	WHERE tenant_id = ANY($1::uuid[]) AND created_at >= $2 AND status IN ('queued', 'handed')`
+
+// twice says how many messages reached a phone more than once. It never fails the run: when Meta
+// took a message and its answer was lost, sending it again is the only way to be sure it went.
+func twice(file string) {
+	b, err := os.ReadFile(file) // #nosec G304 -- the tester's own file
+	if err != nil {
+		return
+	}
+	n := map[string]int{}
+	all, again := 0, 0
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		all++
+		if n[line]++; n[line] > 1 {
+			again++
+		}
+	}
+	fmt.Printf("messages Meta's stand-in received: %d, the same one again: %d\n", all, again)
+}

@@ -67,7 +67,7 @@ jobs:
             long) stages=300:$((10#$HOURS * 60))m ;;
           esac
           code=0
-          "$RUNNER_TEMP/coco-loadtest" -base https://127.0.0.1:8443/api/v1 -db "$SUPER_URL" -keys 40 -life "$stages" "${faults[@]}" 2>&1 | tee "$RUNNER_TEMP/life.txt" || code=$?
+          "$RUNNER_TEMP/coco-loadtest" -base https://127.0.0.1:8443/api/v1 -db "$SUPER_URL" -keys 40 -life "$stages" -sent "$RUNNER_TEMP/sent.txt" "${faults[@]}" 2>&1 | tee "$RUNNER_TEMP/life.txt" || code=$?
           kill "$watcher"
           { echo '```'; cat "$RUNNER_TEMP/life.txt"; echo; awk 'NR==1 || NR%'"$(($(wc -l <"$RUNNER_TEMP/watch.csv") / 20 + 1))"'==0' "$RUNNER_TEMP/watch.csv"; echo '```'; } | tee "$RUNNER_TEMP/report.txt" >>"$GITHUB_STEP_SUMMARY"
           tail -25 "$RUNNER_TEMP/report.txt"

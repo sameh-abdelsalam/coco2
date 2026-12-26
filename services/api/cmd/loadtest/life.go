@@ -208,7 +208,7 @@ func (p *person) follow(ctx context.Context, path string) {
 }
 
 // runLife plays the stages and returns false when something a person must never meet happened.
-func runLife(ctx context.Context, base, dbURL string, stores []*store, stages []stage, faultsFile string) bool {
+func runLife(ctx context.Context, base, dbURL string, stores []*store, stages []stage, faultsFile, sentFile string) bool {
 	l := &life{base: base}
 	l.acks.orders = map[string]ack{}
 	before, err := snapshot(ctx, dbURL, stores)
@@ -290,6 +290,7 @@ func runLife(ctx context.Context, base, dbURL string, stores []*store, stages []
 	fmt.Println("(seen = errors on a person's screen after the page's own second tries; live = open live connections)")
 	l.slowest()
 	ok := l.judge(faults)
+	twice(sentFile)
 	return lifeCheck(ctx, dbURL, before, &l.acks, began) && ok
 }
 

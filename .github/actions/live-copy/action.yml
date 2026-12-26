@@ -53,6 +53,7 @@ runs:
         META_APP_SECRET=load-test-meta-secret
         META_SYSTEM_TOKEN=load-test-system-token
         PLATFORM_WA_GRAPH_URL=http://127.0.0.1:8096
+        SENT_FILE=$RUNNER_TEMP/sent.txt
         EOF
         unit() { # name, command, address
           printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nEnvironment=PORT=8096\nExecStart=%s\nRestart=always\nRestartSec=2\nLimitNOFILE=65536\n' \

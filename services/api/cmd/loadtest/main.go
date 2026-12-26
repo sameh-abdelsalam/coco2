@@ -32,6 +32,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/platform/seal"
 )
 
@@ -89,6 +90,7 @@ func main() {
 	creds := flag.String("creds", "", "write the first keyed store's owner token and store key to this file (two lines) and stop, for scanners")
 	lifeStages := flag.String("life", "", "a real day: buyers at once and for how long, stage by stage, like 200:2m,1000:5m")
 	faults := flag.String("faults", "", "with -life: the file faults.sh writes what it broke to")
+	sent := flag.String("sent", "", "with -life: the file e2e/fake-graph.mjs writes each message to")
 	flag.Parse()
 	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
 	// loopback. A comment saying "never live" is not a safeguard against a copied command.
@@ -130,7 +132,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "whatsapp channels:", err)
 			os.Exit(1)
 		}
-		if !runLife(ctx, *base, *dbURL, keyed, stages, *faults) {
+		if !runLife(ctx, *base, *dbURL, keyed, stages, *faults, *sent) {
 			os.Exit(1)
 		}
 		return
@@ -257,6 +259,14 @@ func main() {
 	if fakeGraph {
 		outboxReport(ctx, *dbURL)
 	}
+	// A request that is always refused measures nothing: the test itself is stale (the confirmations
+	// were refused in every run for two weeks and nobody saw it, 2026-12-26).
+	for _, e := range eps {
+		if st := stats[e.name]; len(st.took) > 10 && st.errors*10 > len(st.took)*9 {
+			fmt.Fprintf(os.Stderr, "%s failed nearly every time: %s\n", e.name, st.sample)
+			os.Exit(1)
+		}
+	}
 }
 
 // connectWhatsApp gives each keyed store an official WhatsApp number for confirmations, as the
@@ -284,9 +294,16 @@ func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store)
 		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ext, tid); err != nil {
 			return err
 		}
-		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations)
-			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations, waba_id)
+			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true, $2) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
 			return err
+		}
+		// Meta approved the messages: without it no confirmation is ever sent.
+		for _, tpl := range metachannels.Templates {
+			c, _ := metachannels.FindCopy(tpl.Key)
+			if _, err := pool.Exec(ctx, `INSERT INTO wa_templates (tenant_id, waba_id, name, status) VALUES ($1, $2, $3, 'APPROVED') ON CONFLICT DO NOTHING`, tid, ext, c.Name); err != nil {
+				return err
+			}
 		}
 		// The merchant turned on WhatsApp confirmation (confirmation settings).
 		if _, err := pool.Exec(ctx, `UPDATE store_settings SET confirmation = COALESCE(confirmation, '{}'::jsonb) || '{"whatsappEnabled": true}' WHERE tenant_id = $1`, tid); err != nil {

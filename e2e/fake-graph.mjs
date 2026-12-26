@@ -2,6 +2,7 @@
 // the platform number's template messages and keeps the newest code sent to each number, read by
 // tests/lib.ts through GET /codes/<number as sent, 20xxxxxxxxxx>.
 import http from 'node:http';
+import { appendFile } from 'node:fs';
 
 const codes = new Map();
 http
@@ -15,6 +16,8 @@ http
     req.on('end', () => {
       try {
         const m = JSON.parse(raw);
+        // The real-life test reads who got what (loadtest -sent).
+        if (process.env.SENT_FILE && m.to) appendFile(process.env.SENT_FILE, `${m.to} ${m.template?.name}\n`, () => {});
         const code = m.template?.components?.find((c) => c.type === 'body')?.parameters?.[0]?.text;
         if (m.template?.name?.endsWith('_code') && code) codes.set(m.to, code);
       } catch {
