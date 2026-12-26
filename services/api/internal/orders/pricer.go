@@ -36,7 +36,8 @@ func (s *Store) CreateFromDashboard(ctx context.Context, tid uuid.UUID, req Crea
 		return OrderView{}, ErrNoPricer
 	}
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		req := req // priced again from what was typed if it runs again
 		req.Channel = ""
 		errs, err := s.pricer.ApplyInTx(ctx, tx, tid, &req)
 		if err != nil {

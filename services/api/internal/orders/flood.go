@@ -22,7 +22,8 @@ const (
 
 var usualOrders = ttlcache.New[int](10 * time.Minute)
 
-// inFlood says whether this order came in such a wave.
+// inFlood says whether this order came in such a wave (the orders being saved this very moment are
+// not counted yet).
 func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	if d := s.order.CustomerDeliveredOrders; d != nil && *d > 0 {
 		return false, nil

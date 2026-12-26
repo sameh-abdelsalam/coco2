@@ -137,6 +137,7 @@ const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code
 const ADDS = /^\/admin\/(orders|products|customers|categories|returns|damaged|discounts|pages|collections\/remit|design-requests|webhooks|team\/members)$|\/(messages|shipments)$/;
 const unanswered = new Map<string, { path: string; key: string; at: number }>();
 const UNANSWERED_FOR = 10 * 60_000;
+const BUSY_FOR = 3 * 60_000;
 
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob, csv }: RequestOptions = {}): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
@@ -160,11 +161,11 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 
   let res: Response;
   try {
-    for (let tries = 1; ; tries++) {
+    for (const began = Date.now(); ;) {
       res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm || csv ? (body as BodyInit) : JSON.stringify(body), signal });
-      // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again, unseen by the user.
+      // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again. The user is never told the platform is busy (owner, 2026-12-26).
       const wait = Number(res.headers.get('Retry-After'));
-      if (res.status !== 503 || !(wait > 0) || tries >= 3) break;
+      if (res.status !== 503 || !(wait > 0) || Date.now() - began > BUSY_FOR) break;
       // The server asks for 5 seconds; never wait longer than half a minute on its word, and a
       // cancelled read stops waiting at once instead of after the wait.
       await new Promise<void>((resolve) => {

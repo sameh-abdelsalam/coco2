@@ -154,7 +154,7 @@ func (s *Store) RunAction(ctx context.Context, tid uuid.UUID, id, action string,
 		return OrderView{}, &StepError{Message: ErrActionNotAvailable}
 	}
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		st, err := s.beginStep(ctx, tx, tid, id, actor)
 		if err != nil {
 			return err
@@ -259,7 +259,7 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 // runSide runs a side step (engine_carrier.go) with its own check instead of the status rules.
 func (s *Store) runSide(ctx context.Context, tid uuid.UUID, id string, allowed func(FullOrder) string, run func(*step, ActionInput) error, in ActionInput, actor Actor) (OrderView, error) {
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		st, err := s.beginStep(ctx, tx, tid, id, actor)
 		if err != nil {
 			return err

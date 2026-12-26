@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
 )
@@ -68,7 +69,7 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	case h.running <- struct{}{}:
 		defer func() { <-h.running }()
 	case <-ctx.Done():
-		httpx.Error(w, http.StatusServiceUnavailable, "busy", "الخدمة مشغولة الآن. حاول مرة أخرى بعد قليل.", nil)
+		db.Busy(w, r)
 		return
 	}
 	out, err := h.run(ctx, in)

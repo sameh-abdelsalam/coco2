@@ -3,6 +3,7 @@ package returns
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -78,7 +79,9 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 		return c, &ValidationError{Fields: FieldErrors{"items": why}}
 	}
 	var saved ReturnCase
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c := c // its own copy: it may run again
+		c.Items = slices.Clone(c.Items)
 		var original *orders.OrderView
 		if c.OrderID != "" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, c.OrderID)
@@ -224,7 +227,9 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		return c, &ValidationError{Fields: FieldErrors{"items": why}}
 	}
 	var saved ReturnCase
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c := c // its own copy: it may run again
+		c.Items = slices.Clone(c.Items)
 		prev, err := loadCase(ctx, tx, tid, id)
 		if err != nil {
 			return err
@@ -309,7 +314,7 @@ type ReceiveRequest struct {
 // Receive records that a case's pieces arrived and were checked.
 func (s *Store) Receive(ctx context.Context, tid uuid.UUID, id string, req ReceiveRequest, actor orders.Actor) (ReturnCase, error) {
 	var saved ReturnCase
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCase(ctx, tx, tid, id)
 		if err != nil {
 			return err
@@ -416,7 +421,7 @@ type SettleRequest struct {
 // Settle records how the case's money ended.
 func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req SettleRequest, actor orders.Actor) (ReturnCase, error) {
 	var saved ReturnCase
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCase(ctx, tx, tid, id)
 		if err != nil {
 			return err

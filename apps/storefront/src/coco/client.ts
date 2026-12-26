@@ -33,6 +33,7 @@ const NETWORK_ERROR = 'تعذر الاتصال بالمتجر، تحقق من ا
 
 /** The server answers 502-504 for a few seconds while it restarts (a deploy), 500 while its database does. */
 const RESTARTING = new Set([500, 502, 503, 504]);
+const BUSY_FOR = 3 * 60_000;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
@@ -41,12 +42,14 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
 
   // GET and PATCH (a cart patch sends the whole cart) are safe to send again, so a customer who
   // taps «أضف للسلة» during a restart is served a moment later instead of seeing an error
-  // (third live review, H-1, 2026-11-30). POST is repeated only after «busy» (C7, db.BusyGuard),
-  // which ran nothing; any other failure of a POST could make two orders.
-  const tries = 3;
+  // (third live review, H-1, 2026-11-30). So is placing the order: a cart makes one order, however
+  // often it is sent. Any other POST is repeated only after «busy» (C7, db.BusyGuard), which ran nothing.
+  const repeat = method !== 'POST' || path.endsWith('/checkout');
+  const began = Date.now();
+  let failed = 0;
   let res: Response | undefined;
-  for (let i = 0; i < tries; i++) {
-    if (i > 0) await wait(1500 * i);
+  for (let i = 0; ; i++) {
+    if (i > 0) await wait(Math.min(1500 * i, 5000));
     try {
       const early = method === 'GET' ? earlyRead(path) : undefined;
       res = await (early ??
@@ -59,14 +62,15 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
           signal: AbortSignal.timeout(30000),
         }));
     } catch {
-      if (i === tries - 1 || method === 'POST') throw new CocoError(0, 'network', NETWORK_ERROR);
+      if (!repeat || ++failed === 3) throw new CocoError(0, 'network', NETWORK_ERROR);
       continue;
     }
     if (!RESTARTING.has(res.status)) break;
-    if (method === 'POST' && (res.status !== 503 || !res.headers.get('Retry-After'))) break;
+    // A buyer is never told the platform is busy (owner, 2026-12-26): the page keeps asking meanwhile.
+    if (res.status === 503 && res.headers.get('Retry-After')) {
+      if (Date.now() - began > BUSY_FOR) break;
+    } else if (!repeat || ++failed === 3) break;
   }
-  if (!res) throw new CocoError(0, 'network', NETWORK_ERROR);
-
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     throw new CocoError(res.status, data?.code || 'error', data?.error || 'حدث خطأ غير متوقع، حاول مرة أخرى.', data?.fields || {});

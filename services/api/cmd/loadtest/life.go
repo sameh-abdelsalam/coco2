@@ -147,7 +147,8 @@ func (p *person) ask(ctx context.Context, name, method, path string, body any) (
 	start := time.Now()
 	s := step{at: start, name: name}
 	var b []byte
-	for s.tries = 1; ; s.tries++ {
+	for failed := 0; ; {
+		s.tries++
 		var h http.Header
 		var err error
 		s.code, h, b, err = p.once(ctx, method, path, body)
@@ -158,10 +159,13 @@ func (p *person) ask(ctx context.Context, name, method, path string, body any) (
 		again := busy
 		wait := 5 * time.Second
 		if p.store {
-			wait = time.Duration(s.tries) * 1500 * time.Millisecond
-			again = busy || (method != "POST" && (s.code == 0 || (s.code >= 500 && s.code <= 504)))
+			wait = min(time.Duration(s.tries)*1500*time.Millisecond, 5*time.Second)
+			again = busy || ((method != "POST" || strings.HasSuffix(path, "/checkout")) && (s.code == 0 || (s.code >= 500 && s.code <= 504)))
 		}
-		if !again || s.tries == 3 || ctx.Err() != nil {
+		if !busy {
+			failed++
+		}
+		if !again || failed == 3 || (busy && time.Since(start) > 3*time.Minute) || ctx.Err() != nil {
 			break
 		}
 		select {

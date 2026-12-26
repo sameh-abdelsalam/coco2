@@ -238,7 +238,7 @@ func (s *Store) ViewInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id strin
 // transfer that already arrived), the discount use and the creation line of its activity log.
 func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		v, err = s.CreateInTx(ctx, tx, tid, req, actor)
 		return err
@@ -293,6 +293,11 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	o := req.newOrder(codeDiscount, prepay, now)
 	var err error
 	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
+	// Two orders of one phone at the same moment are saved one after the other: the second sees the
+	// first (the customer it made, the same products sent twice).
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('order-phone:' || $1::text || ':' || $2))`, tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
+		return OrderView{}, err
+	}
 	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 		return OrderView{}, err
 	}
@@ -308,13 +313,14 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	}
 	// The number is taken as late as it can be: its counter row stays locked until the commit, so
 	// orders of one store wait for each other only from here on, not through the customer and rule
-	// reads above (load test 2026-12-10: the counter was the top wait). Numbers stay gap-free.
-	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
-		return OrderView{}, err
+	// reads above (load test 2026-12-10: the counter was the top wait). A store's checkout took it
+	// already (TakeNumbers) and waits for nobody.
+	if o.OrderNumber = req.Numbers.Order; o.OrderNumber == "" {
+		if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+			return OrderView{}, err
+		}
 	}
-	// After the number: two orders of a new customer at once wait here for each other, and the
-	// second updates the customer the first created (before it, both inserted and one failed).
-	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+	if err := saveOrderCustomer(ctx, tx, tid, o, req.Numbers.Customer); err != nil {
 		return OrderView{}, err
 	}
 	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {

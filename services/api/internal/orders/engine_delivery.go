@@ -393,7 +393,7 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.reopenReview()
 	s.log("delivery", "أُعيد فتح الطلب")
-	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order); err != nil {
+	if err := saveOrderCustomer(s.ctx, s.tx, s.tid, s.order, ""); err != nil {
 		return err
 	}
 	if err := startConfirmation(s); err != nil {

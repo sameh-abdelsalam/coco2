@@ -62,7 +62,7 @@ func sameItems(a, b []OrderItem) bool {
 func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req UpdateRequest, actor string) (OrderView, error) {
 	errs := req.validate()
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		o, err := loadOrder(ctx, tx, tid, id, true)
 		if err != nil {
 			return err
@@ -190,7 +190,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 				if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 					return err
 				}
-				if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+				if err := saveOrderCustomer(ctx, tx, tid, o, ""); err != nil {
 					return err
 				}
 			}
