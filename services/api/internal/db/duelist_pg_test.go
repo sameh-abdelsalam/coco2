@@ -20,7 +20,7 @@ func TestDueListNoWait(t *testing.T) {
 	ctx := context.Background()
 	for _, table := range []string{"wa_outbox_due", "orders_sweep_due", "webhooks_due", "ads_due"} {
 		tid := uuid.New()
-		if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "due-"+tid.String()[:8]); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name, paid_until) VALUES ($1, $2, 'متجر', NOW() + INTERVAL '1 day')`, tid, "due-"+tid.String()[:8]); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM tenants WHERE id = $1`, tid) })

@@ -268,18 +268,18 @@ var checkoutWait = 12 * time.Second // tests shorten it
 func (h *Handler) orderTurn(w http.ResponseWriter, r *http.Request, tid uuid.UUID) (leave func()) {
 	ctx, cancel := context.WithTimeout(r.Context(), checkoutWait)
 	defer cancel()
-	leave, err := h.share.Take(ctx, tid)
+	store, err := h.share.Take(ctx, tid)
 	if err != nil {
 		db.Busy(w, r)
 		return nil
 	}
 	free, err := h.orders.Take(ctx)
 	if err != nil {
-		leave()
+		store()
 		db.Busy(w, r)
 		return nil
 	}
-	return func() { free(); leave() }
+	return func() { free(); store() } // not «leave»: that is this function itself by then
 }
 
 func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
