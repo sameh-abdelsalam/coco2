@@ -1,5 +1,6 @@
 import { NO_PHONE } from '@/lib/coco-pay';
 import { countWords } from '@/lib/count-words';
+import { waitWords } from '@/lib/wait-words';
 import React from 'react';
 import { CircleDollarSign, Clock, Plus, Smartphone, Trash2, WalletCards } from 'lucide-react';
 import { cn } from 'cn';
@@ -129,7 +130,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         icon={Clock}
         title="مهلة التحويل والتذكير"
         description="كم دقيقة ينتظر الطلب وصول التحويل؟ وهل يُذكَّر العميل؟"
-        value={`${countWords(saved.wait.timeoutMinutes, 'minute')}${saved.wait.reminderAuto ? `، تذكير بعد ${saved.wait.reminderMinutes}` : '، بدون تذكير'}`}
+        value={`${countWords(saved.wait.timeoutMinutes, 'minute')}${saved.wait.reminderAuto ? `، تذكير بعد ${waitWords(saved.wait.reminderMinutes, 'minute')}` : '، بدون تذكير'}`}
         example="إذا كانت المهلة 30 دقيقة والتذكير بعد 10 دقائق: عميل طلب الساعة 5:00 PM ولم يحوّل يصله تذكير الساعة 5:10 PM، وتنتهي المهلة الساعة 5:30 PM."
         affects="الطلبات التي تنتظر تحويلًا. ما يحدث بعد انتهاء المهلة في خطوة «تأخر التحويل»."
         section={step('wait', ['wait'], () => only(validatePrepay(prepay), ['timeoutMinutes', 'reminderMinutes']))}

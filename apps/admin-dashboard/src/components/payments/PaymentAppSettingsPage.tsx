@@ -1,22 +1,25 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Coins, Scale } from 'lucide-react';
 import { integrationsStore, type Integration } from '@/lib/integrations-store';
 import { useCollection } from '@/lib/collection';
 import { CocoPaySettingsPage } from '@/components/payments/CocoPaySettingsPage';
 import { MethodHead } from '@/components/payments/MethodHead';
 import { useMethodSettings } from '@/components/payments/use-method-settings';
-import { COCO_PAY_ID, isTransferId } from '@/lib/coco-pay';
+import { PhonesLoading } from '@/components/payments/CocoPayStart';
+import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
+import { usePayGateway } from '@/lib/api/pay-gateway-api';
+import { COCO_PAY_ID, isTransferId, phoneReady, showsMethods, transferApps } from '@/lib/coco-pay';
 import { validateAmounts } from '@/lib/payment-prepay';
 import { formatMoney } from '@/lib/money';
 import { Field, RecordNotFound, UnitInput } from '@/components/common/form';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 
-/** Settings of one installed payment app: CoCo Pay (with its transfer channels) or cash on delivery. */
+/** The settings of one payment method, on its own page, or CoCo Pay's page. */
 export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) => {
   const navigate = useNavigate();
   const [apps] = useCollection(integrationsStore);
-  if (appId === COCO_PAY_ID || isTransferId(appId)) return <CocoPaySettingsPage />;
+  if (appId === COCO_PAY_ID) return <CocoPaySettingsPage />;
   const app = apps.find((a) => a.id === appId);
   if (!app || !app.installed || app.kind !== 'payment')
     return (
@@ -26,7 +29,22 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
         onBack={() => navigate('/payments')}
       />
     );
-  return <CodSettings app={app} />;
+  return isTransferId(appId) ? <TransferSettings app={app} /> : <CodSettings app={app} />;
+};
+
+/** Vodafone Cash or InstaPay: its own steps; before a phone is linked, linking one is all there is to do. */
+const TransferSettings: React.FC<{ app: Integration }> = ({ app }) => {
+  const [apps] = useCollection(integrationsStore);
+  const { loaded, devices } = usePayGateway();
+  if (!loaded) return <PhonesLoading />;
+  if (!showsMethods(transferApps(apps), devices)) return <Navigate to={`/payments/${COCO_PAY_ID}`} replace />;
+  return (
+    <div className="pb-8">
+      <SettingsSteps first={`${app.id}-accounts`} team>
+        <TransferChannelCard app={app} canTurnOn={phoneReady(devices)} />
+      </SettingsSteps>
+    </div>
+  );
 };
 
 /** Cash on delivery: its own fee and a maximum order value. On and off is the switch on its card. */

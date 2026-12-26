@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Building2, Phone, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
-import { InstallCocoPayButton } from '@/components/payments/CocoPayStart';
-import { COCO_PAY_ID, NO_PHONE, cocoPayApp, isTransferId, phoneReady } from '@/lib/coco-pay';
+import { CocoPayFeatureCard } from '@/components/payments/CocoPayStart';
+import { NO_PHONE, hasAccount, isTransferId, phoneReady, showsMethods, transferApps } from '@/lib/coco-pay';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -46,15 +46,14 @@ export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ ap
 
 /**
  * One payment or shipping method (owner, 2026-12-09): always shown, turned on or off with its
- * switch; its settings open once it was turned on. A shipping company can also be deleted. CoCo Pay is
- * installed first (owner, 2026-12-26): its settings open before it is on, and `blocked` says why it
- * cannot be turned on yet.
+ * switch; its settings open once it was turned on. A shipping company can also be deleted. A transfer
+ * method (Vodafone Cash, InstaPay) needs its number first, so its settings open before it is on, and
+ * `blocked` says why it cannot be turned on yet.
  */
 const MethodCard: React.FC<{ app: Integration; basePath: string; blocked?: string; onDelete?: (app: Integration) => void }> = ({ app, basePath, blocked, onDelete }) => {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const on = app.installed && app.enabled;
-  const feature = app.id === COCO_PAY_ID;
 
   const toggle = (next: boolean) => {
     if (next && blocked) return void notify.warning(`لا يمكن تفعيل ${app.name} الآن`, { description: blocked });
@@ -83,9 +82,9 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; blocked?: strin
     >
       {/* One bottom row in every card (owner, 2026-12-10): the switch always in the same place, the settings only once it is on. */}
       <div className="flex items-center gap-2 h-9">
-        {feature && !app.installed ? <InstallCocoPayButton /> : <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />}
+        <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />
         <div className="mr-auto flex gap-2">
-          {(on || (feature && app.installed)) && (
+          {(on || isTransferId(app.id)) && (
             <button
               type="button"
               onClick={() => navigate(`${basePath}/${app.id}`)}
@@ -124,19 +123,26 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; blocked?: strin
 
 const Grid: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">{children}</div>;
 
-/** Payment methods: cash on delivery and CoCo Pay (its phones live in its own settings). */
+/** Payment methods: cash on delivery, and Vodafone Cash and InstaPay once a phone is linked; CoCo Pay, the feature that confirms them, sits under them. */
 export const PaymentAppsPage: React.FC = () => {
   const [apps] = useCollection(integrationsStore);
   const { loaded, devices } = usePayGateway();
-  const methods = [...apps.filter((a) => a.kind === 'payment' && !isTransferId(a.id)), cocoPayApp(apps)];
+  const linked = showsMethods(transferApps(apps), devices);
+  const methods = apps.filter((a) => a.kind === 'payment' && (!isTransferId(a.id) || (a.installed && linked)));
+  const blocked = (a: Integration) => {
+    if (!isTransferId(a.id)) return undefined;
+    if (!hasAccount(a)) return 'اكتب رقم الاستلام في إعدادات الطريقة أولًا.';
+    return loaded && !phoneReady(devices) ? NO_PHONE : undefined;
+  };
   return (
     <div className="space-y-3 pb-4">
       <CocoPayWarnings />
       <Grid>
         {methods.map((a) => (
-          <MethodCard key={a.id} app={a} basePath="/payments" blocked={a.id === COCO_PAY_ID && loaded && !phoneReady(devices) ? NO_PHONE : undefined} />
+          <MethodCard key={a.id} app={a} basePath="/payments" blocked={blocked(a)} />
         ))}
       </Grid>
+      <CocoPayFeatureCard />
     </div>
   );
 };

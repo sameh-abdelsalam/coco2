@@ -90,10 +90,13 @@ export interface StoreSettings {
     autoSend: boolean;
     /** Hours to wait for a reply before marking the order as needing action. */
     replyHours: number;
+    /** The hour (0-23) a reply wait of whole days ends at; none: the hour it started. The same for `autoCancelAt`. */
+    replyAt?: number;
     /** Hours a message handed to the WhatsApp service may wait for its sent result before it counts as failed. */
     sendResultHours?: number;
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
     autoCancelHours: number;
+    autoCancelAt?: number;
     /** Orders at or above this value need a phone call too (EGP, empty = 1000, 0 = never). */
     callAbove?: number;
     /** What orders at or above callAbove, and customers rated risky or critical, go through (server `callRule`): the message then a call (default), a call only, or the message only. */
@@ -118,7 +121,7 @@ export interface WAMessages {
   off?: string[];
   /** Cart and code reminders go as free text inside the customer's 24 hours (default on). */
   freeText?: boolean;
-  confirmReminder: { count: number; afterHours: number; showDeadline: boolean; discountId?: string };
+  confirmReminder: { count: number; afterHours: number; at?: number; showDeadline: boolean; discountId?: string };
   /** A code offered in the transfer reminder. */
   paymentDiscountId?: string;
   /** 'cancel' cancels an order whose transfer did not arrive in time; otherwise it waits under «يحتاج إجراء». */

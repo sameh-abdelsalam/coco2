@@ -66,6 +66,8 @@ export interface PayGateway {
   connected: boolean;
   /** The devices were read at least once (before that, "no phone" is not known). */
   loaded: boolean;
+  /** The first read failed; it is tried again when the page opens or a phone reports. */
+  failed?: boolean;
   devices: PayDevice[];
 }
 
@@ -99,7 +101,10 @@ async function refresh() {
     if (asked !== lastAsked) return;
     settle(res.data ?? []);
   } catch {
-    // keep the last known state
+    // Keep the last known state; before the first read, say it failed instead of waiting for ever.
+    if (state.loaded) return;
+    state = { ...state, failed: true };
+    listeners.forEach((l) => l());
   }
 }
 

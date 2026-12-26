@@ -2,6 +2,7 @@ import React from 'react';
 import { Collapse } from '@/components/ui/collapse';
 import type { PrepaySettings } from '@/lib/integrations-store';
 import { Field, Chips, UnitInput } from '@/components/common/form';
+import { WaitInput } from '@/components/common/WaitInput';
 import { Switch } from '@/components/ui/switch';
 
 /** Shows the number, or empty for an unset (or zero) optional amount. */
@@ -87,9 +88,15 @@ export const PrepayTimeFields: typeof PrepaySettingsFields = ({ prepay: p, onCha
         description="رسالة واتساب واحدة تُذكّر العميل بإتمام التحويل إذا تأخر."
       />
       <Collapse open={p.reminderAuto} innerClassName="pt-3">
-        <Field error={errors.reminderMinutes} label="يُرسل التذكير بعد" hint="من بداية مهلة التحويل. إذا جاء بعد انتهائها يُرسل الرابط نفسه بمهلة جديدة." className="max-w-sm">
-          <UnitInput value={numStr(p.reminderMinutes)} onChange={(v) => onChange({ reminderMinutes: Number(v) || 0 })} unit="دقيقة" integer />
-        </Field>
+        <WaitInput
+          label="يُرسل التذكير بعد"
+          hint="من بداية مهلة التحويل. إذا جاء بعد انتهائها يُرسل الرابط نفسه بمهلة جديدة."
+          error={errors.reminderMinutes}
+          value={p.reminderMinutes}
+          base="minute"
+          units={['minute', 'hour']}
+          onChange={(reminderMinutes) => onChange({ reminderMinutes })}
+        />
       </Collapse>
     </div>
   </div>

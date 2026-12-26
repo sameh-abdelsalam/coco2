@@ -8,8 +8,9 @@ import type { WAMessages } from '@/lib/settings-store';
 
 /**
  * The prepaid orders, store-wide (`waMessages.paymentDiscountId`, `waMessages.notPaid`): the code in
- * the transfer reminder and what happens when the amount does not arrive in time. It sits after
- * the channels, whose steps set the waiting time and the reminder (owner, 2026-12-17).
+ * the transfer reminder and what happens when the amount does not arrive in time. It is on
+ * CoCo Pay's page because it is one choice for both methods, whose own pages set the waiting time and
+ * the reminder.
  */
 export function TransferLateCard() {
   const { saved, draft, setDraft, partOf } = useSettingsDraft();

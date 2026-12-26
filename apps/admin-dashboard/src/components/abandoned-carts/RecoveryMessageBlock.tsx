@@ -1,6 +1,7 @@
 import React from 'react';
 import { MessageSquareText } from 'lucide-react';
-import { FieldError, UnitInput, type FieldErrors } from '@/components/common/form';
+import type { FieldErrors } from '@/components/common/form';
+import { WaitInput } from '@/components/common/WaitInput';
 import { CouponSelect } from '@/components/common/CouponSelect';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
@@ -26,12 +27,15 @@ export const RecoveryMessageBlock: React.FC<{
         <Switch checked={m.enabled} onChange={(v) => onChange({ enabled: v })} disabled={disabled} label={`تشغيل ${MESSAGE_TITLES[index]}`} hideLabel />
       </div>
       <Collapse open={m.enabled} innerClassName="space-y-3">
-        <label className="flex flex-col gap-1.5 max-w-sm">
-          <span className="text-xs font-bold text-[var(--c-text-2)]">تُرسل بعد آخر نشاط بمدة</span>
-          <UnitInput value={String(m.delayMinutes)} onChange={(v) => onChange({ delayMinutes: Number(v) || 0 })} unit="دقيقة" integer />
-          <span className="text-[11px] text-[var(--c-muted)]">ساعة = 60، يوم = 1440 دقيقة.</span>
-          <FieldError message={errors[`${key}.delayMinutes`]} />
-        </label>
+        <WaitInput
+          label="تُرسل بعد"
+          hint="من آخر نشاط للعميل في السلة."
+          error={errors[`${key}.delayMinutes`]}
+          value={m.delayMinutes}
+          base="minute"
+          units={['minute', 'hour', 'day']}
+          onChange={(delayMinutes) => onChange({ delayMinutes })}
+        />
         <CouponSelect
           label="كود خصم مع هذه الرسالة"
           value={m.couponId}
