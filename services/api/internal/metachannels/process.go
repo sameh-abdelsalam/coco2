@@ -223,7 +223,8 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 	if m.contactName == "" && !m.fromBusiness && names != nil {
 		m.contactName = names.contactName(ctx, tid, m.channelExternalID, m.contactID)
 	}
-	known := false // the store still has this channel
+	preview := firstOf(m.text, mediaLabels[m.kind]) // for the chats list and the notification
+	known := false                                  // the store still has this channel
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		if err := tx.QueryRow(ctx, `SELECT id FROM meta_channels WHERE external_id = $1`, m.channelExternalID).Scan(&channelID); err != nil {
@@ -254,24 +255,32 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		if m.fromBusiness {
 			direction, status = "out", "sent"
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, kind, text, status, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (channel_id, external_id) DO NOTHING`,
-			tid, convID, channelID, m.messageID, direction, m.kind, m.text, status, m.at)
-		if err != nil || tag.RowsAffected() == 0 {
+		var msgID uuid.UUID
+		err := tx.QueryRow(ctx, `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, kind, text, status, created_at, media_source)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (channel_id, external_id) DO NOTHING RETURNING id`,
+			tid, convID, channelID, m.messageID, direction, m.kind, m.text, status, m.at, m.media).Scan(&msgID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // a repeated webhook
+		}
+		if err == nil && m.media != "" {
+			_, err = tx.Exec(ctx, `INSERT INTO chat_media_due (message_id, tenant_id) VALUES ($1, $2)`, msgID, tid)
+			events.Wake(tx, events.WakeChatMedia)
+		}
+		if err != nil {
 			return err
 		}
 		if m.fromBusiness || m.history {
 			// The store's own message, or an old chat synced from the app: placed in time, no unread, no
 			// bell, and no reply window (Meta opens it only for messages received through the Cloud API).
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
-				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
+				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, preview)
 		} else {
 			var unread int
 			var who string
 			err = tx.QueryRow(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END,
 				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1
-				RETURNING unread, COALESCE(NULLIF(contact_name, ''), contact_phone)`, convID, m.at, m.text).Scan(&unread, &who)
+				RETURNING unread, COALESCE(NULLIF(contact_name, ''), contact_phone)`, convID, m.at, preview).Scan(&unread, &who)
 			// One bell notification when a chat starts waiting, not one per message.
 			// A button tap answers a template (the order confirmation): its own notice says what happened,
 			// and it never silences the question typed after it.
@@ -283,7 +292,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 					tid, convID, m.messageID, unread-1).Scan(&ring)
 			}
 			if err == nil && ring {
-				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, m.text, "/messages?c="+convID.String(), "msg:"+m.messageID)
+				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, preview, "/messages?c="+convID.String(), "msg:"+m.messageID)
 			}
 		}
 		if err != nil {

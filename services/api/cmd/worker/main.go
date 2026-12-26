@@ -82,7 +82,7 @@ func main() {
 	events.Use(rdb)
 	// Messages go out and come in as soon as they are written; the tickers below are the safety net
 	// (a wake lost while Redis was down, retries that became due).
-	wakes := events.Wakes(sig, events.WakeMetaInbound, events.WakeMetaSend, events.WakeWADeliver, events.WakeWebhooks, events.WakeAds)
+	wakes := events.Wakes(sig, events.WakeMetaInbound, events.WakeMetaSend, events.WakeChatMedia, events.WakeWADeliver, events.WakeWebhooks, events.WakeAds)
 
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
 	// CoCo Done's events (link state, customer replies, results) are read continuously.
@@ -170,6 +170,7 @@ func main() {
 			os.Exit(1)
 		}
 		purgeImages = images
+		metaSender.WithMedia(images, cfg.Images.PublicURL)
 		go func() {
 			t := time.NewTicker(24 * time.Hour)
 			defer t.Stop()
@@ -286,6 +287,20 @@ func main() {
 			case <-t.C:
 				inbound(metachannels.Process)
 				replies()
+			}
+		}
+	}()
+	// Customers' pictures, videos and voices are copied on their own, so a large one holds up no message.
+	go func() {
+		t := time.NewTicker(orders.SweepEvery)
+		defer t.Stop()
+		for {
+			batches("chat-media", metachannels.FetchBatch, func() (int, error) { return metaSender.FetchDue(ctx) })
+			select {
+			case <-sig.Done():
+				return
+			case <-wakes[events.WakeChatMedia]:
+			case <-t.C:
 			}
 		}
 	}()

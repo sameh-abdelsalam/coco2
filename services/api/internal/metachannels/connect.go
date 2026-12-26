@@ -51,6 +51,8 @@ type Handler struct {
 	pool *pgxpool.Pool
 	seal *sealer
 	cfg  Config
+	// media holds the chats' pictures, videos and voices (media.go); off until WithMedia.
+	media mediaStore
 	// limit caps saves of the merchant own wording (own_api.go); nil allows all (tests).
 	limit interface {
 		Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, int, time.Duration, error)
@@ -518,6 +520,11 @@ func (h *Handler) disconnect(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	var ext string
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		// The chats' files go with them: no record uses them now, so the daily sweep deletes them.
+		if _, err := tx.Exec(r.Context(), `UPDATE uploaded_images SET used_at = NULL
+			WHERE key IN (SELECT media_key FROM messages WHERE channel_id = $1 AND media_key <> '')`, id); err != nil {
+			return err
+		}
 		return tx.QueryRow(r.Context(), `DELETE FROM meta_channels WHERE id = $1 RETURNING external_id`, id).Scan(&ext)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

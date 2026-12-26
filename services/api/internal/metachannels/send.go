@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,6 +30,7 @@ type Sender struct {
 	pool        *pgxpool.Pool
 	seal        *sealer
 	systemToken string
+	media       mediaStore // the chats' files (media.go); off until WithMedia
 	// OnWhatsAppReply applies a customer's WhatsApp answer to the order waiting for it: the
 	// payload of a confirmation button, or the text (1, 2, 3). Set by the worker; nil does nothing.
 	OnWhatsAppReply func(ctx context.Context, tid uuid.UUID, phone, payload, text string) error
@@ -106,6 +108,7 @@ var errGone = errors.New("metachannels: message or channel is gone")
 
 type outgoing struct {
 	kind, channelExt, contact, text string
+	mediaKind, mediaKey, mediaURL   string // a picture, video or voice instead of a plain text
 	tokenEnc                        []byte
 	lastCustomer                    *time.Time
 	convID, channelID               uuid.UUID
@@ -114,10 +117,10 @@ type outgoing struct {
 func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	var o outgoing
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT ch.kind, ch.external_id, ch.sealed_token, ch.id, c.contact_external_id, c.id, m.text, c.last_customer_message_at
+		return tx.QueryRow(ctx, `SELECT ch.kind, ch.external_id, ch.sealed_token, ch.id, c.contact_external_id, c.id, m.text, c.last_customer_message_at, m.kind, m.media_key
 			FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN meta_channels ch ON ch.id = m.channel_id
 			WHERE m.id = $1 AND m.status = 'queued' AND ch.status = 'connected'`, msgID).
-			Scan(&o.kind, &o.channelExt, &o.tokenEnc, &o.channelID, &o.contact, &o.convID, &o.text, &o.lastCustomer)
+			Scan(&o.kind, &o.channelExt, &o.tokenEnc, &o.channelID, &o.contact, &o.convID, &o.text, &o.lastCustomer, &o.mediaKind, &o.mediaKey)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errGone
@@ -129,6 +132,9 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 		// The window closed while the reply waited (queueing checked it, sending may be minutes
 		// later): Meta would refuse it, and a HUMAN_AGENT tag past 7 days is not allowed either.
 		return &sendError{reason: "انتهت مدة الرد على آخر رسالة من العميل، ولم تُرسل الرسالة."}
+	}
+	if o.mediaKey != "" {
+		o.mediaURL = s.media.link(o.mediaKey)
 	}
 	if o.kind == "whatsapp" {
 		if s.systemToken == "" {
@@ -180,7 +186,7 @@ func (s *Sender) markSent(ctx context.Context, tid, msgID uuid.UUID, o outgoing,
 	})
 }
 
-// deliver sends one text and answers Meta's message id.
+// deliver sends one text or file and answers Meta's message id.
 func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 	q := url.Values{"access_token": {token}}
 	if o.kind == "whatsapp" {
@@ -189,9 +195,19 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 				ID string `json:"id"`
 			} `json:"messages"`
 		}
-		err := graph(ctx, http.MethodPost, "/"+o.channelExt+"/messages", q, map[string]any{
-			"messaging_product": "whatsapp", waRecipientKey(o.contact): o.contact, "type": "text", "text": map[string]string{"body": o.text},
-		}, &res)
+		body := map[string]any{"messaging_product": "whatsapp", waRecipientKey(o.contact): o.contact, "type": "text", "text": map[string]string{"body": o.text}}
+		if o.mediaURL != "" {
+			file := map[string]any{"link": o.mediaURL}
+			if o.text != "" {
+				file["caption"] = o.text
+			}
+			if strings.HasSuffix(o.mediaKey, ".ogg") {
+				file["voice"] = true // shown as a voice note, not a sound file
+			}
+			delete(body, "text")
+			body["type"], body[o.mediaKind] = o.mediaKind, file
+		}
+		err := graph(ctx, http.MethodPost, "/"+o.channelExt+"/messages", q, body, &res)
 		if err != nil {
 			return "", err
 		}
@@ -207,6 +223,9 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 	body := map[string]any{
 		"recipient": map[string]string{"id": o.contact}, "messaging_type": "RESPONSE",
 		"message": map[string]string{"text": o.text},
+	}
+	if o.mediaURL != "" {
+		body["message"] = map[string]any{"attachment": map[string]any{"type": o.mediaKind, "payload": map[string]any{"url": o.mediaURL}}}
 	}
 	if needsHumanAgent(o.kind, o.lastCustomer, time.Now()) {
 		// Only replies a person typed in the inbox reach here, as HUMAN_AGENT requires.

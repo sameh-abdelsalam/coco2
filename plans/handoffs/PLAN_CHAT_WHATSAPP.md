@@ -1,0 +1,16 @@
+# Plan: chats like WhatsApp (owner, 2026-12-26)
+
+Worktree `D:/koko-wt-chat`, branch `feat/chat-whatsapp`. Asked: a press on a chat opens it in a window of its own;
+voice notes, pictures and videos both ways; a write box and send button like WhatsApp; product details as ready text.
+
+- [ ] 1. Server: migration `0131_chat_media` (media columns on `messages`, `chat_media_due` queue); incoming media of
+  WhatsApp (media id), Messenger and Instagram (link) downloaded by the worker into R2 (16 MB, checked by content);
+  `POST /conversations/{id}/media` takes a picture (5 MB), video (mp4, 16 MB) or voice; Chrome's webm voice is
+  rewritten to ogg so WhatsApp takes it as a voice note; sending by link on the three channels.
+- [ ] 2. Dashboard: the chat in a window (whole screen on a phone), day separators, ticks, voice player, pictures and
+  videos in the bubble, write box that grows, attach, record, send; product picker that fills the box with its details.
+- [ ] 3. Server header: `microphone=(self)` for the dashboard only (nginx, backup first).
+
+## Progress log
+- 2026-12-26: plan written, code read.
+- 2026-12-26: stage 1 written with tests (`media.go`, `oggopus.go`, `0131_chat_media`), not run yet: CI runs it with stage 2. Docs not written yet.
