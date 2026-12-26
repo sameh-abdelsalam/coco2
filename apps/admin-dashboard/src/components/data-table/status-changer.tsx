@@ -8,9 +8,12 @@ export interface StatusOption {
   solid: string;
 }
 
+/** Text on a filled choice: the theme's own fills turn light on dark (lime, grey), so white cannot be read on them. */
+const textOn = (solid: string) =>
+  solid.startsWith('bg-[var(--c-brand)') ? 'text-[var(--c-on-brand)]' : solid.startsWith('bg-[var(--c-') ? 'text-[var(--c-surface)]' : 'text-white';
+
 /**
- * Status buttons: the selected one is filled with its color and white text, the others are plain
- * white. `inline` (table accordions) puts the text on the right and the buttons beside it;
+ * Status buttons: the selected one is filled with its color, the others are plain. `inline` (table accordions) puts the text on the right and the buttons beside it;
  * otherwise (floating windows) the title sits above the buttons.
  */
 export function StatusChanger({
@@ -62,7 +65,7 @@ export function StatusChanger({
               onClick={() => !active && onChange(o.id)}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-                active ? `${o.solid} text-white border-transparent` : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)]',
+                active ? `${o.solid} ${textOn(o.solid)} border-transparent` : 'bg-[var(--c-surface)] text-[var(--c-text)] border-[var(--c-line)]',
               )}
             >
               {active && <Check className="w-3.5 h-3.5" />}

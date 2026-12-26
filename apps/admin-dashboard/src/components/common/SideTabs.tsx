@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { startTransition, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { useActiveInSight } from '@/hooks/use-active-in-sight';
+import { STEP_MOVE } from '@/hooks/use-page-key';
 
 export interface SideTab {
   id: string;
@@ -12,8 +13,26 @@ export interface SideTab {
 }
 
 /**
+ * One step's content. Its cards rise together (`motion-enter`); the blocks inside them do not fade
+ * one by one while it enters (`data-entering`, index.css), or the whole step looks redrawn.
+ */
+function Step({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => ref.current?.removeAttribute('data-entering'), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div ref={ref} data-entering="" className="space-y-3 min-w-0">
+      {children}
+    </div>
+  );
+}
+
+/**
  * A page with an inner side navigation (settings, store design, abandoned carts): the tab is in the
- * address (/<base>/<tab>), so a tab opens from a link and the back button moves between tabs.
+ * address (/<base>/<tab>), so a tab opens from a link and the back button moves between tabs. The
+ * tabs and `head` stay in place on a move; only the open tab's content swaps.
  */
 export function SideTabs({
   base,
@@ -21,6 +40,7 @@ export function SideTabs({
   active,
   label,
   mayLeave,
+  head,
   children,
 }: {
   base: string;
@@ -29,6 +49,8 @@ export function SideTabs({
   label: string;
   /** Asked before another tab opens; false stays (the guided setup, with an edit not saved). */
   mayLeave?: () => boolean;
+  /** Shown above every tab's content, and never redrawn by a move. */
+  head?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
@@ -47,7 +69,7 @@ export function SideTabs({
             <button
               key={t.id}
               type="button"
-              onClick={() => (sel || !mayLeave || mayLeave()) && navigate(`/${base}/${t.id}`)}
+              onClick={() => !sel && (!mayLeave || mayLeave()) && startTransition(() => void navigate(`/${base}/${t.id}`, STEP_MOVE))}
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
@@ -63,8 +85,9 @@ export function SideTabs({
           );
         })}
       </nav>
-      <div key={active} className="space-y-3 min-w-0">
-        {children}
+      <div className="space-y-3 min-w-0">
+        {head}
+        <Step key={active}>{children}</Step>
       </div>
     </div>
   );

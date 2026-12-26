@@ -17,12 +17,20 @@ test('a new store is set up step by step until it can take orders', async ({ pag
     await expect(page.locator('section').nth(1), id).toBeVisible();
   }
 
+  // Moving between steps swaps only the step: the list of steps is never drawn again.
+  await steps.evaluate((el) => el.setAttribute('data-same', ''));
+  await steps.getByRole('button').nth(1).click();
+  await expect(page).toHaveURL(/\/setup\/products$/);
+  await page.getByRole('button', { name: ar('السابق') }).click();
+  await expect(page).toHaveURL(/\/setup\/store$/);
+  await expect(steps).toHaveAttribute('data-same', '');
+
   // Cash on delivery turned on inside the step finishes it.
   await page.goto('/setup/payments');
   await page.getByRole('switch').first().click();
   await expect(steps.locator('[aria-current="page"]')).toContainText('تمت', { timeout: 15_000 });
 
-  // Another page: the bar is at the very bottom of every screen, inside it, on a long page and a short one.
+  // Another page: the floating icon is at the bottom left of every screen, inside it, on a long page and a short one.
   const bar = page.getByRole('button', { name: ar('إكمال تجهيز المتجر') });
   for (const path of ['/orders', '/settings', '/suspect-orders']) {
     await page.goto(path);
@@ -42,8 +50,7 @@ test('a new store is set up step by step until it can take orders', async ({ pag
       expect(height - box.y - box.height, where).toBeGreaterThanOrEqual(8);
       expect(height - box.y - box.height, where).toBeLessThanOrEqual(16);
       expect(box.x, where).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width, where).toBeLessThanOrEqual(width);
-      if (width < 640) expect(box.width, where).toBeGreaterThan(width - 24);
+      expect(box.x + box.width, where).toBeLessThanOrEqual(24 + 48);
     }
   }
 

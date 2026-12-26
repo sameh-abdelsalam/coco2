@@ -69,6 +69,7 @@ it('says what is wrong in a line, never guesses', () => {
   expect(errorOf({ ...ok, compareAt: '50' })).toContain('أكبر من سعر البيع');
   expect(errorOf({ ...ok, status: 'ربما' })).toContain('منشور أو مسودة');
   expect(errorOf(ok, ok)).toContain('مكرر في سطر 3');
+  expect(errorOf(ok, { ...ok, name: '' })).toBe('سطر 3 بلا اسم منتج ولا متغير.');
   expect(errorOf({ ...ok, variant: 'أحمر' }, { price: '60', stock: '1', variant: 'أحمر' })).toBeTruthy();
   expect(errorOf({ ...ok, price: '1,250 ج.م', stock: '٥' })).toBeUndefined();
   saved.push({ id: '1', name: 'كوب', code: 'X' });

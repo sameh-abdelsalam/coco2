@@ -175,8 +175,8 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
           onClick={save}
           disabled={closing || busy || !picked}
           className={cn(
-            'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer disabled:opacity-50',
-            step === 'cancel' ? 'bg-rose-600' : 'bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)]',
+            'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold cursor-pointer disabled:opacity-50',
+            step === 'cancel' ? 'bg-rose-600 text-white' : 'bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)]',
           )}
         >
           {picked ? `تطبيق على ${countWords(counts[picked.id], 'order', true)}` : 'تطبيق'}
