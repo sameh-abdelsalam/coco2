@@ -37,7 +37,7 @@ function Tab({ tab }: { tab: (typeof TABS)[number] }) {
           list={n.data}
           unread={tab.id ? (n.byGroup[tab.id] ?? 0) : n.unread}
           group={tab.id}
-          onChanged={() => void n.reload()}
+          onChanged={n.marked}
           failed={n.failed}
           loading={n.loading}
           onRetry={() => void n.reload()}

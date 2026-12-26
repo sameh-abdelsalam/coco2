@@ -106,6 +106,16 @@ func (s *Store) MarkReconnect(ctx context.Context, tid uuid.UUID, carrier, name,
 	})
 }
 
+// MarkWorking clears a refusal once the company accepts the same credentials again, so a later real
+// stop is told too.
+func (s *Store) MarkWorking(ctx context.Context, tid uuid.UUID, carrier, env string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE merchant_carrier_credentials SET status = 'ok', last_health_check_at = NOW()
+			WHERE tenant_id = $1 AND carrier = $2 AND environment = $3 AND status = 'reconnect_required'`, tid, carrier, env)
+		return err
+	})
+}
+
 // List returns the store's connected companies without any credential value.
 func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Connection, error) {
 	out := []Connection{}

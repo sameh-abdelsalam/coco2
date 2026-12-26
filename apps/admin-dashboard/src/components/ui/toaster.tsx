@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { notify, useToasts, type NotifyType, type Toast } from '@/lib/notify';
@@ -28,8 +28,8 @@ export function Toaster() {
   // always tell the user; browser notes and extensions do not (isAppFailure).
   useEffect(() => {
     const onError = (e: ErrorEvent | PromiseRejectionEvent) =>
-      isAppFailure(e) && notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected' });
-    const offline = () => notify.warning('انقطع الاتصال بالإنترنت', { description: 'التغييرات تبقى في هذه الصفحة حتى يعود الاتصال.', duration: 0, group: 'network' });
+      isAppFailure(e) && notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected', always: true });
+    const offline = () => notify.warning('انقطع الاتصال بالإنترنت', { description: 'التغييرات تبقى في هذه الصفحة حتى يعود الاتصال.', duration: 0, group: 'network', always: true });
     const online = () => notify.success('عاد الاتصال بالإنترنت', { group: 'network' });
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onError);
@@ -43,13 +43,15 @@ export function Toaster() {
     };
   }, []);
 
-  // The card goes without a mouseleave or blur: the timers must not stay paused for the next one.
+  // A card goes without a mouseleave or blur: the next one waits only while the pointer really is over it.
+  const box = useRef<HTMLElement>(null);
   const id = shown?.id;
-  useEffect(() => () => notify.pause(false), [id]);
+  useEffect(() => notify.pause(!!box.current?.matches(':hover')), [id]);
 
   if (!shown) return null;
   return (
     <section
+      ref={box}
       aria-label="الإشعارات"
       className="fixed bottom-4 left-4 z-[200] w-[min(24rem,calc(100vw-2rem))]"
       onMouseEnter={() => notify.pause(true)}

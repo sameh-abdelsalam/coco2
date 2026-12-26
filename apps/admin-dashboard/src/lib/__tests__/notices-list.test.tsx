@@ -24,6 +24,7 @@ it('one notification is marked read without opening it', async () => {
   const before = window.location.pathname;
   fireEvent.click(screen.getByRole('button', { name: /تعليم كمقروء: انقطع الربط/ }));
   await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+  expect(onChanged).toHaveBeenCalledWith([7]);
   expect(markNoticesRead).toHaveBeenCalledWith([7], 'errors');
   expect(window.location.pathname).toBe(before);
 });

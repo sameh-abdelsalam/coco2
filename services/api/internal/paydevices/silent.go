@@ -44,8 +44,10 @@ func tellSilent(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID) error {
 		Seen time.Time
 	}
 	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id, name, last_seen_at FROM pay_devices WHERE tenant_id = $1 AND revoked_at IS NULL AND setup_at IS NOT NULL
-			AND last_seen_at < NOW() - $2::interval AND last_seen_at > NOW() - $3::interval`, tid, silentAfter, idleAfter)
+		// A member who signed in again later (new phone, app installed again) left the old one behind: it is not silent.
+		rows, err := tx.Query(ctx, `SELECT id, name, last_seen_at FROM pay_devices d WHERE tenant_id = $1 AND revoked_at IS NULL AND setup_at IS NOT NULL
+			AND last_seen_at < NOW() - $2::interval AND last_seen_at > NOW() - $3::interval
+			AND NOT EXISTS (SELECT 1 FROM pay_devices n WHERE n.tenant_id = $1 AND n.user_id = d.user_id AND n.created_at > d.created_at)`, tid, silentAfter, idleAfter)
 		if err != nil {
 			return err
 		}

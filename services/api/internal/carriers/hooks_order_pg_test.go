@@ -193,4 +193,10 @@ func TestReconnectIsToldOnce(t *testing.T) {
 			t.Fatalf("connection %d: want %d notifications", want, want)
 		}
 	}
+	if err := s.MarkWorking(ctx, tid, "bosta", "prod"); err != nil {
+		t.Fatal(err)
+	}
+	if told() != 3 {
+		t.Fatal("a stop after the link worked again was not told")
+	}
 }

@@ -5,6 +5,7 @@ import { PHONE_ERROR } from '@/lib/phone';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { Section } from '@/lib/section-save';
+import { FORM_ERRORS_EVENT } from '@/lib/notify';
 import { useUnsaved } from '@/lib/unsaved';
 
 /**
@@ -225,9 +226,6 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
     </div>
   </div>
 );
-
-/** Fired by every failed save, so fields show their errors again after being edited. */
-const FORM_ERRORS_EVENT = 'coco-form-errors';
 
 /**
  * Shows every field's error again after a failed try whose own notification is already shown (a

@@ -35,7 +35,7 @@ export function NoticesList({
   list: Notice[];
   unread: number;
   group: string;
-  onChanged: () => void;
+  onChanged: (ids: number[]) => void;
   empty: string;
   failed?: boolean;
   loading?: boolean;
@@ -53,7 +53,7 @@ export function NoticesList({
     setMarking(true);
     try {
       await markNoticesRead(ids, group);
-      onChanged();
+      onChanged(ids);
     } catch (e) {
       notify.error('تعذّر تحديث الإشعارات', { description: errorMessage(e) });
     } finally {
@@ -64,7 +64,7 @@ export function NoticesList({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--c-line)]">
-        <span className="text-sm text-[var(--c-text)]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
+        <span className="text-sm text-[var(--c-text)]">{unread ? `${unread} غير مقروءة` : loading ? '' : 'كل الإشعارات مقروءة'}</span>
         {unread > 0 && (
           <button
             type="button"

@@ -89,6 +89,13 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 	if told() != 2 {
 		t.Fatal("a new silence was not told")
 	}
+	silent(2)
+	if _, _, err := s.Register(ctx, u.TenantID, u.ID, "Pixel 9"); err != nil {
+		t.Fatal(err)
+	}
+	if told() != 2 {
+		t.Fatal("a phone replaced by a newer one was reported")
+	}
 	if ok, err := s.Revoke(ctx, u.TenantID, d.ID); !ok || err != nil {
 		t.Fatalf("revoke: %v %v", ok, err)
 	}

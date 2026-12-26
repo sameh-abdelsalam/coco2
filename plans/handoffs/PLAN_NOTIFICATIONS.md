@@ -12,4 +12,4 @@ Worktree `D:/koko-wt-notices`, branch `feat/notifications` (on top of PR 261).
 
 ## Progress log
 - 2026-12-26: today's shapes shown to the owner, plan approved; plus: no stacked floating messages.
-- 2026-12-26: both stages written with tests and docs; next: pull request, review, CI, deploy, live check, then delete this plan.
+- 2026-12-26: both stages written with tests and docs (PR 262); /code-review: 10 findings fixed; next: CI, merge, live check, then delete this plan.

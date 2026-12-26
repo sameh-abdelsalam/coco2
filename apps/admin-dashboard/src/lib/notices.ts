@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api/client';
+import { lastSeen, remember } from '@/lib/last-seen';
 import { createSignal } from '@/lib/signal';
 
 /** One row of the bell (GET /admin/notifications, live event notification.created). */
@@ -121,17 +122,25 @@ export async function markRecordRead(path: string) {
 
 /** Reads one tab's notifications ('' for all) and reads again on every live notification. */
 export function useNotices(group: string) {
-  const [answer, setAnswer] = useState<NoticesAnswer>(EMPTY);
+  // What was read before shows at once; a tab not opened yet still has the counts.
+  const key = `notices:${group}`;
+  const [answer, setAnswer] = useState<NoticesAnswer>(() => lastSeen<NoticesAnswer>(key) ?? { ...EMPTY, ...lastSeen<NoticesAnswer>('notices:'), data: [], more: false });
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!lastSeen(key));
   const ticket = useRef(0);
   const load = useCallback(async () => {
     const mine = ++ticket.current;
-    setLoading(true);
+    if (!lastSeen(key)) setLoading(true);
     try {
       const next = await fetchNotices(group);
       if (mine !== ticket.current) return;
-      setAnswer(next);
+      remember(key, next);
+      // Older rows already opened by «عرض المزيد» stay under the fresh first page, so the place in the list is kept.
+      const oldest = next.data[next.data.length - 1]?.id ?? 0;
+      setAnswer((a) => {
+        const older = next.more ? a.data.filter((n) => n.id < oldest) : [];
+        return older.length ? { ...next, data: [...next.data, ...older], more: a.more } : next;
+      });
       setFailed(false);
     } catch {
       // A member without access or a short network loss: the list stays as it was, and says it failed.
@@ -139,7 +148,7 @@ export function useNotices(group: string) {
     } finally {
       if (mine === ticket.current) setLoading(false);
     }
-  }, [group]);
+  }, [group, key]);
   useEffect(() => {
     void load();
     // New notifications arrive live; while the stream is down the live view emits noticesChanged.
@@ -161,5 +170,14 @@ export function useNotices(group: string) {
       if (mine === ticket.current) setFailed(true);
     }
   }, [answer.data, group]);
-  return { ...answer, failed, loading, reload: load, loadMore };
+  /** These were marked read (none named: all of them): shown at once, then the counts are read again. */
+  const marked = useCallback(
+    (ids: number[]) => {
+      const at = new Date().toISOString();
+      setAnswer((a) => ({ ...a, data: a.data.map((n) => (n.readAt || (ids.length && !ids.includes(n.id)) ? n : { ...n, readAt: at })) }));
+      void load();
+    },
+    [load],
+  );
+  return { ...answer, failed, loading, reload: load, loadMore, marked };
 }

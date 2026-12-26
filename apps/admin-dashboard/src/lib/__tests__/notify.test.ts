@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { notify, useToasts } from '@/lib/notify';
+import { FORM_ERRORS_EVENT, notify, useToasts } from '@/lib/notify';
 import { createSignal } from '@/lib/signal';
 
 afterEach(() => {
@@ -38,6 +38,32 @@ describe('notify', () => {
   });
 });
 
+describe('one message at a time', () => {
+  it('the same words again make no second message', () => {
+    const { result } = renderHook(() => useToasts());
+    act(() => {
+      notify.error('تعذّر الحفظ', { description: 'السبب' });
+      notify.error('تعذّر الحفظ', { description: 'السبب' });
+    });
+    const same = result.current.filter((t) => t.title === 'تعذّر الحفظ');
+    expect(same.map((t) => t.count)).toEqual([1]);
+    act(() => notify.close(same[0].id));
+  });
+
+  it('a message waiting behind another keeps its time', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useToasts());
+    act(() => {
+      notify.error('الأول');
+      notify.error('الثاني');
+    });
+    act(() => vi.advanceTimersByTime(8500));
+    expect(result.current.map((t) => t.title)).toEqual(['الأول']);
+    act(() => vi.advanceTimersByTime(8500));
+    expect(result.current).toEqual([]);
+  });
+});
+
 describe('an error shown under its field', () => {
   it('is not repeated in a floating message, even when the pressed button was disabled meanwhile', () => {
     vi.useFakeTimers();
@@ -52,6 +78,22 @@ describe('an error shown under its field', () => {
       vi.advanceTimersByTime(1);
     });
     expect(result.current.some((t) => t.title === 'تعذّر تسجيل الدخول')).toBe(false);
+    document.body.innerHTML = '';
+  });
+
+  it('is not repeated when the form shows it in another place than the pressed button', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useToasts());
+    document.body.innerHTML = '<section><p data-field-error>الاسم مطلوب</p></section>';
+    Object.defineProperty(document.querySelector('p')!, 'offsetParent', { value: document.body });
+    act(() => {
+      window.dispatchEvent(new Event(FORM_ERRORS_EVENT));
+      notify.error('تعذّر الحفظ');
+      notify.warning('انقطع الاتصال', { always: true });
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.map((t) => t.title)).toEqual(['انقطع الاتصال']);
+    act(() => notify.close(result.current[0].id));
     document.body.innerHTML = '';
   });
 });
