@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/http/pprof"
+	"net/http/pprof" // #nosec G108 -- it only adds itself to the default mux, which nothing here serves (PROFILE_ADDR below)
 	"os"
 	"os/signal"
 	"strconv"
