@@ -30,16 +30,17 @@ type Handler struct {
 	hub     *events.Hub
 	check   *captcha.Checker
 	share   *fairshare.PerStore // orders of one store being placed now
+	orders  db.Slots            // orders of all stores being placed now
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
 	// Orders of one store wait for each other (its order number), each holding a database place, so
-	// one store gets half of them at most (crowd test 2026-12-26: 4 was too few, buyers were refused).
-	places := 4
+	// one store gets half of them at most and all stores three quarters (crowd test 2026-12-26: 4 was too few, buyers were refused).
+	conns := 8
 	if svc != nil && svc.pool != nil {
-		places = max(places, int(svc.pool.Config().MaxConns)/2)
+		conns = max(conns, int(svc.pool.Config().MaxConns))
 	}
-	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(places, storekeys.TenantID)}
+	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(conns/2, storekeys.TenantID), orders: make(db.Slots, conns*3/4)}
 }
 
 // WithLive lets the store's open pages follow its changes.
@@ -263,7 +264,7 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 // checkoutWait is how long an order waits for its store's turn: well under the 30 s the page waits.
 var checkoutWait = 12 * time.Second // tests shorten it
 
-// orderTurn waits for one of the store's places; nil: none came free and the page was told to come back.
+// orderTurn waits for one of the store's places, then one of all stores'; nil: none came free and the page was told to come back.
 func (h *Handler) orderTurn(w http.ResponseWriter, r *http.Request, tid uuid.UUID) (leave func()) {
 	ctx, cancel := context.WithTimeout(r.Context(), checkoutWait)
 	defer cancel()
@@ -272,7 +273,13 @@ func (h *Handler) orderTurn(w http.ResponseWriter, r *http.Request, tid uuid.UUI
 		db.Busy(w, r)
 		return nil
 	}
-	return leave
+	free, err := h.orders.Take(ctx)
+	if err != nil {
+		leave()
+		db.Busy(w, r)
+		return nil
+	}
+	return func() { free(); leave() }
 }
 
 func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
