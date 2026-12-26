@@ -28,7 +28,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, onConfir
         <ReportEmpty text="لا توجد طلبات بعد. يظهر هنا أحدث طلب يدخل المتجر." />
       ) : (
         <ReportTable
-          headers={['رقم الطلب', 'العميل', 'القطع', 'الإجمالي', 'الدفع', 'حالة الطلب', 'التوقيت', '']}
+          headers={['رقم الطلب', 'العميل', 'القطع', 'الإجمالي', 'الدفع', 'حالة الطلب', 'التوقيت', 'إجراءات']}
           rows={orders.map((order) => [
             <button type="button" onClick={() => open(order)} className={`${recordChip} font-bold text-xs`}>
               {order.orderNumber}

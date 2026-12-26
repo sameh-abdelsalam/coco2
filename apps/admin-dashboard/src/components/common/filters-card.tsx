@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Collapse } from '@/components/ui/collapse';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 export interface FilterDef {
@@ -53,6 +54,8 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
 
   const current = filters.find((f) => f.id === open);
   const panelId = useId();
+  const options = useRef<HTMLDivElement>(null);
+  useOpenInView(!!current, options);
 
   return (
     <Card
@@ -109,7 +112,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
       </div>
       <Collapse open={!!current} innerClassName="pt-2.5">
         {current && (
-          <div id={panelId} className="p-2.5 rounded-container bg-[var(--c-brand-soft)] border border-[var(--c-line)] flex flex-wrap items-center gap-1.5">
+          <div ref={options} id={panelId} className="p-2.5 rounded-container bg-[var(--c-brand-soft)] border border-[var(--c-line)] flex flex-wrap items-center gap-1.5">
             {current.renderPanel ? (
               current.renderPanel()
             ) : (

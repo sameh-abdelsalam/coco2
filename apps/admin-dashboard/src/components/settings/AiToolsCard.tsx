@@ -151,7 +151,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         </div>
       ) : list.length > 0 ? (
         <DetailsTable
-          headers={['الأداة', 'الصلاحية', 'الرمز', 'آخر استخدام', 'إلغاء الربط']}
+          headers={['الأداة', 'الصلاحية', 'الرمز', 'آخر استخدام', 'إجراءات']}
           rows={list.map((t) => [
             t.name,
             t.canPublish ? 'التعديل والنشر' : 'مسودات فقط',
@@ -163,9 +163,10 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
               type="button"
               onClick={() => setRemoving(t)}
               aria-label={`إلغاء ربط ${t.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
+              إلغاء الربط
             </button>,
           ])}
         />

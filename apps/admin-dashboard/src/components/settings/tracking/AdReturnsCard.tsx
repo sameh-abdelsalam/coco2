@@ -1,7 +1,9 @@
+import type React from 'react';
 import { TrendingUp } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
+import { ReportTable } from '@/components/dashboard/ReportTable';
 import { Card } from '@/components/ui/card';
 import { useLastSeen } from '@/lib/last-seen';
 import { loadPerformance } from '@/lib/api/ads-api';
@@ -9,7 +11,6 @@ import { PLATFORMS } from './tracking-config';
 import { monthStart, useAdSources } from './use-ad-sources';
 import { todayISO } from '@/lib/order-dates';
 
-const GRID = 'grid grid-cols-[1.2fr_1fr_0.8fr_1fr_1fr_0.8fr] gap-2 px-3 py-2';
 const money = (n: number) => formatMoney(Math.round(n));
 
 /**
@@ -31,45 +32,30 @@ export function AdReturnsCard({ reloadKey = 0 }: { reloadKey?: number }) {
       title="كم تجلب إعلاناتك؟"
       description="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. الإنفاق من بطاقة «إنفاق هذا الشهر» أو من حساب إعلانات ميتا."
     >
-      <div className="rounded-container border border-[var(--c-line)] overflow-hidden">
-        <div className={`${GRID} bg-[var(--c-brand-soft)] text-[11px] font-bold text-[var(--c-text-2)] text-center border-b border-[var(--c-line-strong)]`}>
-          <span>المنصة</span>
-          <span>الإنفاق هذا الشهر</span>
-          <span>المسلّم</span>
-          <span>الصافي بعد المرتجعات</span>
-          <span>تكلفة الطلب المسلّم</span>
-          <span>العائد</span>
-        </div>
-        {PLATFORMS.map((p) => {
+      {rows === null && <p className="text-xs text-rose-700">تعذّر تحميل الطلبات.</p>}
+      <ReportTable
+        headers={['المنصة', 'الإنفاق هذا الشهر', 'المسلّم', 'الصافي بعد المرتجعات', 'تكلفة الطلب المسلّم', 'العائد']}
+        rows={PLATFORMS.map((p) => {
           const row = rows?.find((r) => r.source === p.source);
           const delivered = row?.delivered ?? 0;
           const value = row?.kept ?? 0;
           const spend = spendOf(p.key);
-          return (
-            <div key={p.key} className={`${GRID} items-center text-xs text-center border-b border-[var(--c-line)] last:border-b-0`}>
-              <span className="flex items-center justify-center gap-1.5 font-bold text-[var(--c-text)]">
-                {p.icon}
-                <span className="hidden md:inline">{p.name.split(' ')[0]}</span>
-              </span>
-              <span className="font-bold">{perf ? money(spend) : '-'}</span>
-              {rows === undefined ? (
-                <span className="col-span-4 flex justify-center">
-                  <DotsSpinner />
-                </span>
-              ) : rows === null ? (
-                <span className="col-span-4 text-rose-700">تعذّر تحميل الطلبات.</span>
-              ) : (
-                <>
-                  <span className="font-bold">{delivered}</span>
-                  <span className="font-bold">{money(value)}</span>
-                  <span className="font-bold">{spend && delivered ? money(spend / delivered) : '-'}</span>
-                  <span className={cn('font-bold', spend && value / spend >= 1 ? 'text-[var(--c-brand)]' : 'text-rose-600')}>{spend ? `${(value / spend).toFixed(1)}x` : '-'}</span>
-                </>
-              )}
-            </div>
-          );
+          const known = (v: React.ReactNode) => (rows ? v : rows === null ? '-' : <DotsSpinner />);
+          return [
+            <span className="inline-flex items-center gap-1.5 font-bold text-[var(--c-text)]">
+              {p.icon}
+              {p.name.split(' (')[0]}
+            </span>,
+            perf ? money(spend) : '-',
+            known(delivered),
+            known(money(value)),
+            known(spend && delivered ? money(spend / delivered) : '-'),
+            known(
+              <span className={cn('font-bold', spend && value / spend >= 1 ? 'text-[var(--c-brand)]' : 'text-rose-600')}>{spend ? `${(value / spend).toFixed(1)}x` : '-'}</span>,
+            ),
+          ];
         })}
-      </div>
+      />
     </Card>
   );
 }

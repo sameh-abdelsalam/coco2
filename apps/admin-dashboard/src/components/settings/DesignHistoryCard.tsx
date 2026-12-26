@@ -117,31 +117,29 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
     <DateLines key="at" text={timeFmt.format(new Date(e.at))} />,
     e.label === 'original' && !e.builtIn ? 'التصميم قبل بدء السجل' : (LABELS[e.label] ?? e.label),
     e.current ? 'المنشور الآن' : e.builtIn ? 'التصميم الأصلي للمتجر' : `${e.sections} قسم`,
-    <a key="p" href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
-      <Eye className="w-3.5 h-3.5" />
-      معاينة
-    </a>,
-    e.current ? (
-      <span key="r" className="text-[var(--c-muted)]">
-        الحالية
-      </span>
-    ) : (
-      <button key="r" type="button" className={iconBtn} disabled={busy} onClick={() => setAsking({ kind: 'restore', entry: e })}>
-        <RotateCcw className="w-3.5 h-3.5" />
-        رجوع
-      </button>
-    ),
+    <span key="a" className="inline-flex items-center gap-1">
+      <a href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
+        <Eye className="w-3.5 h-3.5" />
+        معاينة
+      </a>
+      {!e.current && (
+        <button type="button" className={iconBtn} disabled={busy} onClick={() => setAsking({ kind: 'restore', entry: e })}>
+          <RotateCcw className="w-3.5 h-3.5" />
+          رجوع
+        </button>
+      )}
+    </span>,
   ]);
   if (d)
     rows.unshift([
       <DateLines key="at" text={timeFmt.format(new Date(d.savedAt))} />,
       'تصميم جديد ينتظر موافقتك',
       'لا يراه العملاء قبل النشر',
-      <button key="p" type="button" className={iconBtn} disabled={busy} onClick={() => void previewDraft()}>
-        <Eye className="w-3.5 h-3.5" />
-        معاينة
-      </button>,
       <span key="a" className="inline-flex gap-1">
+        <button type="button" className={iconBtn} disabled={busy} onClick={() => void previewDraft()}>
+          <Eye className="w-3.5 h-3.5" />
+          معاينة
+        </button>
         <button type="button" className={publishBtn} disabled={busy} onClick={() => setAsking({ kind: 'publish' })}>
           <Send className="w-3.5 h-3.5" />
           نشر
@@ -176,7 +174,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
       ) : (
         <>
           {d && <StatusNote tone="waiting" text="يوجد تصميم جديد ينتظر موافقتك. العملاء يرون التصميم الحالي حتى تنشره." />}
-          <DetailsTable headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الإجراء']} rows={shown} />
+          <DetailsTable headers={['التاريخ', 'التغيير', 'التصميم', 'إجراءات']} rows={shown} />
           {pages > 1 && <TablePagination page={at} totalPages={pages} onPage={setPage} shown={shown.length} total={rows.length} noun="تصميم" />}
         </>
       )}
