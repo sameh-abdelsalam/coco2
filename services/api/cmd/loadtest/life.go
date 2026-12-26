@@ -159,7 +159,7 @@ func (p *person) ask(ctx context.Context, name, method, path string, body any) (
 		wait := 5 * time.Second
 		if p.store {
 			wait = time.Duration(s.tries) * 1500 * time.Millisecond
-			again = busy || (method != "POST" && (s.code == 0 || (s.code >= 502 && s.code <= 504)))
+			again = busy || (method != "POST" && (s.code == 0 || (s.code >= 500 && s.code <= 504)))
 		}
 		if !again || s.tries == 3 || ctx.Err() != nil {
 			break
@@ -174,7 +174,7 @@ func (p *person) ask(ctx context.Context, name, method, path string, body any) (
 	}
 	s.took = time.Since(start)
 	if s.code >= 400 {
-		s.msg = string(b[:min(len(b), 200)])
+		s.msg = strings.Join(strings.Fields(string(b[:min(len(b), 120)])), " ")
 	}
 	p.l.log.add(s)
 	return s.code, b

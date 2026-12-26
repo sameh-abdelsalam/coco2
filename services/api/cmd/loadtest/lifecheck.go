@@ -96,11 +96,10 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 	fmt.Printf("\norders buyers were told are placed: %d\n", len(told.orders))
 	type saved struct {
 		status, phone, cart string
-		total, paid         int64
+		total               int64
 	}
 	have := map[string]saved{}
-	rows, err := pool.Query(ctx, `SELECT o.tenant_id::text || ' ' || o.order_number, o.delivery_status, o.customer_phone, COALESCE(c.id::text, ''),
-			o.total_piasters, o.paid_amount_piasters
+	rows, err := pool.Query(ctx, `SELECT o.tenant_id::text || ' ' || o.order_number, o.delivery_status, o.customer_phone, COALESCE(c.id::text, ''), o.total_piasters
 		FROM orders o LEFT JOIN storefront_carts c ON c.tenant_id = o.tenant_id AND c.order_id = o.id
 		WHERE o.tenant_id = ANY($1::uuid[]) AND o.created_at >= $2`, was.stores, began.Add(-time.Minute))
 	if err != nil {
@@ -109,11 +108,11 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 	}
 	var key string
 	var o saved
-	if _, err := pgx.ForEachRow(rows, []any{&key, &o.status, &o.phone, &o.cart, &o.total, &o.paid}, func() error { have[key] = o; return nil }); err != nil {
+	if _, err := pgx.ForEachRow(rows, []any{&key, &o.status, &o.phone, &o.cart, &o.total}, func() error { have[key] = o; return nil }); err != nil {
 		fmt.Println("check:", err)
 		return false
 	}
-	var lost, changed, undone, unpaid []string
+	var lost, changed, undone []string
 	after := map[string]string{"confirm": "confirmed", "process": "processing", "ship": "shipped", "deliver": "delivered", "cancel": "cancelled_before_ship"}
 	for key, t := range told.orders {
 		got, found := have[key]
@@ -127,14 +126,10 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 		if t.step != "" && !t.unsure && got.status != after[t.step] {
 			undone = append(undone, fmt.Sprintf("%s: %s was done, the order is %s", key, t.step, got.status))
 		}
-		if got.status == "delivered" && got.paid != got.total {
-			unpaid = append(unpaid, fmt.Sprintf("%s: total %d, received %d", key, got.total, got.paid))
-		}
 	}
 	say("no order lost after the buyer was told it is placed", lost)
 	say("every order has the buyer, cart and total the buyer saw", changed)
 	say("every step the merchant was told is done is done", undone)
-	say("a delivered order received its whole amount", unpaid)
 	say("nobody was told two different things", told.wrong)
 	say("one order for each buyer, however often they pressed", list(`SELECT tenant_id::text || ' ' || customer_phone || ' x' || count(*) FROM orders
 		WHERE tenant_id = ANY($1::uuid[]) AND created_at >= $2 AND channel = 'store' GROUP BY tenant_id, customer_phone HAVING count(*) > 1`, was.stores, began))
@@ -165,10 +160,11 @@ func lifeCheck(ctx context.Context, dbURL string, was before, told *acks, began 
 		LEFT JOIN LATERAL (SELECT -SUM(change)::int AS took FROM stock_movements WHERE tenant_id = o.tenant_id AND reference = o.order_number AND id > $3) m ON true
 		WHERE o.tenant_id = ANY($1::uuid[]) AND o.created_at >= $2 AND COALESCE(m.took, 0) <>
 			CASE WHEN o.delivery_status IN ('confirmed', 'processing', 'shipped', 'delivered') THEN i.qty ELSE 0 END`, was.stores, began, was.movement))
-	say("the money ledger agrees with every order", list(`SELECT o.tenant_id::text || ' ' || o.order_number || ' ledger ' || COALESCE(l.got, 0) || ' order ' || o.paid_amount_piasters
-		FROM orders o LEFT JOIN LATERAL (SELECT SUM(CASE kind WHEN 'refund' THEN -amount_piasters WHEN 'transfer' THEN amount_piasters WHEN 'cod_collected' THEN amount_piasters ELSE 0 END)::bigint AS got
+	// Every order here is cash on delivery: its whole amount once delivered, nothing before.
+	say("a delivered order received its whole amount, the others nothing", list(`SELECT o.tenant_id::text || ' ' || o.order_number || ' ' || o.delivery_status || ' total ' || o.total_piasters || ' ledger ' || COALESCE(l.got, 0)
+		FROM orders o LEFT JOIN LATERAL (SELECT SUM(CASE WHEN kind = 'refund' THEN -amount_piasters WHEN kind IN ('transfer', 'cod_collected') THEN amount_piasters ELSE 0 END)::bigint AS got
 			FROM order_money_ledger WHERE tenant_id = o.tenant_id AND order_id = o.id) l ON true
-		WHERE o.tenant_id = ANY($1::uuid[]) AND o.created_at >= $2 AND COALESCE(l.got, 0) <> o.paid_amount_piasters`, was.stores, began))
+		WHERE o.tenant_id = ANY($1::uuid[]) AND o.created_at >= $2 AND COALESCE(l.got, 0) <> CASE WHEN o.delivery_status = 'delivered' THEN o.total_piasters ELSE 0 END`, was.stores, began))
 	say("one cash line for each delivered order", list(`SELECT o.tenant_id::text || ' ' || o.order_number || ' lines ' || (SELECT count(*) FROM collections c WHERE c.order_id = o.id)
 		FROM orders o WHERE o.tenant_id = ANY($1::uuid[]) AND o.created_at >= $2 AND o.delivery_status = 'delivered'
 		AND (SELECT count(*) FROM collections c WHERE c.order_id = o.id) <> 1`, was.stores, began))

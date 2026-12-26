@@ -55,6 +55,7 @@ runs:
         PLATFORM_WA_GRAPH_URL=http://127.0.0.1:8096
         SENT_FILE=$RUNNER_TEMP/sent.txt
         EOF
+        sudo install -d -o "$USER" -m 750 /var/lib/coco/certs; sudo chown "$USER" /var/lib/coco # as deploy/server-setup.sh
         unit() { # name, command, address
           printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nEnvironment=PORT=8096\nExecStart=%s\nRestart=always\nRestartSec=2\nLimitNOFILE=65536\n' \
             "$USER" "$RUNNER_TEMP/env" "$3" "$2" | sudo tee "/etc/systemd/system/$1.service" >/dev/null

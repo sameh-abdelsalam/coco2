@@ -31,8 +31,8 @@ export class CocoError extends Error {
 
 const NETWORK_ERROR = 'تعذر الاتصال بالمتجر، تحقق من الإنترنت وحاول مرة أخرى.';
 
-/** The server answers 502-504 for a few seconds while it restarts (a deploy). */
-const RESTARTING = new Set([502, 503, 504]);
+/** The server answers 502-504 for a few seconds while it restarts (a deploy), 500 while its database does. */
+const RESTARTING = new Set([500, 502, 503, 504]);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {

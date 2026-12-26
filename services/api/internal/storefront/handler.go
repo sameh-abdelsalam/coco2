@@ -16,6 +16,7 @@ import (
 	"coco/services/api/internal/captcha"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
 	"coco/services/api/internal/storekeys"
@@ -27,10 +28,13 @@ type Handler struct {
 	limiter ratelimit.Limiter
 	hub     *events.Hub
 	check   *captcha.Checker
+	share   *fairshare.PerStore // orders of one store being placed now
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
-	return &Handler{svc: svc, limiter: limiter}
+	// Orders of one store are written one after another (they wait for its order number), so more
+	// than 4 at once only hold the database places of other stores (real life test 2026-12-26).
+	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(4, storekeys.TenantID)}
 }
 
 // WithLive lets the store's open pages follow its changes.
@@ -265,6 +269,11 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	if !h.checkoutAllowed(w, r, id, &in) {
 		return
 	}
+	leave, err := h.share.Take(r.Context(), storekeys.TenantID(r))
+	if err != nil {
+		return // the buyer left
+	}
+	defer leave()
 	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
 	if errors.Is(err, orders.ErrTooManyTries) {
 		h.tooMany(w, r, id, in, time.Hour)
