@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { coco } from '@/coco/client';
+import { coco } from '../coco/client';
 
 const answer = (status: number, body: unknown, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 const busy = () => answer(503, { code: 'busy' }, { 'Retry-After': '5' });

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/platform/money"
 )
 
 // Three visible products (a draft and a hidden category's product are invisible) and one hidden
@@ -50,6 +51,25 @@ func TestListProductsPageBounds(t *testing.T) {
 	// (2^61+1-1)*24 wraps around to 0, which used to answer with page 1's data.
 	if got := listProducts(products, categories, ProductQuery{Page: (1 << 61) + 1, Limit: 24}); len(got.Data) != 0 {
 		t.Fatalf("wrapping page returned %d products, want none", len(got.Data))
+	}
+}
+
+// Sorting by price orders the whole list before it is cut into pages.
+func TestSortByPriceAcrossPages(t *testing.T) {
+	products := []catalog.Product{}
+	for i, price := range []int{300, 100, 200} {
+		products = append(products, catalog.Product{ID: string(rune('a' + i)), Variants: []catalog.ProductVariant{{Price: money.Piasters(price), Stock: 1}}})
+	}
+	for sort, want := range map[string]string{"": "abc", "price_asc": "bca", "price_desc": "acb"} {
+		got := ""
+		for page := 1; page <= 3; page++ {
+			for _, p := range listProducts(products, nil, ProductQuery{Sort: sort, Page: page, Limit: 1}).Data {
+				got += p.ID
+			}
+		}
+		if got != want {
+			t.Errorf("sort %q: %s, want %s", sort, got, want)
+		}
 	}
 }
 

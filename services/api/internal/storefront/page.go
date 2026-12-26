@@ -89,10 +89,12 @@ func storeURL(b map[string]any) string {
 
 // themeList is one page of products as templates see them.
 func (s *Service) themeList(ctx context.Context, tid uuid.UUID, b map[string]any, q ProductQuery) ([]any, ProductPage, error) {
-	products, categories, err := s.catalogData(ctx, tid)
+	snap, err := s.snapshot(ctx, tid)
 	if err != nil {
 		return nil, ProductPage{}, err
 	}
+	products, categories := snap.products, snap.categories
+	q.texts = snap.texts
 	found := listProducts(products, categories, q)
 	if last := (found.Total + found.Limit - 1) / found.Limit; found.Page > last && last > 0 {
 		q.Page = last // an old link to a page that is gone opens the last one, never an empty page

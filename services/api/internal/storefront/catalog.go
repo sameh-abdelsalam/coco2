@@ -145,6 +145,8 @@ type ProductQuery struct {
 	all bool
 	// categoryName is one category by its exact name (theme pages); never set from a request.
 	categoryName string
+	// texts are the products' folded search texts (catalogSnapshot); nil makes them as needed.
+	texts func() []string
 }
 
 // ProductPage is one page of products with the total count.
@@ -184,6 +186,14 @@ func searchText(p catalog.Product) string {
 	return strings.Join(parts, " ")
 }
 
+func searchTexts(products []catalog.Product) []string {
+	out := make([]string, len(products))
+	for i := range products {
+		out[i] = foldSearch(searchText(products[i]))
+	}
+	return out
+}
+
 // maxPage is the most products one answer carries: our store reads its whole catalog when it opens,
 // so a store of 10,000 products takes 20 requests, not 100.
 const maxPage = 500
@@ -202,21 +212,38 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 		}
 	}
 	search := foldSearch(q.Search)
-	list := []Product{}
-	for _, p := range products {
-		if !publishedProduct(p) || hidden[p.Category] || (catName != "" && p.Category != catName) {
-			continue
+	texts := []string{}
+	if search != "" {
+		if q.texts != nil {
+			texts = q.texts()
+		} else {
+			texts = searchTexts(products)
 		}
-		if search != "" && !strings.Contains(foldSearch(searchText(p)), search) {
-			continue
-		}
-		list = append(list, publicProduct(p))
 	}
-	switch q.Sort {
-	case "price_asc":
-		sort.SliceStable(list, func(i, j int) bool { return list[i].PriceFrom < list[j].PriceFrom })
-	case "price_desc":
-		sort.SliceStable(list, func(i, j int) bool { return list[i].PriceFrom > list[j].PriceFrom })
+	// Only the page asked for is made public products: making the whole catalog for each visitor was
+	// over a third of the API's work (crowd test 2026-12-26).
+	list := []int{}
+	for i := range products {
+		p := &products[i]
+		if !publishedProduct(*p) || hidden[p.Category] || (catName != "" && p.Category != catName) {
+			continue
+		}
+		if search != "" && !strings.Contains(texts[i], search) {
+			continue
+		}
+		list = append(list, i)
+	}
+	if q.Sort == "price_asc" || q.Sort == "price_desc" {
+		price := map[int]money.Piasters{}
+		for _, i := range list {
+			price[i] = publicProduct(products[i]).PriceFrom
+		}
+		sort.SliceStable(list, func(i, j int) bool {
+			if q.Sort == "price_desc" {
+				i, j = j, i
+			}
+			return price[list[i]] < price[list[j]]
+		})
 	}
 	if q.all {
 		q.Limit = max(len(list), 1)
@@ -233,7 +260,9 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 	// data) keeps every page number safe.
 	if q.Page <= (len(list)+q.Limit-1)/q.Limit {
 		start := (q.Page - 1) * q.Limit
-		page.Data = list[start:min(start+q.Limit, len(list))]
+		for _, i := range list[start:min(start+q.Limit, len(list))] {
+			page.Data = append(page.Data, publicProduct(products[i]))
+		}
 	}
 	return page
 }

@@ -103,7 +103,7 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time)
 	if err != nil {
 		return err
 	}
-	return s.sweepWith(ctx, tid, now, &catalogSnapshot{products, categories})
+	return s.sweepWith(ctx, tid, now, &catalogSnapshot{products: products, categories: categories})
 }
 
 // errNeedCatalog: the pass found a cart to work on and needs the store's catalog. Most minutes find
