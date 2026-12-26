@@ -88,7 +88,7 @@ Same test after every fix of the hand walk: 157.6 requests a second, whole mix p
 | High | Orders of one store were saved one after another: each held the store's order counter (and the customer counter) until it was saved whole. | checkout takes both numbers in a moment of their own before saving (`orders/reserve.go`; a refused order gives them back), so any number of orders of one store are saved at once; orders of one phone, device or written address still follow each other, so fake orders sent together are still counted. `TestOrdersOfOneStoreAtOnce` |
 | High | Visitors of one store entered one by one: every visit took a store-wide lock made for the first visit only. | the lock only while the store has no public key (`storekeys` `Connection`), and a store found is kept 10 s; `TestStoreBySlug` |
 | High | Every order made the store's whole catalog be read again for its visitors: 21,000 times in 16 minutes. | the kept products follow only changes a visitor can see (`events.CatalogVersion`); a product that runs out, comes back or reaches its last pieces says so at once; checkout always reads fresh stock |
-| Medium | Every product list made the store's whole catalog again for one page of it (over a third of the API's processor time), and every order read all the store's last orders for the wave check (the heaviest read of the database). | only the page asked for is made, search texts are kept with the catalog (`storefront/catalog.go`); the wave answer of a store in a rush is kept 1 s (`orders/flood.go`) |
+| Medium | Every product list made the store's whole catalog again for one page of it (over a third of the API's processor time), and every order read all the store's last orders for the wave check (the heaviest read of the database). | only the page asked for is made, search texts are kept with the catalog (`storefront/catalog.go`); the wave answer of a store in a rush is kept 1 to 10 s, longer the further it is from a wave (`orders/flood.go`) |
 | Medium | In a rush a buyer or merchant could read «busy» (owner, 2026-12-26: never). | the store page and the dashboard keep asking for 3 minutes with their loading mark on; placing an order is also sent again after a lost answer (a cart makes one order). One store's orders use half of an API's database places at most and all stores' three quarters; the rest wait outside the database (`storefront/handler.go` `orderTurn`). `never-busy.test.ts` |
 | Medium | Two orders of one store saved in the same moment could each wait for the other (the worker's lists of stores), and one merchant press failed with 500 (2 in 140,000 steps). | the lists never wait (migrations `0132` to `0135`), and an order, return or stock change the database ends for this reason runs again unseen (`db.WithTenantTxAgain`) |
 | Low | While the database restarts the store page showed an error at once (500); it only tried again after 502 to 504. | tries again after 500 too (reads, cart changes and placing the order) |
@@ -101,3 +101,16 @@ Second run (51907065690): faults green, with every account check right (2843 ord
 Third run (on c96a5299, thrown away): no order could be placed, a mistake of the new line itself (`orderTurn` waited for itself). Never merged.
 
 Fourth run (51914058754): green. Same machine, crowd: at 2000 people 95 of 100 answers under 53 ms, at 4000 under 0.93 s (1003 steps a second), 9438 orders, no error on any screen and every account check right. At 4000 the machine is full (load 29, the test's own people included) and some orders took over a minute, 133 s the longest, with the page still loading. Faults: 2959 orders, every account check right; errors were seen only while the database was cut off, both APIs were killed together or nginx restarted.
+
+Sixth run (51917070188, the version now live): green. 9437 orders at up to 4000 people, no error on any screen, every account check right; faults the same (2596 orders).
+
+How many at once (51919802882, main d2ef08a2, one 4-CPU machine that also runs the test's own people): each person does something every 3 seconds, much busier than a real visitor.
+
+| People at once | Steps a second | Middle | 95 of 100 | Slowest |
+| --- | --- | --- | --- | --- |
+| 2000 | 633 | 2 ms | 30 ms | 1.2 s |
+| 2500 | 814 | 4 ms | 154 ms | 2.6 s |
+| 3000 | 969 | 7 ms | 179 ms | 3.7 s |
+| 3500 | 1099 | 68 ms | 403 ms | 4.5 s |
+
+17,512 orders in 17 minutes, no error on any screen. At 4000 the same machine is full (some orders over a minute). The live server has 6 processors and does not run the people.

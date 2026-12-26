@@ -24,9 +24,23 @@ const (
 var usualOrders = ttlcache.New[int](10 * time.Minute)
 
 // waves keeps the answer of a store in a rush: the check reads all its last orders, so asked for every
-// order it was the database's heaviest read (crowd test 2026-12-26). A quiet store is asked each time. A second only: a wave that
-// starts inside a rush must not pass on the answer before it.
-var waves = ttlcache.New[bool](time.Second)
+// order it was the database's heaviest read (crowd test 2026-12-26). A quiet store is asked each time.
+var waves = func() *ttlcache.Cache[waveAnswer] {
+	c := ttlcache.New[waveAnswer](10 * time.Second)
+	c.Life = waveAnswer.life
+	return c
+}()
+
+type waveAnswer struct {
+	is   bool
+	room int // how many alike orders more would make it a wave
+}
+
+// life: a script adds at most some 150 orders a second to one store, so an answer far from turning
+// holds longer, and one near it (or a wave, which may end) a second only.
+func (a waveAnswer) life() time.Duration {
+	return max(time.Duration(a.room)*time.Second/150, time.Second)
+}
 
 var errQuiet = errors.New("orders: too few orders for a wave") // an error is never kept
 
@@ -36,32 +50,32 @@ func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	if d := s.order.CustomerDeliveredOrders; d != nil && *d > 0 {
 		return false, nil
 	}
-	read := func() (bool, error) { return wave(s, tx) }
-	is, err := waves.Get(s.tid.String(), read)
+	read := func() (waveAnswer, error) { return wave(s, tx) }
+	got, err := waves.Get(s.tid.String(), read)
 	if err != nil && !errors.Is(err, errQuiet) && s.ctx.Err() == nil {
-		is, err = read() // the order that was reading it for all of us was cut off
+		got, err = read() // the order that was reading it for all of us was cut off
 	}
 	if errors.Is(err, errQuiet) {
 		return false, nil
 	}
-	return is, err
+	return got.is, err
 }
 
 // wave reads the store's last ten minutes of orders from new numbers.
-func wave(s *step, tx pgx.Tx) (bool, error) {
+func wave(s *step, tx pgx.Tx) (waveAnswer, error) {
 	var n, devices, places, fast int
 	if err := tx.QueryRow(s.ctx, `SELECT COUNT(*), COUNT(DISTINCT CASE WHEN c.client_ip = '' THEN c.id::text ELSE c.client_ip || ' ' || c.user_agent END), COUNT(DISTINCT o.customer_address),
 			COUNT(*) FILTER (WHERE c.timed AND o.created_at - c.created_at < $2::interval)
 		FROM storefront_carts c JOIN orders o ON o.tenant_id = $1 AND o.id = c.order_id
 		WHERE c.tenant_id = $1 AND c.order_id IS NOT NULL AND c.updated_at > NOW() - INTERVAL '10 minutes'
 			AND COALESCE(o.customer_delivered_orders, 0) = 0`, s.tid, floodPace).Scan(&n, &devices, &places, &fast); err != nil {
-		return false, err
+		return waveAnswer{}, err
 	}
 	if n < floodFloor {
-		return false, errQuiet
+		return waveAnswer{}, errQuiet
 	}
 	if !alike(n, devices, places, fast) {
-		return false, nil
+		return waveAnswer{room: room(n, devices, places, fast)}, nil
 	}
 	usual, err := usualOrders.Get(s.tid.String(), func() (int, error) {
 		var all int
@@ -69,13 +83,18 @@ func wave(s *step, tx pgx.Tx) (bool, error) {
 			s.tid, usualDays).Scan(&all)
 		return all / (usualDays * 24 * 6), err
 	})
-	return n >= usual*floodTimes, err
+	return waveAnswer{is: n >= usual*floodTimes}, err
 }
 
 // alike: half the orders share a device, or a third share a written address, or a third were placed
 // faster than anyone fills the form.
 func alike(n, devices, places, fast int) bool {
 	return devices*2 <= n || places*3 <= n*2 || fast*3 >= n
+}
+
+// room is how many more orders of one script would make these alike.
+func room(n, devices, places, fast int) int {
+	return max(min(devices*2-n, places*3/2-n, (n-fast*3)/2), 0)
 }
 
 // tellFlood rings the merchant's bell once an hour while the wave lasts; its orders ring no bell of
