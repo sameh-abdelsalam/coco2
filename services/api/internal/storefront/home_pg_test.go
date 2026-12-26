@@ -63,7 +63,7 @@ func TestThemedHome(t *testing.T) {
 		t.Fatalf("home: %+v", h)
 	}
 	// A product the store does not have shows the theme's not found page (here: empty body).
-	if r, err := svc.Page(ctx, tid, "product", "missing", "", ""); err != nil || !r.Themed || strings.Contains(r.HTML, "<h1>") {
+	if r, err := svc.Page(ctx, tid, themes.Ask{Page: "product", Ref: "missing"}, ""); err != nil || !r.Themed || strings.Contains(r.HTML, "<h1>") {
 		t.Fatalf("missing product: %+v %v", r, err)
 	}
 	// All or nothing: a draft with a page that fails to render is never published.
@@ -83,7 +83,7 @@ func TestThemedHome(t *testing.T) {
 	if h := svc.homePage(ctx, tid, ""); h.Themed {
 		t.Fatal("a broken page was shown")
 	}
-	if r, _ := svc.Page(ctx, tid, "cart", "", "", ""); r.Themed {
+	if r, _ := svc.Page(ctx, tid, themes.Ask{Page: "cart"}, ""); r.Themed {
 		t.Fatal("the store is a mix after a page broke")
 	}
 	if err := designs.Save(ctx, tid, d); err != nil {

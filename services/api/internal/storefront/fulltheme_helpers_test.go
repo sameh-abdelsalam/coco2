@@ -23,6 +23,6 @@ func fullTheme(home string) themes.Design {
 
 // homePage is the store's home of its full theme (preview "" for the live one).
 func (s *Service) homePage(ctx context.Context, tid uuid.UUID, preview string) PageResult {
-	r, _ := s.Page(ctx, tid, "home", "", "", preview)
+	r, _ := s.Page(ctx, tid, themes.Ask{Page: "home"}, preview)
 	return r
 }

@@ -287,8 +287,35 @@ func (s *Server) saveDraft(ctx context.Context, tid uuid.UUID, next themes.Desig
 		out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
 	} else {
 		out["next"] = "افحص الصفحات التي غيرتها بـ render_page قبل إرسال الرابط."
+		if advice := s.advice(ctx, tid, next); len(advice) > 0 {
+			out["advice"] = advice
+			out["next"] = "أصلح كل ما في advice واحفظ مرة أخرى قبل إرسال الرابط للتاجر. لا يمنع النشر، لكنه خطأ يراه الزبون."
+		}
 	}
 	return asJSON(out), false
+}
+
+// advice reads the theme's rendered pages for what a customer would find wrong (themes.Advise).
+// A page or list that cannot be read is left out: advice never stops a save.
+func (s *Server) advice(ctx context.Context, tid uuid.UUID, d themes.Design) []string {
+	if s.renderer == nil || !d.IsFull() {
+		return nil
+	}
+	pages := map[string]string{}
+	for _, page := range themes.StorePages {
+		if html, err := s.renderer.RenderDesign(ctx, tid, d, themes.Ask{Page: page}); err == nil {
+			pages[page] = html
+		}
+	}
+	list, err := s.designs.Pages(ctx, tid)
+	if err != nil {
+		return nil
+	}
+	own := make([]string, 0, len(list))
+	for _, l := range list {
+		own = append(own, l.Slug)
+	}
+	return themes.Advise(d, pages, s.designs.StoreLink(ctx, tid, s.storeHost), own)
 }
 
 func writeRPC(w http.ResponseWriter, res rpcResponse) {

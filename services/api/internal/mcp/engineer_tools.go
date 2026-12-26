@@ -18,7 +18,7 @@ import (
 
 // Renderer renders a design or an own page with the store's real data (the storefront owns it).
 type Renderer interface {
-	RenderDesign(ctx context.Context, tid uuid.UUID, d themes.Design, page, ref, q string) (string, error)
+	RenderDesign(ctx context.Context, tid uuid.UUID, d themes.Design, a themes.Ask) (string, error)
 	RenderOwnPage(ctx context.Context, tid uuid.UUID, l themes.Landing, body string) (string, error)
 }
 
@@ -59,8 +59,8 @@ func init() {
 			"id":    str,
 			"edits": edits("body or style."),
 		}, "id", "edits")},
-		tool{"render_page", "Renders a page with the store's real data and returns the HTML customers would get (after the platform's safety cleaning, so you see exactly what survives), or the exact error. Use it after every save to check your work before you send the preview link. page: home, product, category, products, search, cart, checkout, track, not_found (ref: a product or category id, else the first one; q: the search words). pageId: an own or landing page instead. The draft is shown when there is one; live: true shows the live version.", obj(map[string]any{
-			"page": str, "ref": str, "q": str, "pageId": str, "live": map[string]any{"type": "boolean"},
+		tool{"render_page", "Renders a page with the store's real data and returns the HTML customers would get (after the platform's safety cleaning, so you see exactly what survives), or the exact error. Use it after every save to check your work before you send the preview link. page: home, product, category, products, search, cart, checkout, track, not_found (ref: a product or category id, else the first one; q: the search words; pageNo and sort (newest, price_asc, price_desc) on the pages that list products). pageId: an own or landing page instead. The draft is shown when there is one; live: true shows the live version.", obj(map[string]any{
+			"page": str, "ref": str, "q": str, "pageNo": map[string]any{"type": "integer"}, "sort": str, "pageId": str, "live": map[string]any{"type": "boolean"},
 		})},
 	)
 }
@@ -197,8 +197,9 @@ func (s *Server) callEngineer(ctx context.Context, tid uuid.UUID, name string, a
 
 func (s *Server) renderPage(ctx context.Context, tid uuid.UUID, args json.RawMessage) (string, bool) {
 	var a struct {
-		Page, Ref, Q, PageID string
-		Live                 bool
+		Page, Ref, Q, PageID, Sort string
+		PageNo                     int
+		Live                       bool
 	}
 	_ = json.Unmarshal(args, &a)
 	if s.renderer == nil {
@@ -236,7 +237,7 @@ func (s *Server) renderPage(ctx context.Context, tid uuid.UUID, args json.RawMes
 		if !d.IsFull() {
 			return "هذا التصميم ليس ثيمًا كاملًا (لا يوجد layout)، فالمتجر يعرض تصميم المنصة. ابدأ بـ get_starter_theme ثم save_design.", true
 		}
-		html, err = s.renderer.RenderDesign(ctx, tid, d, a.Page, a.Ref, a.Q)
+		html, err = s.renderer.RenderDesign(ctx, tid, d, themes.Ask{Page: a.Page, Ref: a.Ref, Q: a.Q, PageNo: a.PageNo, Sort: a.Sort})
 	}
 	if err != nil {
 		return "فشل عرض الصفحة (" + from + "): " + err.Error() + ". أصلح القالب واحفظ ثم اعرضها مرة أخرى.", true

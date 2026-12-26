@@ -22,18 +22,24 @@ func TestStarterThemeWorks(t *testing.T) {
 	categories := b["categories"].([]any)
 	want := map[string]string{"home": "EID10", "product": "data-coco-order-form", "cart": "data-coco-cart",
 		"checkout": "data-coco-checkout", "track": "data-coco-track", "category": "card", "search": "data-coco-search", "products": "card"}
+	pages := map[string]string{}
 	for _, page := range StorePages {
 		pb := map[string]any{}
 		for k, v := range b {
 			pb[k] = v
 		}
 		pb["product"], pb["category"], pb["results"], pb["search_query"], pb["related"] = products[0], categories[0], products, "قميص", products[1:]
+		pb["pagination"] = Pagination("https://cocoorders.com/store/noor/products", "", "", 2, 24, 60)
 		html, err := RenderPage(Starter, page, pb)
 		if err != nil {
 			t.Fatalf("%s: %v", page, err)
 		}
+		pages[page] = html
 		if w := want[page]; w != "" && !strings.Contains(html, w) {
 			t.Errorf("%s: %q missing after cleaning", page, w)
 		}
+	}
+	for _, a := range Advise(Starter, pages, "https://cocoorders.com/store/noor", nil) {
+		t.Error(a)
 	}
 }

@@ -1,9 +1,9 @@
 // The platform actions a template marks with data-coco-* (templates carry no scripts; owner rule):
-// add to cart, buy now, quick view, carousel, tabs, countdown, the search box and the newsletter. Used by the themed home and the
+// add to cart, buy now, quick view, carousel, tabs, countdown, the cart count, the search box and the newsletter. Used by the themed home and the
 // landing pages, so every designed page behaves the same.
 
 import { useEffect, type RefObject } from 'react';
-import { addToCart } from '../services/cartService';
+import { addToCart, useCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
 import { coco, CocoError } from './client';
 import { appPath } from './paths';
@@ -21,6 +21,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Wires every data-coco-* element under root; deps re-run it when the HTML changes. */
 export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unknown, { onSelectProduct, onOpenCart, onNavigate }: Handlers) {
   const { showToast } = useToast();
+  const pieces = (useCart()?.items ?? []).reduce((sum, line) => sum + line.quantity, 0);
+
+  // The cart's piece count, where the theme placed it.
+  useEffect(() => {
+    root.current?.querySelectorAll<HTMLElement>('[data-coco-cart-count]').forEach((n) => {
+      n.textContent = String(pieces);
+      n.toggleAttribute('data-empty', pieces === 0);
+    });
+  }, [root, deps, pieces]);
 
   useEffect(() => {
     const el: HTMLElement | null = root.current;
@@ -143,6 +152,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
     el.querySelectorAll<HTMLElement>('[data-coco-carousel]').forEach((box) => {
       box.style.overflowX = 'auto';
       box.style.scrollSnapType = 'x mandatory';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // moved by hand only
       let paused = false;
       box.addEventListener('pointerenter', () => (paused = true));
       box.addEventListener('pointerleave', () => (paused = false));

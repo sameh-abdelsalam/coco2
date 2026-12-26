@@ -20,7 +20,7 @@ var Starter = Design{
     <div class="header__search" data-coco-search data-placeholder="ابحث عن منتج"></div>
     <nav class="header__actions" aria-label="روابط سريعة">
       <a class="icon-btn" href="{{ links.track_order }}" aria-label="تتبع الطلب"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></a>
-      <a class="icon-btn" href="{{ links.cart }}" aria-label="السلة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.4 11h11L21 8H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></a>
+      <a class="icon-btn" href="{{ links.cart }}" aria-label="السلة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.4 11h11L21 8H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="cart-count" data-coco-cart-count></span></a>
     </nav>
   </div>
   <nav class="container cats" aria-label="الأقسام">
@@ -53,6 +53,7 @@ var Starter = Design{
 </footer>`,
 
 		"home": `{% if slides.size > 0 %}
+<h1 class="sr-only">{{ store.name }}</h1>
 <section class="hero" data-coco-carousel>
   {% for s in slides %}<a class="hero__slide" href="{% if s.url != "" %}{{ s.url }}{% else %}{{ links.products }}{% endif %}"><img src="{{ s.image }}" alt="{{ s.alt }}"></a>{% endfor %}
 </section>
@@ -81,7 +82,7 @@ var Starter = Design{
   <div class="grid">
     {% for product in products limit: 8 %}
     <article class="card">
-      <a class="card__media" href="{{ product.url }}"><img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% if product.on_sale %}<span class="badge">-{{ product.discount_percent }}%</span>{% endif %}</a>
+      <a class="card__media" href="{{ product.url }}">{% if product.image != "" %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% endif %}{% if product.on_sale %}<span class="badge">-{{ product.discount_percent }}%</span>{% endif %}</a>
       <a class="card__name" href="{{ product.url }}">{{ product.name }}</a>
       <p class="price">{{ product.sale_price | money }}{% if product.on_sale %} <s>{{ product.price | money }}</s>{% endif %}</p>
       {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}"{% unless product.has_variants %} data-coco-variant="{{ product.variants.first.id }}"{% endunless %}>أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
@@ -111,7 +112,7 @@ var Starter = Design{
   <div class="grid">
     {% for item in related limit: 4 %}
     <article class="card">
-      <a class="card__media" href="{{ item.url }}"><img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy"></a>
+      <a class="card__media" href="{{ item.url }}">{% if item.image != "" %}<img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy">{% endif %}</a>
       <a class="card__name" href="{{ item.url }}">{{ item.name }}</a>
       <p class="price">{{ item.sale_price | money }}{% if item.on_sale %} <s>{{ item.price | money }}</s>{% endif %}</p>
     </article>
@@ -123,48 +124,54 @@ var Starter = Design{
 		"category": `<section class="container block">
   <h1 class="block__title">{{ category.name }}</h1>
   {% if category.description != "" %}<p class="muted">{{ category.description }}</p>{% endif %}
-  {% assign items = products | where: "category", category.name %}
-  {% if items.size == 0 %}<p class="empty">لا توجد منتجات في هذا القسم الآن. <a href="{{ links.products }}">تصفح كل المنتجات</a></p>{% endif %}
+  {% if products.size == 0 %}<p class="empty">لا توجد منتجات في هذا القسم الآن. <a href="{{ links.products }}">تصفح كل المنتجات</a></p>{% endif %}
+  {% if pagination.total > 1 %}<nav class="chips" aria-label="ترتيب المنتجات">{% for o in pagination.sort_options %}<a href="{{ o.url }}"{% if o.active %} data-active{% endif %}>{{ o.label }}</a>{% endfor %}</nav>{% endif %}
   <div class="grid">
-    {% for product in items %}
+    {% for product in products %}
     <article class="card">
-      <a class="card__media" href="{{ product.url }}"><img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% if product.on_sale %}<span class="badge">-{{ product.discount_percent }}%</span>{% endif %}</a>
+      <a class="card__media" href="{{ product.url }}">{% if product.image != "" %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% endif %}{% if product.on_sale %}<span class="badge">-{{ product.discount_percent }}%</span>{% endif %}</a>
       <a class="card__name" href="{{ product.url }}">{{ product.name }}</a>
       <p class="price">{{ product.sale_price | money }}{% if product.on_sale %} <s>{{ product.price | money }}</s>{% endif %}</p>
-      {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}">أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
+      {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}"{% unless product.has_variants %} data-coco-variant="{{ product.variants.first.id }}"{% endunless %}>أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
     </article>
     {% endfor %}
   </div>
+  {% if pagination.pages > 1 %}<nav class="pager" aria-label="صفحات المنتجات">{% if pagination.prev_url != "" %}<a href="{{ pagination.prev_url }}">السابق</a>{% endif %}<span>{{ pagination.page }} من {{ pagination.pages }}</span>{% if pagination.next_url != "" %}<a href="{{ pagination.next_url }}">التالي</a>{% endif %}</nav>{% endif %}
 </section>`,
 
 		"products": `<section class="container block">
   <h1 class="block__title">كل المنتجات</h1>
   <nav class="chips" aria-label="الأقسام">{% for c in categories %}<a href="{{ c.url }}">{{ c.name }}</a>{% endfor %}</nav>
+  {% if pagination.total > 1 %}<nav class="chips" aria-label="ترتيب المنتجات">{% for o in pagination.sort_options %}<a href="{{ o.url }}"{% if o.active %} data-active{% endif %}>{{ o.label }}</a>{% endfor %}</nav>{% endif %}
   <div class="grid">
     {% for product in products %}
     <article class="card">
-      <a class="card__media" href="{{ product.url }}"><img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy"></a>
+      <a class="card__media" href="{{ product.url }}">{% if product.image != "" %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% endif %}</a>
       <a class="card__name" href="{{ product.url }}">{{ product.name }}</a>
       <p class="price">{{ product.sale_price | money }}{% if product.on_sale %} <s>{{ product.price | money }}</s>{% endif %}</p>
-      {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}">أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
+      {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}"{% unless product.has_variants %} data-coco-variant="{{ product.variants.first.id }}"{% endunless %}>أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
     </article>
     {% endfor %}
   </div>
+  {% if pagination.pages > 1 %}<nav class="pager" aria-label="صفحات المنتجات">{% if pagination.prev_url != "" %}<a href="{{ pagination.prev_url }}">السابق</a>{% endif %}<span>{{ pagination.page }} من {{ pagination.pages }}</span>{% if pagination.next_url != "" %}<a href="{{ pagination.next_url }}">التالي</a>{% endif %}</nav>{% endif %}
 </section>`,
 
 		"search": `<section class="container block">
   <h1 class="block__title">نتائج البحث{% if search_query != "" %}: {{ search_query }}{% endif %}</h1>
   <div class="search-page" data-coco-search data-placeholder="ابحث مرة أخرى"></div>
   {% if results.size == 0 %}<p class="empty">لا توجد نتائج. جرّب كلمة أخرى أو <a href="{{ links.products }}">تصفح كل المنتجات</a>.</p>{% endif %}
+  {% if pagination.total > 1 %}<nav class="chips" aria-label="ترتيب المنتجات">{% for o in pagination.sort_options %}<a href="{{ o.url }}"{% if o.active %} data-active{% endif %}>{{ o.label }}</a>{% endfor %}</nav>{% endif %}
   <div class="grid">
     {% for product in results %}
     <article class="card">
-      <a class="card__media" href="{{ product.url }}"><img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy"></a>
+      <a class="card__media" href="{{ product.url }}">{% if product.image != "" %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% endif %}</a>
       <a class="card__name" href="{{ product.url }}">{{ product.name }}</a>
-      <p class="price">{{ product.sale_price | money }}</p>
+      <p class="price">{{ product.sale_price | money }}{% if product.on_sale %} <s>{{ product.price | money }}</s>{% endif %}</p>
+      {% if product.available %}<button class="btn btn--block" type="button" data-coco-add-to-cart="{{ product.id }}"{% unless product.has_variants %} data-coco-variant="{{ product.variants.first.id }}"{% endunless %}>أضف للسلة</button>{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
     </article>
     {% endfor %}
   </div>
+  {% if pagination.pages > 1 %}<nav class="pager" aria-label="صفحات المنتجات">{% if pagination.prev_url != "" %}<a href="{{ pagination.prev_url }}">السابق</a>{% endif %}<span>{{ pagination.page }} من {{ pagination.pages }}</span>{% if pagination.next_url != "" %}<a href="{{ pagination.next_url }}">التالي</a>{% endif %}</nav>{% endif %}
 </section>`,
 
 		"cart":      `<section class="container block"><h1 class="block__title">السلة</h1><div data-coco-cart></div></section>`,
@@ -173,13 +180,14 @@ var Starter = Design{
 		"not_found": `<section class="container block empty"><h1>الصفحة غير موجودة</h1><a class="btn" href="{{ links.home }}">العودة للرئيسية</a></section>`,
 	},
 	ThemeData: map[string]any{},
-	Style: `:root{--bg:#fff;--text:#1d1d1f;--muted:#6b6b6b;--line:#e6e6e6;--accent:#0f9d58;--accent-ink:#fff;--radius:10px;--space:8px;
---coco-text:#1d1d1f;--coco-text-2:#333;--coco-muted:#6b6b6b;--coco-faint:#8a8a8a;--coco-accent:#0f9d58;--coco-accent-hover:#0b7a44;--coco-accent-ink:#fff;--coco-surface:#f6f6f6;--coco-surface-2:#fff;--coco-line:#e6e6e6;--coco-line-soft:#f0f0f0;--coco-line-strong:#c8c8c8;--coco-soft:#f4f4f4;--coco-soft-2:#ececec;--coco-soft-3:#e2e2e2;--coco-radius:10px}
+	Style: `:root{--bg:#fff;--text:#1d1d1f;--muted:#6b6b6b;--line:#e6e6e6;--accent:#0b7a44;--accent-ink:#fff;--radius:10px;--space:8px;
+--coco-text:#1d1d1f;--coco-text-2:#333;--coco-muted:#6b6b6b;--coco-faint:#8a8a8a;--coco-accent:#0b7a44;--coco-accent-hover:#08603a;--coco-accent-ink:#fff;--coco-surface:#f6f6f6;--coco-surface-2:#fff;--coco-line:#e6e6e6;--coco-line-soft:#f0f0f0;--coco-line-strong:#c8c8c8;--coco-soft:#f4f4f4;--coco-soft-2:#ececec;--coco-soft-3:#e2e2e2;--coco-radius:10px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.6}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 .container{width:min(1200px,100% - 2*var(--space)*2);margin-inline:auto}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .muted{color:var(--muted)}
 .announce{background:var(--text);color:var(--bg);text-align:center;padding:calc(var(--space)*1) var(--space);font-size:14px}
 .header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
@@ -189,7 +197,9 @@ a{color:inherit;text-decoration:none}
 .header__search{flex:1}
 [data-coco-search] input{width:100%;min-height:44px;padding-inline:calc(var(--space)*2);border:1px solid var(--line);border-radius:var(--radius);font:inherit}
 .header__actions{display:flex;gap:var(--space)}
-.icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radius)}
+.icon-btn{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radius)}
+.cart-count{position:absolute;inset-block-start:2px;inset-inline-end:2px;min-width:18px;padding-inline:4px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;line-height:18px;text-align:center}
+.cart-count[data-empty]{display:none}
 .icon-btn:hover{background:#f4f4f4}
 .cats{display:flex;gap:calc(var(--space)*2.5);overflow-x:auto;padding-block:var(--space);font-size:15px;white-space:nowrap}
 .cats a:hover{color:var(--accent)}
@@ -204,7 +214,7 @@ a{color:inherit;text-decoration:none}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--space)*2)}
 @media (min-width:768px){.grid{grid-template-columns:repeat(4,1fr)}}
 .card{display:flex;flex-direction:column;gap:var(--space)}
-.card__media{position:relative;border-radius:var(--radius);overflow:hidden;background:#f6f6f6}
+.card__media{position:relative;aspect-ratio:1;border-radius:var(--radius);overflow:hidden;background:#f6f6f6}
 .card__media img{aspect-ratio:1;object-fit:cover;width:100%;transition:transform .3s ease}
 .card:hover .card__media img{transform:scale(1.04)}
 .card__name{font-size:15px}
@@ -222,6 +232,9 @@ a{color:inherit;text-decoration:none}
 .cat-card{display:flex;flex-direction:column;gap:var(--space);text-align:center}
 .cat-card img{aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius)}
 .chips{display:flex;gap:var(--space);overflow-x:auto;margin-bottom:calc(var(--space)*3)}
+.chips a[data-active]{border-color:var(--accent);color:var(--accent)}
+.pager{display:flex;justify-content:center;align-items:center;gap:calc(var(--space)*2);padding-block:calc(var(--space)*4)}
+.pager a{display:inline-flex;align-items:center;min-height:44px;padding-inline:calc(var(--space)*2.5);border:1px solid var(--line);border-radius:var(--radius)}
 .chips a{border:1px solid var(--line);border-radius:999px;padding:6px 14px;white-space:nowrap}
 .product{display:grid;gap:calc(var(--space)*4);padding-block:calc(var(--space)*4)}
 @media (min-width:900px){.product{grid-template-columns:1.1fr 1fr}}
