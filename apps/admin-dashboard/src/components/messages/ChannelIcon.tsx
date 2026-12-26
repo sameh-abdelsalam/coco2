@@ -1,8 +1,11 @@
 import { InstagramIcon, MessengerIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { cn } from 'cn';
-import type { ChannelKind } from '@/lib/api/inbox-api';
+import type { ChannelKind, Conversation } from '@/lib/api/inbox-api';
 
 export const CHANNEL_LABEL: Record<ChannelKind, string> = { whatsapp: 'واتساب', messenger: 'ماسنجر', instagram: 'إنستجرام' };
+
+/** The customer as the chat names them. */
+export const contactLabel = (c: Conversation) => c.contactName || c.phone || `عميل ${CHANNEL_LABEL[c.kind]}`;
 
 /** Each channel's official mark in its own color (WhatsApp always #25D366). */
 export const ChannelIcon = ({ kind, className }: { kind: ChannelKind; className?: string }) => {

@@ -90,6 +90,12 @@ func needsHumanAgent(kind string, last *time.Time, now time.Time) bool {
 func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	page = max(page, 1)
+	// ?c= reads one chat, wherever it is in the list (a link from a notification).
+	one, _ := uuid.Parse(r.URL.Query().Get("c"))
+	where, args := "", []any{InboxPageSize, (page - 1) * InboxPageSize}
+	if one != uuid.Nil {
+		where, args = "WHERE c.id = $3", []any{1, 0, one}
+	}
 	out := []Conversation{}
 	total := 0
 	now := time.Now()
@@ -99,8 +105,8 @@ func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `SELECT c.id, ch.kind, ch.name, c.contact_name, c.contact_phone, c.last_message_at,
 				c.last_customer_message_at, c.unread, c.last_text
-			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id
-			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, InboxPageSize, (page-1)*InboxPageSize)
+			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id `+where+`
+			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, args...)
 		if err != nil {
 			return err
 		}

@@ -13,4 +13,5 @@ voice notes, pictures and videos both ways; a write box and send button like Wha
 
 ## Progress log
 - 2026-12-26: plan written, code read.
-- 2026-12-26: stage 1 written with tests (`media.go`, `oggopus.go`, `0131_chat_media`), not run yet: CI runs it with stage 2. Docs not written yet.
+- 2026-12-26: stage 1 written with tests (`media.go`, `oggopus.go`, `0131_chat_media`), not run yet: CI runs it with stage 2.
+- 2026-12-26: stage 2 written (`ChatWindow`, `ChatBubble`, `ChatComposer`, `VoicePlayer`, `lib/voice.ts`, `lib/product-message.ts`), docs written, header in `deploy/server-setup.sh`. Next: CI, review, then stage 3 on the server.
