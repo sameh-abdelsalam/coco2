@@ -141,6 +141,8 @@ paths:
         - { name: name, in: query, required: true, schema: { type: string, enum: [home, product, category, products, search, cart, checkout, track, not_found] } }
         - { name: ref, in: query, schema: { type: string }, description: "Product id, or category id or slug" }
         - { name: q, in: query, schema: { type: string }, description: "Search words (search page)" }
+        - { name: page, in: query, schema: { type: integer }, description: "Page number of the category, products and search pages (24 products each)" }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, price_asc, price_desc] } }
         - { name: preview, in: query, schema: { type: string } }
       responses: { "200": { description: "{themed, html?, style?, preview?, problem?}" } }
   /storefront/pages/{slug}:

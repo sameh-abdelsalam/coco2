@@ -44,6 +44,8 @@ export default function App() {
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [landingSlug, setLandingSlug] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  // The page number and order of a full theme's product lists (?page=&sort=).
+  const [listQuery, setListQuery] = useState('');
   // The store's full theme (owner, 2026-12-09): null while unknown, false shows the built-in design.
   const [fullTheme, setBuiltIn] = useFullTheme();
 
@@ -92,6 +94,8 @@ export default function App() {
     const page = window.location.pathname + window.location.search;
     if (page !== seenPage.current) track('PageView');
     seenPage.current = page;
+    const search = new URLSearchParams(window.location.search);
+    setListQuery(new URLSearchParams({ page: search.get('page') || '', sort: search.get('sort') || '' }).toString());
 
     if (path === '/' || path === '') {
       setViewMode('home');
@@ -176,7 +180,7 @@ export default function App() {
     if (viewMode !== 'home') {
       forceScrollToTop();
     }
-  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId]);
+  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, listQuery]);
 
   // Navigation helpers using HTML5 History API
   const navigateTo = (path: string, options?: { replace?: boolean }) => {
@@ -227,10 +231,11 @@ export default function App() {
             />
           ) : (
             <FullThemePage
-              key={`${viewMode}:${refId || ''}:${searchQuery}`}
+              key={`${viewMode}:${refId || ''}:${searchQuery}:${listQuery}`}
               page={THEME_PAGES[viewMode] || 'not_found'}
               refId={refId || ''}
-              query={searchQuery}
+              query={viewMode === 'search' ? searchQuery : ''}
+              listQuery={listQuery}
               orderNumber={currentOrderId || ''}
               onBuiltIn={setBuiltIn}
               navigateTo={navigateTo}

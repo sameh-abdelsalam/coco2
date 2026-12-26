@@ -114,6 +114,8 @@ var cleanPolicy = sync.OnceValue(func() *bluemonday.Policy {
 		"svg", "g", "path", "circle", "rect", "line", "polyline", "polygon", "ellipse")
 	p.AllowAttrs("width", "height").OnElements("svg")
 	p.AllowAttrs("srcset", "sizes", "media", "type").OnElements("source", "img")
+	// The default keeps an alt of plain letters only, so a name such as «A & B» or «50%» lost it.
+	p.AllowAttrs("alt").OnElements("img")
 	p.AllowAttrs("loading", "decoding", "width", "height").OnElements("img")
 	p.AllowAttrs("type").OnElements("button")
 	p.AllowURLSchemes("http", "https", "mailto", "tel")

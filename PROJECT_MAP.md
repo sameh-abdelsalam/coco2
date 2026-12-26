@@ -84,7 +84,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `domains` | Merchant custom domains: DNS checks, Let's Encrypt (HTTP check, or TXT while the previous website still works) |
 | `storekeys` | Store keys for any website: public `pk_live_` (browser, allowed addresses or the platform host, CORS), secret `sk_live_` shown once, SHA-256 stored, rotate and revoke; `RequireStore` verifies, limits (600/min per visitor address, 300,000/min per store) and caches the verified key 30 s; a key works only while the store is active; `/stores/{slug}`, `/stores/by-host/{host}` lookups |
 | `customers` | Customers, phone normalizing, tier on the row (`customer_rating`), paged list; platform rating across stores (`rating.go`: `PlatformRatingOf`, `RateWithPlatform` applies the store's `platformRisky` rule; migration 0089) |
-| `themes` | Theme contract and Liquid rendering (bounded: `limits.go`); full themes from a blank page (`full.go`), drafts with preview links, history and rollback, starter theme, landing pages and their admin API (`pages*.go`), HTML and CSS cleaning |
+| `themes` | Theme contract and Liquid rendering (bounded: `limits.go`); full themes from a blank page (`full.go`), drafts with preview links, history and rollback, starter theme, page links and order of lists (`listing.go`), advice on what renders wrong (`advice.go`), landing pages and their admin API (`pages*.go`), HTML and CSS cleaning |
 | `pricing` | One price calculation for the store checkout and the dashboard |
 | `collections` | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; CoCo Done link parked), message log |

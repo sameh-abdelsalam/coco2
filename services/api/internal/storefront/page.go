@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 
@@ -26,8 +28,10 @@ type PageResult struct {
 }
 
 // pageBindings is the data of one page: product for "product" (ref is its id), category for
-// "category" (id or slug), results for "search" (q). ok is false when ref names no record.
-func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Design, page, ref, q string) (map[string]any, bool, error) {
+// "category" (id or slug), results for "search" (q). The pages that list products carry their own
+// page of them (list) with `pagination`. ok is false when ref names no record.
+func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Design, a themes.Ask) (map[string]any, bool, error) {
+	page, ref := a.Page, a.Ref
 	productID := ""
 	if page == "product" {
 		productID = ref
@@ -39,40 +43,82 @@ func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Desi
 	switch page {
 	case "product":
 		p, ok := b["product"].(map[string]any)
-		if ok {
-			b["related"] = related(b, p)
+		if !ok {
+			return b, false, nil
 		}
-		return b, ok, nil
+		// From the whole category, not only from the store's newest products.
+		category, _ := p["category"].(string)
+		b["related"] = []any{}
+		if category != "" {
+			list, _, err := s.themeList(ctx, tid, b, ProductQuery{categoryName: html.UnescapeString(category), Limit: 9})
+			if err != nil {
+				return nil, false, err
+			}
+			b["related"] = without(list, p["id"], 8)
+		}
+		return b, true, nil
 	case "category":
 		list, _ := b["categories"].([]any)
 		for _, it := range list {
 			if c, ok := it.(map[string]any); ok && (c["id"] == themes.Esc(ref) || c["slug"] == themes.Esc(ref)) {
 				b["category"] = c
-				return b, true, nil
+				path, _ := c["url"].(string)
+				name, _ := c["name"].(string)
+				err := s.listPage(ctx, tid, b, "products", path, ProductQuery{categoryName: html.UnescapeString(name)}, a)
+				return b, true, err
 			}
 		}
 		return b, false, nil
+	case "products":
+		return b, true, s.listPage(ctx, tid, b, "products", storeURL(b)+"/products", ProductQuery{}, a)
 	case "search":
-		products, categories, err := s.catalogData(ctx, tid)
-		if err != nil {
-			return nil, false, err
-		}
-		storeURL := ""
-		if st, ok := b["store"].(map[string]any); ok {
-			storeURL, _ = st["url"].(string)
-		}
-		found := listProducts(products, categories, ProductQuery{Search: q, Limit: 48, Page: 1})
-		results := make([]any, 0, len(found.Data))
-		for _, pr := range found.Data {
-			results = append(results, themes.ProductBinding(toThemeProduct(pr), storeURL))
-		}
-		b["results"], b["search_query"] = results, themes.Esc(q)
+		b["search_query"] = themes.Esc(a.Q)
+		return b, true, s.listPage(ctx, tid, b, "results", storeURL(b)+"/search", ProductQuery{Search: a.Q}, a)
 	}
 	return b, true, nil
 }
 
+// themePageSize is how many products a theme's list page shows at once, as the built-in design does.
+const themePageSize = 24
+
+func storeURL(b map[string]any) string {
+	st, _ := b["store"].(map[string]any)
+	u, _ := st["url"].(string)
+	return u
+}
+
+// themeList is one page of products as templates see them.
+func (s *Service) themeList(ctx context.Context, tid uuid.UUID, b map[string]any, q ProductQuery) ([]any, ProductPage, error) {
+	products, categories, err := s.catalogData(ctx, tid)
+	if err != nil {
+		return nil, ProductPage{}, err
+	}
+	found := listProducts(products, categories, q)
+	if last := (found.Total + found.Limit - 1) / found.Limit; found.Page > last && last > 0 {
+		q.Page = last // an old link to a page that is gone opens the last one, never an empty page
+		found = listProducts(products, categories, q)
+	}
+	out := make([]any, 0, len(found.Data))
+	for _, pr := range found.Data {
+		out = append(out, themes.ProductBinding(toThemeProduct(pr), storeURL(b)))
+	}
+	return out, found, nil
+}
+
+// listPage puts the visit's page of products in b[key], and `pagination` with its links.
+func (s *Service) listPage(ctx context.Context, tid uuid.UUID, b map[string]any, key, path string, q ProductQuery, a themes.Ask) error {
+	q.Limit, q.Page, q.Sort = themePageSize, a.PageNo, a.Sort
+	list, found, err := s.themeList(ctx, tid, b, q)
+	if err != nil {
+		return err
+	}
+	b[key] = list
+	b["pagination"] = themes.Pagination(path, q.Search, a.Sort, found.Page, found.Limit, found.Total)
+	return nil
+}
+
 // Page renders page (one of themes.StorePages) of the store's full theme.
-func (s *Service) Page(ctx context.Context, tid uuid.UUID, page, ref, q, preview string) (PageResult, error) {
+func (s *Service) Page(ctx context.Context, tid uuid.UUID, a themes.Ask, preview string) (PageResult, error) {
 	out := PageResult{}
 	if s.designs == nil {
 		return out, nil
@@ -84,19 +130,19 @@ func (s *Service) Page(ctx context.Context, tid uuid.UUID, page, ref, q, preview
 	}
 	known := false
 	for _, p := range themes.StorePages {
-		known = known || p == page
+		known = known || p == a.Page
 	}
 	if !known {
-		page = "not_found"
+		a.Page = "not_found"
 	}
-	b, ok, err := s.pageBindings(ctx, tid, d, page, ref, q)
+	b, ok, err := s.pageBindings(ctx, tid, d, a)
 	if err != nil {
 		return out, err
 	}
 	if !ok {
-		page = "not_found"
+		a.Page = "not_found"
 	}
-	html, err := themes.RenderPage(d, page, b)
+	body, err := themes.RenderPage(d, a.Page, b)
 	if err != nil {
 		if mode == "draft" {
 			out.Problem = err.Error()
@@ -105,7 +151,7 @@ func (s *Service) Page(ctx context.Context, tid uuid.UUID, page, ref, q, preview
 		// The live theme failed: the whole store goes back to the built-in design, never a mix.
 		return out, s.designs.MarkBroken(ctx, tid)
 	}
-	out.Themed, out.HTML, out.Style = true, html, d.Style
+	out.Themed, out.HTML, out.Style = true, body, d.Style
 	return out, nil
 }
 
@@ -122,7 +168,7 @@ func (s *Service) CheckDesign(ctx context.Context, tid uuid.UUID, d themes.Desig
 	}
 	refs := map[string]string{"product": firstID(base, "products"), "category": firstID(base, "categories")}
 	for _, page := range themes.StorePages {
-		b, _, err := s.pageBindings(ctx, tid, d, page, refs[page], "")
+		b, _, err := s.pageBindings(ctx, tid, d, themes.Ask{Page: page, Ref: refs[page]})
 		if err != nil {
 			return nil, err
 		}
@@ -133,16 +179,12 @@ func (s *Service) CheckDesign(ctx context.Context, tid uuid.UUID, d themes.Desig
 	return f, nil
 }
 
-// related are up to 8 other products of the product's category (the product page's suggestions).
-func related(b map[string]any, p map[string]any) []any {
+// without is up to n products of list other than the one with this id.
+func without(list []any, id any, n int) []any {
 	out := []any{}
-	list, _ := b["products"].([]any)
 	for _, it := range list {
-		if m, ok := it.(map[string]any); ok && m["id"] != p["id"] && m["category"] == p["category"] {
+		if m, ok := it.(map[string]any); ok && m["id"] != id && len(out) < n {
 			out = append(out, m)
-			if len(out) == 8 {
-				break
-			}
 		}
 	}
 	return out
@@ -162,28 +204,31 @@ func firstID(b map[string]any, key string) string {
 // RenderDesign renders one store page of d with the store's real data, as customers would get it
 // after the cleaner (the AI tools' render_page). Product and category pages without ref show the
 // store's first one; a ref that names nothing is said, not shown as not_found.
-func (s *Service) RenderDesign(ctx context.Context, tid uuid.UUID, d themes.Design, page, ref, q string) (string, error) {
-	if ref == "" && (page == "product" || page == "category") {
+func (s *Service) RenderDesign(ctx context.Context, tid uuid.UUID, d themes.Design, a themes.Ask) (string, error) {
+	page := a.Page
+	if a.Ref == "" && (page == "product" || page == "category") {
 		base, err := s.themeBindings(ctx, tid, d.ThemeData, "")
 		if err != nil {
 			return "", err
 		}
 		list := map[string]string{"product": "products", "category": "categories"}[page]
-		ref = firstID(base, list)
+		a.Ref = firstID(base, list)
 	}
-	b, ok, err := s.pageBindings(ctx, tid, d, page, ref, q)
+	b, ok, err := s.pageBindings(ctx, tid, d, a)
 	if err != nil {
 		return "", err
 	}
 	if !ok {
-		return "", fmt.Errorf("لا يوجد %s بالمعرّف %q في المتجر", page, ref)
+		return "", fmt.Errorf("لا يوجد %s بالمعرّف %q في المتجر", page, a.Ref)
 	}
 	return themes.RenderPage(d, page, b)
 }
 
 func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	res, err := h.svc.Page(r.Context(), storekeys.TenantID(r), q.Get("name"), q.Get("ref"), q.Get("q"), q.Get("preview"))
+	no, _ := strconv.Atoi(q.Get("page"))
+	ask := themes.Ask{Page: q.Get("name"), Ref: q.Get("ref"), Q: q.Get("q"), PageNo: no, Sort: q.Get("sort")}
+	res, err := h.svc.Page(r.Context(), storekeys.TenantID(r), ask, q.Get("preview"))
 	if err != nil {
 		writeError(w, err)
 		return

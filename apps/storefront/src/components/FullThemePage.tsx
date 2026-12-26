@@ -30,6 +30,8 @@ interface Props {
   page: ThemePage;
   refId?: string;
   query?: string;
+  /** page=&sort= of a page that lists products. */
+  listQuery?: string;
   orderNumber?: string;
   onBuiltIn: () => void;
   navigateTo: (path: string) => void;
@@ -44,12 +46,12 @@ export const FullThemePage: React.FC<Props> = (p) => {
   const [res, setRes] = useState<Result | null>(null);
   const [blocks, setBlocks] = useState<HTMLElement[]>([]);
   const ref = useRef<HTMLDivElement>(null);
-  const { page, refId = '', query = '', onBuiltIn, navigateTo } = p;
+  const { page, refId = '', query = '', listQuery = '', onBuiltIn, navigateTo } = p;
+  const address = withPreview(`/page?${new URLSearchParams({ name: page, ref: refId, q: query })}&${listQuery}`);
 
   useEffect(() => {
     let alive = true;
-    const qs = new URLSearchParams({ name: page, ref: refId, q: query }).toString();
-    coco.get<Result>(withPreview(`/page?${qs}`)).then(
+    coco.get<Result>(address).then(
       (r) => {
         if (!alive) return;
         if (!r.themed && !r.problem) onBuiltIn();
@@ -60,7 +62,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
     return () => {
       alive = false;
     };
-  }, [page, refId, query, onBuiltIn]);
+  }, [address, onBuiltIn]);
 
   // The merchant's change: the server draws the page again. A page holding a cart, checkout, order or
   // order form keeps its place (they show new prices by themselves), or the typed details would go.
@@ -69,8 +71,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
   useEffect(() => {
     if (!version || still) return;
     let alive = true;
-    const qs = new URLSearchParams({ name: page, ref: refId, q: query }).toString();
-    coco.get<Result>(withPreview(`/page?${qs}`)).then(
+    coco.get<Result>(address).then(
       (r) => alive && r.themed && setRes((old) => (old?.html === r.html && old?.style === r.style ? old : r)),
       () => undefined, // the page on the screen stays
     );

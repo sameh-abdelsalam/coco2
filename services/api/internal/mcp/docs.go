@@ -101,6 +101,12 @@ func Guide(api string) string {
 		w("- `%s`: %s", a.Attribute, a.Doc)
 	}
 	w("")
+	w("### Order form, cart and checkout variables (`formStyle`: set them in `style` on `:root`)")
+	w("")
+	for _, f := range c.FormStyle {
+		w("- %s", field(f))
+	}
+	w("")
 	w("### Rules")
 	w("")
 	for _, r := range c.Rules {
