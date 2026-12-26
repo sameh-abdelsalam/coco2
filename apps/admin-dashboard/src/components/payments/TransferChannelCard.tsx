@@ -130,7 +130,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         title="مهلة التحويل والتذكير"
         description="كم دقيقة ينتظر الطلب وصول التحويل؟ وهل يُذكَّر العميل؟"
         value={`${countWords(saved.wait.timeoutMinutes, 'minute')}${saved.wait.reminderAuto ? `، تذكير بعد ${saved.wait.reminderMinutes}` : '، بدون تذكير'}`}
-        example="مع 30 و10: عميل طلب الساعة 5:00 PM يصله تذكير الساعة 5:10 PM، وإذا لم يصل المبلغ حتى 5:30 PM يُعد تحويلًا لم يصل."
+        example="إذا كانت المهلة 30 دقيقة والتذكير بعد 10 دقائق: عميل طلب الساعة 5:00 PM ولم يحوّل يصله تذكير الساعة 5:10 PM، وتنتهي المهلة الساعة 5:30 PM."
         affects="الطلبات التي تنتظر تحويلًا. ما يحدث بعد انتهاء المهلة في خطوة «تأخر التحويل»."
         section={step('wait', ['wait'], () => only(validatePrepay(prepay), ['timeoutMinutes', 'reminderMinutes']))}
       >
@@ -143,7 +143,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
         title="الخصم والرسوم والحد الأقصى"
         description="هل يحصل من يدفع بهذه الطريقة على خصم أو تُضاف عليه رسوم؟"
         value={saved.prepaidDiscount ? `خصم ${saved.prepaidDiscount}%` : 'بدون خصم'}
-        example="خصم 5% يجعل العميل يدفع 475 ج.م بدل 500 ج.م قيمة المنتجات إذا حوّل المبلغ مقدمًا، فتقل الطلبات المرفوضة."
+        example="إذا كان الخصم 5%: عميل قيمة منتجاته 500 ج.م يدفع 475 ج.م فقط عند التحويل مقدمًا."
         affects="إجمالي الطلب عند اختيار هذه الطريقة، وظهورها للعميل."
         section={step('amounts', ['prepaidDiscount', 'extraFee', 'maxOrderValue'], () => validateAmounts(draft))}
       >

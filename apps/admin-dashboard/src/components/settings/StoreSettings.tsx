@@ -154,7 +154,7 @@ export const StoreSettings: React.FC<{
         title="اسم المتجر ونبذته"
         description="ما اسم متجرك، وماذا يبيع؟"
         value={was.name || 'غير مكتوب'}
-        example="اسم «بيت الجلود»، ونبذة «حقائب ومحافظ جلد طبيعي»."
+        example="الاسم «بيت الجلود»، والنبذة «حقائب ومحافظ جلد طبيعي»."
         affects="أعلى المتجر وأسفله ونتائج البحث، ورسائل العميل التي تحمل اسم المتجر."
         section={infoSection}
       >
@@ -249,7 +249,7 @@ export const StoreSettings: React.FC<{
         title="حسابات التواصل الاجتماعي"
         description="ما روابط حساباتك؟"
         value={`${filled(was.social.facebook, was.social.instagram, was.social.tiktok)} من 3 مضافة`}
-        example="facebook.com/yourstore يظهر أيقونة فيسبوك أسفل المتجر."
+        example="إذا أُضيف رابط صفحة فيسبوك تظهر أيقونته أسفل المتجر، ويفتح العميل الصفحة منها."
         affects="أيقونات الحسابات في المتجر فقط. ربط الحسابات لاستقبال الرسائل من «ربط القنوات»."
         section={socialSection}
       >

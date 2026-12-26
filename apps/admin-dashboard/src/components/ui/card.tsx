@@ -17,6 +17,9 @@ import { SmoothHeight } from '@/components/ui/smooth-height';
  * A table inside a card goes in `<CardTable>`: the card is already the frame, so the table carries
  * no border or corners of its own and sits flush against the card's sides.
  *
+ * `value` is what is chosen now (a settings step): a small white badge under the description, so long
+ * words never push the title (owner, 2026-12-26); beside it from 768px up, where there is room.
+ *
  * Pass `onToggle` for a card that opens and closes: the head becomes the button that opens it, with
  * a chevron at its end, and the body opens and closes through `Collapse`. The head keeps exactly the
  * same green band and dashed line, so an opening card and a plain one look the same closed.
@@ -29,6 +32,8 @@ export const Card: React.FC<{
   title: React.ReactNode;
   description?: React.ReactNode;
   aside?: React.ReactNode;
+  /** What is chosen now: words get the badge, a node is drawn as it is. */
+  value?: React.ReactNode;
   className?: string;
   bodyClassName?: string;
   /** Put on the card's own box, for a card that must know about clicks outside it. */
@@ -36,23 +41,36 @@ export const Card: React.FC<{
   open?: boolean;
   onToggle?: () => void;
   children: React.ReactNode;
-}> = ({ icon: Icon, iconNode, title, description, aside, className, bodyClassName, containerRef, open, onToggle, children }) => {
+}> = ({ icon: Icon, iconNode, title, description, aside, value, className, bodyClassName, containerRef, open, onToggle, children }) => {
   const head = (
     <>
       {/* On a phone only a wide `aside` (a record's buttons) goes to a line of its own. */}
-      <div className="flex items-start gap-3 min-w-0 max-sm:grow max-sm:basis-48">
+      <div className={cn('flex items-start gap-3 min-w-0 max-sm:grow max-sm:basis-48', value && 'grow')}>
         {iconNode ?? (
           <span className="w-8 h-8 shrink-0 rounded-icon bg-[var(--c-brand)] text-[var(--c-on-brand)] flex items-center justify-center">
             {Icon && <Icon className="w-4 h-4" strokeWidth={2} aria-hidden />}
           </span>
         )}
         {/* Takes the free width, so an icon that centres itself stays beside the title. */}
-        <div className="min-w-0 grow">
-          <h2 className="text-sm sm:text-base font-bold text-[var(--c-text)]">{title}</h2>
-          {description && <p className="text-xs text-[var(--c-text-2)] mt-0.5 leading-relaxed">{description}</p>}
+        <div className="min-w-0 grow md:flex md:items-center md:justify-between md:gap-4">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[var(--c-text)]">{title}</h2>
+            {description && <p className="text-xs text-[var(--c-text-2)] mt-0.5 leading-relaxed">{description}</p>}
+          </div>
+          {value && (
+            <div className="mt-2 md:mt-0 md:shrink-0 md:max-w-[45%]">
+              {typeof value === 'string' ? (
+                <span className="inline-block px-2.5 py-1 rounded-badge border border-[var(--c-brand)]/30 bg-[var(--c-surface)] text-xs font-medium leading-relaxed text-[var(--c-brand)]">
+                  {value}
+                </span>
+              ) : (
+                value
+              )}
+            </div>
+          )}
         </div>
       </div>
-      <div className="relative flex items-center gap-2 shrink-0">
+      <div className={cn('relative flex items-center gap-2 shrink-0', value && 'min-h-8')}>
         {aside && <span className="pointer-events-auto">{aside}</span>}
         {onToggle && <ChevronDown className={cn('motion-micro w-4 h-4 text-[var(--c-text-2)]', open && 'rotate-180 text-[var(--c-brand)]')} aria-hidden />}
       </div>

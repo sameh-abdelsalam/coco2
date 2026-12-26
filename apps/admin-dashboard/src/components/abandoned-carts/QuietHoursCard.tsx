@@ -25,7 +25,7 @@ export function QuietHoursCard() {
       title="ساعات الهدوء"
       description="في أي ساعات لا تُرسل رسائل للعميل؟"
       value={was.enabled ? `من ${hourLabel(was.from)} إلى ${hourLabel(was.to)}` : 'متوقفة'}
-      example="من 11 PM إلى 9 AM: رسالة موعدها 2 AM تُرسل الساعة 9 AM."
+      example="إذا كانت ساعات الهدوء من 11 PM إلى 9 AM: رسالة موعدها 2 AM تنتظر وتُرسل الساعة 9 AM."
       affects="رسائل السلات المتروكة وتذكير تأكيد الطلب. رسالة تأكيد الطلب نفسها تُرسل في أي وقت."
       section={partOf('waMessages')('quiet', ['quiet'])}
     >

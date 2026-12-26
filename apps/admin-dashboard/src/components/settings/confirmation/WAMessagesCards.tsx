@@ -29,7 +29,11 @@ export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set
       title="تذكير العميل بالتأكيد"
       description="هل تُرسل رسالة تذكير للعميل الذي لم يرد؟"
       value={now.count ? `${COUNTS[now.count]}، بعد ${countWords(now.afterHours, 'hour', true)}` : COUNTS[0]}
-      example="تذكيران بعد ساعتين: طلب وصل الساعة 12 PM يصل تذكيره الأول الساعة 2 PM والثاني الساعة 4 PM، ما لم يرد العميل."
+      example={
+        r.count > 0
+          ? `عميل وصلته رسالة التأكيد ولم يرد: يصله تذكير بعد ${countWords(r.afterHours, 'hour', true)}${r.count > 1 ? '، ثم تذكير ثانٍ بعد نفس المدة إذا بقي دون رد' : ''}.`
+          : undefined
+      }
       affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في إعدادات «السلات المتروكة»."
       section={section('reminder', ['confirmReminder'], () => {
         const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى 48 ساعة.' : '';
