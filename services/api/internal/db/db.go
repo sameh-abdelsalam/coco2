@@ -2,12 +2,14 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -67,6 +69,19 @@ func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, f
 		f()
 	}
 	return nil
+}
+
+// WithTenantTxAgain is WithTenantTx for a change that locks several rows (stock, numbers, customers):
+// when the database ends it because it and another change waited for each other (nothing was saved),
+// it runs again, unseen by the user. fn may run more than once, so it starts from its own copies.
+func WithTenantTxAgain(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, fn func(pgx.Tx) error) error {
+	for try := 1; ; try++ {
+		err := WithTenantTx(ctx, pool, tenantID, fn)
+		var pg *pgconn.PgError
+		if try == 3 || !errors.As(err, &pg) || pg.Code != "40P01" {
+			return err
+		}
+	}
 }
 
 // tenantTx runs work registered with AfterCommit (live events) only once the transaction commits.

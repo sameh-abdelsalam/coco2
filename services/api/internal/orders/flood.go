@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,11 +23,32 @@ const (
 
 var usualOrders = ttlcache.New[int](10 * time.Minute)
 
-// inFlood says whether this order came in such a wave.
+// waves keeps the answer of a store in a rush: the check reads all its last orders, so asked for every
+// order it was the database's heaviest read (crowd test 2026-12-26). A quiet store is asked each time. A second only: a wave that
+// starts inside a rush must not pass on the answer before it.
+var waves = ttlcache.New[bool](time.Second)
+
+var errQuiet = errors.New("orders: too few orders for a wave") // an error is never kept
+
+// inFlood says whether this order came in such a wave (orders of other devices and
+// addresses being saved this very moment are not counted yet; alike ones wait, lockAlike).
 func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	if d := s.order.CustomerDeliveredOrders; d != nil && *d > 0 {
 		return false, nil
 	}
+	read := func() (bool, error) { return wave(s, tx) }
+	is, err := waves.Get(s.tid.String(), read)
+	if err != nil && !errors.Is(err, errQuiet) && s.ctx.Err() == nil {
+		is, err = read() // the order that was reading it for all of us was cut off
+	}
+	if errors.Is(err, errQuiet) {
+		return false, nil
+	}
+	return is, err
+}
+
+// wave reads the store's last ten minutes of orders from new numbers.
+func wave(s *step, tx pgx.Tx) (bool, error) {
 	var n, devices, places, fast int
 	if err := tx.QueryRow(s.ctx, `SELECT COUNT(*), COUNT(DISTINCT CASE WHEN c.client_ip = '' THEN c.id::text ELSE c.client_ip || ' ' || c.user_agent END), COUNT(DISTINCT o.customer_address),
 			COUNT(*) FILTER (WHERE c.timed AND o.created_at - c.created_at < $2::interval)
@@ -35,7 +57,10 @@ func inFlood(s *step, tx pgx.Tx) (bool, error) {
 			AND COALESCE(o.customer_delivered_orders, 0) = 0`, s.tid, floodPace).Scan(&n, &devices, &places, &fast); err != nil {
 		return false, err
 	}
-	if n < floodFloor || !alike(n, devices, places, fast) {
+	if n < floodFloor {
+		return false, errQuiet
+	}
+	if !alike(n, devices, places, fast) {
 		return false, nil
 	}
 	usual, err := usualOrders.Get(s.tid.String(), func() (int, error) {

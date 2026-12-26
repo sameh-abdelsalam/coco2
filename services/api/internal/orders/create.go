@@ -64,6 +64,8 @@ type CreateRequest struct {
 	Check BuyerCheck `json:"-"`
 	// CartID is the store cart the order came from, for the check's signals (signals.go).
 	CartID uuid.UUID `json:"-"`
+	// Numbers taken beforehand (TakeNumbers); empty: taken with the order.
+	Numbers Numbers `json:"-"`
 	// Transfer is set for wallet and deposit plans: the wallet used, and whether the money has
 	// already arrived (then Reference is the transaction number).
 	Transfer *TransferInput `json:"transfer"`

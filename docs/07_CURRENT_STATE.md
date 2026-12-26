@@ -19,7 +19,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0131`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0135`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. The CoCo Pay Android app (`apps/coco-pay`) uses
 the same API.
 
@@ -119,7 +119,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 
 **Quality and tests**
 - Load: orders counters and search on big stores; database and API pool settings that follow the server size.
-- E2E still missing: password reset and email change, import, recovery link, domain, a broken network while saving.
+- E2E still missing: a real domain move (the rest is in `e2e/tests/hard-days.spec.ts`).
 - CI gate: required check, a flaky test fails, coverage floor per package.
 - Server calculations (paused by the owner 2026-11-30, continue only when asked): every dashboard figure on the server, no whole-table reads, workers only on due work, retention on growing logs.
 

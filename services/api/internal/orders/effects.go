@@ -118,7 +118,7 @@ const samePhone = `phone_digits = $2`
 // phone number becomes a customer with the order's details, and an existing customer gets one more
 // open order and any detail that was still empty. Called after fillCustomerRecord, so the order
 // shows the customer's history before this order.
-func saveOrderCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder) error {
+func saveOrderCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, number string) error {
 	phone := customers.NormalizePhone(o.CustomerPhone)
 	if phone == "" {
 		return nil
@@ -131,10 +131,10 @@ func saveOrderCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrde
 	if err != nil || tag.RowsAffected() > 0 {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, alt_phone, has_whatsapp, governorate, address, open_orders)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 1)`,
+	_, err = tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, alt_phone, has_whatsapp, governorate, address, open_orders, number)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 1, $8)`,
 		tid, o.CustomerName, phone, customers.NormalizePhone(o.CustomerAltPhone), o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp,
-		o.CustomerGovernorate, orderAddress(o))
+		o.CustomerGovernorate, orderAddress(o), number) // empty: the database gives one (assign_number)
 	return err
 }
 

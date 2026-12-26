@@ -128,6 +128,17 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
 const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
+/**
+ * The keys of new records whose answer never came (the connection dropped): the server may have
+ * made them. Pressing save again with the same content sends the same key, so the server answers
+ * what it did the first time instead of making a second order (2026-12-26). Only what adds
+ * something: an action done again after its opposite must run, not repeat its first answer.
+ */
+const ADDS = /^\/admin\/(orders|products|customers|categories|returns|damaged|discounts|pages|collections\/remit|design-requests|webhooks|team\/members)$|\/(messages|shipments)$/;
+const unanswered = new Map<string, { path: string; key: string; at: number }>();
+const UNANSWERED_FOR = 10 * 60_000;
+const BUSY_FOR = 3 * 60_000;
+
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob, csv }: RequestOptions = {}): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard', 'X-Device': deviceId() };
@@ -137,17 +148,24 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = csv ? 'text/csv' : 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
-  // approval must not reuse the first one.
-  if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = crypto.randomUUID();
+  // approval must not reuse the first one. Only an unanswered new record is sent again under its own key.
+  const same = method === 'POST' && !readOnly && !isForm && ADDS.test(path) ? `${path} ${JSON.stringify(body)}` : '';
+  const before = unanswered.get(same);
+  const key = before && Date.now() - before.at < UNANSWERED_FOR ? before.key : crypto.randomUUID();
+  if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = key;
+  const noAnswer = () => {
+    if (same) unanswered.set(same, { path, key, at: before?.key === key ? before.at : Date.now() });
+    return new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+  };
   if (approval) headers['X-Manager-Code'] = approval.value;
 
   let res: Response;
   try {
-    for (let tries = 1; ; tries++) {
+    for (const began = Date.now(); ;) {
       res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm || csv ? (body as BodyInit) : JSON.stringify(body), signal });
-      // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again, unseen by the user.
+      // A full database (C7, db.BusyGuard) ran nothing: wait as told and send again. The user is never told the platform is busy (owner, 2026-12-26).
       const wait = Number(res.headers.get('Retry-After'));
-      if (res.status !== 503 || !(wait > 0) || tries >= 3) break;
+      if (res.status !== 503 || !(wait > 0) || Date.now() - began > BUSY_FOR) break;
       // The server asks for 5 seconds; never wait longer than half a minute on its word, and a
       // cancelled read stops waiting at once instead of after the wait.
       await new Promise<void>((resolve) => {
@@ -166,7 +184,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   } catch (e) {
     // Cancelled on purpose (the screen left or a newer read started): stays an AbortError, never «no connection».
     if (signal?.aborted) throw e;
-    throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+    throw noAnswer();
   }
   if (blob && res.ok) return (await res.blob()) as T;
   const unreadable = Symbol('unreadable');
@@ -174,7 +192,13 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const data = parsed === unreadable ? null : parsed;
   // A success whose body is not JSON (a proxy's page, a cut connection) is a failure: read as null
   // it became an empty list or a zero on screen (`res.data ?? []`).
-  if (res.ok && parsed === unreadable) throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+  if (res.ok && parsed === unreadable) throw noAnswer();
+  // These say nothing about the first try: sent before the key is looked at, or still running.
+  const unsure = res.status >= 500 || [401, 402, 408, 429].includes(res.status) || data?.code === 'in_progress';
+  if (!unsure) unanswered.delete(same);
+  else if (before || res.status === 502 || res.status === 504 || data?.code === 'in_progress') noAnswer();
+  // Deleted or cancelled: making it again is a new one.
+  if (res.ok && (method === 'DELETE' || path.endsWith('/cancel'))) for (const [k, u] of unanswered) if (path.startsWith(`${u.path}/`)) unanswered.delete(k);
   if (!res.ok) {
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.
@@ -187,7 +211,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 }
 
 /**
- * Sends one request. Every write carries a fresh Idempotency-Key, so a retried request (a dropped
+ * Sends one request. Every write carries an Idempotency-Key, so a retried request (a dropped
  * connection) never runs twice on the server. A protected action asks for approval when the
  * server needs it, and asks again after a wrong code until it is right or cancelled.
  */

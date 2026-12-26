@@ -1,8 +1,10 @@
 package storekeys
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -11,6 +13,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/platform/ttlcache"
 )
 
 // Handler serves the owner's store connection routes and the storefront key test.
@@ -128,6 +131,8 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 // cocoorders.com/store/<slug> reads the store's name and public key from its link name, then
 // calls the storefront routes with that key. Limited per visitor address so names are not crawled.
 func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
+	// Every visit starts here, so a store found is kept for a few seconds; one not found is not kept.
+	found := ttlcache.New[PublicStore](10 * time.Second)
 	lookup := func(find func(r *http.Request) (PublicStore, error)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			// Public data (a name and a public key), readable by any site.
@@ -139,7 +144,7 @@ func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
 					return
 				}
 			}
-			p, err := find(r)
+			p, err := found.Get(strings.ToLower(r.URL.Path), func() (PublicStore, error) { return find(r.WithContext(context.WithoutCancel(r.Context()))) })
 			if errors.Is(err, ErrStoreNotFound) {
 				httpx.Error(w, http.StatusNotFound, "store_not_found", "هذا المتجر غير موجود.", nil)
 				return

@@ -75,13 +75,15 @@ func (s Slots) Take(ctx context.Context) (release func(), err error) {
 	}
 }
 
-// Busy answers that the request should come back in a few seconds.
+// Busy answers that the request should come back in a few seconds. The pages do it by themselves for
+// three minutes with their loading mark on: no buyer or merchant is told the platform is busy (owner,
+// 2026-12-26).
 func Busy(w http.ResponseWriter, r *http.Request) {
 	if r.Context().Err() != nil {
 		return // the visitor left
 	}
 	w.Header().Set("Retry-After", "5")
-	httpx.Error(w, http.StatusServiceUnavailable, "busy", "الخدمة مزدحمة الآن، تُعاد المحاولة خلال ثوانٍ.", nil)
+	httpx.Error(w, http.StatusServiceUnavailable, "busy", "تعذّر إكمال العملية الآن. حاول مرة أخرى.", nil)
 }
 
 func full(pool *pgxpool.Pool) bool {

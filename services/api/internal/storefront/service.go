@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,6 +45,7 @@ type Service struct {
 type catalogSnapshot struct {
 	products   []catalog.Product
 	categories []catalog.Category
+	texts      func() []string // each product's folded search text, made at the first search
 }
 
 func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps *integrations.PGStore, disc *discounts.PGStore, ord *orders.Store) *Service {
@@ -92,12 +94,16 @@ func (s *Service) Categories(ctx context.Context, tid uuid.UUID) ([]Category, er
 
 // catalogData is the store's catalog for browsing, kept for browseTTL (shared, never changed by callers).
 func (s *Service) catalogData(ctx context.Context, tid uuid.UUID) ([]catalog.Product, []catalog.Category, error) {
-	snap, err := s.browse.get(tid.String(), func() (catalogSnapshot, error) {
+	snap, err := s.snapshot(ctx, tid)
+	return snap.products, snap.categories, err
+}
+
+func (s *Service) snapshot(ctx context.Context, tid uuid.UUID) (catalogSnapshot, error) {
+	return s.browse.get(tid.String(), func() (catalogSnapshot, error) {
 		// Shared by every visitor waiting on this load, so one cancelled request never fails the others.
 		p, c, err := s.catalogFresh(context.WithoutCancel(ctx), tid)
-		return catalogSnapshot{p, c}, err
+		return catalogSnapshot{p, c, sync.OnceValue(func() []string { return searchTexts(p) })}, err
 	})
-	return snap.products, snap.categories, err
 }
 
 // catalogFresh reads the catalog from the database: cart pricing and checkout use it.
@@ -141,11 +147,12 @@ func (s *Service) cartCatalog(ctx context.Context, tid uuid.UUID, items []CartIt
 
 // Products returns one page of published products.
 func (s *Service) Products(ctx context.Context, tid uuid.UUID, q ProductQuery) (ProductPage, error) {
-	products, categories, err := s.catalogData(ctx, tid)
+	snap, err := s.snapshot(ctx, tid)
 	if err != nil {
 		return ProductPage{}, err
 	}
-	return listProducts(products, categories, q), nil
+	q.texts = snap.texts
+	return listProducts(snap.products, snap.categories, q), nil
 }
 
 // Product returns a published product by id or number.

@@ -14,8 +14,10 @@ import (
 	"github.com/google/uuid"
 
 	"coco/services/api/internal/captcha"
+	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
 	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/ratelimit"
 	"coco/services/api/internal/storekeys"
@@ -27,10 +29,18 @@ type Handler struct {
 	limiter ratelimit.Limiter
 	hub     *events.Hub
 	check   *captcha.Checker
+	share   *fairshare.PerStore // orders of one store being placed now
+	orders  db.Slots            // orders of all stores being placed now
 }
 
 func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
-	return &Handler{svc: svc, limiter: limiter}
+	// Orders of one store wait for each other (its order number), each holding a database place, so
+	// one store gets half of them at most and all stores three quarters (crowd test 2026-12-26: 4 was too few, buyers were refused).
+	conns := 8
+	if svc != nil && svc.pool != nil {
+		conns = max(conns, int(svc.pool.Config().MaxConns))
+	}
+	return &Handler{svc: svc, limiter: limiter, share: fairshare.NewPerStore(conns/2, storekeys.TenantID), orders: make(db.Slots, conns*3/4)}
 }
 
 // WithLive lets the store's open pages follow its changes.
@@ -132,7 +142,7 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, orders.ErrCheckNeeded):
 		httpx.Error(w, http.StatusConflict, "check_needed", "أكمل خطوة التحقق لإتمام الطلب.", nil)
 	case errors.Is(err, ErrStoreClosed):
-		httpx.Error(w, http.StatusServiceUnavailable, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
+		httpx.Error(w, http.StatusConflict, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
 	default:
 		httpx.Internal(w)
 	}
@@ -251,6 +261,27 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, c)
 }
 
+// checkoutWait is how long an order waits for its store's turn: well under the 30 s the page waits.
+var checkoutWait = 12 * time.Second // tests shorten it
+
+// orderTurn waits for one of the store's places, then one of all stores'; nil: none came free and the page was told to come back.
+func (h *Handler) orderTurn(w http.ResponseWriter, r *http.Request, tid uuid.UUID) (leave func()) {
+	ctx, cancel := context.WithTimeout(r.Context(), checkoutWait)
+	defer cancel()
+	store, err := h.share.Take(ctx, tid)
+	if err != nil {
+		db.Busy(w, r)
+		return nil
+	}
+	free, err := h.orders.Take(ctx)
+	if err != nil {
+		store()
+		db.Busy(w, r)
+		return nil
+	}
+	return func() { free(); store() } // not «leave»: that is this function itself by then
+}
+
 func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	id, ok := cartID(w, r)
 	if !ok {
@@ -261,6 +292,12 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	// Before the puzzle and the tries are counted: a busy answer ran nothing, and the page sends it again.
+	leave := h.orderTurn(w, r, storekeys.TenantID(r))
+	if leave == nil {
+		return
+	}
+	defer leave()
 	in.Check = h.buyerCheck(r, id, in.Check)
 	if !h.checkoutAllowed(w, r, id, &in) {
 		return

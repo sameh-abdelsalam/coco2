@@ -46,16 +46,7 @@ func (p *Poller) RunOnce(ctx context.Context) error {
 	}
 	// One store's failure never stops the others, and it is reported, not swallowed: the worker
 	// logs it, so a store whose shipments stopped updating is visible.
-	var errs []error
-	for _, tid := range tenants {
-		if err := p.pollTenant(ctx, tid); err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
-			errs = append(errs, err)
-		}
-	}
-	return errors.Join(errs...)
+	return errors.Join(db.EachStore(ctx, "carriers store", tenants, p.pollTenant)...)
 }
 
 type openShipment struct {
@@ -91,21 +82,30 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 	}
 	// The company's credentials are read once per store and company, not once per shipment.
 	type account struct {
-		c   Carrier
-		cr  Credentials
-		env string
-		err error
-		ok  bool // the company answered in this pass
+		c    Carrier
+		cr   Credentials
+		env  string
+		err  error
+		ok   bool // the company answered in this pass
+		slow int  // times in a row it did not answer in time
 	}
-	accounts := map[string]account{}
+	accounts := map[string]*account{}
 	var errs []error
 	for _, s := range due {
-		a, ok := accounts[s.carrier]
-		if !ok {
+		a := accounts[s.carrier]
+		if a == nil {
+			a = &account{}
 			a.c, a.cr, a.env, a.err = p.h.creds(ctx, tid, s.carrier)
 			accounts[s.carrier] = a
 		}
 		c, cr, env, err := a.c, a.cr, a.env, a.err
+		// Only moves the next ask of this shipment forward.
+		later := func() {
+			_ = db.WithTenantTx(ctx, p.h.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE carrier_shipments SET updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3`, tid, s.carrier, s.tracking)
+				return err
+			})
+		}
 		if c == nil || err != nil {
 			continue
 		}
@@ -114,22 +114,24 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		cancel()
 		if err != nil {
 			p.h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			if errors.Is(err, context.DeadlineExceeded) {
+				later() // the others come before it next time
+				if a.slow++; a.slow == 3 {
+					a.err = err // the company itself does not answer: the rest wait for the next pass
+				}
+			}
 			continue
 		}
+		a.slow = 0
 		if !a.ok {
 			a.ok = true
-			accounts[s.carrier] = a
 			if err := p.h.store.MarkWorking(ctx, tid, c.ID(), env); err != nil {
 				errs = append(errs, err)
 			}
 		}
 		ev := Event{At: time.Now().UTC(), Status: sh.Status}
 		if sh.Status == s.status || sh.Status == Unknown {
-			// Nothing new: only move the next ask forward.
-			_ = db.WithTenantTx(ctx, p.h.pool, tid, func(tx pgx.Tx) error {
-				_, err := tx.Exec(ctx, `UPDATE carrier_shipments SET updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3`, tid, s.carrier, s.tracking)
-				return err
-			})
+			later() // nothing new
 			continue
 		}
 		var collected = &sh.COD

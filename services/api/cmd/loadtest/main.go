@@ -11,6 +11,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -31,11 +32,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/platform/seal"
 )
 
 type store struct {
 	id, user, token, key string
+	slug                 string
 	phone                string // the owner's sign-in mobile (seed password LoadTest-Pass-123)
 	shipping             string // the shipping company setUpCheckout added
 	big                  bool
@@ -85,6 +88,9 @@ func main() {
 	writes := flag.Bool("writes", true, "include writes (store carts)")
 	probe := flag.Bool("probe", false, "time each dashboard endpoint once, one request at a time")
 	creds := flag.String("creds", "", "write the first keyed store's owner token and store key to this file (two lines) and stop, for scanners")
+	lifeStages := flag.String("life", "", "a real day: buyers at once and for how long, stage by stage, like 200:2m,1000:5m")
+	faults := flag.String("faults", "", "with -life: the file faults.sh writes what it broke to")
+	sent := flag.String("sent", "", "with -life: the file e2e/fake-graph.mjs writes each message to")
 	flag.Parse()
 	// Hard guard: this tool signs owner tokens and writes orders, so both targets must be
 	// loopback. A comment saying "never live" is not a safeguard against a copied command.
@@ -110,6 +116,27 @@ func main() {
 		os.Exit(1)
 	}
 	client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{MaxIdleConns: 4000, MaxIdleConnsPerHost: 4000, MaxConnsPerHost: 0}}
+	if *lifeStages != "" {
+		stages, err := parseStages(*lifeStages)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		client.Transport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // #nosec G402 -- this machine's own test certificate (loopbackTarget)
+		keyed := giveKeys(client, *base, stores, *storeKeys)
+		if len(keyed) == 0 {
+			fmt.Fprintln(os.Stderr, "no store got a key: the test stores are refused, check the seed")
+			os.Exit(1)
+		}
+		if err := connectWhatsApp(ctx, *dbURL, secret, keyed); err != nil {
+			fmt.Fprintln(os.Stderr, "whatsapp channels:", err)
+			os.Exit(1)
+		}
+		if !runLife(ctx, *base, *dbURL, keyed, stages, *faults, *sent) {
+			os.Exit(1)
+		}
+		return
+	}
 	eps := endpoints(*writes)
 	if *probe {
 		// One request at a time per dashboard endpoint, for the biggest and a small store: the
@@ -232,6 +259,14 @@ func main() {
 	if fakeGraph {
 		outboxReport(ctx, *dbURL)
 	}
+	// A request that is always refused measures nothing: the test itself is stale (the confirmations
+	// were refused in every run for two weeks and nobody saw it, 2026-12-26).
+	for _, e := range eps {
+		if st := stats[e.name]; len(st.took) > 10 && st.errors*10 > len(st.took)*9 {
+			fmt.Fprintf(os.Stderr, "%s failed nearly every time: %s\n", e.name, st.sample)
+			os.Exit(1)
+		}
+	}
 }
 
 // connectWhatsApp gives each keyed store an official WhatsApp number for confirmations, as the
@@ -259,9 +294,16 @@ func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store)
 		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ext, tid); err != nil {
 			return err
 		}
-		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations)
-			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations, waba_id)
+			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true, $2) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
 			return err
+		}
+		// Meta approved the messages: without it no confirmation is ever sent.
+		for _, tpl := range metachannels.Templates {
+			c, _ := metachannels.FindCopy(tpl.Key)
+			if _, err := pool.Exec(ctx, `INSERT INTO wa_templates (tenant_id, waba_id, name, status) VALUES ($1, $2, $3, 'APPROVED') ON CONFLICT DO NOTHING`, tid, ext, c.Name); err != nil {
+				return err
+			}
 		}
 		// The merchant turned on WhatsApp confirmation (confirmation settings).
 		if _, err := pool.Exec(ctx, `UPDATE store_settings SET confirmation = COALESCE(confirmation, '{}'::jsonb) || '{"whatsappEnabled": true}' WHERE tenant_id = $1`, tid); err != nil {
@@ -514,15 +556,15 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		return nil, err
 	}
 	defer pool.Close()
-	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
-		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 4 DESC`)
+	rows, err := pool.Query(ctx, `SELECT t.id::text, t.slug, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
+		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 5 DESC`)
 	if err != nil {
 		return nil, err
 	}
 	var out []*store
 	for rows.Next() {
 		s := &store{}
-		if err := rows.Scan(&s.id, &s.user, &s.phone, &s.orderCount); err != nil {
+		if err := rows.Scan(&s.id, &s.slug, &s.user, &s.phone, &s.orderCount); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

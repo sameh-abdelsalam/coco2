@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -20,6 +21,7 @@ type fakeOfficial struct {
 	sent   []string
 	fail   bool
 	busy   bool // Meta answers a passing error
+	slow   time.Duration
 }
 
 type busyErr struct{}
@@ -31,6 +33,7 @@ func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, pho
 	if tid != f.tenant {
 		return "", nil
 	}
+	time.Sleep(f.slow)
 	f.sent = append(f.sent, kind+"|"+phone)
 	if f.busy {
 		return "", busyErr{}
@@ -190,5 +193,49 @@ func TestDeliverOfficial(t *testing.T) {
 	w.Park()
 	if err := w.deliverStore(ctx, tid); err != nil || status(sixth) != "failed" {
 		t.Fatalf("parked without a number: %s %v", status(sixth), err)
+	}
+}
+
+// When Meta is slow the store gives its place to the others: what it did not reach waits in line
+// with none of its tries used, and goes out in the next turn.
+func TestSlowStoreGivesItsPlace(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر", "ws-"+suffix, "المالك", "", "ws-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2)`, "ws-"+suffix, tid); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token, confirmations) VALUES ($1, 'whatsapp', $2, '\x00', true)`, tid, "ws-"+suffix); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) SELECT $1, 'reply', '20101111111' || n, 'x' FROM generate_series(1, 3) n`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	official := &fakeOfficial{tenant: tid, slow: 20 * time.Millisecond}
+	w := NewWorker(pool, nil, &fakeSender{tenant: tid.String()}, orders.NewStore(pool), slog.Default()).WithOfficial(official)
+	w.turn = 10 * time.Millisecond
+	left := func() (n, tried int) {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT count(*), COALESCE(sum(attempts), 0) FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued'`, tid).Scan(&n, &tried)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n, tried
+	}
+	for want := 2; want >= 0; want-- {
+		if err := w.deliverStore(ctx, tid); err != nil {
+			t.Fatal(err)
+		}
+		if n, tried := left(); n != want || tried != 0 || len(official.sent) != 3-want {
+			t.Fatalf("%d in line after %d tries, %d sent, want %d in line", n, tried, len(official.sent), want)
+		}
 	}
 }

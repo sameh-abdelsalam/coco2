@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"coco/services/api/internal/platform/metaver"
 )
 
 // eventNames maps CoCo Orders' events to each platform's names. A missing name is not sent to that
@@ -45,7 +47,7 @@ func NewSender() *Sender {
 		// No redirects: a redirect could carry a platform token header to another host.
 		Client: &http.Client{Timeout: 15 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		MetaURL:   "https://graph.facebook.com/v21.0",
+		MetaURL:   metaver.Graph,
 		TikTokURL: "https://business-api.tiktok.com/open_api/v1.3/event/track/",
 		SnapURL:   "https://tr.snapchat.com/v3",
 		GoogleURL: "https://www.google-analytics.com/mp/collect",

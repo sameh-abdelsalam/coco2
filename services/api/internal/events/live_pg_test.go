@@ -299,4 +299,12 @@ func TestVersionGrowsOnlyForTheStore(t *testing.T) {
 	if v := version(); v != "1" {
 		t.Fatalf("after a product change = %s", v)
 	}
+	// An order is news for the reports, not for the store's kept products.
+	events.Publish(tid, "order.created", nil)
+	if v := version(); v != "2" {
+		t.Fatalf("after an order = %s", v)
+	}
+	if v, ok := events.CatalogVersion(context.Background(), tid.String()); !ok || v != "1" {
+		t.Fatalf("products version after an order = %s %v, want 1", v, ok)
+	}
 }

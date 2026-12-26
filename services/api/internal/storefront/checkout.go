@@ -114,8 +114,16 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 	var (
 		result  OrderResult
 		refused string // the blocked number
+		taken   orders.Numbers
+		saved   bool // the order was written to its end: only the commit was left
 	)
-	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	if priced.OrderNumber == "" && len(lines) > 0 && carrier != nil && len(cart.Problems) == 0 {
+		if taken, err = s.orders.TakeNumbers(ctx, tid, canonicalMobile(in.Phone)); err != nil {
+			return OrderResult{}, err
+		}
+	}
+	err = db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		saved = false
 		c, err := loadCart(ctx, tx, tid, cartID, true)
 		if err != nil {
 			return err
@@ -168,6 +176,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			Suspect:             in.Suspect,
 			Check:               in.Check,
 			CartID:              cartID,
+			Numbers:             taken,
 			PaymentChannel:      "كاش",
 		}
 		if src, label, detail := c.Attribution.OrderSource(); detail != nil {
@@ -225,8 +234,12 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		result.PayURL, err = payURLOf(ctx, tx, tid, view.ID, result)
+		saved = err == nil
 		return err
 	})
+	if !saved && taken.Order != "" { // refused, or sent twice: a lost commit keeps its numbers
+		s.orders.ReturnNumbers(context.WithoutCancel(ctx), tid, taken)
+	}
 	if refused != "" {
 		s.recordRefused(ctx, tid, refused, in, lines, cart.Totals.Total, orders.RefusedBlocked)
 	}

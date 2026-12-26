@@ -14,6 +14,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/webhooks"
@@ -58,6 +59,26 @@ func LowStockAt(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (int, error) {
 		return 3, nil
 	}
 	return int(*v), nil
+}
+
+// standing is what a store page says of a stock: sold out, the last pieces, or in stock.
+func standing(stock int) int {
+	switch {
+	case stock <= 0:
+		return 0
+	case stock <= LowStockLimit:
+		return 1
+	}
+	return 2
+}
+
+// tellPages makes the store pages read the products again, once for a whole change: orders do not do
+// it by themselves (events.CatalogVersion).
+func tellPages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, changed bool) error {
+	if !changed {
+		return nil
+	}
+	return events.Notify(ctx, tx, tid, "products.changed", nil)
 }
 
 // logMovement records one change and warns once when the stock crosses the limit or runs out.
@@ -131,12 +152,14 @@ func logEdit(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string, be
 	if err != nil {
 		return err
 	}
+	changed := false
 	for id, stock := range after {
+		changed = changed || standing(before[id]) != standing(stock)
 		if err := logMovement(ctx, tx, tid, id, stock-before[id], before[id], StockRef{Reason: reason, By: by}); err != nil {
 			return err
 		}
 	}
-	return nil
+	return tellPages(ctx, tx, tid, changed)
 }
 
 type actorKey struct{}

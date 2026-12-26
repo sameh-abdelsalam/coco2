@@ -103,6 +103,7 @@ func wuiltProducts(page []byte) []wuiltProduct {
 		var kind *json.UnmarshalTypeError
 		if err := d.Decode(&p); err != nil && !errors.As(err, &kind) {
 			at += len(wuiltProductMark)
+			tried += 9 // a real page has hardly any broken one, and each may be read to its end
 			continue
 		}
 		at += max(int(d.InputOffset()), len(wuiltProductMark))

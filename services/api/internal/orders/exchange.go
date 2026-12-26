@@ -132,7 +132,7 @@ func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
 		return FullOrder{}, err
 	}
-	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+	if err := saveOrderCustomer(ctx, tx, tid, o, ""); err != nil {
 		return FullOrder{}, err
 	}
 	if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
@@ -169,7 +169,7 @@ func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, car
 // original, with what the customer paid as credit. Same as resendLostOrder.
 func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, actor Actor) (OrderView, error) {
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		original, err := loadOrder(ctx, tx, tid, orderID, true)
 		if err != nil {
 			return err

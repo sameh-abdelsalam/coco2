@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"strconv"
@@ -443,6 +444,11 @@ func main() {
 		})
 	})
 
+	if addr := os.Getenv("PROFILE_ADDR"); addr != "" { // the load tests ask what the processor is busy with
+		go func() {
+			log.Error("profile server", "error", http.ListenAndServe(addr, http.HandlerFunc(pprof.Profile)))
+		}()
+	}
 	srv := &http.Server{
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,

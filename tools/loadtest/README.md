@@ -18,3 +18,6 @@ set -a; . ./env; set +a
 ./coco-loadtest -c 200 -d 60s            # dashboard and store together
 ./coco-loadtest -c 200 -d 60s -mix store # store visitors only
 ```
+
+`-life 200:2m,1000:5m` plays people instead of raw requests, `faults.sh` breaks parts of the copy meanwhile and
+`watch.sh` records memory; all three are run by `.github/workflows/real-life.yml`.

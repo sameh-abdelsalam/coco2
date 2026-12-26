@@ -14,10 +14,11 @@ import (
 	"time"
 
 	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/metaver"
 )
 
 // graphBase is Meta's Graph API; tests point it at a fake.
-var graphBase = "https://graph.facebook.com/v24.0"
+var graphBase = metaver.Graph
 
 // SetGraphURL points the sender at another Graph address (the E2E run's fake); empty keeps Meta's.
 func SetGraphURL(u string) {

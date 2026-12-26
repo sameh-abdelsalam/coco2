@@ -31,6 +31,13 @@ accessibility fault by axe.
 - `uptime.yml`: every 15 minutes, the live site from outside; mails the owner on a failure.
 - `loadtest.yml` (run on demand): many stores with big and small catalogs and order counts, requests in
   flight at once, every query slower than a set time logged with its plan (`cmd/loadtest`).
+- `real-life.yml` (by hand; crowd and faults also when the test changes; owner, 2026-12-26: tests like the real thing):
+  a copy of the live server (`.github/actions/live-copy`: PostgreSQL with the live settings, two APIs, two workers, the
+  live nginx rules, https) used by people who behave like people (`loadtest -life`): buyers from their own addresses look,
+  think, order, tap twice, lose the connection; merchants move those orders. `crowd` adds people until it is too much,
+  then few again; `faults` breaks each part in turn (`tools/loadtest/faults.sh`); `long` runs for hours and watches memory
+  (`watch.sh`). Any error a person sees outside a fault fails it, and so do the accounts at the end (`lifecheck.go`): no
+  order lost or doubled, stock, money, cash lines, messages, tab numbers. Meta is a stand-in; the machine has 4 CPUs, the live server 6.
 - After every deploy, `deploy.yml` job `live-check` runs `tools/live-smoke.sh`, a read-only check of the
   live site.
 - CoCo Pay: `flutter analyze`, `flutter test` and a debug APK build in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml` only when the app or that workflow changes (no iOS build).

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -114,6 +115,21 @@ func TestStoreBySlug(t *testing.T) {
 	again, _ := s.BySlug(ctx, slug)
 	if again.PublicKey != p.PublicKey {
 		t.Fatal("a second lookup made another public key")
+	}
+	// A visitor waits for nobody: someone changing the store's keys does not close its door.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('storekeys:' || (SELECT id::text FROM tenants WHERE slug = $1)))`, slug); err != nil {
+		t.Fatal(err)
+	}
+	quick, cancel := context.WithTimeout(ctx, 2*time.Second)
+	_, err = s.BySlug(quick, slug)
+	cancel()
+	_ = tx.Rollback(ctx)
+	if err != nil {
+		t.Fatalf("a visitor waited for the store's keys: %v", err)
 	}
 	if _, err := s.BySlug(ctx, "no-such-"+suffix); !errors.Is(err, ErrStoreNotFound) {
 		t.Fatalf("unknown slug: %v", err)

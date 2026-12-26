@@ -1,0 +1,106 @@
+# A copy of the live server on this GitHub machine (owner, 2026-12-26: tests must be like the real thing):
+# PostgreSQL 18 with the live settings, Redis 8, two APIs and two workers as systemd services, and nginx
+# with the settings of deploy/server-setup.sh on http 8088 and https 8443. Never touches the live site.
+# Leaves $RUNNER_TEMP/coco-loadtest; the caller sets APP_SECRET and SUPER_URL.
+name: Copy of the live server
+description: PostgreSQL, Redis, two APIs, two workers and nginx as on the live server, filled with fake stores
+inputs:
+  seed:
+    description: The sizes for tools/loadtest/seed.sql
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version-file: services/api/go.mod
+        cache-dependency-path: services/api/go.sum
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+
+    - name: Start PostgreSQL and Redis
+      shell: bash
+      run: |
+        docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust --shm-size=1g postgres:18 \
+          -c shared_preload_libraries=pg_stat_statements -c max_connections=200 -c shared_buffers=2560MB -c effective_cache_size=10GB \
+          -c work_mem=16MB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c effective_io_concurrency=200 \
+          -c checkpoint_completion_target=0.9 -c min_wal_size=1GB -c max_wal_size=2GB -c wal_compression=pglz \
+          -c max_worker_processes=6 -c max_parallel_workers=6 -c max_parallel_workers_per_gather=2 \
+          -c idle_in_transaction_session_timeout=60s -c log_min_duration_statement=500ms -c log_lock_waits=on
+        docker run -d --name redis -p 6379:6379 redis:8
+        for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+        docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_load OWNER coco_app"
+        docker exec pg psql -U postgres -d coco_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+
+    - name: Build
+      shell: bash
+      working-directory: services/api
+      run: |
+        go build -o "$RUNNER_TEMP/coco-api" ./cmd/api
+        go build -o "$RUNNER_TEMP/coco-worker" ./cmd/worker
+        go build -o "$RUNNER_TEMP/coco-loadtest" ./cmd/loadtest
+
+    - name: Start Meta's stand-in, two APIs and two workers as services
+      shell: bash
+      run: |
+        cat > "$RUNNER_TEMP/env" <<EOF
+        APP_ENV=production
+        APP_SECRET=$APP_SECRET
+        BASE_DOMAIN=coco-load.test
+        DATABASE_URL=postgres://coco_app:coco_app@127.0.0.1:5432/coco_load?sslmode=disable
+        REDIS_URL=redis://127.0.0.1:6379/0
+        META_APP_SECRET=load-test-meta-secret
+        META_SYSTEM_TOKEN=load-test-system-token
+        PLATFORM_WA_GRAPH_URL=http://127.0.0.1:8096
+        SENT_FILE=$RUNNER_TEMP/sent.txt
+        EOF
+        sudo install -d -o "$USER" -m 750 /var/lib/coco/certs; sudo chown "$USER" /var/lib/coco # as deploy/server-setup.sh
+        unit() { # name, command, address
+          printf '[Service]\nUser=%s\nEnvironmentFile=%s\nEnvironment=APP_ADDR=%s\nEnvironment=PROFILE_ADDR=%s\nEnvironment=PORT=8096\nExecStart=%s\nRestart=always\nRestartSec=2\nLimitNOFILE=65536\n' \
+            "$USER" "$RUNNER_TEMP/env" "$3" "${4:-}" "$2" | sudo tee "/etc/systemd/system/$1.service" >/dev/null
+        }
+        unit coco-graph "$(command -v node) $PWD/e2e/fake-graph.mjs"
+        unit coco-api "$RUNNER_TEMP/coco-api" 127.0.0.1:8080 127.0.0.1:8070; unit coco-api-b "$RUNNER_TEMP/coco-api" 127.0.0.1:8081
+        unit coco-worker "$RUNNER_TEMP/coco-worker"; unit coco-worker-b "$RUNNER_TEMP/coco-worker"
+        sudo systemctl daemon-reload
+        sudo systemctl start coco-graph
+        for u in coco-api:8080 coco-api-b:8081; do
+          sudo systemctl start "${u%%:*}"
+          for _ in $(seq 1 60); do curl -fs "http://127.0.0.1:${u##*:}/healthz" >/dev/null && break; sleep 1; done
+          curl -fs "http://127.0.0.1:${u##*:}/healthz" || { sudo journalctl -u "${u%%:*}" -n 50 --no-pager; exit 1; }
+        done
+
+    - name: nginx with the settings of deploy/server-setup.sh
+      shell: bash
+      run: |
+        command -v nginx >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq nginx; }
+        part() { awk -v f="$1" '$0 == "cat > " f " <<'"'EOF'"'" {p = 1; next} p && /^EOF$/ {exit} p' deploy/server-setup.sh; }
+        sudo mkdir -p /etc/nginx/snippets
+        # As on the server: coco-http.conf sets server_tokens; 16384 connections a process.
+        sudo sed -i -E 's/^\s*server_tokens/#&/; s/worker_connections.*/worker_connections 16384;/; 1i worker_rlimit_nofile 65536;' /etc/nginx/nginx.conf
+        part /etc/nginx/conf.d/coco-http.conf | sudo tee /etc/nginx/conf.d/coco-http.conf
+        part /etc/nginx/snippets/coco-api.conf | sudo tee /etc/nginx/snippets/coco-api.conf >/dev/null
+        grep -q coco_api /etc/nginx/conf.d/coco-http.conf && grep -q proxy_pass /etc/nginx/snippets/coco-api.conf
+        sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=coco-load.test \
+          -keyout /etc/nginx/coco.key -out /etc/nginx/coco.crt 2>/dev/null
+        sudo tee /etc/nginx/conf.d/drill.conf >/dev/null <<'EOF'
+        server {
+          listen 127.0.0.1:8088;
+          listen 127.0.0.1:8443 ssl http2 backlog=8192;
+          ssl_certificate /etc/nginx/coco.crt;
+          ssl_certificate_key /etc/nginx/coco.key;
+          include /etc/nginx/snippets/coco-api.conf;
+        }
+        EOF
+        sudo rm -f /etc/nginx/sites-enabled/default
+        sudo sysctl -q -w net.core.somaxconn=8192 net.ipv4.tcp_max_syn_backlog=8192 net.ipv4.ip_local_port_range="10240 65535"
+        sudo nginx -t && sudo systemctl restart nginx
+        curl -fs http://127.0.0.1:8088/healthz && curl -fsk https://127.0.0.1:8443/healthz
+
+    - name: Seed fake stores, then start the workers
+      shell: bash
+      run: |
+        docker exec -i pg psql -U postgres -d coco_load ${{ inputs.seed }} < tools/loadtest/seed.sql
+        docker exec pg psql -U postgres -d coco_load -q -c "VACUUM ANALYZE" -c "SELECT pg_stat_statements_reset()"
+        sudo systemctl start coco-worker coco-worker-b

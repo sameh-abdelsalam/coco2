@@ -219,44 +219,56 @@ func insertKey(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind Kind, name st
 
 // Connection returns the store's keys and allowed addresses, making the public key the first time.
 func (s *Store) Connection(ctx context.Context, tid uuid.UUID) (Connection, error) {
-	c := Connection{SecretKeys: []Key{}, Origins: []string{}}
+	var c Connection
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		// One maker at a time: two first views at once must not each make a public key.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('storekeys:' || $1::text))`, tid); err != nil {
-			return err
-		}
-		rows, err := tx.Query(ctx, `SELECT id, kind, name, display, created_at, last_used_at FROM store_keys
-			WHERE tenant_id = $1 AND revoked_at IS NULL ORDER BY created_at DESC`, tid)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var k Key
-			if err := rows.Scan(&k.ID, &k.Kind, &k.Name, &k.Display, &k.CreatedAt, &k.LastUsedAt); err != nil {
-				rows.Close()
-				return err
-			}
-			if k.Kind == Public {
-				if c.PublicKey.ID == uuid.Nil {
-					c.PublicKey = k
-				}
-			} else {
-				c.SecretKeys = append(c.SecretKeys, k)
-			}
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
+		if err := readKeys(ctx, tx, tid, &c); err != nil {
 			return err
 		}
 		if c.PublicKey.ID == uuid.Nil {
+			// One maker at a time: two first views at once must not each make a public key. Only then:
+			// taken on every view it made all visitors of a store enter one by one (crowd test 2026-12-26).
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('storekeys:' || $1::text))`, tid); err != nil {
+				return err
+			}
+			if err := readKeys(ctx, tx, tid, &c); err != nil {
+				return err
+			}
+		}
+		if c.PublicKey.ID == uuid.Nil {
+			var err error
 			if c.PublicKey, _, err = insertKey(ctx, tx, tid, Public, ""); err != nil {
 				return err
 			}
 		}
+		var err error
 		c.Origins, err = origins(ctx, tx, tid)
 		return err
 	})
 	return c, err
+}
+
+func readKeys(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *Connection) error {
+	*c = Connection{SecretKeys: []Key{}, Origins: []string{}}
+	rows, err := tx.Query(ctx, `SELECT id, kind, name, display, created_at, last_used_at FROM store_keys
+		WHERE tenant_id = $1 AND revoked_at IS NULL ORDER BY created_at DESC`, tid)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k Key
+		if err := rows.Scan(&k.ID, &k.Kind, &k.Name, &k.Display, &k.CreatedAt, &k.LastUsedAt); err != nil {
+			return err
+		}
+		if k.Kind == Public {
+			if c.PublicKey.ID == uuid.Nil {
+				c.PublicKey = k
+			}
+		} else {
+			c.SecretKeys = append(c.SecretKeys, k)
+		}
+	}
+	return rows.Err()
 }
 
 // RotatePublic stops the current public key at once and makes a new one.
