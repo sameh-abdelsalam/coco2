@@ -128,6 +128,14 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
 const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
+/**
+ * The keys of saves whose answer never came (the connection dropped): the server may have done them.
+ * Pressing save again with the same content sends the same key, so the server answers what it did
+ * the first time instead of making a second order (2026-12-26).
+ */
+const unanswered = new Map<string, { path: string; key: string; at: number }>();
+const UNANSWERED_FOR = 10 * 60_000;
+
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, { signal, readOnly, blob, csv }: RequestOptions = {}): Promise<T> {
   // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard', 'X-Device': deviceId() };
@@ -137,8 +145,16 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = csv ? 'text/csv' : 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
-  // approval must not reuse the first one.
-  if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = crypto.randomUUID();
+  // approval must not reuse the first one. Only an unanswered POST is sent again under its own key
+  // (a PUT writes the same thing twice, harmless).
+  const same = method === 'POST' && !isForm && !csv ? `${path} ${JSON.stringify(body)}` : '';
+  const before = unanswered.get(same);
+  const key = before && Date.now() - before.at < UNANSWERED_FOR ? before.key : crypto.randomUUID();
+  if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = key;
+  const noAnswer = () => {
+    if (same && !readOnly) unanswered.set(same, { path, key, at: before?.key === key ? before.at : Date.now() });
+    return new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+  };
   if (approval) headers['X-Manager-Code'] = approval.value;
 
   let res: Response;
@@ -166,7 +182,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   } catch (e) {
     // Cancelled on purpose (the screen left or a newer read started): stays an AbortError, never «no connection».
     if (signal?.aborted) throw e;
-    throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+    throw noAnswer();
   }
   if (blob && res.ok) return (await res.blob()) as T;
   const unreadable = Symbol('unreadable');
@@ -174,7 +190,10 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const data = parsed === unreadable ? null : parsed;
   // A success whose body is not JSON (a proxy's page, a cut connection) is a failure: read as null
   // it became an empty list or a zero on screen (`res.data ?? []`).
-  if (res.ok && parsed === unreadable) throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
+  if (res.ok && parsed === unreadable) throw noAnswer();
+  // An answer settles it; a gateway that gave up (502, 504) or «still running» (in_progress) does not.
+  if (res.status === 502 || res.status === 504 || data?.code === 'in_progress') noAnswer();
+  else if (method !== 'GET') for (const [k, u] of unanswered) if (u.path === path) unanswered.delete(k);
   if (!res.ok) {
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.
@@ -187,7 +206,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 }
 
 /**
- * Sends one request. Every write carries a fresh Idempotency-Key, so a retried request (a dropped
+ * Sends one request. Every write carries an Idempotency-Key, so a retried request (a dropped
  * connection) never runs twice on the server. A protected action asks for approval when the
  * server needs it, and asks again after a wrong code until it is right or cancelled.
  */

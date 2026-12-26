@@ -18,18 +18,18 @@ export const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${
 /** A fresh Egyptian mobile for one run. */
 export const uniquePhone = () => `015${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
 
-/** The newest 6-digit code sent on WhatsApp to this number (e2e/fake-graph.mjs keeps them). */
-export async function waCode(phone: string): Promise<string> {
+/** The newest 6-digit code sent on WhatsApp to this number (e2e/fake-graph.mjs keeps them), waiting for one other than `old`. */
+export async function waCode(phone: string, old = ''): Promise<string> {
   let code = '';
   await expect
     .poll(
       async () => {
         code = (await (await fetch(`${WA_API}/codes/2${phone}`)).json()).code;
-        return code;
+        return code !== '' && code !== old;
       },
       { timeout: 20_000, message: `no code sent to ${phone}` },
     )
-    .not.toBe('');
+    .toBe(true);
   return code;
 }
 
@@ -125,6 +125,26 @@ export const order = {
 
 export const STORE = process.env.STORE_URL || 'http://127.0.0.1:4174';
 
+/** Sends the store's calls to the test API. */
+export const toTestApi = (page: Page) =>
+  page.route('**/api/v1/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort(); // never ends, so it would outlive the test
+    const headers = { ...route.request().headers() };
+    delete headers.origin; // the test machine's address is not one of the store's
+    await route.fulfill({ response: await route.fetch({ url: route.request().url().replace(/^.*\/api\/v1/, API), headers }) });
+  });
+
+/** One value straight from the test machine's database. */
+export const dbValue = (sql: string) => execSync('docker exec -i pg psql -U postgres -d coco_e2e -tA', { input: sql }).toString().trim();
+
+/** Signs in through the real screen. */
+export async function signIn(page: Page, phone: string, password = 'Strong-pass-123') {
+  await page.goto('/');
+  await page.locator('input[type="tel"]').fill(phone);
+  await page.locator('input[type="password"]').fill(password);
+  await page.locator('button[type="submit"]').click();
+}
+
 /** Opens the store with one product in the cart; the store's calls go to the test API. */
 export async function openCart(page: Page) {
   const s = await readyStore();
@@ -134,12 +154,7 @@ export async function openCart(page: Page) {
   expect(priced.status, await priced.clone().text()).toBe(200);
   const cod = await s.call('POST', '/admin/integrations/cod/install', { kind: 'payment', name: 'الدفع عند الاستلام', settings: {} });
   expect(cod.status, await cod.clone().text()).toBeLessThan(300);
-  await page.route('**/api/v1/**', async (route) => {
-    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort(); // never ends, so it would outlive the test
-    const headers = { ...route.request().headers() };
-    delete headers.origin; // the test machine's address is not one of the store's
-    await route.fulfill({ response: await route.fetch({ url: route.request().url().replace(/^.*\/api\/v1/, API), headers }) });
-  });
+  await toTestApi(page);
   const { publicKey } = await (await fetch(`${API}/stores/${s.slug}`)).json();
   const call = (path: string, body?: unknown) =>
     fetch(`${API}/storefront${path}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Store-Key': publicKey }, body: body && JSON.stringify(body) });
