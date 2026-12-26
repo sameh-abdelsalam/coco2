@@ -96,10 +96,13 @@ export const SettingFacts = ({ example, affects }: { example?: string; affects: 
   </dl>
 );
 
+/** The icon is as tall as two lines and the text wraps under its name, so a second line leaves no gap (owner, 2026-12-26). */
 const Line = ({ icon: Icon, name, text }: { icon: LucideIcon; name: string; text: string }) => (
-  <div className="flex items-start gap-1.5">
-    <Icon className="w-4 h-4 shrink-0 text-[var(--c-brand)]" aria-hidden />
-    <dt className="shrink-0 text-[var(--c-text)]">{name}:</dt>
-    <dd className="leading-relaxed">{text}</dd>
+  <div className="flex items-center gap-2 leading-relaxed">
+    <Icon className="w-7 h-7 shrink-0 text-[var(--c-brand)]" strokeWidth={1.5} aria-hidden />
+    <div className="min-w-0">
+      <dt className="inline text-[var(--c-text)]">{name}: </dt>
+      <dd className="inline">{text}</dd>
+    </div>
   </div>
 );

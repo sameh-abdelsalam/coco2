@@ -80,7 +80,7 @@ src/
 | `utils.ts` | `cn` (class names merge) |
 | `live-areas.ts` | The live areas, their versions and the record a signal named (`announceArea`, `followAreas`) |
 | `color-mode.ts` | Dark/light look choice, saved per browser |
-| `notices.ts` | Page notifications: unread counts per page from the server list |
+| `notices.ts` | Notifications: one tab's list, unread counts per page and per tab |
 | `attention.ts` | «تحتاج تدخّلك» reasons shown under list rows |
 | `settings-draft.ts` | The settings draft the ads and confirmation pages save through |
 | `no-autofill.ts`, `observe-size.ts`, `unexpected-error.ts`, `site.ts` | No browser autofill in the dashboard; size watching; the red unexpected-error rule; site addresses |
@@ -129,7 +129,7 @@ the merchant: `src/lib/attention.ts`.
 | `BrandIcons.tsx`, `BrandLogo.tsx` | Official brand logos (`BrandTile` as a card icon); the text logo |
 | `SearchSelect.tsx`, `CouponSelect.tsx`, `HourSelect.tsx`, `FloatingList.tsx` | The searchable pickers (never a native select); discount codes and hours are lists, never typed |
 | `DateLines.tsx`, `details-header.tsx`, `tier-badge.tsx` | Date then time on two lines; a record page head; the customer tier badge |
-| `PageTabs.tsx`, `page-notices.tsx`, `NoticesList.tsx`, `SideTabs.tsx` | Page tabs ending in «الإشعارات»; the notices host and list; side tabs |
+| `PageTabs.tsx`, `NoticesList.tsx`, `SideTabs.tsx` | Page tabs; the list of the notifications page (`components/notifications/`); side tabs |
 | `NeedsConnection.tsx`, `ExportColumnsPrompt.tsx`, `PrintPaperPrompt.tsx` | `ConnectFirst` to «ربط القنوات»; export column choice; paper choice for printing |
 
 ### 1.5 `components/ui/`

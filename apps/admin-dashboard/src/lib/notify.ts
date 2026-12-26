@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * The dashboard's notifications (toasts), shown stacked at the bottom left by `Toaster`.
+ * The dashboard's notifications (toasts), shown one at a time at the bottom left by `Toaster`.
  *
  * Smart rules, so the merchant sees what matters without noise:
  * - Each type stays as long as it needs: success 4s, info 5s, warning 6s, errors 8s, loading until updated.
  * - The same `group` (for example "transfer failed") within a few seconds merges into one toast
  *   with a counter instead of stacking copies.
  * - Timers pause while the pointer is over the stack and while the browser tab is hidden.
- * - At most 20 are kept; only the newest ones are drawn.
+ * - At most 20 are kept; only the newest is drawn.
  */
 
 export type NotifyType = 'success' | 'error' | 'warning' | 'info' | 'loading';
@@ -161,10 +161,13 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
  * form now shows a field error is dropped. Checked after React has drawn that error; the toast is still fading in
  * then, so it never shows.
  */
+let acted: Element | null = null;
+if (typeof document !== 'undefined') for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => (acted = e.target as Element), true);
+
 function unlessFieldError(id: string) {
   // Only the form the user acted in: an unrelated failure elsewhere on the page still shows its toast.
-  // shortcut: Safari does not focus a clicked button, so there the toast still shows; pass the form in if that matters.
-  const scope = document.activeElement?.closest('form, section, [role="dialog"]');
+  // The last one pressed, not the focused one: a button disabled while it saves loses the focus.
+  const scope = acted?.closest?.('form, section, [role="dialog"]');
   if (!scope) return id;
   window.setTimeout(() => {
     const shown = [...scope.querySelectorAll<HTMLElement>('[data-field-error]')].some((el) => el.offsetParent !== null);

@@ -12,8 +12,8 @@ test('moving inside the dashboard never rebuilds or redraws the open page', asyn
   const frame = page.locator('[data-page-frame][data-settled]');
   await expect(frame).toBeVisible({ timeout: 20_000 });
   await frame.evaluate((el) => el.setAttribute('data-test-same', ''));
-  await page.getByRole('button', { name: ar('الإشعارات') }).last().click();
-  await expect(page).toHaveURL(/notices=1/);
+  await page.getByRole('navigation', { name: ar('أقسام العملاء') }).getByRole('button').nth(1).click();
+  await expect(page).toHaveURL(/\/customers.+/);
   await expect(page.locator('[data-page-frame][data-test-same]')).toBeVisible();
 
   // Blocks fading alone while the next page enters.

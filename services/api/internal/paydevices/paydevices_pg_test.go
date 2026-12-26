@@ -63,6 +63,32 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 	if _, err := s.VerifyDevice(ctx, key); err != nil {
 		t.Fatalf("a phone in use was stopped: %v", err)
 	}
+	// A phone that was set up and went silent is told once per silence.
+	told := func() (n int) {
+		t.Helper()
+		if err := tellSilent(ctx, pool, u.TenantID); err != nil {
+			t.Fatal(err)
+		}
+		_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'pay_phone'`, u.TenantID).Scan(&n)
+		return n
+	}
+	silent(2)
+	if told() != 0 {
+		t.Fatal("a phone never set up was reported")
+	}
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE pay_devices SET setup_at = NOW() WHERE id = $1`, d.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if told() != 1 || told() != 1 {
+		t.Fatal("one silence must be told exactly once")
+	}
+	silent(1)
+	if told() != 2 {
+		t.Fatal("a new silence was not told")
+	}
 	if ok, err := s.Revoke(ctx, u.TenantID, d.ID); !ok || err != nil {
 		t.Fatalf("revoke: %v %v", ok, err)
 	}

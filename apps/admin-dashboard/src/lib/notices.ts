@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   CircleDollarSign,
+  Globe,
   HandCoins,
   MessageCircle,
   PackageCheck,
@@ -13,6 +14,9 @@ import {
   Palette,
   PlugZap,
   ShoppingBag,
+  ShoppingCart,
+  Smartphone,
+  Truck,
   Undo2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,15 +50,18 @@ export const NOTICE_KINDS: Record<string, { icon: typeof Bell; tone: string }> =
   billing: { icon: CalendarClock, tone: 'text-amber-700 bg-amber-50' },
   transfer_unmatched: { icon: HandCoins, tone: 'text-amber-700 bg-amber-50' },
   design: { icon: Palette, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
+  carrier_link: { icon: Truck, tone: 'text-rose-700 bg-rose-50' },
+  carrier_short: { icon: HandCoins, tone: 'text-rose-700 bg-rose-50' },
+  pay_phone: { icon: Smartphone, tone: 'text-rose-700 bg-rose-50' },
+  domain: { icon: Globe, tone: 'text-rose-700 bg-rose-50' },
+  webhook: { icon: PlugZap, tone: 'text-rose-700 bg-rose-50' },
+  cart_recovered: { icon: ShoppingCart, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
 };
 
 /** Tells the bell to read again (a live notification, or the live stream came back). */
 export const noticesChanged = createSignal();
 
-/**
- * A notification that just happened: the bell, the side menu and the page's «الإشعارات» tab read
- * again. No floating toast (owner, 2026-12-10): events live in their page's tab and the bell.
- */
+/** A notification that just happened: the bell, its page and the side menu read again; no floating toast (owner, 2026-12-10). */
 export function showNotice(_n: Notice) {
   noticesChanged.emit();
 }
@@ -67,22 +74,24 @@ export interface NoticesAnswer {
   unread: number;
   /** Unread notifications per page (noticePage). */
   byPage: Record<string, number>;
+  /** Unread notifications per tab of the notifications page (`groups` in notify.go). */
+  byGroup: Record<string, number>;
   /** Older ones are left: read them with before (the last id). */
   more?: boolean;
 }
 
-const EMPTY: NoticesAnswer = { data: [], unread: 0, byPage: {} };
+const EMPTY: NoticesAnswer = { data: [], unread: 0, byPage: {}, byGroup: {} };
 
 /** The last unread count of every page, so opening a record asks the server only when something waits. */
 let lastByPage: Record<string, number> | null = null;
 
 const inFlight = new Map<string, Promise<NoticesAnswer>>();
 
-/** A page's notifications (all of them for '' or home), and every page's unread count.
- * The bell, the menu and the page tab ask together: one request answers all of them. */
-export const fetchNotices = (page: string, before = 0) => {
+/** One tab's notifications ('' for all), and the unread count of every page and tab.
+ * The bell, the menu and the page ask together: one request answers all of them. */
+export const fetchNotices = (group: string, before = 0) => {
   const q = new URLSearchParams();
-  if (page && page !== 'home') q.set('page', page);
+  if (group) q.set('group', group);
   if (before) q.set('before', String(before));
   const key = q.toString();
   const running = inFlight.get(key);
@@ -97,8 +106,8 @@ export const fetchNotices = (page: string, before = 0) => {
   return request;
 };
 
-/** Marks these notifications read, or with no ids every one of the page ('' or home: all). */
-export const markNoticesRead = (ids: number[], page = '') => api('POST', '/admin/notifications/read', { ids, page: page === 'home' ? '' : page });
+/** Marks these notifications read, or with no ids every one of the tab ('' for all). */
+export const markNoticesRead = (ids: number[], group = '') => api('POST', '/admin/notifications/read', { ids, group });
 
 /** The user opened a record: its own notifications are read, without a press on the bell. */
 export async function markRecordRead(path: string) {
@@ -110,8 +119,8 @@ export async function markRecordRead(path: string) {
   if (waiting[page] || (page === 'orders' && waiting['suspect-orders'])) await api('POST', '/admin/notifications/read', { record });
 }
 
-/** Reads a page's notifications and reads again on every live notification. */
-export function useNotices(page: string) {
+/** Reads one tab's notifications ('' for all) and reads again on every live notification. */
+export function useNotices(group: string) {
   const [answer, setAnswer] = useState<NoticesAnswer>(EMPTY);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -120,7 +129,7 @@ export function useNotices(page: string) {
     const mine = ++ticket.current;
     setLoading(true);
     try {
-      const next = await fetchNotices(page);
+      const next = await fetchNotices(group);
       if (mine !== ticket.current) return;
       setAnswer(next);
       setFailed(false);
@@ -130,7 +139,7 @@ export function useNotices(page: string) {
     } finally {
       if (mine === ticket.current) setLoading(false);
     }
-  }, [page]);
+  }, [group]);
   useEffect(() => {
     void load();
     // New notifications arrive live; while the stream is down the live view emits noticesChanged.
@@ -145,12 +154,12 @@ export function useNotices(page: string) {
     if (!last) return;
     const mine = ticket.current;
     try {
-      const next = await fetchNotices(page, last.id);
+      const next = await fetchNotices(group, last.id);
       if (mine !== ticket.current) return;
       setAnswer((a) => ({ ...next, data: [...a.data, ...next.data.filter((n) => !a.data.some((m) => m.id === n.id))] }));
     } catch {
       if (mine === ticket.current) setFailed(true);
     }
-  }, [answer.data, page]);
+  }, [answer.data, group]);
   return { ...answer, failed, loading, reload: load, loadMore };
 }

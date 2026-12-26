@@ -1,18 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { notify, useToasts, type NotifyType, type Toast } from '@/lib/notify';
-import { observeSize } from '@/lib/observe-size';
 import { isAppFailure } from '@/lib/unexpected-error';
 
-/** Newest toasts drawn; older ones wait (and expire) out of sight. */
-const VISIBLE = 4;
-/** Collapsed stack: how far each card behind peeks out, and how much it shrinks. */
-const PEEK = 10;
-const SHRINK = 0.05;
-/** Space between cards when the stack is open. */
-const GAP = 8;
 /** Dragging a card this far sideways closes it. */
 const SWIPE_CLOSE = 80;
 
@@ -26,15 +17,12 @@ const TYPE_ICON: Record<NotifyType, React.ReactNode> = {
 };
 
 /**
- * The notifications stack at the bottom left (mounted once in the app shell). Collapsed, the newest
- * card is in front and the next ones peek out behind it, smaller; hovering opens the stack and pauses
- * every timer. A card can be closed with its button or by dragging it sideways.
+ * The floating message at the bottom left (mounted once in the app shell). One at a time, never cards
+ * behind each other (owner, 2026-12-26): the newest shows, and an older one that has not expired comes
+ * back once it closes. The pointer over it pauses the timers; its button or a sideways drag closes it.
  */
 export function Toaster() {
-  const all = useToasts();
-  const shown = all.slice(0, VISIBLE);
-  const [open, setOpen] = useState(false);
-  const [heights, setHeights] = useState<Record<string, number>>({});
+  const shown = useToasts()[0];
 
   // The safety net: anything of the dashboard that fails unexpectedly, and the internet connection,
   // always tell the user; browser notes and extensions do not (isAppFailure).
@@ -55,108 +43,46 @@ export function Toaster() {
     };
   }, []);
 
-  const measure = useCallback((id: string, h: number) => setHeights((prev) => (prev[id] === h ? prev : { ...prev, [id]: h })), []);
-  const hover = (on: boolean) => {
-    setOpen(on);
-    notify.pause(on);
-  };
+  // The card goes without a mouseleave or blur: the timers must not stay paused for the next one.
+  const id = shown?.id;
+  useEffect(() => () => notify.pause(false), [id]);
 
-  // The stack unmounts when its last card closes, so mouseleave/blur never come: without this the
-  // timers stay paused and the next toasts never expire.
-  const empty = shown.length === 0;
-  useEffect(() => {
-    if (!empty) return;
-    setOpen(false);
-    notify.pause(false);
-  }, [empty]);
-
-  // Forget the heights of toasts that are gone.
-  useEffect(() => {
-    setHeights((prev) => {
-      const gone = Object.keys(prev).filter((id) => !all.some((t) => t.id === id));
-      if (gone.length === 0) return prev;
-      const next = { ...prev };
-      gone.forEach((id) => delete next[id]);
-      return next;
-    });
-  }, [all]);
-
-  const frontHeight = heights[shown[0]?.id] ?? 48;
-  // Distance of each card from the bottom when the stack is open.
-  const offsets = shown.map((_, i) => shown.slice(0, i).reduce((s, t) => s + (heights[t.id] ?? 48) + GAP, 0));
-  const areaHeight = open ? offsets[shown.length - 1] + (heights[shown[shown.length - 1]?.id] ?? 48) : frontHeight + PEEK * Math.min(shown.length - 1, 2);
-
-  if (shown.length === 0) return null;
+  if (!shown) return null;
   return (
     <section
       aria-label="الإشعارات"
       className="fixed bottom-4 left-4 z-[200] w-[min(24rem,calc(100vw-2rem))]"
-      style={{ height: areaHeight }}
-      onMouseEnter={() => hover(true)}
-      onMouseLeave={() => hover(false)}
-      onFocus={() => hover(true)}
+      onMouseEnter={() => notify.pause(true)}
+      onMouseLeave={() => notify.pause(false)}
+      onFocus={() => notify.pause(true)}
       onBlur={(e) => {
-        // Moving focus between the cards' buttons keeps the stack open.
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hover(false);
+        // Moving focus between the card's buttons keeps it paused.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) notify.pause(false);
       }}
     >
-      {shown.map((t, i) => (
-        <ToastCard key={t.id} toast={t} index={i} open={open} offset={offsets[i]} frontHeight={frontHeight} onMeasure={measure} />
-      ))}
+      <ToastCard key={shown.id} toast={shown} />
     </section>
   );
 }
 
-function ToastCard({
-  toast: t,
-  index,
-  open,
-  offset,
-  frontHeight,
-  onMeasure,
-}: {
-  toast: Toast;
-  index: number;
-  open: boolean;
-  offset: number;
-  frontHeight: number;
-  onMeasure: (id: string, h: number) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
+function ToastCard({ toast: t }: { toast: Toast }) {
   const [drag, setDrag] = useState<{ start: number; dx: number } | null>(null);
-  const behind = !open && index > 0;
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    return observeSize(el, () => onMeasure(t.id, el.offsetHeight));
-  }, [t.id, onMeasure]);
-
-  const y = open ? -offset : -index * PEEK;
-  const scale = open ? 1 : 1 - index * SHRINK;
   const dx = drag?.dx ?? 0;
-  const transform = t.closing ? `translate3d(-110%, ${y}px, 0) scale(${scale})` : `translate3d(${dx}px, ${y}px, 0) scale(${scale})`;
-  const opacity = t.closing ? 0 : !open && index > 2 ? 0 : drag ? Math.max(1 - Math.abs(dx) / (SWIPE_CLOSE * 2), 0.3) : 1;
 
   return (
     <div
-      ref={ref}
       role={t.type === 'error' ? 'alert' : 'status'}
       aria-live={t.type === 'error' ? 'assertive' : 'polite'}
-      inert={behind || t.closing}
-      aria-hidden={behind || t.closing || undefined}
+      inert={t.closing}
+      aria-hidden={t.closing || undefined}
       data-closing={t.closing ? 'true' : undefined}
       data-swiping={drag ? 'true' : undefined}
       dir="rtl"
       // The intro site look (owner, 2026-12-13): surface card, lime edge and icon; text from the theme so both looks read.
-      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-brand)]/40 rounded-bar shadow-[0_10px_28px_-8px_rgba(0,0,0,0.35)] touch-pan-y select-none"
+      className="motion-toast origin-bottom bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-brand)]/40 rounded-bar shadow-[0_10px_28px_-8px_rgba(0,0,0,0.35)] touch-pan-y select-none"
       style={{
-        transform,
-        opacity,
-        zIndex: 100 - index,
-        // Cards behind the front one take its height, so only their edge shows.
-        height: behind ? frontHeight : undefined,
-        overflow: behind ? 'hidden' : undefined,
+        transform: t.closing ? 'translate3d(-110%, 0, 0)' : `translate3d(${dx}px, 0, 0)`,
+        opacity: t.closing ? 0 : drag ? Math.max(1 - Math.abs(dx) / (SWIPE_CLOSE * 2), 0.3) : 1,
       }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
@@ -170,7 +96,7 @@ function ToastCard({
       }}
       onPointerCancel={() => setDrag(null)}
     >
-      <div className={cn('flex items-center gap-2.5 px-3 py-2', behind && 'opacity-0')}>
+      <div className="flex items-center gap-2.5 px-3 py-2">
         <span className="shrink-0 w-6 h-6 rounded-icon bg-[var(--c-brand)] text-[var(--c-on-brand)] flex items-center justify-center">{TYPE_ICON[t.type]}</span>
         <div className="min-w-0 flex-1 text-right">
           <p className="text-sm font-bold text-[var(--c-text)] leading-snug [font-feature-settings:'ss01']">

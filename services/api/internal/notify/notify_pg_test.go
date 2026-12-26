@@ -15,20 +15,40 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/testdb"
 )
 
-// Each page reads only its own notifications and the unread count of every page; marking a page
-// read leaves the others.
-func TestNotificationsByPage(t *testing.T) {
+// Every kind a member may see sits in exactly one tab of the notifications page.
+func TestEveryKindHasOneGroup(t *testing.T) {
+	seen := map[string]int{}
+	for _, kinds := range groups {
+		for _, k := range kinds {
+			seen[k]++
+		}
+	}
+	all := events.NoticeKinds(func(string) bool { return true })
+	for _, k := range all {
+		if seen[k] != 1 {
+			t.Errorf("%s is in %d groups", k, seen[k])
+		}
+	}
+	if len(seen) != len(all) {
+		t.Errorf("%d kinds in the groups, %d with a permission", len(seen), len(all))
+	}
+}
+
+// Each tab reads only its own kinds, with the unread count of every page (side menu) and tab; marking
+// a tab read leaves the others.
+func TestNotificationsByGroup(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	tid := uuid.New()
 	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "nt-"+tid.String()[:8]); err != nil {
 		t.Fatal(err)
 	}
-	for _, link := range []string{"/orders/1", "/orders/2?tab=x", "/channels?platform=meta", ""} {
-		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error { return AddInTx(ctx, tx, tid, KindChannel, "t", "", link, "") }); err != nil {
+	for _, n := range [][2]string{{KindStoreOrder, "/orders/1"}, {KindOrderFailed, "/orders/2?tab=x"}, {KindChannel, "/channels?platform=meta"}, {KindBilling, ""}} {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error { return AddInTx(ctx, tx, tid, n[0], "t", "", n[1], "") }); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -53,27 +73,31 @@ func TestNotificationsByPage(t *testing.T) {
 		return rec
 	}
 	type answer struct {
-		Data   []Notification
-		Unread int
-		ByPage map[string]int
-		More   bool
+		Data    []Notification
+		Unread  int
+		ByPage  map[string]int
+		ByGroup map[string]int
+		More    bool
 	}
-	list := func(page string) answer {
+	list := func(group string) answer {
 		var a answer
-		if err := json.NewDecoder(call(h.list, http.MethodGet, "/notifications?page="+page, "").Body).Decode(&a); err != nil {
+		if err := json.NewDecoder(call(h.list, http.MethodGet, "/notifications?group="+group, "").Body).Decode(&a); err != nil {
 			t.Fatal(err)
 		}
 		return a
 	}
 	a := list("orders")
-	if len(a.Data) != 2 || a.Unread != 4 || a.ByPage["orders"] != 2 || a.ByPage["channels"] != 1 || a.ByPage["home"] != 1 {
-		t.Fatalf("orders page: %+v", a)
+	if len(a.Data) != 2 || a.Unread != 4 || a.ByPage["orders"] != 2 || a.ByPage["channels"] != 1 || a.ByPage["home"] != 1 || a.ByGroup["orders"] != 2 || a.ByGroup["errors"] != 1 {
+		t.Fatalf("orders tab: %+v", a)
 	}
-	if rec := call(h.read, http.MethodPost, "/notifications/read", `{"page":"orders"}`); rec.Code != http.StatusNoContent {
+	if rec := call(h.read, http.MethodPost, "/notifications/read", `{"group":"orders"}`); rec.Code != http.StatusNoContent {
 		t.Fatalf("read: %d", rec.Code)
 	}
 	if a := list(""); len(a.Data) != 4 || a.Unread != 2 || a.ByPage["orders"] != 0 {
 		t.Fatalf("after read: %+v", a)
+	}
+	if a := list("nothing"); len(a.Data) != 0 {
+		t.Fatalf("an unknown tab shows nothing: %+v", a)
 	}
 	// Each member reads for themself: another one still has all 4 unread (owner, 2026-12-14).
 	mine := tok

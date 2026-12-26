@@ -280,6 +280,12 @@ func TestWWWPickedUpWhenRecordAppears(t *testing.T) {
 	if d.Status != StatusActive || d.Message == "" || len(issuer.names) != 1 || issuer.names[0] != domain {
 		t.Fatalf("without the www record: %+v %v", d, issuer.names)
 	}
+	// The merchant is told once, however many checks find the same problem.
+	runUntilChecked(t, ctx, pool, s, w, tid)
+	var told int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'domain'`, tid).Scan(&told); err != nil || told != 1 {
+		t.Fatalf("domain notifications = %d %v, want 1", told, err)
+	}
 
 	res["www."+domain] = []string{"203.0.113.7"}
 	d = runUntilChecked(t, ctx, pool, s, w, tid)

@@ -111,6 +111,23 @@ func TestDeliveries(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The address that keeps failing is told once, from the third attempt.
+	told := func() (n int) {
+		_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'webhook'`, tid).Scan(&n)
+		return n
+	}
+	for want, i := 0, 2; i <= 4; i++ {
+		exec(`UPDATE webhook_deliveries SET next_at = NOW() - INTERVAL '1 minute' WHERE tenant_id = $1 AND status = 'pending'`)
+		if err := w.runTenant(ctx, tid, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if i >= tellAfter {
+			want = 1
+		}
+		if told() != want {
+			t.Fatalf("after attempt %d: %d notifications, want %d", i, told(), want)
+		}
+	}
 	if !listed() {
 		t.Fatal("a queued delivery did not list its store")
 	}

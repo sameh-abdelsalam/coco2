@@ -28,6 +28,7 @@ import (
 	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
+	"coco/services/api/internal/paydevices"
 	"coco/services/api/internal/platform/idempotency"
 	"coco/services/api/internal/platform/logger"
 	"coco/services/api/internal/platform/objectstore"
@@ -372,6 +373,10 @@ func main() {
 					}
 					if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
 						log.Error("notifications cleanup failed", "error", err)
+						done = false
+					}
+					if err := job("pay-phones", func() error { return paydevices.TellSilent(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("silent pay phones check failed", "error", err)
 						done = false
 					}
 					if err := job("refused-checkouts-cleanup", func() error { return orders.CleanupRefused(ctx, pool) }); err != nil && ctx.Err() == nil {

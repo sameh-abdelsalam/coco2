@@ -42,6 +42,9 @@ var noticeNeed = map[string]string{
 	"channel": OwnerOnly, // «ربط القنوات» and the templates are the owner's
 	"billing": OwnerOnly,
 	"design":  OwnerOnly,
+	// The shipping links, the pay phones, the store's address and its outside website are the owner's.
+	"carrier_link": OwnerOnly, "pay_phone": OwnerOnly, "domain": OwnerOnly, "webhook": OwnerOnly,
+	"carrier_short": "money.collections", "cart_recovered": "carts.view",
 }
 
 // NoticeNeed is the permission a notification kind needs; a kind not listed is the owner's.

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/seal"
 )
 
@@ -91,12 +92,17 @@ func (s *Store) Load(ctx context.Context, tid uuid.UUID, carrier, env string) (C
 	return s.sealer.Open(tid, carrier, env, enc)
 }
 
-// MarkReconnect records that a company refused the stored credentials.
-func (s *Store) MarkReconnect(ctx context.Context, tid uuid.UUID, carrier, env string) error {
+// MarkReconnect records that a company refused the stored credentials, and tells the merchant once:
+// the next refusals change nothing until the account is connected again. name is the company's.
+func (s *Store) MarkReconnect(ctx context.Context, tid uuid.UUID, carrier, name, env string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE merchant_carrier_credentials SET status = 'reconnect_required', last_health_check_at = NOW()
-			WHERE tenant_id = $1 AND carrier = $2 AND environment = $3`, tid, carrier, env)
-		return err
+		tag, err := tx.Exec(ctx, `UPDATE merchant_carrier_credentials SET status = 'reconnect_required', last_health_check_at = NOW()
+			WHERE tenant_id = $1 AND carrier = $2 AND environment = $3 AND status <> 'reconnect_required'`, tid, carrier, env)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindCarrierLink, "توقف الربط مع "+name,
+			"رفضت الشركة بيانات الربط، فلا تُنشأ شحنات ولا تتحدث حالاتها حتى تربط الحساب من جديد.", "/shipping/"+carrier, "")
 	})
 }
 
