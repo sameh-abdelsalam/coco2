@@ -14,6 +14,7 @@ import (
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -124,7 +125,7 @@ func (s *Service) sweepWith(ctx context.Context, tid uuid.UUID, now time.Time, c
 		// (third live review, H-6, 2026-11-30). Any message the store sends counts, not just the
 		// first: the bound is the earliest recorded send (the first, or the second when the store
 		// turned the first message off).
-		tag, err := tx.Exec(ctx, `UPDATE abandoned_carts a
+		rows, err := tx.Query(ctx, `UPDATE abandoned_carts a
 				SET status = CASE WHEN COALESCE(a.first_sent_at, a.second_sent_at, a.third_sent_at) IS NOT NULL AND EXISTS (
 						SELECT 1 FROM whatsapp_outbox w WHERE w.tenant_id = $1 AND w.kind = 'cart_recovery'
 							AND w.status = 'sent' AND w.phone IN ('2' || a.phone, a.phone)
@@ -135,12 +136,31 @@ func (s *Service) sweepWith(ctx context.Context, tid uuid.UUID, now time.Time, c
 				    recovered_total = COALESCE((SELECT o.total_piasters FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id), 0)
 			FROM storefront_carts c
 			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL
-				AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id AND o.uncounted)`, tid, now)
+				AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id AND o.uncounted)
+			RETURNING a.id::text, c.order_id::text, c.order_number, a.customer_name, a.status = 'recovered_whatsapp'`, tid, now)
 		if err != nil {
 			return err
 		}
+		type back struct {
+			Cart, Order, Number, Customer string
+			Messaged                      bool
+		}
+		recovered, err := pgx.CollectRows(rows, pgx.RowToStructByPos[back])
+		if err != nil {
+			return err
+		}
+		for _, b := range recovered {
+			// A customer who came back alone is an order like any other, already told as one.
+			if !b.Messaged {
+				continue
+			}
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindCartRecovered, "سلة متروكة أصبحت طلبًا: "+b.Number,
+				"أكمل "+b.Customer+" طلبه بعد رسالة التذكير.", "/orders/"+b.Order, "cart:"+b.Cart); err != nil {
+				return err
+			}
+		}
 		// The abandoned carts list follows live, only when this pass changed it (it runs every minute).
-		if found > 0 || tag.RowsAffected() > 0 {
+		if found > 0 || len(recovered) > 0 {
 			if err := events.Notify(ctx, tx, tid, "carts.changed", nil); err != nil {
 				return err
 			}

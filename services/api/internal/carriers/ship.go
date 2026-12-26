@@ -106,7 +106,11 @@ func failure(w http.ResponseWriter, err error) {
 
 func (h *Handler) markIfReconnect(ctx context.Context, tid uuid.UUID, carrier, env string, err error) {
 	if errors.Is(err, ErrReconnect) {
-		_ = h.store.MarkReconnect(ctx, tid, carrier, env)
+		name := carrier
+		if c, ok := h.reg.Get(carrier); ok {
+			name = c.Name()
+		}
+		_ = h.store.MarkReconnect(ctx, tid, carrier, name, env)
 	}
 }
 

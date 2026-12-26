@@ -95,6 +95,7 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		cr  Credentials
 		env string
 		err error
+		ok  bool // the company answered in this pass
 	}
 	accounts := map[string]account{}
 	var errs []error
@@ -114,6 +115,13 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		if err != nil {
 			p.h.markIfReconnect(ctx, tid, c.ID(), env, err)
 			continue
+		}
+		if !a.ok {
+			a.ok = true
+			accounts[s.carrier] = a
+			if err := p.h.store.MarkWorking(ctx, tid, c.ID(), env); err != nil {
+				errs = append(errs, err)
+			}
 		}
 		ev := Event{At: time.Now().UTC(), Status: sh.Status}
 		if sh.Status == s.status || sh.Status == Unknown {

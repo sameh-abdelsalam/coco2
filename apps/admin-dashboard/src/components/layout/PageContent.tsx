@@ -48,6 +48,7 @@ const CreateDamagedPage = lazy(() => import('@/components/damaged/CreateDamagedP
 const CollectionsManagementPage = lazy(() => import('@/components/collections/CollectionsManagementPage').then((m) => ({ default: m.CollectionsManagementPage })));
 const SetupPage = lazy(() => import('@/components/setup/SetupPage').then((m) => ({ default: m.SetupPage })));
 const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const NotificationsPage = lazy(() => import('@/components/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 const HomePage = lazy(() => import('@/components/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
 import { BUILT_PAGES, type PageMeta } from '@/lib/page-metadata';
@@ -107,6 +108,8 @@ export function PageContent({
   switch (page) {
     case 'home':
       return <HomePage homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />;
+    case 'notifications':
+      return <NotificationsPage />;
     case 'orders':
       return <OrdersManagementPage />;
     case 'orders/new':

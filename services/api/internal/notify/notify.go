@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,7 +41,42 @@ const (
 	// A transfer CoCo Pay read that paid no order (owner, 2026-12-14).
 	KindTransferUnmatched = "transfer_unmatched"
 	KindDesign            = "design" // the platform answered the store's design request
+	// Links that stopped and money that came short (owner, 2026-12-26).
+	KindCarrierLink   = "carrier_link"  // a shipping company refused the store's keys
+	KindCarrierShort  = "carrier_short" // a company's statement pays less than it collected
+	KindPayPhone      = "pay_phone"     // a CoCo Pay phone went silent
+	KindDomain        = "domain"        // the store's own address has a problem
+	KindWebhook       = "webhook"       // the store's outside website does not answer
+	KindCartRecovered = "cart_recovered"
 )
+
+// groups are the tabs of the notifications page (owner, 2026-12-26). Every kind sits in one.
+var groups = map[string][]string{
+	"orders":   {KindStoreOrder, KindOrderConfirmed, KindOrderCancelled, KindOrderDelivered, KindOrderReturned, KindOrderFailed, KindCartRecovered},
+	"money":    {KindOrderPaid, KindTransferUnmatched, KindCarrierShort},
+	"stock":    {KindLowStock, KindOutOfStock},
+	"messages": {KindMessage},
+	"errors":   {KindChannel, KindCarrierLink, KindPayPhone, KindDomain, KindWebhook},
+	"billing":  {KindBilling, KindDesign},
+}
+
+// kindsOf is nil for no group (every kind); an unknown group holds nothing.
+func kindsOf(group string) []string {
+	if group == "" {
+		return nil
+	}
+	return append([]string{}, groups[group]...)
+}
+
+// groupOf is the tab a kind sits in, "" when it shows only under all.
+func groupOf(kind string) string {
+	for g, kinds := range groups {
+		if slices.Contains(kinds, kind) {
+			return g
+		}
+	}
+	return ""
+}
 
 // AddInTx writes a notification inside the caller's tenant transaction and, on commit, sends it to the
 // store's open dashboards (notification.created), so the bell and the toast show it at once. ref names
@@ -126,26 +162,29 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kinds := visibleKinds(r)
-	page := r.URL.Query().Get("page")
+	want := kindsOf(r.URL.Query().Get("group"))
 	before, _ := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
 	out := []Notification{}
 	var unread int
-	byPage := map[string]int{}
+	byPage, byGroup := map[string]int{}, map[string]int{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		// Unread per page for this user, for the side menu and each page's «الإشعارات» tab.
-		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, COUNT(*) FROM notifications n WHERE n.tenant_id = $1
-			AND ($2::text[] IS NULL OR n.kind = ANY($2)) AND `+strings.ReplaceAll(unreadBy, "$U", "$3")+` GROUP BY 1`, tid, kinds, uid)
+		// Unread per page for this user, for the side menu, and per group, for the page's tabs.
+		counts, err := tx.Query(r.Context(), `SELECT `+pageOf+`, n.kind, COUNT(*) FROM notifications n WHERE n.tenant_id = $1
+			AND ($2::text[] IS NULL OR n.kind = ANY($2)) AND `+strings.ReplaceAll(unreadBy, "$U", "$3")+` GROUP BY 1, 2`, tid, kinds, uid)
 		if err != nil {
 			return err
 		}
 		for counts.Next() {
-			var p string
+			var p, kind string
 			var c int
-			if err := counts.Scan(&p, &c); err != nil {
+			if err := counts.Scan(&p, &kind, &c); err != nil {
 				counts.Close()
 				return err
 			}
-			byPage[p] = c
+			byPage[p] += c
+			if g := groupOf(kind); g != "" {
+				byGroup[g] += c
+			}
 			unread += c
 		}
 		if err := counts.Err(); err != nil {
@@ -153,8 +192,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `SELECT n.id, n.kind, n.title, n.body, n.link, n.created_at, nr.read_at FROM notifications n
 			LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = $4
-			WHERE n.tenant_id = $1 AND ($2 = '' OR `+pageOf+` = $2) AND ($3::text[] IS NULL OR n.kind = ANY($3)) AND ($5::bigint = 0 OR n.id < $5)
-			ORDER BY n.id DESC LIMIT `+strconv.Itoa(pageSize+1), tid, page, kinds, uid, before)
+			WHERE n.tenant_id = $1 AND ($2::text[] IS NULL OR n.kind = ANY($2)) AND ($3::text[] IS NULL OR n.kind = ANY($3)) AND ($5::bigint = 0 OR n.id < $5)
+			ORDER BY n.id DESC LIMIT `+strconv.Itoa(pageSize+1), tid, want, kinds, uid, before)
 		if err != nil {
 			return err
 		}
@@ -176,16 +215,16 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if more {
 		out = out[:pageSize]
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread, "byPage": byPage, "more": more})
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "unread": unread, "byPage": byPage, "byGroup": byGroup, "more": more})
 }
 
-// read marks the given notifications as read for the signed-in user, or all of them (of one page)
+// read marks the given notifications as read for the signed-in user, or all of them (of one group)
 // when ids is empty. Other members keep their own unread ones.
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		IDs []int64 `json:"ids"`
-		// With no ids: only this page's notifications (empty: all of them).
-		Page string `json:"page"`
+		// With no ids: only this group's notifications (empty: all of them).
+		Group string `json:"group"`
 		// Record is the address of a record the user has just opened: its own notifications are read.
 		Record string `json:"record"`
 	}
@@ -216,9 +255,9 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `INSERT INTO notification_reads (notification_id, user_id, tenant_id)
 			SELECT n.id, $4, n.tenant_id FROM notifications n WHERE n.tenant_id = $1 AND ($3::text[] IS NULL OR n.kind = ANY($3))
-			AND (CASE WHEN cardinality($5::bigint[]) > 0 THEN n.id = ANY($5) ELSE ($2 = '' OR `+pageOf+` = $2) END)
+			AND (CASE WHEN cardinality($5::bigint[]) > 0 THEN n.id = ANY($5) ELSE ($2::text[] IS NULL OR n.kind = ANY($2)) END)
 			AND `+strings.ReplaceAll(unreadBy, "$U", "$4")+`
-			ON CONFLICT DO NOTHING`, tid, req.Page, kinds, uid, req.IDs)
+			ON CONFLICT DO NOTHING`, tid, kindsOf(req.Group), kinds, uid, req.IDs)
 		return err
 	})
 	if err != nil {

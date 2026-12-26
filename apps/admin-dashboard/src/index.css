@@ -263,6 +263,7 @@ h6 {
   --motion-page: 200ms; /* route change */
   --motion-enter: 220ms; /* content blocks */
   --motion-row: 160ms; /* table row insertion */
+  --motion-ring: 600ms; /* the bell, when a notification arrives */
   --motion-accordion-in: 180ms; /* accordion row opening */
   --motion-accordion-out: 140ms; /* closing; must match EXIT_MS in use-presence.ts */
   --ease-motion-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -480,8 +481,27 @@ tr[data-leaving] {
   transform: scale(0.98);
 }
 
-/* Toasts (src/components/ui/toaster.tsx): each card slides up from the bottom on enter and
-   moves to its stack position with a transform transition; closing fades and slides toward the edge. */
+/* The bell shakes lightly when a new notification arrives (owner, 2026-12-26). */
+@keyframes motion-ring {
+  20% {
+    transform: rotate(14deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+.motion-ring {
+  transform-origin: top center;
+  animation: motion-ring var(--motion-ring) var(--ease-motion-out);
+}
+
+/* Toasts (src/components/ui/toaster.tsx): the card slides up from the bottom on enter; closing fades and slides toward the edge. */
 @keyframes motion-toast-in {
   from {
     opacity: 0;
@@ -554,6 +574,7 @@ tr[data-leaving] {
     --motion-scale: 1;
     --motion-page: 120ms;
     --motion-enter: 120ms;
+    --motion-ring: 1ms;
     --motion-sheet-in: 1ms;
     --motion-sheet-out: 1ms;
   }
@@ -579,11 +600,6 @@ tr[data-leaving] {
   pointer-events: none;
 }
 
-/* A page's «الإشعارات» tab (PageTabs) hides the page's own content, the siblings after the tab row, and its floating bar. */
-[data-notices-open] ~ :not(.notices-panel),
-body:has([data-notices-open]) #bottom-bars {
-  display: none !important;
-}
 /* Edge's own eye on password boxes shows only while typing; PasswordInput (form.tsx) has its own, always there. */
 input::-ms-reveal,
 input::-ms-clear {

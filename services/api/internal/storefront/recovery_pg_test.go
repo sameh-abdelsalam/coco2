@@ -171,6 +171,9 @@ func TestCartRecovery(t *testing.T) {
 	if n := count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'recovered_whatsapp' AND order_number = 'OR-9001'`); n != 1 {
 		t.Fatal("the ordered cart was not marked recovered after WhatsApp")
 	}
+	if n := count(`SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'cart_recovered'`); n != 1 {
+		t.Fatalf("recovered cart notifications = %d, want 1", n)
+	}
 	if messages() != 3 {
 		t.Fatal("a recovered cart got another message")
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -14,6 +15,7 @@ import (
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
@@ -175,8 +177,10 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 		for _, o := range open {
 			orderOf[o.TrackingNumber] = o.OrderID
 		}
+		short := []string{}
 		for _, m := range matched {
 			if m.Status == "discrepancy" {
+				short = append(short, m.TrackingNumber)
 				// Sent to the merchant for review (see MatchStatement): no money is recorded
 				// and the receivable stays open, so a corrected statement can still settle
 				// the full amount instead of the remainder being lost from tracking.
@@ -197,7 +201,17 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		return nil
+		if len(short) == 0 {
+			return nil
+		}
+		name := carrier
+		if c, ok := h.reg.Get(carrier); ok {
+			name = c.Name()
+		}
+		// Told once a day per company: importing the same file again repeats nothing.
+		return notify.AddInTx(r.Context(), tx, tid, notify.KindCarrierShort, "مبالغ لا تطابق المتوقع في كشف "+name,
+			"عدد الشحنات: "+strconv.Itoa(len(short))+"، ومنها "+short[0]+". راجعها مع الشركة، ولم يُسجل لها توريد.", "/collections",
+			"carrier_short:"+carrier+":"+time.Now().UTC().Format(time.DateOnly)+":"+strconv.Itoa(len(short))+":"+short[0])
 	})
 	if err != nil {
 		httpx.Internal(w)

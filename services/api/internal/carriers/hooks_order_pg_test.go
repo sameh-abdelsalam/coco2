@@ -160,3 +160,45 @@ func TestShipAttempts(t *testing.T) {
 		t.Fatal("answerLost")
 	}
 }
+
+// Refused keys are told once until the account is connected again.
+func TestReconnectIsToldOnce(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "rec-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, sealer)
+	told := func() (n int) {
+		t.Helper()
+		if err := s.MarkReconnect(ctx, tid, "bosta", "بوسطة", "prod"); err != nil {
+			t.Fatal(err)
+		}
+		_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'carrier_link'`, tid).Scan(&n)
+		return n
+	}
+	if told() != 0 {
+		t.Fatal("a company that is not connected was reported")
+	}
+	for want := 1; want <= 2; want++ {
+		if err := s.Save(ctx, tid, "bosta", "prod", map[string]string{"apiKey": "k"}); err != nil {
+			t.Fatal(err)
+		}
+		for try := 1; try <= 2; try++ {
+			if n := told(); n != want {
+				t.Fatalf("connection %d, refusal %d: %d notifications, want %d", want, try, n, want)
+			}
+		}
+	}
+	if err := s.MarkWorking(ctx, tid, "bosta", "prod"); err != nil {
+		t.Fatal(err)
+	}
+	if told() != 3 {
+		t.Fatal("a stop after the link worked again was not told")
+	}
+}
