@@ -74,3 +74,15 @@ Clean: only ports 22, 80 and 443 open, no password sign-in, TLS 1.2 and up, no f
 ### The live version measured again (2026-12-25, run 51783713445, main e4e72ce4)
 
 Same test after every fix of the hand walk: 157.6 requests a second, whole mix p50 190 / p95 1532 ms; orders first page p95 597, needs action 588, search by name 1970, customers 851, checkout 2149, incoming transfer 3299 (the slowest write). No request outside the reports was refused or timed out; the 95 other errors are the same refused confirmation (422). Reports: 306 of 351 answered, 43 told to come back, 2 passed 30 seconds. Alone on 200,000 orders: store report 1408 ms, profit report 897 ms. No speed work was done between the two runs, so this proves nothing got slower; the gain itself may be the machine. Restart and deploy drill: run 51783718113, passed.
+
+## Real life tests (owner, 2026-12-26)
+
+`real-life.yml` on a copy of the live server: people who browse, buy and run stores, faults while they do, and the accounts checked at the end (`tools/loadtest/README.md`). What it and the reading for it found:
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| High | A save whose answer was lost on the way (weak mobile network) was sent again under a new key when the merchant pressed save again: a second order. | `lib/api/client.ts` sends it again under its own key for 10 minutes, so the server repeats its first answer; `save-again.test.ts`, `hard-days.spec.ts` |
+| High | WhatsApp messages, webhooks, ad events and shipment checks went store after store: one website that hangs (15 s on each of 50 calls) held every other store's messages for 12 minutes. | `db.EachStore`: 8 stores at once, 10 s a turn, the rest back in line; `TestEachStore`, `TestSlowStoreGivesItsPlace` |
+| Medium | Ad events used Meta's v21.0, which ends 2027-01-21, and ad figures and audiences v24.0, whose ads part ended in November 2026. | `platform/metaver`: v26.0 for every call |
+| Medium | The load test never sent one confirmation (422 each time, taken for normal in the two sections above): its stores had no approved message. | templates seeded; a step that nearly always fails stops the run |
+| Low | A page made of broken products took over a second of the import's processor time. | a broken one counts as ten tries |

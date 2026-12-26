@@ -119,7 +119,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 
 **Quality and tests**
 - Load: orders counters and search on big stores; database and API pool settings that follow the server size.
-- E2E still missing: password reset and email change, import, recovery link, domain, a broken network while saving.
+- E2E still missing: a real domain move (the rest is in `e2e/tests/hard-days.spec.ts`).
 - CI gate: required check, a flaky test fails, coverage floor per package.
 - Server calculations (paused by the owner 2026-11-30, continue only when asked): every dashboard figure on the server, no whole-table reads, workers only on due work, retention on growing logs.
 
