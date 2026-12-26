@@ -142,7 +142,7 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, orders.ErrCheckNeeded):
 		httpx.Error(w, http.StatusConflict, "check_needed", "أكمل خطوة التحقق لإتمام الطلب.", nil)
 	case errors.Is(err, ErrStoreClosed):
-		httpx.Error(w, http.StatusServiceUnavailable, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
+		httpx.Error(w, http.StatusConflict, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
 	default:
 		httpx.Internal(w)
 	}

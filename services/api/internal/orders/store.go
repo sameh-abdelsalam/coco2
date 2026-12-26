@@ -293,9 +293,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	o := req.newOrder(codeDiscount, prepay, now)
 	var err error
 	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
-	// Two orders of one phone at the same moment are saved one after the other: the second sees the
-	// first (the customer it made, the same products sent twice).
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('order-phone:' || $1::text || ':' || $2))`, tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
+	if err := lockAlike(ctx, tx, tid, o, req.CartID); err != nil {
 		return OrderView{}, err
 	}
 	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {

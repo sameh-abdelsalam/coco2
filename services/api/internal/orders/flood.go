@@ -22,8 +22,8 @@ const (
 
 var usualOrders = ttlcache.New[int](10 * time.Minute)
 
-// inFlood says whether this order came in such a wave (the orders being saved this very moment are
-// not counted yet).
+// inFlood says whether this order came in such a wave (orders of other devices and
+// addresses being saved this very moment are not counted yet; alike ones wait, lockAlike).
 func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	if d := s.order.CustomerDeliveredOrders; d != nil && *d > 0 {
 		return false, nil
@@ -39,12 +39,16 @@ func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	if n < floodFloor || !alike(n, devices, places, fast) {
 		return false, nil
 	}
-	usual, err := usualOrders.Get(s.tid.String(), func() (int, error) {
+	count := func() (int, error) {
 		var all int
 		err := tx.QueryRow(s.ctx, `SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND created_at BETWEEN NOW() - $2::int * INTERVAL '1 day' AND NOW() - INTERVAL '1 hour'`,
 			s.tid, usualDays).Scan(&all)
 		return all / (usualDays * 24 * 6), err
-	})
+	}
+	usual, err := usualOrders.Get(s.tid.String(), count)
+	if err != nil && s.ctx.Err() == nil {
+		usual, err = count() // the order that was reading it for all of us was cut off
+	}
 	return n >= usual*floodTimes, err
 }
 

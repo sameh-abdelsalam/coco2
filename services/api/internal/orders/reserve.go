@@ -2,6 +2,8 @@ package orders
 
 import (
 	"context"
+	"errors"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -56,4 +58,32 @@ func (s *Store) ReturnNumbers(ctx context.Context, tid uuid.UUID, n Numbers) {
 		}
 		return nil
 	})
+}
+
+// lockAlike makes orders that look alike be saved one after the other, so the second sees the first:
+// one phone (the customer it made, the same products sent twice), and for a store order one device or
+// one written address (a script's orders sent together, signals.go and flood.go). Orders of
+// different buyers never meet here. Always in this order, so two orders never hold each other.
+func lockAlike(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, cart uuid.UUID) error {
+	lock := func(kind, value string) error {
+		_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "order-"+kind+":"+tid.String()+":"+value)
+		return err
+	}
+	if err := lock("phone", customers.NormalizePhone(o.CustomerPhone)); err != nil || o.Channel != "store" {
+		return err
+	}
+	var device string
+	err := tx.QueryRow(ctx, `SELECT client_ip || ' ' || user_agent FROM storefront_carts WHERE tenant_id = $1 AND id = $2 AND client_ip <> ''`, tid, cart).Scan(&device)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if device != "" {
+		if err := lock("device", device); err != nil {
+			return err
+		}
+	}
+	if utf8.RuneCountInString(o.CustomerAddress) < placeLetters {
+		return nil
+	}
+	return lock("place", o.CustomerAddress)
 }

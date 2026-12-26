@@ -56,6 +56,19 @@ func TestOrdersOfOneStoreAtOnce(t *testing.T) {
 		t.Fatalf("customer number %q, want %s (%v)", number, second.Numbers.Customer, err)
 	}
 
+	// Orders written to one address follow each other, so a script's orders sent together are counted.
+	alike, twin := order("01011110005"), order("01011110006")
+	alike.CustomerAddress, twin.CustomerAddress = "شارع النصر عمارة 12 شقة 4", "شارع النصر عمارة 12 شقة 4"
+	if err := place(ctx, alike, func() {
+		quick, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		if err := place(quick, twin, func() {}); err == nil {
+			t.Error("two orders of one address were saved without seeing each other")
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	refused := order("01011110003")
 	stop := errors.New("refused")
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
