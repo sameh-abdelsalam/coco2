@@ -216,6 +216,7 @@ const CustomersList: React.FC = () => {
       <FloatingActionBar
         selectedCount={selection.count}
         onClearSelection={selection.clear}
+        onSelectPage={selection.selectPage}
         selectionActions={selectionActions}
         activeFilterCount={activeFilterCount}
         onClearFilters={handleResetFilters}

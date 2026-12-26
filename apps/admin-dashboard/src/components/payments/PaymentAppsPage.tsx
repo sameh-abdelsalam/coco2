@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Building2, Phone, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
-import { CocoPayFeatureCard } from '@/components/payments/CocoPayStart';
+import { CocoPayFeatureCard, PhonesLoading } from '@/components/payments/CocoPayStart';
 import { NO_PHONE, hasAccount, isTransferId, phoneReady, showsMethods, transferApps } from '@/lib/coco-pay';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Card } from '@/components/ui/card';
@@ -142,6 +142,8 @@ export const PaymentAppsPage: React.FC = () => {
           <MethodCard key={a.id} app={a} basePath="/payments" blocked={blocked(a)} />
         ))}
       </Grid>
+      {/* Not read yet, or the read failed: said, never shown as if the methods were gone. */}
+      {!loaded && transferApps(apps).length > 0 && !linked && <PhonesLoading />}
       <CocoPayFeatureCard />
     </div>
   );

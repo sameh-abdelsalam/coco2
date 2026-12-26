@@ -11,6 +11,16 @@ export function unitOf(minutes: number, units: WaitUnit[]): WaitUnit {
   return whole ?? units[0];
 }
 
+/** When a wait that starts at hour `from` of a day ends, in hours from that midnight (`waitEnds`, orders/waits.go). */
+function endsAt(from: number, hours: number, at?: number) {
+  if (at === undefined || hours < 24 || hours % 24 !== 0) return from + hours;
+  return hours + at - from < 6 ? hours + at + 24 : hours + at;
+}
+
+/** At how many of the day's 24 starting hours the wait `a` ends before `b`. */
+export const endsBefore = (a: { hours: number; at?: number }, b: { hours: number; at?: number }) =>
+  Array.from({ length: 24 }, (_, h) => endsAt(h, a.hours, a.at) < endsAt(h, b.hours, b.at)).filter(Boolean).length;
+
 /** A wait in words after «بعد»: «6 ساعات», «يومين، الساعة 4 PM». */
 export function waitWords(value: number, base: 'minute' | 'hour', at?: number) {
   const minutes = Math.round(value * WAIT_UNITS[base]);

@@ -135,7 +135,16 @@ export const ConfirmationSettings: React.FC<{
               section={section('messages', ['whatsappEnabled', 'autoSend'])}
             />
             <ConfirmationRulesCards c={c} was={was.confirmation} set={set} section={section} official={live === 'official'} />
-            {live === 'official' && <ConfirmReminderStep m={waMsgs} was={was.waMessages} set={setWa} section={waSection} replyHours={was.confirmation.replyHours ?? 6} />}
+            {live === 'official' && (
+              <ConfirmReminderStep
+                m={waMsgs}
+                was={was.waMessages}
+                set={setWa}
+                section={waSection}
+                replyHours={was.confirmation.replyHours ?? 6}
+                replyAt={was.confirmation.replyAt}
+              />
+            )}
           </SettingsSteps>
           {!inSetup && <MessageLogCard />}
           {live === 'quick' && <HowItWorksCard />}

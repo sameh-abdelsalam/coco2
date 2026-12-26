@@ -1,4 +1,4 @@
-import { waitWords } from '@/lib/wait-words';
+import { endsBefore, waitWords } from '@/lib/wait-words';
 import React from 'react';
 import { BellRing } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -14,17 +14,20 @@ import type { WAMessages } from '@/lib/settings-store';
 const COUNTS = ['بدون تذكير', 'تذكير واحد', 'تذكيران'];
 
 /** Reminders of an unanswered confirmation request (the official way only; orders/reminders.go). */
-export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages>; replyHours: number }> = ({
-  m,
-  was,
-  set,
-  section,
-  replyHours,
-}) => {
+export const ConfirmReminderStep: React.FC<{
+  m: WAMessages;
+  was: WAMessages;
+  set: (p: Partial<WAMessages>) => void;
+  section: SectionOf<WAMessages>;
+  replyHours: number;
+  replyAt?: number;
+}> = ({ m, was, set, section, replyHours, replyAt }) => {
   const [error, setError] = React.useState('');
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
   const now = was.confirmReminder;
+  // The hours of the day a request may arrive at and still get its reminder before the reply time ends.
+  const reached = endsBefore({ hours: r.afterHours, at: r.at }, { hours: replyHours, at: replyAt });
   return (
     <SettingsStep
       id="reminder"
@@ -57,11 +60,18 @@ export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set
           hourOfDay
           onChange={(afterHours, at) => setR({ afterHours, at })}
         />
-        {r.afterHours >= replyHours && (
+        {reached === 0 ? (
           <StatusNote
             tone="waiting"
-            text={`لن يُرسل هذا التذكير: مدة انتظار رد العميل ${waitWords(replyHours, 'hour')} فقط. اختر مدة أقصر منها، أو زد مدة التنبيه في «العميل الذي لم يرد».`}
+            text={`لن يُرسل هذا التذكير: مدة انتظار رد العميل ${waitWords(replyHours, 'hour', replyAt)} فقط. اختر مدة أقصر منها، أو زد مدة التنبيه في «العميل الذي لم يرد».`}
           />
+        ) : (
+          reached < 24 && (
+            <StatusNote
+              tone="info"
+              text={`قد لا يُرسل التذكير لبعض الطلبات: مدة انتظار رد العميل ${waitWords(replyHours, 'hour', replyAt)}، وقد تنتهي قبل موعد التذكير حسب ساعة وصول رسالة التأكيد.`}
+            />
+          )
         )}
         <Switch
           checked={r.showDeadline}

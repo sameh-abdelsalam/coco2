@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link2, MessageSquareCheck, RefreshCw, Trash2 } from 'lucide-react';
+import { cn } from 'cn';
+import { CirclePause, Link2, MessageSquareCheck, RefreshCw, Trash2 } from 'lucide-react';
 import { BrandTile, FacebookIcon, WhatsAppIcon } from '@/components/common/BrandIcons';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -18,7 +19,7 @@ const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50';
 const smallBtn =
-  'motion-micro motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] cursor-pointer disabled:opacity-50';
+  'motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 
 type Props = { channels?: MetaChannel[]; error?: string; finishing: boolean; onChanged: () => void };
 
@@ -49,13 +50,9 @@ const statusCell = (c: MetaChannel, reconnect: () => void, opening: boolean) =>
   );
 
 const removeCell = (c: MetaChannel, onRemove: (c: MetaChannel) => void) => (
-  <button
-    type="button"
-    onClick={() => onRemove(c)}
-    aria-label={`إلغاء ربط ${c.name}`}
-    className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-rose-700 border border-rose-300 cursor-pointer"
-  >
+  <button type="button" onClick={() => onRemove(c)} aria-label={`إلغاء ربط ${c.name}`} className={cn(smallBtn, 'text-rose-700 border-rose-300')}>
     <Trash2 className="w-3.5 h-3.5" />
+    إلغاء الربط
   </button>
 );
 
@@ -126,7 +123,7 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
     >
       <ListState channels={numbers} error={error} empty="لا يوجد رقم واتساب مربوط.">
         <DetailsTable
-          headers={['الرقم', 'الحالة', 'تأكيد الطلبات', 'تاريخ الربط', 'إلغاء الربط']}
+          headers={['الرقم', 'الحالة', 'تأكيد الطلبات', 'تاريخ الربط', 'إجراءات']}
           rows={(numbers ?? []).map((c) => [
             <span className="inline-flex items-center gap-1.5">
               <ChannelIcon kind="whatsapp" />
@@ -134,22 +131,27 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
             </span>,
             statusCell(c, () => void openMeta('whatsapp', setOpening), !!opening || finishing),
             c.confirmations ? (
-              <span className="inline-flex items-center gap-2">
-                <span className={c.status === 'connected' ? 'inline-flex items-center gap-1 text-[var(--c-brand)]' : 'inline-flex items-center gap-1 text-amber-700'}>
-                  <MessageSquareCheck className="w-3.5 h-3.5" />
-                  {c.status === 'connected' ? 'يُرسل منه التأكيد' : 'مختار للتأكيد، ويحتاج إعادة ربط'}
-                </span>
-                <button type="button" className={smallBtn} disabled={busy} onClick={() => setStopping(true)}>
-                  إيقاف
-                </button>
+              <span className={c.status === 'connected' ? 'text-[var(--c-brand)]' : 'text-amber-700'}>
+                {c.status === 'connected' ? 'يُرسل منه التأكيد' : 'مختار للتأكيد، ويحتاج إعادة ربط'}
               </span>
             ) : (
-              <button type="button" className={smallBtn} disabled={busy || c.status !== 'connected'} onClick={() => chooseNumber(c.id)}>
-                استخدامه للتأكيد
-              </button>
+              'لا يُرسل منه التأكيد'
             ),
             dateFmt.format(new Date(c.connectedAt)),
-            removeCell(c, setRemoving),
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {c.confirmations ? (
+                <button type="button" className={smallBtn} disabled={busy} onClick={() => setStopping(true)}>
+                  <CirclePause className="w-3.5 h-3.5" />
+                  إيقاف التأكيد
+                </button>
+              ) : (
+                <button type="button" className={smallBtn} disabled={busy || c.status !== 'connected'} onClick={() => chooseNumber(c.id)}>
+                  <MessageSquareCheck className="w-3.5 h-3.5" />
+                  استخدامه للتأكيد
+                </button>
+              )}
+              {removeCell(c, setRemoving)}
+            </div>,
           ])}
         />
       </ListState>
@@ -187,7 +189,7 @@ export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChan
     <Card iconNode={<BrandTile icon={FacebookIcon} />} title="فيسبوك وإنستجرام" description="صفحة فيسبوك (ماسنجر) وحساب إنستجرام المربوط بها: الرسائل والتعليقات والرد التلقائي.">
       <ListState channels={pages} error={error} empty="لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط.">
         <DetailsTable
-          headers={['القناة', 'الاسم', 'الحالة', 'تاريخ الربط', 'إلغاء الربط']}
+          headers={['القناة', 'الاسم', 'الحالة', 'تاريخ الربط', 'إجراءات']}
           rows={(pages ?? []).map((c) => [
             <span className="inline-flex items-center gap-1.5">
               <ChannelIcon kind={c.kind} />

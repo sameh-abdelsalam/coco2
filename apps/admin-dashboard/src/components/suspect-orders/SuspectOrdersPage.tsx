@@ -171,6 +171,7 @@ function ReviewList() {
       <FloatingActionBar
         selectedCount={done ? 0 : selection.count}
         onClearSelection={selection.clear}
+        onSelectPage={selection.selectPage}
         selectionActions={selectionActions}
         activeFilterCount={search.trim() ? 1 : 0}
         onClearFilters={() => setSearch('')}

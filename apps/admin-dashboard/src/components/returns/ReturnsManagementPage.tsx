@@ -258,6 +258,7 @@ const ReturnsList: React.FC = () => {
       <FloatingActionBar
         selectedCount={selection.count}
         onClearSelection={selection.clear}
+        onSelectPage={selection.selectPage}
         selectionActions={selectionActions}
         activeFilterCount={activeCount}
         onClearFilters={reset}

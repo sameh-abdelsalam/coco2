@@ -288,6 +288,7 @@ export const OrdersManagementPage: React.FC = () => {
       <FloatingActionBar
         selectedCount={selection.count}
         onClearSelection={selection.clear}
+        onSelectPage={selection.selectPage}
         selectionActions={selectionActions}
         activeFilterCount={filters.activeCount}
         onClearFilters={filters.reset}
