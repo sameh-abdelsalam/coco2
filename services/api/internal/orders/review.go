@@ -89,6 +89,9 @@ func screen(s *step, suspect []string, check BuyerCheck, cart uuid.UUID) error {
 		return err
 	}
 	found, err := suspicion(s, sp, suspect, cart)
+	if s.ctx.Err() != nil {
+		return s.ctx.Err() // the buyer's connection was cut: nothing is saved, the page sends it again
+	}
 	if err != nil {
 		slog.Error("orders: review check failed, the order goes on", "order", o.OrderNumber, "error", err)
 		return sp.Rollback(s.ctx)

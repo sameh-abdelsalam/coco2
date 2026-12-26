@@ -114,3 +114,7 @@ How many at once (51919802882, main d2ef08a2, one 4-CPU machine that also runs t
 | 3500 | 1099 | 68 ms | 403 ms | 4.5 s |
 
 17,512 orders in 17 minutes, no error on any screen. At 4000 the same machine is full (some orders over a minute). The live server has 6 processors and does not run the people.
+
+Same steps after the wave answer is kept longer (51923456534, PR 270): 17,576 orders, no error on any screen; that read takes half the database time it took, the limit of the whole stays about the same (3500 people: 95 of 100 under 512 ms).
+
+Four hours (51919799821, main d2ef08a2): 300 people at once for 240 minutes, 1,464,476 steps, 27,070 orders and 57,176 messages. No error on any screen, no live connection cut, no server error, every account check right, no message sent twice. 95 of 100 answers under 15 ms. Nothing leaks: each API's memory went from 68 to at most 86 MB, open files stay near 200 after the first hour, database connections 25 to 61, Redis 30 MB; the database itself grew 281 MB. 41 log lines said a review check failed and the order went on: they were buyers whose connection was cut, whose order is not saved and is sent again (`orders/review.go` no longer logs them as failures).
