@@ -16,6 +16,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 )
 
 // Store keeps the domains, the HTTP check answers and the ACME account in PostgreSQL. These are
@@ -146,18 +147,39 @@ func (s *Store) saveResult(ctx context.Context, d row, res result) error {
 		if err != nil {
 			return err
 		}
-		_, err = s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
+		return s.write(ctx, d, res, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
 			checked_at = NOW(), cert_pem = $7, key_sealed = $8, cert_expires_at = $9, dns_order = NULL, away = $11, updated_at = NOW()
 			WHERE tenant_id = $1 AND domain = $2 AND with_www = $10`, d.TenantID, d.Domain, res.Status, res.Message,
 			res.Attempts, res.Next, string(res.CertPEM), sealed, res.ExpiresAt, d.WithWWW, res.Away)
-		changedDomain(d, err)
-		return err
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
+	return s.write(ctx, d, res, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
 		checked_at = NOW(), away = $8, updated_at = NOW() WHERE tenant_id = $1 AND domain = $2 AND with_www = $7`,
 		d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next, d.WithWWW, res.Away)
+}
+
+// write runs the update and tells its problem together, so neither is ever saved without the other.
+func (s *Store) write(ctx context.Context, d row, res result, sql string, args ...any) error {
+	err := db.WithTenantTx(ctx, s.pool, d.TenantID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, sql, args...)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return tellProblem(ctx, tx, d, res)
+	})
 	changedDomain(d, err)
 	return err
+}
+
+// tellProblem notifies the merchant when the domain gets into a problem: its certificate could not be
+// made, or the store runs on it but something is wrong (record moved, www missing, renewal failed).
+// Waiting for a record the merchant was just asked to add is not one. Once a day for the same words.
+func tellProblem(ctx context.Context, tx pgx.Tx, d row, res result) error {
+	problem := res.Message != "" && (res.Status == StatusFailed || res.Status == StatusActive)
+	if !problem || (res.Status == d.Status && res.Message == d.Message) {
+		return nil
+	}
+	return notify.AddInTx(ctx, tx, d.TenantID, notify.KindDomain, "مشكلة في الدومين "+d.Domain, res.Message, "/settings/store?step=link",
+		"domain:"+d.Domain+":"+time.Now().UTC().Format(time.DateOnly)+":"+res.Message)
 }
 
 // saveOrder keeps the open certificate order, so the merchant sees its TXT records (nil drops it).

@@ -71,9 +71,9 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                       type="button"
                       onClick={() => {
                         // The counter opens what waits for the merchant (orders: the «يحتاج إجراء» tab, each problem
-                        // open under its order). No hover window (owner, 2026-11-28).
+                        // open under its order), or the notifications page. No hover window (owner, 2026-11-28).
                         setOpenMobile(false);
-                        navigate(waiting ? (counter?.to ?? item.url) : `${item.url}?notices=1`);
+                        navigate(waiting ? (counter?.to ?? item.url) : '/notifications');
                       }}
                       aria-label={`${item.title}: ${pending} تحتاج انتباهك`}
                       className="motion-micro absolute left-2 top-1/2 -translate-y-1/2 min-w-5 h-5 max-md:min-w-7 max-md:h-7 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:translate-y-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"

@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * The dashboard's notifications (toasts), shown stacked at the bottom left by `Toaster`.
+ * The dashboard's notifications (toasts), shown one at a time at the bottom left by `Toaster`.
  *
  * Smart rules, so the merchant sees what matters without noise:
  * - Each type stays as long as it needs: success 4s, info 5s, warning 6s, errors 8s, loading until updated.
  * - The same `group` (for example "transfer failed") within a few seconds merges into one toast
  *   with a counter instead of stacking copies.
  * - Timers pause while the pointer is over the stack and while the browser tab is hidden.
- * - At most 20 are kept; only the newest ones are drawn.
+ * - At most 20 are kept; only the newest is drawn.
  */
 
 export type NotifyType = 'success' | 'error' | 'warning' | 'info' | 'loading';
@@ -25,6 +25,8 @@ export interface NotifyOptions {
   duration?: number;
   /** Toasts with the same group merge while one is still shown. */
   group?: string;
+  /** Not about a form (the connection, an unexpected failure): shown even while a field shows an error. */
+  always?: boolean;
 }
 
 export interface Toast extends NotifyOptions {
@@ -66,8 +68,9 @@ function tick() {
   lastTick = now;
   if (paused || (typeof document !== 'undefined' && document.hidden)) return;
   let changed = false;
-  const next = toasts.map((t) => {
-    if (t.closing || t.remaining <= 0) return t;
+  const next = toasts.map((t, i) => {
+    // Only the one on screen: those waiting behind it keep their time, so none ends unseen.
+    if (i > 0 || t.closing || t.remaining <= 0) return t;
     changed = true;
     return { ...t, remaining: t.remaining - elapsed };
   });
@@ -81,7 +84,7 @@ function tick() {
 /** The countdown runs only while a toast can expire. */
 function syncTicker() {
   if (typeof window === 'undefined') return;
-  const needed = toasts.some((t) => !t.closing && t.remaining > 0);
+  const needed = !!toasts[0] && !toasts[0].closing && toasts[0].remaining > 0;
   if (needed && ticker === undefined) {
     lastTick = Date.now();
     ticker = window.setInterval(tick, 250);
@@ -95,13 +98,24 @@ let seq = 0;
 
 function add(type: NotifyType, title: string, opts: NotifyOptions = {}): string {
   const duration = opts.duration ?? DURATIONS[type];
-  if (opts.group) {
-    const same = toasts.find((t) => t.group === opts.group && !t.closing);
+  {
+    // The same words again never make a second message (owner, 2026-12-26).
+    const same = toasts.find((t) => !t.closing && (opts.group ? t.group === opts.group : t.type === type && t.title === title && t.description === opts.description));
     if (same) {
       set(
         toasts.map((t) =>
           t.id === same.id
-            ? { ...t, description: opts.description, action: opts.action, duration: opts.duration, type, title, count: t.count + 1, remaining: duration, createdAt: Date.now() }
+            ? {
+                ...t,
+                description: opts.description,
+                action: opts.action,
+                duration: opts.duration,
+                type,
+                title,
+                count: opts.group ? t.count + 1 : t.count,
+                remaining: duration,
+                createdAt: Date.now(),
+              }
             : t,
         ),
       );
@@ -161,12 +175,24 @@ function update(id: string, type: NotifyType, title: string, opts: NotifyOptions
  * form now shows a field error is dropped. Checked after React has drawn that error; the toast is still fading in
  * then, so it never shows.
  */
-function unlessFieldError(id: string) {
+/** Announced when a form's errors are drawn under their fields (components/common/form.tsx). */
+export const FORM_ERRORS_EVENT = 'coco-form-errors';
+
+let acted: Element | null = null;
+let formFailedAt = 0;
+if (typeof document !== 'undefined') for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => (acted = e.target as Element), true);
+
+if (typeof window !== 'undefined') window.addEventListener(FORM_ERRORS_EVENT, () => (formFailedAt = Date.now()));
+
+function unlessFieldError(id: string, always?: boolean) {
+  if (always) return id;
   // Only the form the user acted in: an unrelated failure elsewhere on the page still shows its toast.
-  // shortcut: Safari does not focus a clicked button, so there the toast still shows; pass the form in if that matters.
-  const scope = document.activeElement?.closest('form, section, [role="dialog"]');
-  if (!scope) return id;
+  // The last one pressed, not the focused one: a button disabled while it saves loses the focus.
+  const near = acted?.closest?.('form, section, [role="dialog"]');
   window.setTimeout(() => {
+    // A form that just announced its errors may show them anywhere on the page: another card, or an earlier step.
+    const scope = Date.now() - formFailedAt < 200 ? document : near;
+    if (!scope) return;
     const shown = [...scope.querySelectorAll<HTMLElement>('[data-field-error]')].some((el) => el.offsetParent !== null);
     if (shown) set(toasts.filter((t) => t.id !== id));
   }, 0);
@@ -175,8 +201,8 @@ function unlessFieldError(id: string) {
 
 export const notify = {
   success: (title: string, opts?: NotifyOptions) => add('success', title, opts),
-  error: (title: string, opts?: NotifyOptions) => unlessFieldError(add('error', title, opts)),
-  warning: (title: string, opts?: NotifyOptions) => unlessFieldError(add('warning', title, opts)),
+  error: (title: string, opts?: NotifyOptions) => unlessFieldError(add('error', title, opts), opts?.always),
+  warning: (title: string, opts?: NotifyOptions) => unlessFieldError(add('warning', title, opts), opts?.always),
   info: (title: string, opts?: NotifyOptions) => add('info', title, opts),
   loading: (title: string, opts?: NotifyOptions) => add('loading', title, opts),
   update,

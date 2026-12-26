@@ -1,18 +1,18 @@
 import { Suspense, startTransition, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageFrame } from '@/components/layout/PageFrame';
 import { PageContent, PageLoading } from '@/components/layout/PageContent';
-import { PageNoticesHost } from '@/components/common/page-notices';
 import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
 import { usePageKey } from '@/hooks/use-page-key';
 import { useDocumentTitle } from '@/hooks/use-document-title';
+import { markRecordRead } from '@/lib/notices';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { Toaster } from '@/components/ui/toaster';
 import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
@@ -41,6 +41,12 @@ export function App() {
     // The other pages load in the background once this one is on screen.
     preloadPages();
   }, []);
+
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // Not worth an error: the notification stays unread and the bell still has it.
+    markRecordRead(pathname).catch(() => {});
+  }, [pathname]);
 
   // A transition: the page on screen stays until the next one is ready, never a loading screen between pages.
   const handleNavigate = (pageId: string) => startTransition(() => void navigate(pageId === 'home' ? '/' : `/${pageId}`));
@@ -71,16 +77,14 @@ export function App() {
         {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
         <Suspense fallback={<PageLoading />}>
           <PageFrame key={frame.key} still={frame.inside}>
-            <PageNoticesHost title={currentMeta.title}>
-              <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
-            </PageNoticesHost>
+            <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
           </PageFrame>
         </Suspense>
         {activePage !== 'setup' && <SetupButton />}
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
       </SidebarInset>
-      {/* The results of the merchant's own actions (saves, errors, deletes), bottom left; events live in the pages' «الإشعارات» tabs. */}
+      {/* The results of the merchant's own actions (saves, errors, deletes), bottom left; events live in the notifications page (the bell). */}
       <Toaster />
       {/* Asks for the owner's PIN or a manager's code whenever the server needs approval. */}
       <ApprovalPrompt />

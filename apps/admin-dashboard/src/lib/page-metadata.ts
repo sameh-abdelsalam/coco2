@@ -26,6 +26,10 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'عدّل بيانات القطع التالفة وحالتها.',
     backTo: 'damaged',
   },
+  notifications: {
+    title: 'الإشعارات',
+    description: 'كل ما حدث في متجرك، وما يحتاج تدخلك.',
+  },
   setup: {
     title: 'تجهيز المتجر',
     description: 'كل إعدادات متجرك خطوة بخطوة، من الأهم إلى الأقل أهمية.',
@@ -291,6 +295,7 @@ export const BUILT_PAGES = [
   'team',
   'team/new',
   'team/edit',
+  'notifications',
   'settings',
   'setup',
   'design',

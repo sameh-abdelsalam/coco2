@@ -21,6 +21,7 @@ func pointsAt(ctx context.Context, r Resolver, domain string, platform []string)
 	if err != nil || len(got) == 0 {
 		return false, false, "لم يظهر سجل DNS للنطاق بعد. أضف السجل الموضح عند شركة النطاق، وقد يستغرق ظهوره من دقائق إلى بضع ساعات."
 	}
+	slices.Sort(got) // DNS turns the order around: the same problem must read the same
 	for _, ip := range got {
 		if !slices.Contains(platform, ip) {
 			return false, true, "النطاق يشير إلى عنوان آخر (" + strings.Join(got, "، ") + "). عدّل السجل ليطابق الموضح، وإذا كان النطاق على Cloudflare فأوقف البروكسي (السحابة البرتقالية) لهذا السجل."

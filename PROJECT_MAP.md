@@ -45,7 +45,7 @@ Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
 Worker (`cmd/worker/main.go`, two copies `coco-worker` and `coco-worker-b`): every job runs under
 `db.Exclusive`, so one copy runs it and the other takes over if it stops (C8). Jobs: `orders-sweep`
 (every `orders.SweepEvery`, 15 s: order timers), `ads`, `webhooks`, `wa-deliver`, `carriers`, `carts`,
-`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`, `notifications-cleanup`,
+`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`, `notifications-cleanup`, `pay-phones` (silent CoCo Pay phones),
 `meta-inbound`, `meta-send`, `meta-spend`, `meta-audiences`, `meta-cleanup`. Stores whose
 subscription stopped are skipped (`db.StoreOpen`). `meta-inbound`, `meta-send`, `wa-deliver`, `ads` and `webhooks` also run at once when `events.Wake` says so (Redis `coco:wake`). A stop finishes the running job (`gate.go`). With `COCO_DONE=on` it also reads CoCo Done's events.
 
@@ -110,7 +110,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `captcha` | Our own picture check at the order button, only for a doubted order: draws the picture, keeps the right place in Redis, checks once |
 | `attention` | Sidebar counters: orders «يحتاج إجراء», and the "تحتاج تدخّلك" tab of every other list |
 | `mail` | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
-| `notify` | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by page, hourly `Cleanup` (`pageOf`: the link's first part) for the bell, side-menu counters and each page's «الإشعارات» tab |
+| `notify` | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by tab (`groups`: every kind in one), hourly `Cleanup`, for the bell, its page `/notifications` and the side-menu counters (`pageOf`: the link's first part) |
 | `paypage` | Customer payment page; follows its order live (`/pay/{code}/live`) |
 | `billing` | Subscription to CoCo through EasyKash: plans 3m/6m/9m with gift months and a 7-day free week (`plans.go`), pay link, HMAC-signed callback adds the plan months to `tenants.paid_until`; lock, close and purge of unpaid stores (`purge.go`, worker `store-purge`); refunds (`refund.go`); store details for the panel (`details.go`); `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |

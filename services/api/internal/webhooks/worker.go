@@ -18,6 +18,7 @@ import (
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 )
 
 // Worker sends the due deliveries of every store; coco-worker calls RunOnce every few seconds.
@@ -38,8 +39,13 @@ func NewWorker(pool *pgxpool.Pool, sealer *Sealer) *Worker {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
+// tellAfter is the failed attempt that tells the merchant, about 6 minutes after the first: a short
+// restart of their website is not worth a notification. One a day for each address.
+const tellAfter = 3
+
 type due struct {
 	id       uuid.UUID
+	endpoint uuid.UUID
 	url      string
 	secret   string
 	badSeal  bool // the secret did not open (APP_SECRET changed): fail this delivery, never send unsigned
@@ -78,13 +84,12 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		}
 		for rows.Next() {
 			var d due
-			var endpoint uuid.UUID
 			var sealed []byte
-			if err := rows.Scan(&d.id, &endpoint, &d.url, &sealed, &d.event, &d.payload, &d.attempts); err != nil {
+			if err := rows.Scan(&d.id, &d.endpoint, &d.url, &sealed, &d.event, &d.payload, &d.attempts); err != nil {
 				rows.Close()
 				return err
 			}
-			d.secret, err = w.sealer.open(tid, endpoint, sealed)
+			d.secret, err = w.sealer.open(tid, d.endpoint, sealed)
 			d.badSeal = err != nil
 			list = append(list, d)
 		}
@@ -163,9 +168,13 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sen
 			status = "failed"
 		}
 		msg := truncateUTF8(sendErr.Error(), 300)
-		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = $3, attempts = $4, response_code = $5, error = $6, next_at = $7
-			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next)
-		return err
+		if _, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = $3, attempts = $4, response_code = $5, error = $6, next_at = $7
+			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next); err != nil || attempts < tellAfter {
+			return err
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindWebhook, "موقعك المربوط لا يستقبل الإشعارات",
+			"لم يستجب العنوان "+d.url+" بعد عدة محاولات. راجع الموقع أو العنوان.", "/settings/store-connection",
+			"webhook:"+d.endpoint.String()+":"+now.UTC().Format(time.DateOnly))
 	})
 }
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, Check, CheckCheck } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { cn } from 'cn';
 import { errorMessage } from '@/lib/api/client';
@@ -18,15 +18,14 @@ const noticeTime = (iso: string) => {
 };
 
 /**
- * One list of notifications, for the bell's window (every page) and a page's «الإشعارات» tab (that
- * page only). Opening one marks it read and opens its record; «تعليم الكل كمقروء» clears the list's count.
+ * The list of one tab of the notifications page. Opening a notification marks it read and opens what
+ * it is about; the check beside it marks it read only, and «تعليم الكل كمقروء» clears the whole tab.
  */
 export function NoticesList({
   list,
   unread,
-  page,
+  group,
   onChanged,
-  onOpen,
   empty,
   failed,
   loading,
@@ -35,9 +34,8 @@ export function NoticesList({
 }: {
   list: Notice[];
   unread: number;
-  page: string;
-  onChanged: () => void;
-  onOpen?: () => void;
+  group: string;
+  onChanged: (ids: number[]) => void;
   empty: string;
   failed?: boolean;
   loading?: boolean;
@@ -54,8 +52,8 @@ export function NoticesList({
     markingRef.current = true;
     setMarking(true);
     try {
-      await markNoticesRead(ids, page);
-      onChanged();
+      await markNoticesRead(ids, group);
+      onChanged(ids);
     } catch (e) {
       notify.error('تعذّر تحديث الإشعارات', { description: errorMessage(e) });
     } finally {
@@ -64,9 +62,9 @@ export function NoticesList({
     }
   };
   return (
-    <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[var(--c-line)] bg-[var(--c-brand-soft)]">
-        <span className="text-sm text-[var(--c-text)]">{unread ? `${unread} غير مقروءة` : 'كل الإشعارات مقروءة'}</span>
+    <div>
+      <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--c-line)]">
+        <span className="text-sm text-[var(--c-text)]">{unread ? `${unread} غير مقروءة` : loading ? '' : 'كل الإشعارات مقروءة'}</span>
         {unread > 0 && (
           <button
             type="button"
@@ -105,20 +103,18 @@ export function NoticesList({
           {list.map((n) => {
             const Icon = NOTICE_KINDS[n.kind]?.icon ?? Bell;
             return (
-              <li key={n.id}>
+              <li key={n.id} className={cn('flex items-center', !n.readAt && 'bg-[var(--c-surface-2)]')}>
                 <button
                   type="button"
                   onClick={() => {
                     if (openingRef.current === n.id) return;
                     openingRef.current = n.id;
-                    // The same notice can be opened again once this press settles (the bell
-                    // keeps the list mounted); the guard only stops a double press.
+                    // The same notice can be opened again once this press settles; the guard only stops a double press.
                     window.setTimeout(() => (openingRef.current = null), 600);
                     if (!n.readAt) void markRead([n.id]);
-                    onOpen?.();
                     if (n.link) openPage(n.link);
                   }}
-                  className={cn('motion-micro w-full text-right flex items-start gap-2.5 px-3 py-2.5 cursor-pointer', !n.readAt && 'bg-[var(--c-surface-2)]')}
+                  className="motion-micro min-w-0 flex-1 text-right flex items-start gap-3 px-4 sm:px-5 py-3 cursor-pointer hover:bg-[var(--c-brand-soft)]"
                 >
                   <span
                     className={cn('shrink-0 w-8 h-8 rounded-icon flex items-center justify-center', NOTICE_KINDS[n.kind]?.tone ?? 'text-[var(--c-text)] bg-[var(--c-brand-soft)]')}
@@ -130,9 +126,20 @@ export function NoticesList({
                     {n.body && <span className="block text-xs text-[var(--c-text-2)] leading-relaxed">{n.body}</span>}
                     <span className="block text-[11px] text-[var(--c-muted)] mt-0.5">{noticeTime(n.createdAt)}</span>
                   </span>
-                  {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[var(--c-brand)]" aria-hidden="true" />}
                   {!n.readAt && <span className="sr-only">غير مقروء</span>}
                 </button>
+                {!n.readAt && (
+                  <button
+                    type="button"
+                    disabled={marking}
+                    onClick={() => void markRead([n.id])}
+                    aria-label={`تعليم كمقروء: ${n.title}`}
+                    title="تعليم كمقروء"
+                    className="motion-micro motion-press shrink-0 w-9 h-9 ml-3 sm:ml-4 rounded-icon border border-[var(--c-line)] bg-[var(--c-surface)] text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] flex items-center justify-center cursor-pointer disabled:opacity-50"
+                  >
+                    <Check className="w-4 h-4" aria-hidden />
+                  </button>
+                )}
               </li>
             );
           })}
