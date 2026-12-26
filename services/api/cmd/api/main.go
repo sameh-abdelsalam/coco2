@@ -445,7 +445,9 @@ func main() {
 	})
 
 	if addr := os.Getenv("PROFILE_ADDR"); addr != "" { // the load tests ask what the processor is busy with
-		go func() { log.Error("profile server", "error", http.ListenAndServe(addr, http.HandlerFunc(pprof.Profile))) }()
+		go func() {
+			log.Error("profile server", "error", http.ListenAndServe(addr, http.HandlerFunc(pprof.Profile)))
+		}()
 	}
 	srv := &http.Server{
 		Handler:           r,
