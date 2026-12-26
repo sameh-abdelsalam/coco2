@@ -97,7 +97,7 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 		return err
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
-	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %s بعد وصولها", hoursText(s.settings.ReplyHours)),
+	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %s بعد وصولها", waitText(s.settings.ReplyHours, s.settings.ReplyAt)),
 		func(c *ConfirmationCheck) { c.Channel, c.SentAt, c.Reminders = "whatsapp", sentAt, 0 })
 	return nil
 }
@@ -305,12 +305,12 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if err != nil {
 		return err
 	}
-	hours := fs.ReplyHours
-	if fs.AutoCancelHours > 0 && fs.AutoCancelHours < hours {
-		hours = fs.AutoCancelHours
+	first := shortestWait(float64(fs.ReplyHours), fs.ReplyAt)
+	if fs.AutoCancelHours > 0 {
+		first = min(first, shortestWait(float64(fs.AutoCancelHours), fs.AutoCancelAt))
 	}
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
-		AND (CASE WHEN confirmation->>'sentAt' ~ '^[0-9]{4}-' THEN (confirmation->>'sentAt')::timestamptz END) <= $2`, tid, now.Add(-time.Duration(hours)*time.Hour))
+		AND (CASE WHEN confirmation->>'sentAt' ~ '^[0-9]{4}-' THEN (confirmation->>'sentAt')::timestamptz END) <= $2`, tid, now.Add(-first))
 	if err != nil {
 		return err
 	}
@@ -339,20 +339,20 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if queued {
 			continue // the customer has not received it yet, so the reply time has not started
 		}
-		hours := now.Sub(start).Hours()
 		cs := st.settings
+		cancelAt, cancels := cs.cancelEnds(start, st.loc)
 		// Only an order the customer never answered is auto-cancelled: call_needed means the
 		// customer confirmed and waits for the merchant's call, change_requested and declined
 		// mean they answered, and manual/send_failed mean the message may never have gone out.
 		waitsMerchant := c.State == "waiting_reply" || c.State == "no_reply"
 		switch {
-		case cs.AutoCancelHours > 0 && hours >= float64(cs.AutoCancelHours) && waitsMerchant:
-			reason := fmt.Sprintf("لم يؤكد العميل خلال %s (إلغاء تلقائي)", hoursText(cs.AutoCancelHours))
+		case cancels && !now.Before(cancelAt) && waitsMerchant:
+			reason := fmt.Sprintf("لم يؤكد العميل خلال %s (إلغاء تلقائي)", waitText(cs.AutoCancelHours, cs.AutoCancelAt))
 			if err := tryStep(st, func() error { return stepCancel(st, ActionInput{Reason: reason, By: "auto"}) }, func(string) {}); err != nil {
 				return err
 			}
-		case c.State == "waiting_reply" && hours >= float64(cs.ReplyHours):
-			st.setConfirmation("no_reply", fmt.Sprintf("لم يرد العميل على رسالة التأكيد التلقائية على واتساب خلال %s.", hoursText(cs.ReplyHours)), nil)
+		case c.State == "waiting_reply" && !now.Before(cs.replyEnds(start, st.loc)):
+			st.setConfirmation("no_reply", fmt.Sprintf("لم يرد العميل على رسالة التأكيد التلقائية على واتساب خلال %s.", waitText(cs.ReplyHours, cs.ReplyAt)), nil)
 		default:
 			continue
 		}

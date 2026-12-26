@@ -47,6 +47,7 @@ type WAMessages struct {
 type ConfirmReminder struct {
 	Count        int     `json:"count"`        // 0 (off), 1 or 2
 	AfterHours   float64 `json:"afterHours"`   // after the request reached the customer; the second as long again
+	At           *int    `json:"at,omitempty"` // the hour (0-23, store time) it goes at, when AfterHours is whole days
 	ShowDeadline bool    `json:"showDeadline"` // the line «آخر ميعاد للتأكيد»
 	DiscountID   string  `json:"discountId,omitempty"`
 }
@@ -118,7 +119,9 @@ func (m WAMessages) Validate() string {
 	case r.Count < 0 || r.Count > 2:
 		return "عدد تذكيرات التأكيد من 0 إلى 2."
 	case r.Count > 0 && (r.AfterHours < 0.5 || r.AfterHours > 48):
-		return "موعد تذكير التأكيد بين نصف ساعة و48 ساعة."
+		return "موعد تذكير التأكيد بين نصف ساعة ويومين."
+	case r.At != nil && (*r.At < 0 || *r.At > 23):
+		return "ساعة تذكير التأكيد بين 0 و23."
 	case m.NotPaid != "" && m.NotPaid != "cancel":
 		return "اختيار غير معروف لما يحدث عند عدم الدفع."
 	case m.Quiet != nil && (m.Quiet.From < 0 || m.Quiet.From > 23 || m.Quiet.To < 0 || m.Quiet.To > 23):

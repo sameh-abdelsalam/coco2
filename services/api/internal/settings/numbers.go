@@ -18,6 +18,8 @@ var numberSettings = map[string]map[string]numberRange{
 	"confirmation": {
 		"trustedRate":     {0, 100, "نسبة الثقة"},
 		"sendResultHours": {0, 720, "مهلة نتيجة إرسال الرسالة"},
+		"replyAt":         {0, 23, "ساعة التنبيه بعدم الرد"},
+		"autoCancelAt":    {0, 23, "ساعة الإلغاء التلقائي"},
 	},
 	"orderFlow": {
 		"autoBlockRefusals":      {0, 100, "عدد الرفض للحظر التلقائي"},

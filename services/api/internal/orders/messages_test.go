@@ -58,6 +58,7 @@ func TestWAMessagesValidate(t *testing.T) {
 		{Off: []string{"order_confirm"}},
 		{ConfirmReminder: ConfirmReminder{Count: 3, AfterHours: 2}},
 		{ConfirmReminder: ConfirmReminder{Count: 1, AfterHours: 0.1}},
+		{ConfirmReminder: ConfirmReminder{Count: 1, AfterHours: 24, At: new(24)}},
 		{NotPaid: "later"},
 		{Quiet: &QuietHours{From: 24}},
 	} {
