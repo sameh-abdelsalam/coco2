@@ -1,5 +1,5 @@
 import { ApiError, api, errorMessage } from '@/lib/api/client';
-import { COCO_PAY_ID, TRANSFER_IDS } from '@/lib/coco-pay';
+import { TRANSFER_IDS } from '@/lib/coco-pay';
 import { companyApp, defaultSettingsOf, integrationsStore, isCompany, type Integration, type IntegrationSettings } from '@/lib/integrations-store';
 
 /**
@@ -70,9 +70,6 @@ async function attemptWithFields(run: () => Promise<unknown>): Promise<SaveResul
 
 const attempt = (run: () => Promise<unknown>): Promise<Result> => attemptWithFields(run).then((r) => r?.error);
 
-/** CoCo Pay is installed and removed as its two channels (Vodafone Cash, InstaPay) together. */
-const partsOf = (app: Integration) => (app.id === COCO_PAY_ID ? TRANSFER_IDS.map((id) => integrationsStore.get(id)!) : [app]);
-
 /**
  * Saves an app's on/off and settings. A shipping method that would serve a governorate another
  * enabled method serves is refused, with the message under that governorate (`rate:<name>`).
@@ -125,10 +122,8 @@ export function uninstallCocoPay(): Promise<Result> {
  */
 export function setAppEnabled(app: Integration, enabled: boolean): Promise<Result> {
   return attempt(async () => {
-    for (const a of partsOf(app)) {
-      if (!a.installed) {
-        if (enabled) await api('POST', `/admin/integrations/${a.id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
-      } else await api('PUT', `/admin/integrations/${a.id}/settings`, { enabled }); // settings left out: the server keeps the stored ones
-    }
+    if (app.installed)
+      await api('PUT', `/admin/integrations/${app.id}/settings`, { enabled }); // settings left out: the server keeps the stored ones
+    else if (enabled) await api('POST', `/admin/integrations/${app.id}/install`, { kind: app.kind, name: app.name, settings: app.settings });
   });
 }

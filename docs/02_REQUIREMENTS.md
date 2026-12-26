@@ -323,18 +323,21 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   top-ups, payments and corrections (with a reason) go through `CarrierAccountDialog` and
   `/admin/integrations/{id}/account`. A settings save never changes the balance or the amount owed.
   The collections page lists every account that holds money or a debt (`CarrierAccountsCard`).
-- CoCo Pay, the one optional gateway (owner, 2026-12-04): إدارة الدفع shows two methods, الدفع عند
-  الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
-  (`/payments/coco_pay`, `CocoPaySettingsPage`) are steps for each channel (`TransferChannelCard`,
-  Vodafone Cash, InstaPay: accounts, prepaying, transfer time, amounts), a late transfer, and the phones. The methods page shows each method as a card of one height with one bottom row (owner 2026-12-10): the switch always in the same place, «الإعدادات» only while it is on; shipping companies the same, with delete
-  (`CocoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
-  linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
-  when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
-  The server still keeps each channel as its own app.
-  CoCo Pay is a feature apart (owner 2026-12-26, `CocoPayStart.tsx`): its card says «تركيب» until installed; installing
-  leaves both channels off; its page then shows the start steps marked from the store itself (`startSteps`: number, phone
-  linked, app set up, on, a trial transfer), gone once all are done. The card's switch turns it on only with a phone ready.
-  «إزالة CoCo Pay» at the page's end clears both channels, keeps past transfers, and is refused while an order waits for one.
+- Payments (`/payments`, owner 2026-12-26): the methods, each a card with its switch and its own settings page: الدفع عند
+  الاستلام, and فودافون كاش and انستا باي once CoCo Pay is installed and a phone is linked (`showsMethods`; a method already
+  on stays reachable to turn off). A transfer method's page `/payments/<id>` (`TransferChannelCard`) holds its numbers,
+  prepaying, transfer time and amounts; it cannot be turned on without a number and a phone that finished its setup
+  (`phoneReady`, dashboard only). Method cards have one height and one bottom row (owner 2026-12-10), shipping companies too, with delete.
+- CoCo Pay is a feature, not a method (owner 2026-12-26, `lib/coco-pay.ts`, `CocoPayStart.tsx`): its card sits under the
+  methods with only its next step (تركيب, ربط الهاتف, then its phones). Its page `/payments/coco_pay` before linking is
+  about linking a phone only; after it: the start steps marked from the store itself (`startSteps`: phone linked, app set
+  up, number, on, a trial transfer), the phones (`CocoPayDevicesCard`: DV- numbers, last contact, stop), a late transfer (one
+  choice for both methods) and «إزالة CoCo Pay» (clears both methods, keeps past transfers, refused while an order waits for
+  one). An amber note shows while a method is on and no phone was seen for 60 min, a permission is closed or reading stopped
+  (`phoneWarnings`). The server keeps each method as its own app; installing leaves both off.
+- Waits (owner 2026-12-26): every setting that waits is a number and a unit, دقيقة / ساعة / يوم (`WaitInput`, words from
+  `lib/wait-words.ts`); the no-reply alert, the automatic cancel and the confirm reminder may end a wait of days at a chosen
+  hour («بعد يوم، الساعة 4 PM»; `orders/waits.go`: that hour on that calendar day, the next day when under 6 hours are left).
 - Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,
   stop or restart, new password, and the team's performance in a period.
 

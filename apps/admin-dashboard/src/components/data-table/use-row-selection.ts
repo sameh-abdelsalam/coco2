@@ -79,6 +79,8 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
     isSelected,
     toggle,
     togglePage,
+    /** Chooses the whole page; none once it is all chosen (the phone's bar, which has no column of boxes). */
+    selectPage: headerState === 'checked' ? undefined : togglePage,
     clear,
   };
 }

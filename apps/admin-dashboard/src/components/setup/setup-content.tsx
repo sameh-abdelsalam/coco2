@@ -19,7 +19,8 @@ import { PolicyTextCard } from '@/components/shipping/PolicyTextCard';
 import { ShippingAppSettingsPage } from '@/components/shipping/ShippingAppSettingsPage';
 import { ReviewSettings } from '@/components/suspect-orders/ReviewSettings';
 import { Card } from '@/components/ui/card';
-import { cocoPayApp } from '@/lib/coco-pay';
+import { usePayGateway } from '@/lib/api/pay-gateway-api';
+import { showsMethods, transferApps } from '@/lib/coco-pay';
 import { useCollection } from '@/lib/collection';
 import { countWords } from '@/lib/count-words';
 import { integrationsStore, isCompany } from '@/lib/integrations-store';
@@ -74,12 +75,15 @@ function Shipping() {
 
 function Payments() {
   const [apps] = useCollection(integrationsStore);
+  const { devices } = usePayGateway();
+  const transfers = transferApps(apps);
   const cod = apps.some((a) => a.id === 'cod' && a.installed && a.enabled);
   return (
     <>
       <PaymentAppsPage />
       {cod && <PaymentAppSettingsPage appId="cod" />}
-      {cocoPayApp(apps).installed && <CocoPaySettingsPage />}
+      {transfers.length > 0 && <CocoPaySettingsPage />}
+      {showsMethods(transfers, devices) && transfers.map((a) => <PaymentAppSettingsPage key={a.id} appId={a.id} />)}
     </>
   );
 }

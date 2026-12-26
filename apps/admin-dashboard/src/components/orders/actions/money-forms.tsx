@@ -84,7 +84,7 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     );
   };
   if (wallets.length === 0) {
-    return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل الدفع الجزئي.</p>;
+    return <p className="text-xs text-amber-700">فعّل فودافون كاش أو انستا باي من «إدارة الدفع» أولًا لتسجيل الدفع الجزئي.</p>;
   }
   return (
     <div className="space-y-3 text-xs">

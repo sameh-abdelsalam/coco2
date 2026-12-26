@@ -15,13 +15,14 @@ export function RecordNo({ number }: { number?: string }) {
   const page = parsed ? pageOfNumber(parsed) : null;
   if (!page)
     return (
-      <span dir="ltr" className="block font-mono font-normal text-[10px] text-[var(--c-muted)] leading-tight">
+      <span data-record-no dir="ltr" className="block font-mono font-normal text-[10px] text-[var(--c-muted)] leading-tight">
         {number}
       </span>
     );
   return (
     <button
       type="button"
+      data-record-no
       dir="ltr"
       title={`فتح ${number}`}
       onClick={(e) => {

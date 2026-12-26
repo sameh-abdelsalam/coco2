@@ -90,8 +90,8 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     backTo: 'shipping',
   },
   'payments/app': {
-    title: 'إعدادات طريقة الدفع',
-    description: 'اضبط طريقة الدفع وحدد هل تظهر لعملائك في صفحة الدفع.',
+    title: 'إعدادات الدفع',
+    description: 'كيف يدفع العميل، وكيف يتأكد الدفع.',
     backTo: 'payments',
   },
   'customers/new': {

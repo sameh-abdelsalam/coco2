@@ -59,7 +59,7 @@ export function ShippingRatesTable({
 
   return (
     <div className={TABLE_CARD}>
-      <DataTable className="even-cols w-full text-center table-auto border-collapse">
+      <DataTable chosen={selected.size} className="even-cols w-full text-center table-auto border-collapse">
         <thead>
           <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
             <th className="py-3 px-1">
@@ -157,13 +157,14 @@ function GovernoratePrices({ name, rate, onUpdate }: { name: string; rate: Gover
 /** Areas accordion: a header row naming every column, one row per area, and "add an area". */
 function AreasEditor({ name, rate, onUpdate }: { name: string; rate: GovernorateRate; onUpdate: (p: Partial<GovernorateRate>) => void }) {
   const setArea = (i: number, patch: Partial<GovernorateRate['areas'][number]>) => onUpdate({ areas: rate.areas.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-  const cols = 'grid grid-cols-[minmax(8rem,1.4fr)_repeat(4,minmax(6rem,1fr))_2.5rem] gap-2 items-center';
+  // On a phone each area is a block: its name, the four prices two on a line, and its delete button.
+  const cols = 'grid grid-cols-2 md:grid-cols-[minmax(8rem,1.4fr)_repeat(4,minmax(6rem,1fr))_2.5rem] gap-2 items-center';
   return (
     <div className="motion-enter space-y-2 text-right">
       <p className="text-[11px] text-[var(--c-muted)]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
       {rate.areas.length > 0 && (
         <div>
-          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[var(--c-text-2)] text-center')}>
+          <div className={cn(cols, HEAD_LINE, 'max-md:hidden pb-1.5 text-[11px] font-bold text-[var(--c-text-2)] text-center')}>
             <span>اسم المنطقة</span>
             {PRICE_FIELDS.map((f) => (
               <span key={f.key}>{f.label}</span>
@@ -177,24 +178,27 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 onChange={(e) => setArea(i, { name: e.target.value })}
                 placeholder="مثل: مدينة نصر"
                 aria-label={`اسم المنطقة ${i + 1} في ${name}`}
-                className="motion-micro h-10 w-full px-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm focus:outline-none focus:border-[var(--c-brand)]"
+                className="motion-micro max-md:col-span-2 h-10 w-full px-3 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm focus:outline-none focus:border-[var(--c-brand)]"
               />
               {PRICE_FIELDS.map((f) => (
-                <MoneyInput
-                  key={f.key}
-                  value={a[f.key]}
-                  onChange={(v) => setArea(i, { [f.key]: v })}
-                  label={`${a.name || `المنطقة ${i + 1}`}: ${f.label}`}
-                  placeholder={rate[f.key] !== undefined ? String(rate[f.key]) : '0'}
-                />
+                <div key={f.key} className="min-w-0 space-y-1">
+                  <span className="md:hidden block text-[11px] text-[var(--c-text-2)]">{f.label}</span>
+                  <MoneyInput
+                    value={a[f.key]}
+                    onChange={(v) => setArea(i, { [f.key]: v })}
+                    label={`${a.name || `المنطقة ${i + 1}`}: ${f.label}`}
+                    placeholder={rate[f.key] !== undefined ? String(rate[f.key]) : '0'}
+                  />
+                </div>
               ))}
               <button
                 type="button"
                 onClick={() => onUpdate({ areas: rate.areas.filter((_, j) => j !== i) })}
                 aria-label={`حذف المنطقة ${a.name || i + 1}`}
-                className="motion-micro w-10 h-10 rounded-icon border border-rose-300 bg-[var(--c-surface)] text-rose-700 flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 max-md:col-span-2 max-md:w-full h-10 rounded-icon border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
+                <span className="md:hidden">حذف المنطقة</span>
               </button>
             </div>
           ))}

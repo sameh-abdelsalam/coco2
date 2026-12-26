@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Filter, X } from 'lucide-react';
+import { CheckCheck, Filter, X } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { floatingBarCls } from '@/components/ui/floating-bar';
@@ -24,6 +24,8 @@ export interface TableAction {
 interface FloatingActionBarProps {
   selectedCount: number;
   onClearSelection: () => void;
+  /** Chooses every row of the page; shown on a phone, where the table's own box is not. */
+  onSelectPage?: () => void;
   /** Actions on the selected rows. Rendered only while rows are selected. */
   selectionActions: TableAction[];
   activeFilterCount: number;
@@ -65,6 +67,7 @@ const ActionButton: React.FC<{ action: TableAction; busy: boolean; disabled?: bo
 export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
   selectedCount,
   onClearSelection,
+  onSelectPage,
   selectionActions,
   activeFilterCount,
   onClearFilters,
@@ -116,6 +119,16 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
             <span className="bar-chip px-2 h-7 rounded-badge bg-[var(--c-brand-soft)] text-[var(--c-brand)] text-xs font-bold flex items-center whitespace-nowrap">
               {selectedCount} محدد
             </span>
+            {onSelectPage && (
+              <button
+                type="button"
+                onClick={onSelectPage}
+                className="md:hidden h-9 px-2.5 shrink-0 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                تحديد الكل
+              </button>
+            )}
             {selActions.map((a) => (
               <ActionButton key={a.id} action={a} busy={busyId === a.id} disabled={!hasSelection || busyId !== null} onRun={(x) => void run(x)} />
             ))}

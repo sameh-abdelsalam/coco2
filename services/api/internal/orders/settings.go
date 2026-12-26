@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,8 +28,11 @@ type flowSettings struct {
 	AutoSend        bool
 	ReplyHours      int
 	AutoCancelHours int
-	WA              WAMessages // store_settings.wa_messages
-	Review          reviewSettings
+	// The hour (0-23, store time) a wait of whole days ends at; nil: the hour it started (waitEnds).
+	ReplyAt      *int
+	AutoCancelAt *int
+	WA           WAMessages // store_settings.wa_messages
+	Review       reviewSettings
 }
 
 // reviewSettings are the suspect orders page's settings (order_flow, its «الإعدادات» tab).
@@ -57,6 +61,8 @@ type rawConfirmation struct {
 	AutoSend        *bool    `json:"autoSend"`
 	ReplyHours      *int     `json:"replyHours"`
 	AutoCancelHours *int     `json:"autoCancelHours"`
+	ReplyAt         *int     `json:"replyAt"`
+	AutoCancelAt    *int     `json:"autoCancelAt"`
 }
 
 // defaultFlowSettings are the dashboard's defaults (settings-store.ts) for a store that saved none.
@@ -118,7 +124,18 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	}
 	s.ReplyHours = min(s.ReplyHours, 24*30)
 	s.AutoCancelHours = min(max(s.AutoCancelHours, 0), 24*30)
+	s.ReplyAt, s.AutoCancelAt = hourOfDay(c.ReplyAt), hourOfDay(c.AutoCancelAt)
 	return s, nil
+}
+
+// replyEnds is when the merchant is told that a customer whose request arrived at start did not reply.
+func (s flowSettings) replyEnds(start time.Time, loc *time.Location) time.Time {
+	return waitEnds(start, float64(s.ReplyHours), s.ReplyAt, loc)
+}
+
+// cancelEnds is when that order is cancelled by itself; false when the store never cancels.
+func (s flowSettings) cancelEnds(start time.Time, loc *time.Location) (time.Time, bool) {
+	return waitEnds(start, float64(s.AutoCancelHours), s.AutoCancelAt, loc), s.AutoCancelHours > 0
 }
 
 // callRule reads a saved call choice; anything else is the default, the message then a call.

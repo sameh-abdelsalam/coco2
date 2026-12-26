@@ -1,8 +1,8 @@
-import { countWords } from '@/lib/count-words';
+import { waitWords } from '@/lib/wait-words';
 import { Copy, ShieldAlert, Waves } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
-import { Field, UnitInput } from '@/components/common/form';
+import { WaitInput } from '@/components/common/WaitInput';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { StatusNote } from '@/components/data-table/status-note';
 import { useSettingsDraft } from '@/lib/settings-draft';
@@ -25,16 +25,21 @@ export function ReviewSettings() {
         icon={ShieldAlert}
         title="مراجعة الطلبات"
         description="هل يتوقف الطلب المشكوك فيه للمراجعة قبل تأكيده؟"
-        value={on ? `تعمل، لمدة ${countWords(was.reviewHours ?? 2, 'hour', true)}` : 'متوقفة'}
-        example="طلب باسم وعنوان عشوائيين يتوقف ساعتين. إذا لم يُتخذ قرار خلالهما يبدأ تأكيده تلقائيًا."
+        value={on ? `تعمل، لمدة ${waitWords(was.reviewHours ?? 2, 'hour')}` : 'متوقفة'}
+        example={`طلب باسم وعنوان عشوائيين يتوقف للمراجعة. إذا لم يُتخذ قرار بعد ${waitWords(f.reviewHours ?? 2, 'hour')} يبدأ تأكيده تلقائيًا.`}
         affects="بدء تأكيد الطلب فقط. لا يُرفض أي طلب بسبب المراجعة، ولا تُراجع طلبات العميل الموثوق والجيد."
         section={section('review', ['reviewOn', 'reviewHours'])}
       >
         <Switch checked={f.reviewOn ?? true} onChange={(v) => set({ reviewOn: v })} label="مراجعة الطلبات المشكوك فيها" description="عند الإيقاف يبدأ تأكيد كل طلب فور وصوله." />
         <Collapse open={f.reviewOn ?? true}>
-          <Field label="مدة المراجعة" hint="من 1 إلى 72 ساعة." className="max-w-sm">
-            <UnitInput integer unit="ساعة" value={String(f.reviewHours ?? 2)} onChange={(v) => set({ reviewHours: Number(v) || 0 })} />
-          </Field>
+          <WaitInput
+            label="مدة المراجعة"
+            hint="من ساعة واحدة إلى 3 أيام."
+            value={f.reviewHours ?? 2}
+            base="hour"
+            units={['hour', 'day']}
+            onChange={(reviewHours) => set({ reviewHours })}
+          />
         </Collapse>
       </SettingsStep>
       <SettingsStep

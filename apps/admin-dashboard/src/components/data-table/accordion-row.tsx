@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { usePresence } from '@/hooks/use-presence';
 
 /**
@@ -26,10 +27,12 @@ export function AccordionRow({
   cellClassName?: string;
   children: React.ReactNode;
 }) {
+  const ref = useRef<HTMLTableRowElement>(null);
+  useOpenInView(open, ref, (row) => row.previousElementSibling); // the record's own row is its start
   const presence = usePresence(open ? { children } : null);
   if (!presence.mounted) return null;
   return (
-    <tr id={id} className={className}>
+    <tr ref={ref} id={id} className={className}>
       <td colSpan={colSpan} className="p-0">
         <div className="motion-accordion" data-state={presence.state} inert={presence.state === 'closed'} aria-hidden={presence.state === 'closed' || undefined}>
           <div>

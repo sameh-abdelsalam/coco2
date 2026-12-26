@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cocoPayApp, phoneReady, phoneWarnings, startSteps } from '@/lib/coco-pay';
+import { phoneReady, phoneWarnings, showsMethods, startSteps } from '@/lib/coco-pay';
 import type { PayDevice } from '@/lib/api/pay-gateway-api';
 import type { Integration } from '@/lib/integrations-store';
 
@@ -16,11 +16,6 @@ const dev = (p: Partial<PayDevice>): PayDevice => ({
 const ch = (id: string, installed: boolean, enabled: boolean) => ({ id, kind: 'payment', installed, enabled, settings: {} }) as unknown as Integration;
 
 describe('CoCo Pay', () => {
-  it('is installed and on when either channel is', () => {
-    expect(cocoPayApp([ch('vodafone_cash', false, true), ch('instapay', false, true)])).toMatchObject({ installed: false, enabled: false });
-    expect(cocoPayApp([ch('vodafone_cash', true, false), ch('instapay', true, true), ch('cod', true, true)])).toMatchObject({ installed: true, enabled: true });
-  });
-
   it('needs a linked phone with its setup finished', () => {
     expect(phoneReady([], now)).toBe(false);
     expect(phoneReady([dev({ setupAt: null })], now)).toBe(false);
@@ -42,11 +37,19 @@ describe('CoCo Pay', () => {
         .filter((s) => s.done)
         .map((s) => s.id);
     expect(done([wallet(true, [' '])], [])).toEqual([]); // on without a number is not on for customers
-    expect(done([wallet(false, ['01012345678'])], [dev({ setupAt: null })])).toEqual(['accounts', 'phone']);
+    expect(done([wallet(false, ['01012345678'])], [dev({ setupAt: null })])).toEqual(['phone', 'accounts']);
     expect(done([wallet(false, [])], [dev({ revoked: true, confirmed: true })])).toEqual([]);
-    expect(done([wallet(true, ['01012345678'])], [dev({ confirmed: true })])).toEqual(['accounts', 'phone', 'app', 'on', 'trial']);
+    expect(done([wallet(true, ['01012345678'])], [dev({ confirmed: true })])).toEqual(['phone', 'app', 'accounts', 'on', 'trial']);
     // A message the phone read that paid no order is not a trial.
     expect(done([wallet(true, ['01012345678'])], [dev({ health: { lastReceiptAt: '2026-12-04T11:00:00Z' } })])).not.toContain('trial');
+  });
+
+  it('shows the methods only once a phone is linked, or while one is on', () => {
+    const off = [ch('vodafone_cash', true, false), ch('instapay', true, false)];
+    expect(showsMethods(off, [])).toBe(false);
+    expect(showsMethods(off, [dev({ revoked: true })])).toBe(false);
+    expect(showsMethods(off, [dev({ setupAt: null })])).toBe(true);
+    expect(showsMethods([ch('vodafone_cash', true, true)], [])).toBe(true);
   });
 
   it('warns about a silent phone, a closed permission and a stopped reader', () => {

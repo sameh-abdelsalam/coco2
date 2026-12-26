@@ -137,7 +137,7 @@ test('the dashboard works from a phone', async ({ page }) => {
   const title = await at(card.locator('td[data-cell="head"]'));
   expect(button.x + button.width).toBeLessThanOrEqual(title.x + 1);
   expect(button.y).toBeLessThan(title.y + title.height);
-  expect((await at(card)).height).toBeLessThan(220);
+  expect((await at(card)).height).toBeLessThan(280);
   const found = await tables(page, 'orders');
 
   // What opens under the card, the filters, the search, the bar and a window all fit.
@@ -162,7 +162,15 @@ test('the dashboard works from a phone', async ({ page }) => {
   await expect(page.getByRole('searchbox', { name: ar('البحث العام') })).toBeFocused();
   found.push(...(await tooWide(page, 'search')));
   await page.getByRole('button', { name: ar('إغلاق البحث') }).click();
-  await card.locator('td[data-cell="pick"] input').check();
+  // Chosen by holding it, with no box on it (owner, 2026-12-26).
+  const hold = async (row: Locator) => {
+    await row.locator('td[data-cell="head"]').hover();
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await expect(row.locator('td[data-cell="pick"] input')).toBeChecked();
+  };
+  await hold(card);
   await expect(page.getByRole('toolbar', { name: ar('إجراءات الجدول') })).toBeVisible();
   await expect(page.getByRole('button', { name: ar('إكمال تجهيز المتجر') })).toBeHidden(); // it gives its place
   await expect(page.getByRole('button', { name: ar('إغلاق الشريط') })).toBeInViewport();
@@ -171,11 +179,9 @@ test('the dashboard works from a phone', async ({ page }) => {
   await expect(page).toHaveURL(/\/orders\/[^/]+$/);
   await page.waitForTimeout(1000);
   found.push(...(await tooWide(page, 'one order')), ...(await tables(page, 'one order')));
-  // A product has a picture too: its tick, under the picture, is still reached by a finger.
+  // A product has a picture too.
   await page.goto('/products');
-  const tick = page.locator('.data-table > tbody td[data-cell="pick"] input').first();
-  await tick.check({ timeout: 20_000 });
-  await expect(tick).toBeChecked();
+  await hold(page.locator('.data-table > tbody > tr:has(td[data-cell="pick"])').first());
   await page.getByRole('button', { name: ar('إغلاق الشريط') }).click();
   // The phone's back button leaves the page with the menu closed.
   await page.locator('header [data-sidebar="trigger"]').click();

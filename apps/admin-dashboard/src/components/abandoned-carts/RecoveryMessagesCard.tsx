@@ -1,10 +1,10 @@
-import { countWords } from '@/lib/count-words';
+import { waitWords } from '@/lib/wait-words';
 import React, { useEffect, useRef, useState } from 'react';
 import { META_AGE } from '@/lib/api/inbox-api';
 import { MessageSquareText, Send, UsersRound } from 'lucide-react';
 import { ConnectFirst } from '@/components/common/NeedsConnection';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
-import { Field, FieldError, UnitInput, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { FieldError, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
 import { QuietHoursCard } from '@/components/abandoned-carts/QuietHoursCard';
 import { FreeTextCard } from '@/components/abandoned-carts/FreeTextCard';
@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/money';
 import { RecoveryMessageBlock } from './RecoveryMessageBlock';
 import { RecoveryOptions } from './RecoveryOptions';
 import { StatusNote } from '@/components/data-table/status-note';
+import { WaitInput } from '@/components/common/WaitInput';
 
 /**
  * Abandoned carts settings: WhatsApp messages on/off, when a cart counts as abandoned, up to three
@@ -105,8 +106,8 @@ export const RecoveryMessagesCard: React.FC = () => {
           icon={Send}
           title="تشغيل رسائل الاسترجاع"
           description="هل تُرسل رسالة واتساب للعميل الذي ترك سلته؟ ومتى تُعتبر السلة متروكة؟"
-          value={saved.enabled ? `تعمل، بعد ${countWords(saved.abandonAfterMinutes, 'minute', true)}` : 'متوقفة'}
-          example={`عميل كتب رقمه ثم خرج دون إكمال الطلب: بعد ${countWords(draft.abandonAfterMinutes, 'minute', true)} تظهر سلته في الجدول${draft.enabled ? '، ويبدأ حساب مواعيد رسائلها' : ''}.`}
+          value={saved.enabled ? `تعمل، بعد ${waitWords(saved.abandonAfterMinutes, 'minute')}` : 'متوقفة'}
+          example={`عميل كتب رقمه ثم خرج دون إكمال الطلب: بعد ${waitWords(draft.abandonAfterMinutes, 'minute')} تظهر سلته في الجدول${draft.enabled ? '، ويبدأ حساب مواعيد رسائلها' : ''}.`}
           affects="كل السلات. تُسجل السلة في الجدول حتى لو كانت الرسائل متوقفة، وتتوقف الرسائل فور إكمال العميل طلبه."
           section={part('sending', ['enabled', 'abandonAfterMinutes'])}
           locked={locked}
@@ -117,14 +118,15 @@ export const RecoveryMessagesCard: React.FC = () => {
             label="إرسال الرسائل تلقائيًا"
             className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
           />
-          <Field
+          <WaitInput
             label="تُعتبر السلة متروكة بعد"
-            hint="من آخر نشاط للعميل بعد كتابة رقمه، من 5 دقائق إلى 24 ساعة (1440 دقيقة)."
+            hint="من آخر نشاط للعميل بعد كتابة رقمه، من 5 دقائق إلى يوم واحد."
             error={errors.abandonAfterMinutes}
-            className="max-w-sm"
-          >
-            <UnitInput integer unit="دقيقة" value={String(draft.abandonAfterMinutes)} onChange={(v) => set({ abandonAfterMinutes: Number(v) || 0 })} />
-          </Field>
+            value={draft.abandonAfterMinutes}
+            base="minute"
+            units={['minute', 'hour', 'day']}
+            onChange={(abandonAfterMinutes) => set({ abandonAfterMinutes })}
+          />
         </SettingsStep>
 
         <SettingsStep
@@ -133,7 +135,7 @@ export const RecoveryMessagesCard: React.FC = () => {
           title="الرسائل ومواعيدها"
           description="كم رسالة تُرسل؟ ومتى؟ وهل معها كود خصم؟"
           value={active ? `عدد الرسائل: ${active}` : 'لا توجد رسالة مفعّلة'}
-          example="الرسالة الأولى بعد 30 دقيقة بدون خصم، والثانية بعد يوم (1440 دقيقة) مع خصم 5%، والثالثة بعد يومين مع خصم 10%."
+          example="الرسالة الأولى بعد 30 دقيقة بدون خصم، والثانية بعد يوم مع خصم 5%، والثالثة بعد يومين مع خصم 10%."
           affects="ما يصل للعميل وتكلفته: كل رسالة تسويق يدفع المتجر مقابلها إلى Meta. النص ثابت ومعتمد من Meta."
           section={part('messages', ['messages'])}
           locked={locked}

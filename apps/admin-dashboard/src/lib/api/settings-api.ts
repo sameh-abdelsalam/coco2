@@ -9,14 +9,22 @@ import { settingsStore, type StoreSettings } from '@/lib/settings-store';
 
 type Sections = Pick<StoreSettings, 'store' | 'tracking' | 'confirmation' | 'orderFlow' | 'waMessages' | 'setup'>;
 
-const merge = (server: Partial<Sections>) =>
+/** The server leaves an unset hour of the day out, so the hour kept here goes before its answer is laid over (else a cleared hour comes back). */
+const noHours = <T extends object>(kept: T, answer: object | undefined, ...hours: (keyof T)[]): T =>
+  answer ? { ...kept, ...Object.fromEntries(hours.map((h) => [h, undefined])) } : kept;
+
+export const merge = (server: Partial<Sections>) =>
   settingsStore.update('default', (s) => ({
     ...s,
     store: { ...s.store, ...server.store },
     tracking: { ...s.tracking, ...server.tracking },
-    confirmation: { ...s.confirmation, ...server.confirmation },
+    confirmation: { ...noHours(s.confirmation, server.confirmation, 'replyAt', 'autoCancelAt'), ...server.confirmation },
     orderFlow: { ...s.orderFlow, ...server.orderFlow },
-    waMessages: { ...s.waMessages, ...server.waMessages, confirmReminder: { ...s.waMessages.confirmReminder, ...server.waMessages?.confirmReminder } },
+    waMessages: {
+      ...s.waMessages,
+      ...server.waMessages,
+      confirmReminder: { ...noHours(s.waMessages.confirmReminder, server.waMessages?.confirmReminder, 'at'), ...server.waMessages?.confirmReminder },
+    },
     setup: { ...s.setup, ...server.setup },
   }));
 

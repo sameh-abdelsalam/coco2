@@ -3,11 +3,9 @@ import { TriangleAlert } from 'lucide-react';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
-import { TRANSFER_IDS, isTransferId, phoneReady, phoneWarnings } from '@/lib/coco-pay';
-import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { TRANSFER_IDS, isTransferId, phoneWarnings, showsMethods, transferApps } from '@/lib/coco-pay';
 import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
-import { CocoPayIntro, CocoPayStartCard, UninstallCocoPay } from '@/components/payments/CocoPayStart';
-import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
+import { CocoPayIntro, CocoPayStartCard, PhonesLoading, UninstallCocoPay } from '@/components/payments/CocoPayStart';
 import { TransferLateCard } from '@/components/payments/TransferLateCard';
 import { SettingsSteps } from '@/components/common/SettingsSteps';
 
@@ -30,32 +28,28 @@ export const CocoPayWarnings: React.FC = () => {
   );
 };
 
-/** CoCo Pay's page: how to install it, then what is left to run it, the steps of each transfer channel, the late-transfer rules, then the phones that confirm transfers. */
+/** CoCo Pay's page: how to install it, then linking a phone and nothing else, then what is left to run it, a late transfer on either method, and the phones. Each method's own settings are on its own page. */
 export const CocoPaySettingsPage: React.FC = () => {
   const [apps] = useCollection(integrationsStore);
   const { loaded, devices } = usePayGateway();
-  const channels = TRANSFER_IDS.map((id) => apps.find((a) => a.id === id)).filter((a) => a?.installed) as typeof apps;
+  const channels = transferApps(apps);
 
   if (channels.length === 0) return <CocoPayIntro />;
+  if (!loaded) return <PhonesLoading />;
 
+  const linked = showsMethods(channels, devices);
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
       {/* An install cut half-way: one channel is still missing. */}
       {channels.length < TRANSFER_IDS.length && <CocoPayIntro />}
       <CocoPayStartCard channels={channels} />
-      <SettingsSteps first={`${channels[0].id}-accounts`} team>
-        {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
-        {loaded ? (
-          channels.map((app) => <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />)
-        ) : (
-          <div className="flex justify-center py-6">
-            <DotsSpinner />
-          </div>
-        )}
-        <TransferLateCard />
-      </SettingsSteps>
-      <CocoPayDevicesCard />
+      {(linked || devices.length > 0) && <CocoPayDevicesCard />}
+      {linked && (
+        <SettingsSteps first="late" team>
+          <TransferLateCard />
+        </SettingsSteps>
+      )}
       <UninstallCocoPay />
     </div>
   );

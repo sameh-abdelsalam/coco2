@@ -41,7 +41,7 @@ export function SettingsSteps({ first, team = false, children }: { first: string
 
 /**
  * One step: closed, its head says what is chosen now (`value`); open, it holds the question, an
- * example, what it affects, and its own save. An edit left unsaved shows on the closed head too.
+ * example, what it affects, and its own save. An edit left unsaved shows once: by the save when open, on the head when closed.
  */
 export function SettingsStep({
   id,
@@ -79,7 +79,7 @@ export function SettingsStep({
       description={description}
       open={open}
       onToggle={() => steps?.toggle(id)}
-      value={section?.dirty ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : value}
+      value={section?.dirty && !open ? <StatusNote tone="waiting" text="تعديلات لم تُحفظ بعد" /> : value}
     >
       <NeedsConnection ok={!locked}>{children}</NeedsConnection>
       <SettingFacts example={example} affects={affects} />

@@ -211,7 +211,7 @@ export const CollectionsManagementPage: React.FC = () => {
       />
 
       <div className={TABLE_CARD}>
-        <DataTable className="even-cols w-full text-center table-auto border-collapse">
+        <DataTable chosen={selection.count} className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[var(--c-brand-soft)] border-b border-[var(--c-line-strong)] text-[var(--c-text)] text-xs font-bold">
               <th className="py-3 px-1">
@@ -260,6 +260,7 @@ export const CollectionsManagementPage: React.FC = () => {
       <FloatingActionBar
         selectedCount={selection.count}
         onClearSelection={selection.clear}
+        onSelectPage={selection.selectPage}
         selectionActions={selectionActions}
         activeFilterCount={activeCount}
         onClearFilters={reset}

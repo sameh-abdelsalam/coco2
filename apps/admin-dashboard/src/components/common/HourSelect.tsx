@@ -6,7 +6,7 @@ export function hourLabel(h: number): string {
   return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }));
+export const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }));
 
 /** Picks an hour of the day from a list (quiet hours "from" and "to"), never typed. */
 export const HourSelect: React.FC<{ label: string; value: number; onChange: (h: number) => void }> = ({ label, value, onChange }) => (

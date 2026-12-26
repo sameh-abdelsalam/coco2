@@ -21,12 +21,11 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if r.Count <= 0 || r.AfterHours <= 0 || fs.WA.QuietOrDefault().Quiet(now.In(s.loc).Hour()) {
 		return nil
 	}
-	every := time.Duration(r.AfterHours * float64(time.Hour))
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
 		AND confirmation->>'state' = 'waiting_reply' AND confirmation->>'channel' = 'whatsapp'
 		AND COALESCE((confirmation->>'reminders')::int, 0) < $2
 		AND (CASE WHEN confirmation->>'sentAt' ~ '^[0-9]{4}-' THEN (confirmation->>'sentAt')::timestamptz END) <= $3`,
-		tid, min(r.Count, 2), now.Add(-every))
+		tid, min(r.Count, 2), now.Add(-shortestWait(r.AfterHours, r.At)))
 	if err != nil {
 		return err
 	}
@@ -50,14 +49,18 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if err != nil {
 			return err
 		}
-		if queued || now.Sub(start) < every*time.Duration(c.Reminders+1) {
+		due := start
+		for range c.Reminders + 1 {
+			due = waitEnds(due, r.AfterHours, r.At, st.loc)
+		}
+		if queued || now.Before(due) {
 			continue
 		}
-		hours := st.settings.ReplyHours
-		if a := st.settings.AutoCancelHours; a > 0 && a < hours {
-			hours = a
+		deadline := st.settings.replyEnds(start, st.loc)
+		if at, ok := st.settings.cancelEnds(start, st.loc); ok && at.Before(deadline) {
+			deadline = at
 		}
-		values := map[string]string{"deadline": waTime(start.Add(time.Duration(hours)*time.Hour), st.loc)}
+		values := map[string]string{"deadline": waTime(deadline, st.loc)}
 		key := "confirm_reminder"
 		if key, err = st.withCoupon(key, r.DiscountID, values); err != nil {
 			return err

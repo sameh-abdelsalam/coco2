@@ -78,6 +78,9 @@ export const ConfirmationSettings: React.FC<{
   const changeBtn =
     'motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control border border-[var(--c-line)] bg-[var(--c-surface)] text-sm font-bold text-[var(--c-text)] cursor-pointer';
 
+  /** What ends the wait for the customer's reply: the no-reply alert, and the automatic cancel when it is on. */
+  const { replyHours, replyAt, autoCancelHours, autoCancelAt } = was.confirmation;
+  const waitingEnds = [{ hours: replyHours ?? 6, at: replyAt }, ...(autoCancelHours > 0 ? [{ hours: autoCancelHours, at: autoCancelAt }] : [])];
   return (
     <div className="space-y-3">
       {way === 'official' && !inSetup && <NoMarkupBanner />}
@@ -135,7 +138,7 @@ export const ConfirmationSettings: React.FC<{
               section={section('messages', ['whatsappEnabled', 'autoSend'])}
             />
             <ConfirmationRulesCards c={c} was={was.confirmation} set={set} section={section} official={live === 'official'} />
-            {live === 'official' && <ConfirmReminderStep m={waMsgs} was={was.waMessages} set={setWa} section={waSection} />}
+            {live === 'official' && <ConfirmReminderStep m={waMsgs} was={was.waMessages} set={setWa} section={waSection} ends={waitingEnds} />}
           </SettingsSteps>
           {!inSetup && <MessageLogCard />}
           {live === 'quick' && <HowItWorksCard />}

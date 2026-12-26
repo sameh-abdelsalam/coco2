@@ -73,7 +73,9 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
               <th className="px-2 py-2.5 font-bold">الموظف</th>
-              <th className="px-2 py-2.5 font-bold">الإجراء</th>
+              <th data-title className="px-2 py-2.5 font-bold">
+                الإجراء
+              </th>
               <th className="px-2 py-2.5 font-bold">رقم السجل</th>
               <th className="px-2 py-2.5 font-bold">النتيجة</th>
               <th className="px-2 py-2.5 font-bold">المدير</th>

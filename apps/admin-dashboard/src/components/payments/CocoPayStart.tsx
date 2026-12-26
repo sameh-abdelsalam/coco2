@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { CheckCircle2, Circle, ListChecks, PlugZap, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Circle, ListChecks, PlugZap, Smartphone, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ConfirmDialog } from '@/components/data-table';
 import { installCocoPay, uninstallCocoPay } from '@/lib/api/integrations-api';
 import { reportFailure } from '@/lib/api/records';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
-import { startSteps } from '@/lib/coco-pay';
-import type { Integration } from '@/lib/integrations-store';
+import { COCO_PAY_ID, TRANSFER_IDS, showsMethods, startSteps, transferApps } from '@/lib/coco-pay';
+import { useCollection } from '@/lib/collection';
+import { integrationsStore, type Integration } from '@/lib/integrations-store';
 import { notify } from '@/lib/notify';
 
 /** Installs CoCo Pay: its settings open at once, and customers see nothing until it is turned on. */
@@ -17,7 +20,7 @@ export function InstallCocoPayButton() {
     void installCocoPay().then((error) => {
       setBusy(false);
       if (error) return reportFailure(error);
-      notify.success('تم تركيب CoCo Pay', { description: 'أكمل خطوات التشغيل من الإعدادات. لا تظهر الطريقة للعملاء قبل تفعيلها.' });
+      notify.success('تم تركيب CoCo Pay', { description: 'اربط هاتفك لتظهر فودافون كاش وانستا باي ضمن طرق الدفع.' });
     });
   };
   return (
@@ -44,23 +47,60 @@ export const CocoPayIntro = () => (
   </Card>
 );
 
+/** Until the store's phones are read: nothing is guessed about whether one is linked. */
+export function PhonesLoading() {
+  const { failed } = usePayGateway();
+  return (
+    <div className="flex justify-center py-6">
+      {failed ? <p className="text-xs text-rose-700">تعذّرت قراءة الهواتف المربوطة. أعد فتح الصفحة للمحاولة مرة أخرى.</p> : <DotsSpinner />}
+    </div>
+  );
+}
+
+/** CoCo Pay on the payments page: a feature under the methods, with only its next step (install, link a phone, its phones). */
+export function CocoPayFeatureCard() {
+  const [apps] = useCollection(integrationsStore);
+  const { loaded, devices } = usePayGateway();
+  const channels = transferApps(apps);
+  if (channels.length < TRANSFER_IDS.length) return <CocoPayIntro />;
+  const linked = showsMethods(channels, devices);
+  return (
+    <Card
+      icon={PlugZap}
+      title="CoCo Pay"
+      description={!loaded || linked ? 'يؤكد تحويلات فودافون كاش وانستا باي تلقائيًا من رسائل هاتفك.' : 'اربط هاتفك لتظهر فودافون كاش وانستا باي ضمن طرق الدفع.'}
+    >
+      <Link
+        to={`/payments/${COCO_PAY_ID}`}
+        className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-xs font-bold hover:bg-[var(--c-brand-hover)]"
+      >
+        <Smartphone className="w-4 h-4" />
+        {!loaded || linked ? 'الهواتف وحالة الربط' : 'ربط الهاتف'}
+      </Link>
+    </Card>
+  );
+}
+
 /** The steps from installing to the first confirmed transfer, each marked from the store's own state; gone once all are done. */
 export function CocoPayStartCard({ channels }: { channels: Integration[] }) {
   const { loaded, devices } = usePayGateway();
   if (!loaded) return null;
-  const steps = startSteps(channels, devices);
+  const linking = !showsMethods(channels, devices);
+  const steps = startSteps(channels, devices).filter((s) => !linking || s.id === 'phone' || s.id === 'app');
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
   const next = steps.find((s) => !s.done);
   return (
     <Card
       icon={ListChecks}
-      title="خطوات تشغيل CoCo Pay"
-      description="من التركيب إلى أول تحويل يتأكد تلقائيًا."
+      title={linking ? 'ربط هاتفك مع CoCo Pay' : 'خطوات تشغيل CoCo Pay'}
+      description={linking ? 'بعد ربط الهاتف تظهر فودافون كاش وانستا باي ضمن طرق الدفع.' : 'من التركيب إلى أول تحويل يتأكد تلقائيًا.'}
       aside={
-        <span className="text-xs font-medium text-[var(--c-brand)]">
-          اكتملت {done} من {steps.length} خطوات
-        </span>
+        !linking && (
+          <span className="text-xs font-medium text-[var(--c-brand)]">
+            اكتملت {done} من {steps.length} خطوات
+          </span>
+        )
       }
     >
       <ul className="space-y-3">

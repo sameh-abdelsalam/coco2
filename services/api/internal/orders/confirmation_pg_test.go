@@ -187,6 +187,32 @@ func TestAutoCancelUnconfirmed(t *testing.T) {
 	}
 }
 
+// «بعد يوم، الساعة 4 PM»: told and cancelled at the chosen hour, not at the hour the request arrived.
+func TestWaitsEndAtTheChosenHour(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	addProduct(t, s, tid, "قلم", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 24, "replyAt": 16, "autoCancelHours": 48, "autoCancelAt": 16}`)
+	o := newCodOrder(t, s, tid, "قلم", 1)
+	markOutboxSent(t, pool, tid)
+	first := waitEnds(time.Now(), 24, new(16), s.loc)
+	second := waitEnds(time.Now(), 48, new(16), s.loc)
+	for _, c := range []struct {
+		at   time.Time
+		want string
+	}{{first.Add(-time.Minute), "awaiting_confirmation"}, {first.Add(time.Minute), "action_needed"}, {second.Add(-time.Minute), "action_needed"}, {second.Add(time.Minute), "cancelled_auto"}} {
+		s.now = func() time.Time { return c.at }
+		if err := s.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.Get(ctx, tid, o.ID); got.StatusView != c.want {
+			t.Fatalf("at %s: %s, want %s", c.at.In(s.loc), got.StatusView, c.want)
+		}
+	}
+}
+
 // A cancelled order that is reopened starts its confirmation over: the message goes out again, it
 // shows "قيد التأكيد", the old send time no longer cancels it, and the customer's answer works.
 func TestReopenStartsConfirmationAgain(t *testing.T) {

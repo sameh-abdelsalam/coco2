@@ -62,7 +62,9 @@ export const MessageLogCard: React.FC = () => {
               <th className="px-2 py-2.5">وقت الطلب</th>
               <th className="px-2 py-2.5">العميل</th>
               <th className="px-2 py-2.5">الطلب</th>
-              <th className="px-2 py-2.5">نوع الرسالة</th>
+              <th data-title className="px-2 py-2.5">
+                نوع الرسالة
+              </th>
               <th className="px-2 py-2.5">الحالة</th>
               <th className="px-2 py-2.5">وقت الإرسال</th>
             </tr>

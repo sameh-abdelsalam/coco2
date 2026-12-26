@@ -1,9 +1,11 @@
-import { countWords } from '@/lib/count-words';
+import { remindedBefore, waitWords, type Wait } from '@/lib/wait-words';
 import React from 'react';
 import { BellRing } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
-import { Chips, Field, UnitInput } from '@/components/common/form';
+import { Chips } from '@/components/common/form';
+import { WaitInput } from '@/components/common/WaitInput';
+import { StatusNote } from '@/components/data-table/status-note';
 import { CouponSelect } from '@/components/common/CouponSelect';
 import { SettingsStep } from '@/components/common/SettingsSteps';
 import type { SectionOf } from '@/lib/section-save';
@@ -12,40 +14,59 @@ import type { WAMessages } from '@/lib/settings-store';
 const COUNTS = ['بدون تذكير', 'تذكير واحد', 'تذكيران'];
 
 /** Reminders of an unanswered confirmation request (the official way only; orders/reminders.go). */
-export const ConfirmReminderStep: React.FC<{ m: WAMessages; was: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> }> = ({
-  m,
-  was,
-  set,
-  section,
-}) => {
+export const ConfirmReminderStep: React.FC<{
+  m: WAMessages;
+  was: WAMessages;
+  set: (p: Partial<WAMessages>) => void;
+  section: SectionOf<WAMessages>;
+  ends: Wait[];
+}> = ({ m, was, set, section, ends }) => {
   const [error, setError] = React.useState('');
   const r = m.confirmReminder;
   const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
   const now = was.confirmReminder;
+  // The server reminds only while the order waits: not after the reply time, nor once it is cancelled.
+  const reached = (nth: number) => remindedBefore({ hours: r.afterHours, at: r.at }, nth, ends);
+  const note = !reached(1)
+    ? 'لن يُرسل هذا التذكير: ينتهي انتظار رد العميل قبل موعده.'
+    : r.count > 1 && !reached(2)
+      ? 'لن يُرسل التذكير الثاني: ينتهي انتظار رد العميل قبل موعده.'
+      : reached(r.count) < 24
+        ? 'قد لا يُرسل التذكير لبعض الطلبات: ينتهي انتظار رد العميل قبل موعده حسب ساعة وصول رسالة التأكيد.'
+        : '';
   return (
     <SettingsStep
       id="reminder"
       icon={BellRing}
       title="تذكير العميل بالتأكيد"
       description="هل تُرسل رسالة تذكير للعميل الذي لم يرد؟"
-      value={now.count ? `${COUNTS[now.count]}، بعد ${countWords(now.afterHours, 'hour', true)}` : COUNTS[0]}
+      value={now.count ? `${COUNTS[now.count]}، بعد ${waitWords(now.afterHours, 'hour', now.at)}` : COUNTS[0]}
       example={
         r.count > 0
-          ? `عميل وصلته رسالة التأكيد ولم يرد: يصله تذكير بعد ${countWords(r.afterHours, 'hour', true)}${r.count > 1 ? '، ثم تذكير ثانٍ بعد نفس المدة إذا بقي دون رد' : ''}.`
+          ? `عميل وصلته رسالة التأكيد ولم يرد: يصله تذكير بعد ${waitWords(r.afterHours, 'hour', r.at)}${r.count > 1 ? '، ثم تذكير ثانٍ بعد نفس المدة إذا بقي دون رد' : ''}.`
           : undefined
       }
       affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في إعدادات «السلات المتروكة»."
       section={section('reminder', ['confirmReminder'], () => {
-        const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى 48 ساعة.' : '';
+        const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى يومين.' : '';
         setError(bad);
         return !bad;
       })}
     >
       <Chips label="عدد التذكيرات" options={COUNTS.map((label, i) => ({ id: String(i), label }))} value={String(r.count)} onChange={(id) => setR({ count: Number(id) })} />
       <Collapse open={r.count > 0} innerClassName="space-y-3">
-        <Field label="يُرسل بعد طلب التأكيد بمدة" hint="من نصف ساعة إلى 48 ساعة، والتذكير الثاني بعد نفس المدة. اجعلها أقل من مهلة الرد." error={error} className="max-w-sm">
-          <UnitInput value={String(r.afterHours)} onChange={(v) => setR({ afterHours: Number(v) || 0 })} unit="ساعة" />
-        </Field>
+        <WaitInput
+          label="يُرسل التذكير بعد"
+          hint="من وصول رسالة التأكيد، من نصف ساعة إلى يومين. التذكير الثاني بعد الأول بنفس المدة."
+          error={error}
+          value={r.afterHours}
+          at={r.at}
+          base="hour"
+          units={['minute', 'hour', 'day']}
+          hourOfDay
+          onChange={(afterHours, at) => setR({ afterHours, at })}
+        />
+        {note && <StatusNote tone="waiting" text={`${note} اختر مدة أقصر، أو زد مدة الانتظار في «العميل الذي لم يرد».`} />}
         <Switch
           checked={r.showDeadline}
           onChange={(v) => setR({ showDeadline: v })}

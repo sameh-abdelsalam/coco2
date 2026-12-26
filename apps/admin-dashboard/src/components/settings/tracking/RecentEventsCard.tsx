@@ -1,9 +1,10 @@
 import { Collapse } from '@/components/ui/collapse';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Activity, CheckCircle2, ChevronDown, Clock, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
 import { cn } from 'cn';
 import type { AdPlatform } from '@/lib/settings-store';
 import { loadAdLog, retryFailed, useAdLog, useLiveAdLog } from '@/lib/api/ads-api';
+import { useOpenInView } from '@/hooks/use-open-in-view';
 import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
@@ -56,62 +57,73 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
       {events.length === 0 && !loaded && tried && <p className="text-xs text-rose-700">تعذّر تحميل السجل.</p>}
       {events.length === 0 && loaded && <p className="text-xs text-[var(--c-muted)]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
       <div className="rounded-container border border-[var(--c-line)] overflow-hidden divide-y divide-[var(--c-line)]">
-        {events.map((e) => {
-          const p = PLATFORMS.find((x) => x.key === e.platform);
-          const open = openEvent === e.id;
-          return (
-            <div key={e.id} className={cn(open && 'bg-rose-50/60')}>
-              <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
-                <span>{p?.icon}</span>
-                <span className="font-bold font-mono text-[var(--c-text)]" dir="ltr">
-                  {e.event}
-                </span>
-                <span className="font-mono text-[var(--c-text-2)]">{e.orderNumber ? <OrderLink orderNumber={e.orderNumber} /> : '-'}</span>
-                <span className="text-[var(--c-text-2)]">
-                  {cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
-                </span>
-                {e.status === 'pending' ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-amber-700">
-                    <Clock className="w-3.5 h-3.5" />
-                    {e.attempts > 0 ? `محاولة ${e.attempts + 1}` : 'في الانتظار'}
-                  </span>
-                ) : e.ok ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[var(--c-brand)]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    نجح
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setOpenEvent(open ? null : e.id)}
-                    aria-expanded={open}
-                    className="inline-flex items-center gap-1 font-bold text-rose-600 cursor-pointer"
-                  >
-                    <XCircle className="w-3.5 h-3.5" />
-                    فشل
-                    <ChevronDown className={cn('motion-micro w-3.5 h-3.5', open && 'rotate-180')} />
-                  </button>
-                )}
-              </div>
-              <Collapse open={!!(open && e.error)}>
-                <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
-                  <p>
-                    <span className="font-bold">تفاصيل الخطأ: </span>
-                    {e.error}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onFixPlatform(e.platform)}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-rose-700 text-white hover:bg-rose-800 font-bold cursor-pointer"
-                  >
-                    {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p?.name ?? 'المنصة'}`}
-                  </button>
-                </div>
-              </Collapse>
-            </div>
-          );
-        })}
+        {events.map((e) => (
+          <EventRow key={e.id} e={e} open={openEvent === e.id} onToggle={() => setOpenEvent(openEvent === e.id ? null : e.id)} onFixPlatform={onFixPlatform} />
+        ))}
       </div>
     </Card>
+  );
+}
+
+/** One event: on a phone its order and time go under its name. */
+function EventRow({
+  e,
+  open,
+  onToggle,
+  onFixPlatform,
+}: {
+  e: ReturnType<typeof useAdLog>['events'][number];
+  open: boolean;
+  onToggle: () => void;
+  onFixPlatform: (platform: AdPlatform) => void;
+}) {
+  const p = PLATFORMS.find((x) => x.key === e.platform);
+  const ref = useRef<HTMLDivElement>(null);
+  useOpenInView(open, ref);
+  return (
+    <div ref={ref} className={cn(open && 'bg-rose-50/60')}>
+      <div className="grid grid-cols-[2rem_1fr_auto] md:grid-cols-[2rem_1fr_1fr_1fr_auto] gap-x-3 gap-y-1 items-center px-3 py-2 text-xs">
+        <span>{p?.icon}</span>
+        <span className="font-bold font-mono text-[var(--c-text)]" dir="ltr">
+          {e.event}
+        </span>
+        <span className="max-md:order-1 max-md:col-start-2 font-mono text-[var(--c-text-2)]">{e.orderNumber ? <OrderLink orderNumber={e.orderNumber} /> : '-'}</span>
+        <span className="max-md:order-1 text-[var(--c-text-2)]">
+          {cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date(e.at))}
+        </span>
+        {e.status === 'pending' ? (
+          <span className="inline-flex items-center gap-1 font-bold text-amber-700">
+            <Clock className="w-3.5 h-3.5" />
+            {e.attempts > 0 ? `محاولة ${e.attempts + 1}` : 'في الانتظار'}
+          </span>
+        ) : e.ok ? (
+          <span className="inline-flex items-center gap-1 font-bold text-[var(--c-brand)]">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            نجح
+          </span>
+        ) : (
+          <button type="button" onClick={onToggle} aria-expanded={open} className="inline-flex items-center gap-1 font-bold text-rose-600 cursor-pointer">
+            <XCircle className="w-3.5 h-3.5" />
+            فشل
+            <ChevronDown className={cn('motion-micro w-3.5 h-3.5', open && 'rotate-180')} />
+          </button>
+        )}
+      </div>
+      <Collapse open={!!(open && e.error)}>
+        <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
+          <p>
+            <span className="font-bold">تفاصيل الخطأ: </span>
+            {e.error}
+          </p>
+          <button
+            type="button"
+            onClick={() => onFixPlatform(e.platform)}
+            className="motion-micro motion-press px-3 py-1.5 rounded-control bg-rose-700 text-white hover:bg-rose-800 font-bold cursor-pointer"
+          >
+            {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p?.name ?? 'المنصة'}`}
+          </button>
+        </div>
+      </Collapse>
+    </div>
   );
 }

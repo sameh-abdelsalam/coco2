@@ -1,12 +1,15 @@
-import { countWords } from '@/lib/count-words';
 import { Hourglass, PhoneCall } from 'lucide-react';
 import React from 'react';
 import type { SectionOf } from '@/lib/section-save';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import type { CallRule, StoreSettings } from '@/lib/settings-store';
-import { Chips, Field, UnitInput, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, type FieldErrors } from '@/components/common/form';
+import { WaitInput } from '@/components/common/WaitInput';
+import { Collapse } from '@/components/ui/collapse';
+import { Switch } from '@/components/ui/switch';
 import { SettingsStep } from '@/components/common/SettingsSteps';
 import { formatMoney } from '@/lib/money';
+import { waitWords } from '@/lib/wait-words';
 
 type Confirmation = StoreSettings['confirmation'];
 
@@ -15,18 +18,6 @@ const CALL_RULES: { id: CallRule; label: string }[] = [
   { id: 'call', label: 'مكالمة فقط' },
   { id: 'whatsapp', label: 'رسالة واتساب فقط' },
 ];
-
-const HOURS = [
-  { key: 'replyHours', byDefault: 6, min: 1, label: 'مهلة الرد', hint: 'من 1 إلى 720 ساعة. بعدها يظهر الطلب في «يحتاج إجراء».' },
-  { key: 'autoCancelHours', byDefault: 0, min: 0, label: 'إلغاء الطلب غير المؤكد بعد', hint: 'حتى 720 ساعة. اكتب 0 لعدم الإلغاء التلقائي.' },
-  {
-    key: 'sendResultHours',
-    byDefault: 6,
-    min: 0,
-    label: 'مهلة نتيجة إرسال الرسالة',
-    hint: 'حتى 720 ساعة. إذا لم تصل نتيجة الإرسال خلالها تُعد الرسالة فاشلة ويمكن إرسالها مرة أخرى.',
-  },
-] as const;
 
 /**
  * Two steps of the confirmation settings: a customer who does not reply, and the orders that need a
@@ -42,13 +33,20 @@ export const ConfirmationRulesCards: React.FC<{
   official?: boolean;
 }> = ({ c, was, set, section, official = false }) => {
   const [errors, setErrors] = React.useState<FieldErrors>({});
-  const hours = HOURS.filter((h) => !(official && h.key === 'sendResultHours'));
+  // The cancel time is empty for a moment while another is typed: its field stays open.
+  const [clearing, setClearing] = React.useState(false);
+  const cancels = c.autoCancelHours > 0 || clearing;
+  const replyHours = c.replyHours ?? 6;
   const validate = () => {
-    const bad = hours.filter((h) => !((c[h.key] ?? h.byDefault) >= h.min && (c[h.key] ?? h.byDefault) <= 720));
-    setErrors(Object.fromEntries(bad.map((h) => [h.key, `${h.label} من ${h.min} إلى 720 ساعة.`])));
-    return !bad.length;
+    const errs: FieldErrors = {};
+    if (!(replyHours >= 1 && replyHours <= 720)) errs.replyHours = 'المدة من ساعة واحدة إلى 30 يومًا.';
+    if (cancels && !(c.autoCancelHours >= 1 && c.autoCancelHours <= 720)) errs.autoCancelHours = 'المدة من ساعة واحدة إلى 30 يومًا.';
+    if (!official && (c.sendResultHours ?? 6) > 720) errs.sendResultHours = 'المدة 30 يومًا على الأكثر.';
+    setErrors(errs);
+    return !Object.keys(errs).length;
   };
   const callAbove = was.callAbove ?? 1000;
+  const reply = section('reply', ['replyHours', 'replyAt', 'autoCancelHours', 'autoCancelAt', ...(official ? [] : (['sendResultHours'] as const))], validate);
   return (
     <>
       <SettingsStep
@@ -56,28 +54,69 @@ export const ConfirmationRulesCards: React.FC<{
         icon={Hourglass}
         title="العميل الذي لم يرد"
         description="ماذا يحدث للطلب إذا لم يؤكده العميل؟"
-        value={
-          was.autoCancelHours
-            ? `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، وإلغاء بعد ${countWords(was.autoCancelHours, 'hour', true)}`
-            : `تنبيه بعد ${countWords(was.replyHours ?? 6, 'hour', true)}، بدون إلغاء`
-        }
-        example={`عميل وصلته رسالة التأكيد ولم يرد: بعد ${countWords(c.replyHours ?? 6, 'hour', true)} يظهر طلبه في «يحتاج إجراء»، ${
-          c.autoCancelHours ? `وبعد ${countWords(c.autoCancelHours, 'hour', true)} يُلغى الطلب إذا بقي دون تأكيد` : 'ويبقى الطلب كما هو ولا يُلغى تلقائيًا'
+        value={`تنبيه بعد ${waitWords(was.replyHours ?? 6, 'hour', was.replyAt)}، ${
+          was.autoCancelHours ? `وإلغاء بعد ${waitWords(was.autoCancelHours, 'hour', was.autoCancelAt)}` : 'بدون إلغاء'
+        }`}
+        example={`عميل وصلته رسالة التأكيد ولم يرد: بعد ${waitWords(replyHours, 'hour', c.replyAt)} يظهر طلبه في «يحتاج إجراء»، ${
+          c.autoCancelHours ? `وبعد ${waitWords(c.autoCancelHours, 'hour', c.autoCancelAt)} من وصول الرسالة يُلغى الطلب إذا بقي دون تأكيد` : 'ويبقى الطلب كما هو ولا يُلغى تلقائيًا'
         }.`}
         affects="الطلبات التي تنتظر رد العميل فقط. الطلب المؤكد لا يُلغى."
-        section={section(
-          'reply',
-          hours.map((h) => h.key),
-          validate,
-        )}
+        section={{
+          ...reply,
+          onCancel: () => {
+            setClearing(false);
+            reply.onCancel();
+          },
+        }}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          {hours.map((h) => (
-            <Field key={h.key} label={h.label} hint={h.hint} error={errors[h.key]}>
-              <UnitInput integer unit="ساعة" value={String(c[h.key] ?? h.byDefault)} onChange={(v) => set({ [h.key]: Number(v) || 0 })} />
-            </Field>
-          ))}
-        </div>
+        <WaitInput
+          label="تنبيه بأن العميل لم يرد، بعد"
+          hint="يبدأ الحساب من وصول رسالة التأكيد إلى العميل. بعدها يظهر الطلب في «يحتاج إجراء»."
+          error={errors.replyHours}
+          value={replyHours}
+          at={c.replyAt}
+          base="hour"
+          units={['hour', 'day']}
+          hourOfDay
+          onChange={(v, at) => set({ replyHours: v, replyAt: at })}
+        />
+        <Switch
+          checked={cancels}
+          onChange={(on) => {
+            setClearing(false);
+            set({ autoCancelHours: on ? was.autoCancelHours || 48 : 0, autoCancelAt: on ? was.autoCancelAt : undefined });
+          }}
+          label="إلغاء الطلب تلقائيًا إذا بقي دون تأكيد"
+          description="عند الإيقاف يبقى الطلب حتى يُؤكَّد أو يُلغى من صفحته."
+          className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
+        />
+        <Collapse open={cancels}>
+          <WaitInput
+            label="يُلغى الطلب بعد"
+            hint="يبدأ الحساب من وصول رسالة التأكيد أيضًا، وليس من ظهور التنبيه."
+            error={errors.autoCancelHours}
+            value={c.autoCancelHours}
+            at={c.autoCancelAt}
+            base="hour"
+            units={['hour', 'day']}
+            hourOfDay
+            onChange={(v, at) => {
+              setClearing(v === 0);
+              set({ autoCancelHours: v, autoCancelAt: at });
+            }}
+          />
+        </Collapse>
+        {!official && (
+          <WaitInput
+            label="تُعد الرسالة فاشلة بعد"
+            hint="إذا لم تصل نتيجة إرسالها خلال هذه المدة، ويمكن إرسالها مرة أخرى."
+            error={errors.sendResultHours}
+            value={c.sendResultHours ?? 6}
+            base="hour"
+            units={['hour', 'day']}
+            onChange={(v) => set({ sendResultHours: v })}
+          />
+        )}
       </SettingsStep>
 
       <SettingsStep
