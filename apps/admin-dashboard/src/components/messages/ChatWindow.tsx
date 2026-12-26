@@ -11,6 +11,7 @@ import type { OrderFromChat } from '@/components/orders/use-order-customer';
 import { usePresence } from '@/hooks/use-presence';
 import { fetchThread, markRead, type Conversation } from '@/lib/api/inbox-api';
 import { useLastSeen } from '@/lib/last-seen';
+import { observeSize } from '@/lib/observe-size';
 import { cairoFormat } from '@/lib/order-dates';
 
 const dayFmt = cairoFormat({ day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -33,18 +34,14 @@ export function ChatWindow({ conversation, onClose }: { conversation: Conversati
   };
   return (
     <ModalOverlay onClose={onClose}>
-      <div
-        data-state={presence.state}
-        onClick={onClose}
-        className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-2 md:p-4 z-[100] backdrop-blur-sm"
-      >
+      <div data-state={presence.state} onClick={onClose} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center md:p-4 z-[100] backdrop-blur-sm">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="chat-title"
           data-state={presence.state}
           onClick={(e) => e.stopPropagation()}
-          className="motion-dialog flex flex-col w-full max-w-2xl h-[calc(100dvh-1rem)] max-md:!max-h-none md:h-[min(46rem,calc(100dvh-2rem))] bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl overflow-hidden"
+          className="motion-dialog flex flex-col w-full md:max-w-2xl h-dvh max-md:!max-h-none max-md:!max-w-none md:h-[min(46rem,calc(100dvh-2rem))] bg-[var(--c-surface)] md:rounded-surface md:border border-[var(--c-line)] shadow-2xl overflow-hidden"
         >
           <div className="shrink-0 px-3 py-2.5 border-b border-[var(--c-line)] flex items-center gap-2.5 bg-[var(--c-brand-soft)]">
             <span className="w-9 h-9 shrink-0 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line)] flex items-center justify-center">
@@ -107,6 +104,8 @@ const Chat: React.FC<{ conversation: Conversation }> = ({ conversation: c }) => 
     if (el && atEnd.current) el.scrollTop = el.scrollHeight;
   };
   useEffect(toEnd, [thread.data]);
+  // The room for messages shrinks when a phone's keyboard opens or the text box grows.
+  useEffect(() => (box.current ? observeSize(box.current, toEnd) : undefined), []);
 
   let day = '';
   return (
