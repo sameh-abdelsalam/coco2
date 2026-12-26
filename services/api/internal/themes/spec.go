@@ -160,6 +160,8 @@ var formStyle = []Field{
 	{Name: "--coco-soft", Type: "color", Doc: "خلفية خفيفة للأزرار الصغيرة (أبيض 5%)."},
 	{Name: "--coco-soft-2", Type: "color", Doc: "خلفية أوضح وعند المرور (أبيض 10%)."},
 	{Name: "--coco-soft-3", Type: "color", Doc: "أوضح خلفية عند المرور (أبيض 20%)."},
+	{Name: "--coco-danger", Type: "color", Doc: "الأخطاء وشارة الخصم (#ff6467)."},
+	{Name: "--coco-warn", Type: "color", Doc: "التنبيهات (#ffd230)."},
 	{Name: "--coco-radius", Type: "length", Doc: "زاوية الصناديق والأزرار والحقول (0.75rem)."},
 }
 
@@ -176,7 +178,7 @@ var Contract = Spec{
 		{ID: "category", Doc: "مطلوب. صفحة القسم.", Uses: "category, products, pagination"},
 		{ID: "products", Doc: "كل المنتجات (/products).", Uses: "products, categories, pagination"},
 		{ID: "search", Doc: "نتائج البحث (/search?q=).", Uses: "results, search_query, pagination"},
-		{ID: "cart", Doc: "مطلوب. السلة: ضع <div data-coco-cart></div> حيث تظهر سلة المنصة.", Uses: "أي معرّف"},
+		{ID: "cart", Doc: "مطلوب. السلة: ضع <div data-coco-cart></div> حيث تظهر سلة المنصة، وفيها عنوانها وخطواتها فلا تكرر العنوان.", Uses: "أي معرّف"},
 		{ID: "checkout", Doc: "مطلوب. إتمام الطلب: ضع <div data-coco-checkout></div>.", Uses: "أي معرّف"},
 		{ID: "track", Doc: "مطلوب. تتبع الطلب: ضع <div data-coco-track></div>.", Uses: "أي معرّف"},
 		{ID: "not_found", Doc: "صفحة غير موجودة.", Uses: "أي معرّف"},

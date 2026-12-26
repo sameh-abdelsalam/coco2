@@ -29,6 +29,8 @@
   --coco-soft: rgb(255 255 255 / 0.05);
   --coco-soft-2: rgb(255 255 255 / 0.1);
   --coco-soft-3: rgb(255 255 255 / 0.2);
+  --coco-danger: #ff6467;
+  --coco-warn: #ffd230;
   --coco-radius: 7px;
 }
 
@@ -262,4 +264,11 @@ h4,
 h5,
 h6 {
   font-feature-settings: 'ss01';
+}
+
+/* Inside a full theme the page around the platform's blocks is the theme's own: no space kept for the
+   built-in floating header. :where, so any rule of the theme wins. */
+:where(.coco-theme :is([data-coco-part='cart'], [data-coco-part='checkout'], [data-coco-part='track']) > div) {
+  padding-block: 1rem;
+  min-height: 0;
 }

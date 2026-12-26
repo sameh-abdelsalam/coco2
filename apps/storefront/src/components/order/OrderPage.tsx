@@ -99,22 +99,22 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const payUrl = order?.payUrl || placed?.result.payUrl;
 
   return (
-    <div dir="rtl" className="w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-[800px] mx-auto text-white">
-      <div className="bg-[#171719]/90 backdrop-blur-md border border-white/[0.08] p-6 sm:p-10 rounded-3xl shadow-2xl text-center">
-        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#d8f946]/10 border-2 border-[#d8f946] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-[#d8f946]/20">
+    <div dir="rtl" className="w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-[800px] mx-auto text-(--coco-text)">
+      <div className="bg-(--coco-surface) border border-(--coco-line) p-6 sm:p-10 rounded-3xl shadow-2xl text-center">
+        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-(--coco-accent)/10 border-2 border-(--coco-accent) flex items-center justify-center mx-auto mb-6 shadow-xl shadow-(color:--coco-accent)/20">
           {pendingTransfer ? (
-            <Smartphone className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
+            <Smartphone className="w-10 h-10 sm:w-12 sm:h-12 text-(--coco-accent)" />
           ) : placed || order ? (
-            <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
+            <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-(--coco-accent)" />
           ) : (
-            <PackageSearch className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
+            <PackageSearch className="w-10 h-10 sm:w-12 sm:h-12 text-(--coco-accent)" />
           )}
         </div>
 
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-(--coco-text) tracking-tight mb-2">
           {pendingTransfer ? 'باقي خطوة واحدة لتأكيد طلبك' : placed ? 'تم استلام طلبك بنجاح!' : 'متابعة الطلب'}
         </h1>
-        <p className="text-xs sm:text-sm text-neutral-400 mb-6">
+        <p className="text-xs sm:text-sm text-(--coco-muted) mb-6">
           {pendingTransfer
             ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
             : placed
@@ -123,18 +123,18 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
         </p>
 
         {displayNumber && (
-          <div className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#131314] border border-[#d8f946]/30 mb-8">
-            <span className="text-xs text-neutral-400 font-semibold">رقم الطلب:</span>
-            <span className="text-base sm:text-lg font-extrabold text-[#d8f946] tracking-wider" dir="ltr">
+          <div className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-(--coco-surface-2) border border-(--coco-accent)/30 mb-8">
+            <span className="text-xs text-(--coco-muted) font-semibold">رقم الطلب:</span>
+            <span className="text-base sm:text-lg font-extrabold text-(--coco-accent) tracking-wider" dir="ltr">
               {displayNumber}
             </span>
             <button
               onClick={copyNumber}
-              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white transition-colors cursor-pointer mr-1"
+              className="p-1.5 rounded-lg bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text-2) hover:text-(--coco-text) transition-colors cursor-pointer mr-1"
               title="نسخ رقم الطلب"
               aria-label="نسخ رقم الطلب"
             >
-              {copied ? <Check className="w-4 h-4 text-[#d8f946]" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-4 h-4 text-(--coco-accent)" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
         )}
@@ -150,7 +150,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 aria-label="رقم الطلب"
                 autoComplete="off"
                 dir="ltr"
-                className="px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
+                className="px-3 py-2.5 rounded-xl bg-(--coco-surface-2) border border-(--coco-line) text-(--coco-text) text-xs sm:text-sm placeholder:text-(--coco-faint) focus:outline-none focus:border-(--coco-accent)"
               />
             )}
             <input
@@ -162,44 +162,44 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
               autoComplete="tel"
               inputMode="tel"
               dir="ltr"
-              className={`px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] ${orderNumber ? 'sm:col-span-2' : ''}`}
+              className={`px-3 py-2.5 rounded-xl bg-(--coco-surface-2) border border-(--coco-line) text-(--coco-text) text-xs sm:text-sm placeholder:text-(--coco-faint) focus:outline-none focus:border-(--coco-accent) ${orderNumber ? 'sm:col-span-2' : ''}`}
             />
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-bold text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl bg-(--coco-accent) hover:bg-(--coco-accent-hover) text-(--coco-accent-ink) font-bold text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               عرض الطلب
             </button>
           </form>
         )}
 
-        {error && <p className="text-xs text-red-400 mb-4">{error}</p>}
+        {error && <p className="text-xs text-(--coco-danger) mb-4">{error}</p>}
 
         {loading ? (
-          <div className="py-8 text-center text-sm text-neutral-400">جاري تحميل تفاصيل الطلب...</div>
+          <div className="py-8 text-center text-sm text-(--coco-muted)">جاري تحميل تفاصيل الطلب...</div>
         ) : order ? (
           <div className="space-y-6 text-right">
             {(transferState === 'awaiting' || transferState === 'failed') && (
-              <div className="p-5 rounded-2xl bg-[#131314] border border-[#d8f946]/30 space-y-3 text-right">
-                <h3 className="text-sm font-bold text-white">{transferState === 'failed' ? 'انتهت مهلة التحويل' : 'الطلب في انتظار التحويل'}</h3>
-                <p className="text-xs text-neutral-400">المبلغ المطلوب: {formatEGP(transferAmount)}. صفحة الدفع تعرض الأرقام وتتأكد من التحويل تلقائيًا.</p>
+              <div className="p-5 rounded-2xl bg-(--coco-surface-2) border border-(--coco-accent)/30 space-y-3 text-right">
+                <h3 className="text-sm font-bold text-(--coco-text)">{transferState === 'failed' ? 'انتهت مهلة التحويل' : 'الطلب في انتظار التحويل'}</h3>
+                <p className="text-xs text-(--coco-muted)">المبلغ المطلوب: {formatEGP(transferAmount)}. صفحة الدفع تعرض الأرقام وتتأكد من التحويل تلقائيًا.</p>
                 {safePayUrl(payUrl) ? (
-                  <a href={safePayUrl(payUrl)} className="block w-full text-center py-3 rounded-xl bg-[#d8f946] text-black text-sm font-extrabold">
+                  <a href={safePayUrl(payUrl)} className="block w-full text-center py-3 rounded-xl bg-(--coco-accent) text-(--coco-accent-ink) text-sm font-extrabold">
                     ادفع الآن
                   </a>
                 ) : (
-                  <p className="text-xs text-neutral-400">اكتب رقم هاتفك مع رقم الطلب لتظهر صفحة الدفع.</p>
+                  <p className="text-xs text-(--coco-muted)">اكتب رقم هاتفك مع رقم الطلب لتظهر صفحة الدفع.</p>
                 )}
               </div>
             )}
 
             {transferState === 'checking' && (
-              <div className="p-5 rounded-2xl bg-[#131314] border border-[#d8f946]/30 flex items-center gap-3 text-right">
-                <Loader2 className="w-6 h-6 text-[#d8f946] animate-spin shrink-0" />
+              <div className="p-5 rounded-2xl bg-(--coco-surface-2) border border-(--coco-accent)/30 flex items-center gap-3 text-right">
+                <Loader2 className="w-6 h-6 text-(--coco-accent) animate-spin shrink-0" />
                 <div>
-                  <h3 className="text-sm font-bold text-white">جاري مراجعة التحويل</h3>
-                  <p className="text-xs text-neutral-400 mt-0.5">تأكد أنك حوّلت المبلغ ({formatEGP(transferAmount)}). ستتحدث الحالة هنا تلقائيًا.</p>
+                  <h3 className="text-sm font-bold text-(--coco-text)">جاري مراجعة التحويل</h3>
+                  <p className="text-xs text-(--coco-muted) mt-0.5">تأكد أنك حوّلت المبلغ ({formatEGP(transferAmount)}). ستتحدث الحالة هنا تلقائيًا.</p>
                 </div>
               </div>
             )}
@@ -208,39 +208,39 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
               <div className="p-5 rounded-2xl bg-green-500/10 border border-green-500/30 flex items-center gap-3 text-right">
                 <CheckCircle2 className="w-6 h-6 text-green-400 shrink-0" />
                 <div>
-                  <h3 className="text-sm font-bold text-white">تم تأكيد الدفع</h3>
-                  <p className="text-xs text-neutral-400 mt-0.5">وصل تحويلك.</p>
+                  <h3 className="text-sm font-bold text-(--coco-text)">تم تأكيد الدفع</h3>
+                  <p className="text-xs text-(--coco-muted) mt-0.5">وصل تحويلك.</p>
                 </div>
               </div>
             )}
 
-            <div className="p-5 rounded-2xl bg-[#131314] border border-white/5 space-y-3">
-              <h3 className="text-sm font-bold text-[#d8f946] border-b border-white/5 pb-2 flex items-center gap-2">
+            <div className="p-5 rounded-2xl bg-(--coco-surface-2) border border-(--coco-line-soft) space-y-3">
+              <h3 className="text-sm font-bold text-(--coco-accent) border-b border-(--coco-line-soft) pb-2 flex items-center gap-2">
                 <Truck className="w-4 h-4" />
                 <span>حالة الطلب والدفع:</span>
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-neutral-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-(--coco-text-2)">
                 <div>
-                  الحالة: <span className="font-semibold text-white">{order.statusLabel}</span>
+                  الحالة: <span className="font-semibold text-(--coco-text)">{order.statusLabel}</span>
                 </div>
                 <div>
-                  تاريخ الطلب: <span className="font-semibold text-white">{showOrderDate(order.date)}</span>
+                  تاريخ الطلب: <span className="font-semibold text-(--coco-text)">{showOrderDate(order.date)}</span>
                 </div>
                 <div>
-                  طريقة الدفع: <span className="font-semibold text-white">{order.payment}</span>
+                  طريقة الدفع: <span className="font-semibold text-(--coco-text)">{order.payment}</span>
                 </div>
                 <div>
-                  الإجمالي النهائي: <span className="font-extrabold text-[#d8f946]">{formatEGP(order.total)}</span>
+                  الإجمالي النهائي: <span className="font-extrabold text-(--coco-accent)">{formatEGP(order.total)}</span>
                 </div>
                 {!!order.payOnDelivery && (
                   <div>
-                    المتبقي عند الاستلام: <span className="font-semibold text-white">{formatEGP(order.payOnDelivery)}</span>
+                    المتبقي عند الاستلام: <span className="font-semibold text-(--coco-text)">{formatEGP(order.payOnDelivery)}</span>
                   </div>
                 )}
                 {order.trackingNumber && (
                   <div>
                     رقم الشحنة:{' '}
-                    <span className="font-semibold text-white" dir="ltr">
+                    <span className="font-semibold text-(--coco-text)" dir="ltr">
                       {order.trackingNumber}
                     </span>
                   </div>
@@ -249,22 +249,22 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
             </div>
 
             {order.items.length > 0 && (
-              <div className="p-5 rounded-2xl bg-[#131314] border border-white/5 space-y-3">
-                <h3 className="text-sm font-bold text-[#d8f946] border-b border-white/5 pb-2 flex items-center gap-2">
+              <div className="p-5 rounded-2xl bg-(--coco-surface-2) border border-(--coco-line-soft) space-y-3">
+                <h3 className="text-sm font-bold text-(--coco-accent) border-b border-(--coco-line-soft) pb-2 flex items-center gap-2">
                   <ShoppingBag className="w-4 h-4" />
                   <span>المنتجات المطلوبة:</span>
                 </h3>
                 <div className="space-y-2.5">
                   {order.items.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs sm:text-sm">
+                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-(--coco-soft) border border-(--coco-line-soft) text-xs sm:text-sm">
                       <div className="flex items-center gap-3">
-                        {item.image && <img src={thumb(item.image)} alt="" loading="lazy" decoding="async" className="w-10 h-12 object-cover rounded-lg bg-neutral-900" />}
+                        {item.image && <img src={thumb(item.image)} alt="" loading="lazy" decoding="async" className="w-10 h-12 object-cover rounded-lg bg-(--coco-soft-2)" />}
                         <div>
-                          <div className="font-bold text-white">{item.name}</div>
-                          {item.variant && <div className="text-[11px] text-neutral-400">الاختيار: {item.variant}</div>}
+                          <div className="font-bold text-(--coco-text)">{item.name}</div>
+                          {item.variant && <div className="text-[11px] text-(--coco-muted)">الاختيار: {item.variant}</div>}
                         </div>
                       </div>
-                      <div className="text-left font-semibold text-neutral-200">
+                      <div className="text-left font-semibold text-(--coco-text-2)">
                         {item.quantity} × {formatEGP(item.unitPrice)}
                       </div>
                     </div>
@@ -275,16 +275,16 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
           </div>
         ) : null}
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 pt-6 border-t border-white/[0.08]">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 pt-6 border-t border-(--coco-line)">
           <button
             onClick={onNavigateProducts}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-sm transition-all shadow-xl shadow-[#d8f946]/20 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-(--coco-accent) hover:bg-(--coco-accent-hover) text-(--coco-accent-ink) font-extrabold text-sm transition-all shadow-xl shadow-(color:--coco-accent)/20 cursor-pointer"
           >
             متابعة التسوق
           </button>
           <button
             onClick={onNavigateHome}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-sm transition-all border border-white/10 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-(--coco-soft) hover:bg-(--coco-soft-2) text-(--coco-text) font-bold text-sm transition-all border border-(--coco-line) cursor-pointer"
           >
             العودة للرئيسية
           </button>

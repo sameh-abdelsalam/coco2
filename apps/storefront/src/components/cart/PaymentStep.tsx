@@ -106,7 +106,7 @@ const Coupon: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
         </button>
       </div>
       {problem && (
-        <p role="alert" className="text-xs text-red-400 mt-1.5">
+        <p role="alert" className="text-xs text-(--coco-danger) mt-1.5">
           {problem}
         </p>
       )}
@@ -165,7 +165,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
       <OrderSummary cart={cart} />
 
       {problem && (
-        <div role="alert" className="p-4 rounded-(--coco-radius) bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium flex items-center gap-2.5">
+        <div role="alert" className="p-4 rounded-(--coco-radius) bg-red-500/10 border border-red-500/30 text-(--coco-danger) text-sm font-medium flex items-center gap-2.5">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{problem}</span>
         </div>
