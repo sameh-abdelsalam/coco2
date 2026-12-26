@@ -17,6 +17,8 @@ type Cache[V any] struct {
 	epoch  uint64
 	flight singleflight.Group
 	Now    func() time.Time
+	// Life, when set, is how long one value is kept, at most the cache's ttl.
+	Life func(V) time.Duration
 }
 
 type item[V any] struct {
@@ -28,13 +30,20 @@ func New[V any](ttl time.Duration) *Cache[V] {
 	return &Cache[V]{ttl: ttl, items: map[string]item[V]{}, Now: time.Now}
 }
 
+func (c *Cache[V]) life(v V) time.Duration {
+	if c.Life == nil {
+		return c.ttl
+	}
+	return min(c.Life(v), c.ttl)
+}
+
 // Get returns the kept value, or loads it (once for everyone waiting) and keeps it. An error is
 // never kept.
 func (c *Cache[V]) Get(key string, load func() (V, error)) (V, error) {
 	c.mu.Lock()
 	it, ok := c.items[key]
 	c.mu.Unlock()
-	if ok && c.Now().Sub(it.at) < c.ttl {
+	if ok && c.Now().Sub(it.at) < c.life(it.value) {
 		return it.value, nil
 	}
 	c.mu.Lock()

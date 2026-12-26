@@ -23,11 +23,23 @@ func TestAlike(t *testing.T) {
 	}
 }
 
-// A small rush is looked at every second; a big one, which nothing turns quickly, less often.
-func TestKeepWave(t *testing.T) {
-	for n, want := range map[int]time.Duration{30: time.Second, 300: time.Second, 1500: 5 * time.Second, 9000: 10 * time.Second} {
-		if got := keepWave(n); got != want {
-			t.Errorf("%d orders: %v, want %v", n, got, want)
+// An answer near turning into a wave is asked again in a second; one far from it, later.
+func TestWaveAnswerLife(t *testing.T) {
+	for name, c := range map[string]struct {
+		n, devices, places, fast int
+		want                     time.Duration
+	}{
+		"small rush":           {60, 60, 60, 0, time.Second},
+		"big, varied":          {3000, 3000, 3000, 0, 10 * time.Second},
+		"big, near fast limit": {3000, 3000, 3000, 960, time.Second},
+		"big, near one device": {3000, 1510, 3000, 0, time.Second},
+		"big, few addresses":   {3000, 3000, 2010, 0, time.Second},
+	} {
+		if got := (waveAnswer{room: room(c.n, c.devices, c.places, c.fast)}).life(); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
+	}
+	if got := (waveAnswer{is: true}).life(); got != time.Second {
+		t.Errorf("a wave: %v", got)
 	}
 }
