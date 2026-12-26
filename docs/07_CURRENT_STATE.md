@@ -47,8 +47,8 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - A store reads its whole product list when it opens: fine for hundreds of products, slow for many thousands.
 - One server: a dead machine means a restore (`12_TROUBLESHOOTING.md` section 5).
 - An order line whose product is not in the catalog (typed or imported) holds no stock, without a warning.
-- The filled Excel template was never uploaded on staging (choosing a file needs the owner at the computer); CI tests
-  cover reading it. The link way read 26 real stores.
+- Importing products was tried on staging with filled Excel files (2026-12-26: right, wrong and foreign files) and the
+  link way read 26 real stores; never with a merchant's own filled file.
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.

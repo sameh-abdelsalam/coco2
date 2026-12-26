@@ -182,7 +182,9 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       try {
         sheet = await load();
       } catch (e) {
-        return void notify.error('تعذّر قراءة الملف', { description: e instanceof Error ? e.message : 'تأكد أن الملف CSV أو Excel (xlsx).' });
+        // The Excel library's own errors are in English.
+        const said = e instanceof Error && /[\u0600-\u06ff]/.test(e.message) ? e.message : 'تأكد أن الملف سليم، ومن نوع Excel (xlsx) أو CSV.';
+        return void notify.error('تعذّر قراءة الملف', { description: said });
       }
       if (spec.ownTemplate) return openOwn(name, sheet);
       if (!sheet.records.length) return void notify.error('الملف فارغ');

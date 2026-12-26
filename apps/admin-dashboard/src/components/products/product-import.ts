@@ -77,6 +77,8 @@ export function readProducts(records: Record<string, string>[]): ImportRow<Impor
     const priceOf = (l: (typeof lines)[number]): PriceDraft => ({ price: num(l, 'price'), compareAt: num(l, 'compareAt'), cost: num(l, 'cost'), stock: num(l, 'stock', true) });
 
     const hasVariants = lines.some((l) => l.at('variant') || l.at('subVariant'));
+    const nameless = lines.find((l) => !l.at('name'));
+    if (!hasVariants && nameless) return fail(`سطر ${nameless.line} بلا اسم منتج ولا متغير.`);
     if (!hasVariants && lines.length > 1) return fail(`المنتج مكرر في سطر ${lines[1].line} بدون متغير.`);
     const mains: MainVariantDraft[] = [];
     if (hasVariants) {
