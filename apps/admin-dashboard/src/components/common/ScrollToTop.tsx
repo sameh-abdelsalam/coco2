@@ -10,8 +10,9 @@ export function ScrollToTop() {
   const { pathname, search, hash, state } = useLocation();
 
   useEffect(() => {
-    // A top tab (PageTabs) switches part of the same page: the page stays where it is.
-    if ((state as { tab?: boolean } | null)?.tab) return;
+    // A top tab (PageTabs) switches part of the same page: the page stays where it is. A step (STEP_MOVE) starts at its top.
+    const move = state as { tab?: boolean; top?: boolean } | null;
+    if (move?.tab && !move.top) return;
     // If there is an intentional hash anchor, scroll to that anchor if it exists
     if (hash) {
       // A malformed escape in the address must not crash navigation.

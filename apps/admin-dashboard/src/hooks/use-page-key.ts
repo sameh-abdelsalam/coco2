@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
+/** A move between the steps of one page (SideTabs): the page keeps its place, only the step swaps, from its top. */
+export const STEP_MOVE = { state: { tab: true, top: true } } as const;
+
 /**
  * The key of the page frame: a new address opens the page fresh (a list reads its search and status
  * once, on opening), except a move inside the same page (`state.tab`: PageTabs, an opened chat), which

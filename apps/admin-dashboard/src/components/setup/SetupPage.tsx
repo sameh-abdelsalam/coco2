@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Boxes, CheckCircle2, CreditCard, MessageSquareCheck, Palette, PlugZap, ShieldAlert, ShoppingCart, Store, Truck, UsersRound, type LucideIcon } from 'lucide-react';
 import { SideTabs } from '@/components/common/SideTabs';
 import { StatusNote } from '@/components/data-table/status-note';
 import { Card } from '@/components/ui/card';
+import { STEP_MOVE } from '@/hooks/use-page-key';
 import { saveSetup } from '@/lib/api/settings-api';
 import { notify } from '@/lib/notify';
 import { NEEDED, SETUP_STEPS, type SetupStep } from '@/lib/setup';
@@ -60,7 +61,7 @@ export function SetupPage({ step }: { step?: string }) {
     notify.warning('توجد تعديلات لم تُحفظ', { description: 'اضغط «حفظ» في الجزء المفتوح أو «إلغاء»، ثم انتقل.' });
     return false;
   };
-  const go = (to: SetupStep) => void navigate(`/setup/${to}`);
+  const go = (to: SetupStep) => startTransition(() => void navigate(`/setup/${to}`, STEP_MOVE));
   const next = async () => {
     if (!mayLeave()) return;
     if (!state.reviewed.includes(active) && !(await save({ reviewed: [...state.reviewed, active] }))) return;
@@ -74,13 +75,37 @@ export function SetupPage({ step }: { step?: string }) {
   };
 
   // The open step is in the address, so a save that completes it never takes the merchant out of it.
-  if (!asked) return <Navigate to={`/setup/${active}`} replace />;
+  if (!asked) return <Navigate to={`/setup/${active}`} replace {...STEP_MOVE} />;
   return (
     <SideTabs
       mayLeave={mayLeave}
       base="setup"
       label="خطوات تجهيز المتجر"
       active={active}
+      head={
+        <Card
+          icon={icon}
+          title={label}
+          description={why}
+          aside={
+            <StatusNote
+              tone={left.includes(active) ? 'waiting' : 'success'}
+              text={left.includes(active) ? (NEEDED.includes(active) ? 'مطلوبة لاستقبال الطلبات' : 'لم تكتمل بعد') : 'تمت'}
+            />
+          }
+        >
+          <div className="space-y-1.5">
+            <p className="text-xs text-[var(--c-text-2)]">
+              اكتملت {SETUP_STEPS.length - left.length} من {SETUP_STEPS.length} خطوات.
+              {missing.length > 0 && ` لاستقبال الطلبات ينقص: ${missing.map((s) => STEPS[s].label).join('، ')}.`}
+            </p>
+            <progress className="block w-full h-1.5 accent-[var(--c-brand)]" max={SETUP_STEPS.length} value={SETUP_STEPS.length - left.length} aria-label="تقدم تجهيز المتجر" />
+          </div>
+          <button type="button" className={plain} disabled={saving} onClick={() => void save({ hidden: !state.hidden })}>
+            {state.hidden ? 'فتح هذه الصفحة عند دخول لوحة التحكم' : 'عدم فتح هذه الصفحة تلقائيًا'}
+          </button>
+        </Card>
+      }
       tabs={SETUP_STEPS.map((id) => ({
         id,
         label: STEPS[id].label,
@@ -88,29 +113,6 @@ export function SetupPage({ step }: { step?: string }) {
         hint: !left.includes(id) ? 'تمت' : NEEDED.includes(id) ? 'مطلوبة لاستقبال الطلبات' : 'لم تكتمل بعد',
       }))}
     >
-      <Card
-        icon={icon}
-        title={label}
-        description={why}
-        aside={
-          <StatusNote
-            tone={left.includes(active) ? 'waiting' : 'success'}
-            text={left.includes(active) ? (NEEDED.includes(active) ? 'مطلوبة لاستقبال الطلبات' : 'لم تكتمل بعد') : 'تمت'}
-          />
-        }
-      >
-        <div className="space-y-1.5">
-          <p className="text-xs text-[var(--c-text-2)]">
-            اكتملت {SETUP_STEPS.length - left.length} من {SETUP_STEPS.length} خطوات.
-            {missing.length > 0 && ` لاستقبال الطلبات ينقص: ${missing.map((s) => STEPS[s].label).join('، ')}.`}
-          </p>
-          <progress className="block w-full h-1.5 accent-[var(--c-brand)]" max={SETUP_STEPS.length} value={SETUP_STEPS.length - left.length} aria-label="تقدم تجهيز المتجر" />
-        </div>
-        <button type="button" className={plain} disabled={saving} onClick={() => void save({ hidden: !state.hidden })}>
-          {state.hidden ? 'فتح هذه الصفحة عند دخول لوحة التحكم' : 'عدم فتح هذه الصفحة تلقائيًا'}
-        </button>
-      </Card>
-
       <Content />
 
       <div className="flex items-center justify-between gap-2 border-t border-[var(--c-line)] pt-3">

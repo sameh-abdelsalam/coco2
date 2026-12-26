@@ -17,6 +17,14 @@ test('a new store is set up step by step until it can take orders', async ({ pag
     await expect(page.locator('section').nth(1), id).toBeVisible();
   }
 
+  // Moving between steps swaps only the step: the list of steps is never drawn again.
+  await steps.evaluate((el) => el.setAttribute('data-same', ''));
+  await steps.getByRole('button').nth(1).click();
+  await expect(page).toHaveURL(/\/setup\/products$/);
+  await page.getByRole('button', { name: ar('السابق') }).click();
+  await expect(page).toHaveURL(/\/setup\/store$/);
+  await expect(steps).toHaveAttribute('data-same', '');
+
   // Cash on delivery turned on inside the step finishes it.
   await page.goto('/setup/payments');
   await page.getByRole('switch').first().click();
