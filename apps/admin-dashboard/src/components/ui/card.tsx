@@ -73,8 +73,8 @@ export const Card: React.FC<{
           )}
         </div>
       </div>
-      <div className={cn('relative flex items-center gap-2 shrink-0', value && 'min-h-8')}>
-        {aside && <span className="pointer-events-auto">{aside}</span>}
+      <div className={cn('relative flex items-center gap-2 shrink-0 max-sm:max-w-full', value && 'min-h-8')}>
+        {aside && <span className="pointer-events-auto min-w-0">{aside}</span>}
         {onToggle && <ChevronDown className={cn('motion-micro w-4 h-4 text-[var(--c-text-2)]', open && 'rotate-180 text-[var(--c-brand)]')} aria-hidden />}
       </div>
     </>
