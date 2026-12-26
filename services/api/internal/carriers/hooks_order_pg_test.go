@@ -189,8 +189,10 @@ func TestReconnectIsToldOnce(t *testing.T) {
 		if err := s.Save(ctx, tid, "bosta", "prod", map[string]string{"apiKey": "k"}); err != nil {
 			t.Fatal(err)
 		}
-		if told() != want || told() != want {
-			t.Fatalf("connection %d: want %d notifications", want, want)
+		for try := 1; try <= 2; try++ {
+			if n := told(); n != want {
+				t.Fatalf("connection %d, refusal %d: %d notifications, want %d", want, try, n, want)
+			}
 		}
 	}
 	if err := s.MarkWorking(ctx, tid, "bosta", "prod"); err != nil {

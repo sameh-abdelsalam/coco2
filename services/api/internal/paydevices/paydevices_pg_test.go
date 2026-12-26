@@ -82,8 +82,10 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if told() != 1 || told() != 1 {
-		t.Fatal("one silence must be told exactly once")
+	for range 2 {
+		if n := told(); n != 1 {
+			t.Fatalf("one silence told %d times, want 1", n)
+		}
 	}
 	silent(1)
 	if told() != 2 {
