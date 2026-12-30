@@ -18,7 +18,7 @@ const STARTER = `<section style="max-width: 720px; margin: 0 auto; padding: 24px
   <h1>{{ product.name }}</h1>
   <img src="{{ product.image }}" alt="{{ product.name }}" style="width: 100%; border-radius: 7px" />
   <p>{{ product.description }}</p>
-  <p><strong>{{ product.price | money }}</strong></p>
+  <p><strong>{{ product.sale_price | money }}</strong></p>
   <div data-coco-order-form="{{ product.id }}"></div>
 </section>`;
 
@@ -43,10 +43,11 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     fetchLandingPage(editId).then(
       (p) => {
         setPage(p);
-        setTitle(p.title);
-        setSlug(p.slug);
-        setDescription(p.description);
-        setProductId(p.productId);
+        const details = p.draftDetails ?? p;
+        setTitle(details.title);
+        setSlug(details.slug);
+        setDescription(details.description);
+        setProductId(details.productId);
         setBody(p.hasDraft ? (p.draftBody ?? '') : p.body);
         setStyle(p.hasDraft ? (p.draftStyle ?? '') : p.style);
       },
@@ -89,7 +90,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         return;
       }
       await pageAction(p.id, 'publish');
-      notify.success('نُشرت الصفحة', { description: p.url });
+      notify.success('نُشرت الصفحة', { description: p.url.slice(0, -p.slug.length) + slug }); // p.url is still the address before publishing
       navigate('/design/ai');
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length) {

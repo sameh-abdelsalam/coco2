@@ -173,7 +173,7 @@ func (s *Designs) CheckPageDraft(ctx context.Context, tid uuid.UUID, l Landing) 
 	if s.pageChecker == nil || !l.HasDraft {
 		return nil
 	}
-	return s.pageChecker(ctx, tid, l)
+	return s.pageChecker(ctx, tid, l.AsDraft())
 }
 
 // checkStored runs Check on a stored design (rollback, history restore) before it goes live again.

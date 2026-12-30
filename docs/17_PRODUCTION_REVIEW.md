@@ -146,4 +146,16 @@ Stage 2, doors and secrets (`auth`, `managerauth`, `team`, `platformadmin`, `sto
 | Medium | A password reset during such a moment said a code was on its way | `500`. `TestSignupStartRefusesBrokenLookup` |
 | Low | A password over 72 characters was refused with «8 أحرف على الأقل»; the code email had other corners and weight | One message with both limits; 7px and Medium |
 
-`managerauth`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`: nothing wrong found. `mcp`: one, fixed with the store's pages in stage 3 (saving a published page changes its address and title at once, before publishing).
+`managerauth`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`: nothing wrong found. `mcp`: one, fixed with the store's pages in stage 3.
+
+Stage 3, the store (`storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`, `apps/storefront`):
+
+| Level | Found | Fix and test |
+| --- | --- | --- |
+| High | Saving a draft of a published page changed its address, title, description and product for customers at once, also from an AI tool allowed drafts only | They wait in the draft until it is published and go back with a rollback (`0137`). `TestLandingPages` |
+| Medium | A theme showed the price of a sold out choice as the product's price when it was the cheapest | The cheapest price that can be bought, as the built-in design. `TestBindingsAndRender` |
+| Medium | The starting template of a landing page showed the old price of a product on sale as its price | It shows what is paid |
+| High | A product saved after its page was open for a while wrote the old quantity over the stock: pieces sold meanwhile came back | An untouched quantity is not written (`keepStock`). `TestStockLogAndLowStock` |
+| Medium | Renaming a variant made it a new one, so its orders gave their pieces back to nothing | The form sends the variant's own id. Same test |
+| Medium | An abandoned cart the merchant deleted came back a minute later, and its reminders with it | The store cart is marked (`0138`) until the customer comes back. `TestDeletedCartStaysDeleted` |
+| Medium | Search engines and link previews were given the price of a sold out choice, and a payment on delivery promise from stores that may not offer it | Only a price that can be paid, a neutral line (`seo/page.go`, `seo.ts`). `TestPageHeads` |

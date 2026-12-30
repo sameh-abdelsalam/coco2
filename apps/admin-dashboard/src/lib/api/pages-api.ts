@@ -14,6 +14,8 @@ export interface LandingPage {
   hasDraft: boolean;
   draftBody?: string;
   draftStyle?: string;
+  /** What a draft over a live page will change besides its template; customers see the fields above until it is published. */
+  draftDetails?: Pick<LandingInput, 'slug' | 'title' | 'description' | 'productId'>;
   hasPrevious: boolean;
   updatedAt: string;
   url: string;

@@ -66,6 +66,23 @@ func TestStockLogAndLowStock(t *testing.T) {
 	if again, _ := s.Movements(ctx, tid, p.ID, 50); len(again) != 5 {
 		t.Fatalf("a save without a stock change logged a movement: %+v", again[0])
 	}
+	// An order took a piece while the edit page was open: a save that did not touch the quantity keeps
+	// what is left, also when the variant was renamed (its id stays, so its orders still find it).
+	id := p.Variants[0].ID
+	move(false, 4, "OR-4") // 1 -> 5
+	edit.Variants = []ProductVariant{{ID: id, Name: "أسود", Price: 50000, Stock: 9, KeepStock: true}}
+	saved, err := s.UpdateProduct(WithActor(ctx, "المالك"), tid, p.ID, edit)
+	if err != nil || saved.Variants[0].Stock != 5 || saved.Variants[0].ID != id || saved.Variants[0].Name != "أسود" {
+		t.Fatalf("an untouched quantity was written over the stock: %+v %v", saved.Variants, err)
+	}
+	if again, _ := s.Movements(ctx, tid, p.ID, 50); len(again) != 6 {
+		t.Fatalf("an untouched quantity logged a movement: %+v", again[0])
+	}
+	// A quantity the merchant typed is what is saved.
+	edit.Variants[0].KeepStock = false
+	if saved, err = s.UpdateProduct(WithActor(ctx, "المالك"), tid, p.ID, edit); err != nil || saved.Variants[0].Stock != 9 {
+		t.Fatalf("typed quantity: %+v %v", saved.Variants, err)
+	}
 	var low, out int
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE kind = 'low_stock'), COUNT(*) FILTER (WHERE kind = 'out_of_stock') FROM notifications WHERE tenant_id = $1`, tid).Scan(&low, &out)

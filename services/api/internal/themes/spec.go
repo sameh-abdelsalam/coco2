@@ -65,7 +65,7 @@ var productFields = []Field{
 	{Name: "name", Type: "string", Doc: "اسم المنتج.", Aliases: []string{"title"}},
 	{Name: "description", Type: "string", Doc: "وصف المنتج.", Aliases: []string{"short_description", "meta_description"}},
 	{Name: "category", Type: "string", Doc: "اسم فئة المنتج.", Aliases: []string{"type"}},
-	{Name: "price", Type: "money", Doc: "السعر قبل الخصم عندما on_sale صحيح، وإلا سعر الدفع (أقل سعر بين المتغيرات). سعر الدفع دائمًا sale_price."},
+	{Name: "price", Type: "money", Doc: "السعر قبل الخصم عندما on_sale صحيح، وإلا سعر الدفع (أقل سعر بين المتغيرات المتاحة). سعر الدفع دائمًا sale_price."},
 	{Name: "compare_at_price", Type: "money", Doc: "السعر قبل الخصم، أو 0 إذا لا يوجد خصم."},
 	{Name: "sale_price", Type: "money", Doc: "ما يدفعه الزبون دائمًا (بعد الخصم إن وُجد). اعرضه كسعر المنتج، واشطب price بجانبه عندما on_sale."},
 	{Name: "on_sale", Type: "boolean", Doc: "عليه خصم."},

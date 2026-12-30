@@ -7,6 +7,8 @@ export interface PriceDraft {
   compareAt: string;
   cost: string;
   stock: string;
+  /** The saved variant this row edits: its id (a renamed variant stays the same one for its orders) and the stock the page opened with. */
+  saved?: { id: string; stock: string };
 }
 
 /** A sub-variant (for example a size) inside a main variant. */
@@ -78,6 +80,7 @@ export const mainsFromProduct = (p: Product): MainVariantDraft[] => {
       compareAt: v.compareAtPrice?.toString() ?? '',
       cost: v.costPrice?.toString() ?? '',
       stock: String(v.stock),
+      saved: { id: v.id, stock: String(v.stock) },
     });
   });
   return [...groups.values()];
@@ -136,6 +139,9 @@ export const validateProduct = (v: ProductFormValues): FieldErrors => {
   return list;
 };
 
+/** An untouched quantity is not written: orders may have taken pieces since the page was opened. */
+const keepStock = (d: PriceDraft) => (d.saved && d.saved.stock === d.stock ? { keepStock: true } : {});
+
 const optionalNumber = (v: string) => (v === '' ? undefined : Number(v));
 
 /** Builds the product record to save from valid form values. */
@@ -145,25 +151,27 @@ export const buildProduct = (id: string, v: ProductFormValues): Product => {
   const variants: ProductVariant[] = v.hasVariants
     ? v.mains.flatMap((m, i) =>
         m.subs.map((s, j) => ({
-          id: `${id}_v${i + 1}_${j + 1}`,
+          id: s.saved?.id ?? `${id}_v${i + 1}_${j + 1}`,
           name: s.name.trim() ? `${m.name.trim()} / ${s.name.trim()}` : m.name.trim(),
           sku: s.sku.trim() || autoSubSku(v.code, m, i, j),
           price: Number(s.price),
           compareAtPrice: optionalNumber(s.compareAt),
           costPrice: optionalNumber(s.cost),
           stock: Math.floor(Number(s.stock)),
+          ...keepStock(s),
           image: m.image,
         })),
       )
     : [
         {
-          id: `${id}_v1`,
+          id: v.single.saved?.id ?? `${id}_v1`,
           name: 'أساسي',
           sku: productCode,
           price: Number(v.single.price),
           compareAtPrice: optionalNumber(v.single.compareAt),
           costPrice: optionalNumber(v.single.cost),
           stock: Math.floor(Number(v.single.stock)),
+          ...keepStock(v.single),
         },
       ];
 

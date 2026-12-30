@@ -10,7 +10,7 @@ site; nothing is deleted for good without the owner's yes to that item.
 
 Stages (sizes are lines of code)
 - [ ] 0. Server: updates, restart 04:15 of 2026-12-31, monitor and backup scripts (PR 274), restore test.
-- [ ] 1. Money and orders: `orders` 11,500, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`.
+- [x] 1. Money and orders: `orders` 11,500, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`.
 - [ ] 2. Doors and secrets: `auth`, `managerauth`, `team`, `platformadmin`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`, `mcp`.
 - [ ] 3. The store: `storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`; `apps/storefront`.
 - [ ] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
@@ -26,3 +26,4 @@ Stages (sizes are lines of code)
 - 2026-12-30: plan made. Stage 0 started: backup taken, 16 updates being installed, restart set for 04:15.
 - 2026-12-30: PR 274 merged (e0ee863a). Stage 1 read whole (all eight packages); fixes on `fix/launch-1-orders`, listed in `docs/17`.
 - 2026-12-30: stage 1 review findings fixed (migration 0136, PR 275). Stage 2 read whole, fixes on `fix/launch-2-signin` (on top of 275). For stage 3: `SavePage` changes the slug, title, description and product of a published page at once; keep them in the draft until publishing (API, preview, dashboard form, AI tool).
+- 2026-12-30: PR 275 green and merged (0ac57cde). Stage 3 on `fix/launch-3-store`: Go packages read whole; fixes: page details in the draft (`0137`), theme and search prices, stock kept on a product edit, deleted carts (`0138`). Left: `apps/storefront`. Known limit: a domain another store typed first and never proved stays taken until support removes it.

@@ -26,6 +26,9 @@ type ProductVariant struct {
 	Image          string          `json:"image,omitempty"`
 	CompareAtPrice *money.Piasters `json:"compareAtPrice,omitempty"`
 	CostPrice      *money.Piasters `json:"costPrice,omitempty"`
+	// KeepStock, on an edit: the merchant did not touch the quantity, so what is in stock now stays
+	// (orders may have taken pieces since the page was opened) and Stock is not written.
+	KeepStock bool `json:"keepStock,omitempty"`
 }
 
 type ProductFeature struct {

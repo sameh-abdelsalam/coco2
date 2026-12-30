@@ -102,7 +102,8 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 	return page, err
 }
 
-// Delete removes carts by id; ids of other stores or unknown ids are ignored.
+// Delete removes carts by id; ids of other stores or unknown ids are ignored. The store cart each
+// came from is marked, so the next pass does not list it again unless the customer comes back to it.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, ids []string) error {
 	valid := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
@@ -114,7 +115,8 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, ids []string) error {
 		return nil
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `DELETE FROM abandoned_carts WHERE tenant_id = $1 AND id = ANY($2)`, tid, valid)
+		_, err := tx.Exec(ctx, `WITH gone AS (DELETE FROM abandoned_carts WHERE tenant_id = $1 AND id = ANY($2) RETURNING cart_id)
+			UPDATE storefront_carts SET dropped_at = NOW() WHERE tenant_id = $1 AND id IN (SELECT cart_id FROM gone)`, tid, valid)
 		return err
 	})
 }

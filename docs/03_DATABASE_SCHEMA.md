@@ -197,6 +197,8 @@ erDiagram
 - `0131_chat_media` (2026-12-26): `messages.media_key` (the file in object storage), `media_type`, `media_source` (where Meta holds an incoming file until it is copied, then empty); **`chat_media_due`** (`message_id PK`, `tenant_id`, `attempts`, `next_try_at`; ids only, no row security): incoming files the worker still has to copy. Chat files are listed in `uploaded_images` as used; removing a channel clears that mark, so the daily sweep deletes them.
 - `0132_wa_outbox_due_no_wait`, `0133_orders_sweep_due_no_wait`, `0134_webhooks_due_no_wait`, `0135_ads_due_no_wait` (2026-12-26): `wa_outbox_due`, `orders_sweep_due`, `webhooks_due` and `ads_due` lose their primary key for a plain index (`idx_<table>_tenant`): two orders of one store adding it to two lists in opposite orders deadlocked. A store may be listed twice for a moment; `db.DueList` reads it once and removes every row.
 - `0136_return_case_charge` (2026-12-30): `return_cases.charged_carrier` and `charged_piasters`, what a case's trip really took from a company's account; deleting or correcting the case gives back exactly that.
+- `0137_page_draft_details` (2026-12-30): `store_pages.draft_details` and `prev_details` (`slug`, `title`, `description`, `productId`): the details of a live page wait in the draft like its template, and go back with a rollback.
+- `0138_cart_dropped` (2026-12-30): `storefront_carts.dropped_at`, when the merchant deleted its abandoned cart; it is listed again only when the customer comes back to it later.
 
 ### 3.10 Table inventory (97 live tables at `0131`, plus `schema_migrations`)
 

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -201,7 +202,7 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 	store := cfg.Store.Name
 	desc := cfg.Store.Bio
 	if desc == "" {
-		desc = "تسوق من " + store + " واطلب بسهولة مع الدفع عند الاستلام والتوصيل لكل المحافظات."
+		desc = "تسوق من " + store + " واطلب أونلاين." // no promise of a payment or delivery the store may not offer (as seo.ts)
 	}
 	hd := Head{Title: store, Description: clip(desc, 160), URL: base + "/", Image: absolute(base, cfg.Store.Logo), Type: "website"}
 	hd.LD = []any{map[string]any{"@context": "https://schema.org", "@type": "Store", "name": store, "url": base + "/", "logo": hd.Image}}
@@ -298,10 +299,11 @@ func productHead(base, store, path string, p storefront.Product) Head {
 	if len(imgs) > 0 {
 		img = imgs[0]
 	}
+	inStock := slices.ContainsFunc(p.Variants, func(v storefront.Variant) bool { return v.Price > 0 && v.Availability != storefront.SoldOut })
 	low, high, n := p.PriceFrom, p.PriceFrom, 0
-	inStock := false
 	for _, v := range p.Variants {
-		if v.Price <= 0 {
+		// The price shown is one that can be paid: a sold out variant counts only when all are sold out.
+		if v.Price <= 0 || (inStock && v.Availability == storefront.SoldOut) {
 			continue
 		}
 		if n == 0 || v.Price < low {
@@ -311,9 +313,6 @@ func productHead(base, store, path string, p storefront.Product) Head {
 			high = v.Price
 		}
 		n++
-		if v.Availability != storefront.SoldOut {
-			inStock = true
-		}
 	}
 	inStock = inStock && p.Available
 	avail := "https://schema.org/OutOfStock"

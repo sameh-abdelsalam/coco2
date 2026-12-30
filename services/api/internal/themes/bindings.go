@@ -63,16 +63,19 @@ func quantity(av string) int {
 
 func productMap(p Product, storeURL string) map[string]any {
 	price, compare := 0.0, 0.0
-	available := false
+	available, priced := false, false
 	av := "sold_out"
+	for _, v := range p.Variants {
+		available = available || v.Availability != "sold_out"
+	}
 	variants := []any{}
 	props := []any{}
-	for i, v := range p.Variants {
-		if i == 0 || v.Price < price {
-			price, compare = v.Price, v.CompareAt
+	for _, v := range p.Variants {
+		// The cheapest price a customer can actually pay, as the built-in design shows it.
+		if (!available || v.Availability != "sold_out") && (!priced || v.Price < price) {
+			price, compare, priced = v.Price, v.CompareAt, true
 		}
 		if v.Availability != "sold_out" {
-			available = true
 			if av == "sold_out" || v.Availability == "in_stock" {
 				av = v.Availability
 			}

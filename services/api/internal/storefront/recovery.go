@@ -191,7 +191,8 @@ func registerAbandoned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.T
 		FROM storefront_carts c
 		LEFT JOIN abandoned_carts a ON a.tenant_id = c.tenant_id AND a.cart_id = c.id
 		WHERE c.tenant_id = $1 AND c.order_id IS NULL AND c.customer_phone <> '' AND jsonb_array_length(c.items) > 0
-		  AND c.updated_at <= $2 AND (a.id IS NULL OR (a.status = 'abandoned' AND c.updated_at > a.last_activity))`,
+		  AND c.updated_at <= $2 AND ((a.id IS NULL AND (c.dropped_at IS NULL OR c.updated_at > c.dropped_at))
+			OR (a.status = 'abandoned' AND c.updated_at > a.last_activity))`,
 		tid, now.Add(-time.Duration(set.AbandonAfterMinutes)*time.Minute))
 	if err != nil {
 		return 0, err
