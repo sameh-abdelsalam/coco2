@@ -64,6 +64,17 @@ func stepSetTracking(s *step, in ActionInput) error {
 	if s.order.TrackingNumber == t {
 		return nil
 	}
+	// A shipment made through the company's own system has its number from the company: another one
+	// typed over it would hide the company's delivery from the order (DeliveredByCarrier).
+	var live string
+	err := s.tx.QueryRow(s.ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = coco_uuid($2)
+		AND status NOT IN ('cancelled', 'returned', 'lost_or_damaged') ORDER BY created_at DESC LIMIT 1`, s.tid, s.order.ID).Scan(&live)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err == nil && live != t {
+		return refuse("رقم التتبع لهذا الطلب من شركة الشحن: " + live)
+	}
 	s.order.TrackingNumber = t
 	s.log("carrier", "رقم التتبع "+t)
 	return nil

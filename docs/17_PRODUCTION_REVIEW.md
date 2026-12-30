@@ -203,11 +203,12 @@ Stage 6, dashboard (`apps/admin-dashboard/src`, every file):
 
 | Level | Found | Fix and test |
 | --- | --- | --- |
-| High | An order handed over without a tracking number could never get one, so its company was never asked about it | «رقم التتبع» on the order after shipping (`set_tracking`). `carrier_pg_test.go` |
+| High | An order handed over without a tracking number could never get one, so its company was never asked about it | «رقم التتبع» on the order after shipping (`set_tracking`); a number the company itself gave cannot be replaced. `carrier_pg_test.go` |
 | High | A setting the merchant cleared came back with its default | Defaults fill only what the server never sent. `settings-hours.test.ts` |
 | Medium | A failed read left the previous tab's or page's rows on screen as if they were this one's | Fixed in the shared memory (`last-seen.ts`, `use-list.ts`). `last-seen.test.ts` |
 | Medium | Failed reads shown as «nothing yet»: webhooks, approvals log, subscription payments, design requests, carts report, home page | Each says it failed |
-| Medium | A shipping method's page kept the old settings after they changed elsewhere, and its next save wrote them back | It follows the saved ones (`ShippingAppSettingsPage`) |
+| Medium | A settings page left open kept the old values after they changed elsewhere, and its next save wrote them back | What was not edited follows, field by field (`followSaved`). `follow-saved.test.ts` |
+| Medium | An older notifications answer that came late replaced the newer counts, so an opened order's notification stayed unread; the team report could name a period its rows were not of | Only the newest counts; the period goes back with its rows |
 | Medium | Saving a product while a picture was uploading lost the picture | The save waits for it (`imagesUploading`) |
 | Medium | «Select all» in the shipping prices dropped governorates chosen before a search | Only the rows shown change |
 | Medium | A remittance with piasters: the missing amount was rounded to pounds, and 0.1 + 0.2 was refused against 0.3 | Counted in piasters. `collections.test.ts` |
