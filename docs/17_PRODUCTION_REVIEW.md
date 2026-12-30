@@ -118,3 +118,21 @@ How many at once (51919802882, main d2ef08a2, one 4-CPU machine that also runs t
 Same steps after the wave answer is kept longer (51923456534, PR 270): 17,576 orders, no error on any screen; that read takes half the database time it took, the limit of the whole stays about the same (3500 people: 95 of 100 under 512 ms).
 
 Four hours (51919799821, main d2ef08a2): 300 people at once for 240 minutes, 1,464,476 steps, 27,070 orders and 57,176 messages. No error on any screen, no live connection cut, no server error, every account check right, no message sent twice. 95 of 100 answers under 15 ms. Nothing leaks: each API's memory went from 68 to at most 86 MB, open files stay near 200 after the first hour, database connections 25 to 61, Redis 30 MB; the database itself grew 281 MB. 41 log lines said a review check failed and the order went on: they were buyers whose connection was cut, whose order is not saved and is sent again (`orders/review.go` no longer logs them as failures).
+
+## Launch check (owner, 2026-12-30)
+
+Plan: `plans/handoffs/PLAN_LAUNCH_CHECK.md`. Every package read line by line; what was wrong and how it is fixed.
+
+Stage 1, money and orders (`orders`, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`):
+
+| Level | Found | Fix and test |
+| --- | --- | --- |
+| High | Deleting a delivered, lost or returned order put its pieces back in the stock; a lost or refused order reopened then cancelled gave back pieces that had gone | An ended order holds no pieces (`finishStep`), delete gives back only what is held. `TestEndedOrderGivesNoStockBack` |
+| High | Deleting a return or refusal registered by mistake left the order, the customer's record and the carrier's account changed for ever | `CancelReturnCase` takes the whole case back in one transaction. `TestDeleteTakesTheCaseBack` |
+| Medium | Editing a case's shipping cost never moved the carrier's account | The difference is charged or given back. `TestCarrierAccount` |
+| Medium | A database read cut half way could give an order with fewer products or money lines | The end of every read is checked (`pg_order.go`) |
+| Medium | A failed request answered «حدث خطأ غير متوقع» and its cause was written nowhere | Every refused statement is logged as `query_failed` with the request's id, never the values (`db/trace.go`). `TestFailedQueriesSayWhy` |
+| Low | Every 15 seconds each unused receipt of a store was tried against its orders one by one | Only receipts a waiting order names are read (`matchTransfers`) |
+| Low | A customer's reply or transfer that met another change at the same moment was not tried again | `WithTenantTxAgain` |
+
+`collections`, `pricing`, `discounts`, `damaged`, `customers` and `numbers`: nothing wrong found.

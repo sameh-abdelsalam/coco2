@@ -466,9 +466,10 @@ func (s *PGStore) Quote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, 
 
 // Charge implements orders.CarrierBilling, matching chargeCarrierAccount in engine.ts: a shipment
 // is taken from a prepaid balance or a deposit, added to what is owed, or recorded as paid on
-// pickup. A company paid from its collections is not charged here.
+// pickup. A company paid from its collections is not charged here. A negative cost gives back a trip
+// that did not happen, or cost less than it was charged.
 func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error) {
-	if cost <= 0 {
+	if cost == 0 {
 		return "", nil
 	}
 	var it Integration
@@ -489,6 +490,9 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 		b.Balance -= cost
 		after = b.Balance
 	case b.Mode == ModePerShipment && b.PayTiming == "at_pickup":
+		if cost < 0 {
+			return "", nil // paid on the spot: the account holds nothing to give back
+		}
 	case usesOwed(*b):
 		b.Owed += cost
 		after = b.Owed
@@ -496,6 +500,13 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 		return "", nil
 	}
 	kind, text := chargeText(*b, it.Name, cost)
+	amount, note := cost, ""
+	if cost < 0 {
+		kind, text, note = EntryAdjust, ". أُعيد "+(-cost).Format()+" في حساب "+it.Name, "تصحيح تكلفة مرتجع"
+		if usesBalance(b.Mode) {
+			amount = -cost // a correction is written as what it did to the balance or the debt
+		}
+	}
 	if err := saveSettings(ctx, tx, tid, &it); err != nil {
 		return "", err
 	}
@@ -503,7 +514,7 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 	if kind == EntryPaid {
 		channel = b.PayMethod
 	}
-	if err := addEntry(ctx, tx, tid, carrier, kind, cost, after, channel, "", "", ""); err != nil {
+	if err := addEntry(ctx, tx, tid, carrier, kind, amount, after, channel, "", note, ""); err != nil {
 		return "", err
 	}
 	return text, nil

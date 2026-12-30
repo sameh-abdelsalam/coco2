@@ -243,7 +243,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   gives them back; editing the products of a holding order gives the old pieces back and holds the new
   ones. Pieces come back from a refusal or a return only when inspected as good; damaged ones go to the
   damaged goods page, and a piece damaged in the warehouse leaves the stock. A lost shipment returns
-  nothing. An exchange holds the replacement pieces. A product is deleted outright (its old orders keep
+  nothing. An order that ended (delivered, refused, returned, lost) holds no pieces, so deleting it gives none
+  back. An exchange holds the replacement pieces. A product is deleted outright (its old orders keep
   the name). Every change goes to the stock log.
 - "Low stock" in the products list and the bell is the store's own limit (`orderFlow.lowStockAt`, 3 by
   default); the store's own badge for customers keeps a fixed 5 (`catalog.LowStockLimit`).
@@ -378,7 +379,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
   and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
   Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,
-  waive). A new exchange creates a linked replacement order. Return window days in Settings. The
+  waive). A case whose pieces have not arrived and whose money is not settled can be deleted: the order, the
+  customer's record and the carrier's account go back to what they were; a changed shipping cost moves the
+  carrier's account by the difference. A new exchange creates a linked replacement order. Return window days in Settings. The
   window's money (shipping cost and the customer's part from the method, what the customer paid
   from the order's ledger, balance, money status, exchange difference) is the server's answer to
   `POST /admin/returns/quote` (`useServerQuote`, 2026-11-30, plan phase 2); every case answer carries `balance` (the customer's balance, computed by the server); reloading the cases keeps what the merchant already typed in the window; the merchant can type a

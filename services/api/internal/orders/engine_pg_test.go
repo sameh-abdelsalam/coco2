@@ -272,6 +272,38 @@ func TestDeleteClosesWhatTheOrderOpened(t *testing.T) {
 	}
 }
 
+// Pieces that left with a delivered or a lost order are gone: deleting the order, or reopening it and
+// cancelling it, never puts them in stock.
+func TestEndedOrderGivesNoStockBack(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	shipped := func() OrderView {
+		o := newCodOrder(t, s, tid, "حقيبة", 1)
+		for _, step := range []string{"confirm", "process"} {
+			run(t, s, tid, o.ID, step, ActionInput{})
+		}
+		return run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "own"})
+	}
+	delivered := run(t, s, tid, shipped().ID, "deliver", ActionInput{})
+	lost := run(t, s, tid, shipped().ID, "lost", ActionInput{Kind: "lost", Bearer: "store"})
+	again := run(t, s, tid, shipped().ID, "lost", ActionInput{Kind: "lost", Bearer: "store"})
+	if delivered.StockHeld || lost.StockHeld || stockOf(t, s, tid, "حقيبة") != 2 {
+		t.Fatalf("held after the end: %v %v stock %d", delivered.StockHeld, lost.StockHeld, stockOf(t, s, tid, "حقيبة"))
+	}
+	for _, id := range []string{delivered.ID, lost.ID} {
+		if err := s.Delete(context.Background(), tid, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, s, tid, again.ID, "reopen", ActionInput{Reason: "رجع العميل"})
+	run(t, s, tid, again.ID, "cancel", ActionInput{Reason: "سبب"})
+	if n := stockOf(t, s, tid, "حقيبة"); n != 2 {
+		t.Fatalf("pieces that left came back: stock %d, want 2", n)
+	}
+}
+
 // moneyOf turns piasters written in tests into the money type.
 func moneyOf(p int64) money.Piasters { return money.Piasters(p) }
 

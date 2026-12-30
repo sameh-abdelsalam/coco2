@@ -93,13 +93,11 @@ func (r CreateRequest) ProductsSubtotal() money.Piasters {
 	return s
 }
 
-// productsTotalFits is the lines' subtotal when every amount fits in money.Piasters. A quantity or
+// ProductsTotalFits is the lines' subtotal when every amount fits in money.Piasters. A quantity or
 // price no real order carries would silently wrap every amount of the order (the total, the code
-// discount, the ledger), so Validate refuses it as a products problem.
-// ProductsTotalFits is productsTotalFits for the pricing quote, which sums the same lines.
-func ProductsTotalFits(items []OrderItem) (money.Piasters, bool) { return productsTotalFits(items) }
-
-func productsTotalFits(items []OrderItem) (money.Piasters, bool) {
+// discount, the ledger), so Validate refuses it as a products problem; the pricing quote sums the
+// same lines.
+func ProductsTotalFits(items []OrderItem) (money.Piasters, bool) {
 	var sum uint64
 	for _, it := range items {
 		if it.Quantity < 1 || it.UnitPrice < 0 {
@@ -145,7 +143,7 @@ func (r CreateRequest) Validate() FieldErrors {
 			e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 		}
 	}
-	if _, ok := productsTotalFits(r.Items); !ok {
+	if _, ok := ProductsTotalFits(r.Items); !ok {
 		e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 	}
 	if r.Carrier == "" {

@@ -61,7 +61,7 @@ func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		names[i] = it.Name
 		count += it.Quantity
 	}
-	value, fits := productsTotalFits(orderItems)
+	value, fits := ProductsTotalFits(orderItems)
 	if !fits || count < 0 {
 		return FullOrder{}, &StepError{Message: "بيانات قطع الاستبدال غير صحيحة."}
 	}

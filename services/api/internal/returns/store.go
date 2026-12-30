@@ -244,11 +244,13 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		if c.CustomerShare > c.ShippingCost && !(keepDeposit && c.CustomerShare <= prev.CustomerShare) {
 			return &ValidationError{Fields: FieldErrors{"share": "ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن."}}
 		}
+		carrier := ""
 		if prev.OrderID != "" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
 			if err != nil {
 				return err
 			}
+			carrier = o.Carrier
 			PricesFromOrder(c.Items, o.Items)
 			if why, err := overReturned(ctx, tx, tid, o, c, id); err != nil || why != "" {
 				if err != nil {
@@ -292,6 +294,16 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		}
 		if err := updateCase(ctx, tx, tid, c); err != nil {
 			return err
+		}
+		// The carrier's account was charged the old cost when the case was registered.
+		if change := c.ShippingCost - prev.ShippingCost; change != 0 && prev.OrderID != "" {
+			billed, err := s.orders.ChargeCarrier(ctx, tx, tid, carrier, change)
+			if err != nil {
+				return err
+			}
+			if err := s.orders.AddOrderNote(ctx, tx, tid, prev.OrderID, "return", "أصبحت تكلفة شحن الحالة "+c.ShippingCost.Format()+billed); err != nil {
+				return err
+			}
 		}
 		if wantReceive {
 			if err := s.receive(ctx, tx, tid, &c, c.Items, c.Surcharge, c.Status, actor); err != nil {
@@ -407,7 +419,7 @@ func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *Return
 	if extra > 0 {
 		text += "، ومبلغ إضافي على العميل " + extra.Format()
 	}
-	return s.orders.ReturnPiecesToStock(ctx, tx, tid, c.OrderID, good, c.Type == "refusal", text, actor)
+	return s.orders.ReturnPiecesToStock(ctx, tx, tid, c.OrderID, good, text, actor)
 }
 
 // SettleRequest settles a case's money from the returns page: collect (customer paid their share),
@@ -459,9 +471,10 @@ func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req Settle
 
 // Delete removes a case that has not happened yet. Once pieces arrived or money settled,
 // deleting would erase the over-return history and let the same pieces be returned and
-// refunded again while the stock and the ledger keep the first time.
-func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+// refunded again while the stock and the ledger keep the first time. The order goes back to what it
+// was before the case.
+func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string, actor orders.Actor) error {
+	return db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCase(ctx, tx, tid, id)
 		if err != nil {
 			return err
@@ -469,11 +482,14 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		if c.Received || settledMoney[c.MoneyStatus] || c.ExchangeOrderID != "" || c.CarriedToOrder != "" {
 			return &ValidationError{Fields: FieldErrors{"status": "وصلت قطع هذه الحالة أو سُوّي مبلغها، فلا تُحذف."}}
 		}
-		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
-		if err == nil && tag.RowsAffected() == 0 {
-			return ErrNotFound
+		if _, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id); err != nil || c.OrderID == "" {
+			return err
 		}
-		return err
+		_, left, err := returnedQuantities(ctx, tx, tid, c.OrderID, "")
+		if err != nil {
+			return err
+		}
+		return s.orders.CancelReturnCase(ctx, tx, tid, c.OrderID, c.Type, left > 0, c.ShippingCost, actor)
 	})
 }
 

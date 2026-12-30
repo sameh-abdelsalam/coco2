@@ -129,7 +129,8 @@ func ParseReply(text string) (Reply, bool) {
 // It returns false when no order waits for this customer's reply.
 func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, reply Reply, note string) (bool, error) {
 	applied := false
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		applied = false
 		id, err := waitingOrder(ctx, tx, tid, phone)
 		if id == "" || err != nil {
 			return err

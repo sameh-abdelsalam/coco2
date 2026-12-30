@@ -425,3 +425,55 @@ func TestReceiveGuardsTheInspectionWindow(t *testing.T) {
 		t.Fatalf("a negative surcharge must be refused: %v", c.Surcharge)
 	}
 }
+
+// A case registered by mistake is deleted: the order, the customer's record and the cash the courier
+// must collect are what they were before it.
+func TestDeleteTakesTheCaseBack(t *testing.T) {
+	f := setup(t)
+	record := func() (refused, returned, open, lines int) {
+		if err := db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(f.ctx, `SELECT refused_orders, returned_orders, open_orders,
+				(SELECT COUNT(*) FROM collections WHERE tenant_id = $1 AND status = 'out_for_delivery' AND amount_piasters = 56000)
+				FROM customers WHERE tenant_id = $1`, f.tid).Scan(&refused, &returned, &open, &lines)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	o := f.shipped()
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "in_transit"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refused, _, open, lines := record(); refused != 1 || open != 0 || lines != 0 {
+		t.Fatalf("after the refusal: refused %d open %d lines %d", refused, open, lines)
+	}
+	if err := f.cases.Delete(f.ctx, f.tid, c.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if refused, _, open, lines := record(); got.DeliveryStatus != "shipped" || !got.StockHeld || refused != 0 || open != 1 || lines != 1 {
+		t.Fatalf("after deleting the refusal: %s held %v refused %d open %d lines %d", got.DeliveryStatus, got.StockHeld, refused, open, lines)
+	}
+
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	var ids []string
+	for range 2 {
+		c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+			FaultBy: "customer", Status: "awaiting"}}, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, c.ID)
+	}
+	for i, want := range []string{"partial_return", "delivered"} {
+		if err := f.cases.Delete(f.ctx, f.tid, ids[i], owner); err != nil {
+			t.Fatal(err)
+		}
+		got, _ = f.orders.Get(f.ctx, f.tid, o.ID)
+		if _, returned, _, _ := record(); got.DeliveryStatus != want || returned != 1-i {
+			t.Fatalf("after deleting return %d: %s returned %d, want %s", i+1, got.DeliveryStatus, returned, want)
+		}
+	}
+}

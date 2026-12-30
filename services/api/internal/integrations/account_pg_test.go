@@ -61,6 +61,11 @@ func TestCarrierAccount(t *testing.T) {
 	if text := charge("dep", 60); text == "" || billing("dep").Balance != egp(940) {
 		t.Fatalf("deposit charge: %q %v", text, billing("dep").Balance)
 	}
+	// A deleted return gives its trip back.
+	if text := charge("dep", -60); text == "" || billing("dep").Balance != egp(1000) {
+		t.Fatalf("trip given back: %q %v", text, billing("dep").Balance)
+	}
+	charge("dep", 60)
 	if _, err := s.UpdateSettings(ctx, tid, "dep", true, IntegrationSettings{Billing: &ShippingBilling{Mode: ModeDeposit, DepositAmount: egp(1000), Balance: 0}}); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +77,8 @@ func TestCarrierAccount(t *testing.T) {
 	install("later", ShippingBilling{Mode: ModePerShipment, PayMethod: "wallet", PayTiming: "later"})
 	charge("later", 50)
 	charge("later", 70)
+	charge("later", 30)
+	charge("later", -30)
 	if billing("later").Owed != egp(120) {
 		t.Fatalf("owed: %v", billing("later").Owed)
 	}
@@ -107,7 +114,7 @@ func TestCarrierAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 3 || entries[0].Kind != EntryAdjust || entries[0].Amount != egp(-40) || entries[0].After != egp(900) || entries[2].Kind != EntryTopUp {
+	if len(entries) != 5 || entries[0].Kind != EntryAdjust || entries[0].Amount != egp(-40) || entries[0].After != egp(900) || entries[4].Kind != EntryTopUp {
 		t.Fatalf("entries: %+v", entries)
 	}
 	if got, _ := s.Account(ctx, tid, "pickup", 10); len(got) != 1 || got[0].Kind != EntryPaid || got[0].Channel != "cash_courier" {

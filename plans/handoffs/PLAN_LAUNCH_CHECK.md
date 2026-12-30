@@ -1,0 +1,27 @@
+# Launch check (owner, 2026-12-30)
+
+Goal: every part of the platform read line by line, tested from every side and fixed at its root (no patches), documents
+rewritten where they are wrong, server clean. Owner 2026-12-30: no «ready / not ready» on the way, keep going until it
+really is ready at the highest grade; then say plainly what depends on him.
+
+Rules: findings go to `docs/17` (date 2026-12-30) with the fix and its test; one pull request per stage; tests on GitHub;
+heavy load only on GitHub machines or, at a quiet hour with a stop limit, on the server's staging copy, never on the live
+site; nothing is deleted for good without the owner's yes to that item.
+
+Stages (sizes are lines of code)
+- [ ] 0. Server: updates, restart 04:15 of 2026-12-31, monitor and backup scripts (PR 274), restore test.
+- [ ] 1. Money and orders: `orders` 11,500, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`.
+- [ ] 2. Doors and secrets: `auth`, `managerauth`, `team`, `platformadmin`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`, `mcp`.
+- [ ] 3. The store: `storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`; `apps/storefront`.
+- [ ] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
+- [ ] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
+- [ ] 6. Dashboard: `src/lib` 11,200, `src/components` 35,800, `platform-admin`; phone and computer sizes, dark and light.
+- [ ] 7. Intro site, CoCo Pay, `deploy`, `tools`, workflows.
+- [ ] 8. Whole-platform tests on the final version: CI, E2E, attack, no-downtime, crowd, faults, 4 hours, deep checks;
+      a merchant's and a buyer's whole journey on staging; the staging copy's own limit on the real server.
+- [ ] 9. Docs 01 to 18, `PROJECT_MAP.md` and `CLAUDE.md` against the code; clean branches, worktrees, server leftovers.
+- [ ] 10. Again from what stage 8 and 9 found, until nothing is left in our hands; then what depends on the owner.
+
+## Progress log
+- 2026-12-30: plan made. Stage 0 started: backup taken, 16 updates being installed, restart set for 04:15.
+- 2026-12-30: PR 274 merged (e0ee863a). Stage 1 read whole (all eight packages); fixes on `fix/launch-1-orders`, listed in `docs/17`.
