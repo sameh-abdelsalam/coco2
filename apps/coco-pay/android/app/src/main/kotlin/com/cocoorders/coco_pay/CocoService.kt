@@ -13,7 +13,9 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -52,9 +54,11 @@ class CocoService : Service() {
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
                 update(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
         }
-        cm.registerDefaultNetworkCallback(callback!!)
         instance = this
         startReader()
+        // On the main thread: without a handler Android calls back on its own thread, where waking the
+        // reader (a Flutter channel) throws and closes the app just as the internet returns.
+        cm.registerDefaultNetworkCallback(callback!!, Handler(Looper.getMainLooper()))
     }
 
     /**

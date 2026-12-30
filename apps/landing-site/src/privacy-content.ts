@@ -1,6 +1,5 @@
 // The full privacy policy of CoCo Orders, Arabic and English. Every statement matches what the
-// platform does today (store, dashboard, API, CoCo Pay, WhatsApp, ad events, backups). The Google
-// section keeps the OAuth app name "coco backup" exactly as registered with Google.
+// platform does today (store, dashboard, API, CoCo Pay, WhatsApp, Messenger, Instagram, ad events, backups).
 
 export type PolicyItem = { label?: string; text: string };
 export type PolicySection = { title: string; paragraphs?: string[]; items?: PolicyItem[]; after?: string[] };
@@ -10,7 +9,7 @@ export const POLICY_EMAIL = 'info@cocoorders.com';
 
 export const privacyAr: Policy = {
   title: 'سياسة الخصوصية',
-  updated: 'آخر تحديث: 9 ديسمبر 2026',
+  updated: 'آخر تحديث: 30 ديسمبر 2026',
   intro: [
     'منصة CoCo Orders تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، وعنوانها: قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر',
     'CoCo Orders منصة على cocoorders.com تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق CoCo Pay على Android',
@@ -25,6 +24,10 @@ export const privacyAr: Policy = {
         { label: 'السلات المتروكة:', text: 'إذا كتب العميل اسمه ورقم هاتفه في صفحة الطلب ثم لم يكمله، تُحفظ السلة مع الاسم والرقم ليتمكن المتجر من تذكيره' },
         { label: 'بيانات الدفع:', text: 'رقم عملية التحويل وقيمتها ورقم المحول، لمطابقة التحويل مع الطلب. لا تحفظ المنصة أرقام بطاقات بنكية' },
         { label: 'رسائل واتساب:', text: 'رسائل تأكيد الطلب ورسائل التذكير التي تُرسل باسم المتجر من رقمه المربوط، ورد العميل عليها' },
+        {
+          label: 'رسائل ماسنجر وإنستجرام والتعليقات:',
+          text: 'إذا ربط التاجر صفحته على فيسبوك أو حسابه على إنستجرام، تصل رسائل العملاء إليهما وتُحفظ في محادثات المتجر، وتُقرأ التعليقات على منشورات المتجر للرد التلقائي الذي يحدده التاجر',
+        },
         {
           label: 'تطبيق CoCo Pay:',
           text: 'يقرأ التطبيق على هاتف التاجر رسائل SMS والإشعارات الواردة من المرسلين الذين يختارهم التاجر فقط (مثل رسائل المحافظ)، ويتجاهل كل رسالة أخرى دون قراءتها أو حفظها. ولا يرسل للمنصة إلا بيانات التحويل: المبلغ، ورقم العملية، ورقم المحول، والوقت',
@@ -56,8 +59,13 @@ export const privacyAr: Policy = {
           label: 'منصات الإعلان:',
           text: 'إذا ربط التاجر حسابه في Meta أو TikTok أو Snapchat أو Google Analytics، تُرسل أحداث الشراء من خادم المنصة مع رقم الهاتف والاسم والمدينة بعد تشفيرها تشفيرًا لا يُعكس (SHA-256)، ومعها عنوان IP ونوع المتصفح. لا يحدث ذلك إلا لمتجر فعّله صاحبه',
         },
-        { label: 'واتساب:', text: 'تمر رسائل التأكيد عبر خدمة واتساب من رقم المتجر المربوط' },
-        { label: 'مزودو الخدمة:', text: 'تُحفظ صور المنتجات في Cloudflare R2، وتُحفظ النسخ الاحتياطية المشفرة في Google Drive الخاص بمالك المنصة' },
+        {
+          label: 'جماهير Meta:',
+          text: 'إذا شغّل التاجر قوائم الجمهور، تُرسل أرقام هواتف عملاء متجره إلى حسابه الإعلاني في Meta بعد تشفيرها تشفيرًا لا يُعكس (SHA-256)، ليصل إعلانه إلى من يناسبه. لا يحدث ذلك إلا لمتجر فعّله صاحبه',
+        },
+        { label: 'واتساب وماسنجر وإنستجرام:', text: 'تمر رسائل المتجر وردود عملائه عبر خدمات Meta من الحسابات التي يربطها التاجر' },
+        { label: 'الدفع الإلكتروني:', text: 'يتم دفع اشتراك التاجر على صفحة إيزي كاش (EasyKash)، ويُرسل إليها اسمه وبريده الإلكتروني ورقم هاتفه وقيمة الاشتراك' },
+        { label: 'مزودو الخدمة:', text: 'تُحفظ صور المنتجات والنسخ الاحتياطية المشفرة لدى Cloudflare' },
         {
           label: 'تقييم الاستلام بين المتاجر:',
           text: 'يرى كل متجر على المنصة، عند طلب من رقم هاتف، أرقامًا مجمّعة عن استلام هذا الرقم لطلباته من كل المتاجر: عدد الطلبات المستلمة والمرفوضة وعدد المتاجر وتقييمًا عامًا. لا يرى المتجر أسماء المتاجر الأخرى ولا طلباتها ولا أي بيانات أخرى للعميل. والغرض حماية المتاجر من الطلبات التي تُرفض عند التوصيل',
@@ -75,7 +83,7 @@ export const privacyAr: Policy = {
       title: 'الحفظ والحماية',
       items: [
         { text: 'تُحفظ البيانات على خوادم المنصة، ويكون الاتصال بها مشفرًا (HTTPS)' },
-        { text: 'تُؤخذ نسخة احتياطية يومية من قاعدة البيانات، وتُحفظ نسخة منها مشفرة في حساب Google Drive الخاص بمالك المنصة، ولا يمكن فتحها إلا بمفتاح لدى المالك وحده' },
+        { text: 'تُؤخذ نسخة احتياطية من قاعدة البيانات كل ساعة، وتُحفظ نسخة منها مشفرة خارج الخادم لدى Cloudflare، ولا يمكن فتحها إلا بمفتاح لدى إدارة المنصة' },
         { text: 'تُحذف النسخ الاحتياطية الأقدم من 30 يومًا تلقائيًا' },
         { text: 'العمليات الحساسة مثل رد المبلغ والحذف تحتاج موافقة المدير برمز من تطبيق المصادقة' },
       ],
@@ -109,9 +117,10 @@ export const privacyAr: Policy = {
 
 export const privacyEn: Policy = {
   title: 'Privacy Policy',
-  updated: 'Last updated: December 9, 2026',
+  updated: 'Last updated: December 30, 2026',
   intro: [
-    "CoCo Orders (CoCo Orders) is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the CoCo Pay Android app",
+    'CoCo Orders is a platform operated by Al Arafa General Supplies S.A.E., commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
+    "CoCo Orders is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the CoCo Pay Android app",
     "This policy explains what data the platform handles, why, who it is shared with, how it is protected, and the rights of each person. The platform handles each store's customer data on behalf of the merchant who owns the store and for no other purpose",
   ],
   sections: [
@@ -129,6 +138,10 @@ export const privacyEn: Policy = {
         },
         { label: 'Payment data:', text: 'transfer transaction number, amount and sender number, to match the transfer to its order. No bank card numbers are stored' },
         { label: 'WhatsApp messages:', text: "order confirmation and reminder messages sent in the store's name from its linked number, and the customer's replies" },
+        {
+          label: 'Messenger, Instagram and comments:',
+          text: "if the merchant links a Facebook page or an Instagram account, the messages customers send there are kept in the store's conversations, and comments on the store's posts are read for the automatic reply the merchant sets",
+        },
         {
           label: 'CoCo Pay app:',
           text: "on the merchant's phone, the app reads SMS messages and notifications only from the senders the merchant chooses (such as wallet messages) and ignores every other message without reading or keeping it. It sends the platform only transfer details: amount, transaction number, sender number and time",
@@ -160,8 +173,13 @@ export const privacyEn: Policy = {
           label: 'Ad platforms:',
           text: "if a merchant links Meta, TikTok, Snapchat or Google Analytics, purchase events are sent from the platform's server with the phone number, name and city hashed one-way (SHA-256), plus IP address and browser type. This happens only for stores whose owner turned it on",
         },
-        { label: 'WhatsApp:', text: "confirmation messages pass through WhatsApp from the store's linked number" },
-        { label: 'Service providers:', text: "product images are stored in Cloudflare R2; encrypted backups are kept in the platform owner's Google Drive" },
+        {
+          label: 'Meta audiences:',
+          text: "if a merchant turns on audience lists, the phone numbers of the store's customers are sent to the merchant's own Meta ad account hashed one-way (SHA-256). This happens only for stores whose owner turned it on",
+        },
+        { label: 'WhatsApp, Messenger and Instagram:', text: "the store's messages and its customers' replies pass through Meta's services from the accounts the merchant links" },
+        { label: 'Online payment:', text: "a merchant's subscription is paid on EasyKash's page, which receives the merchant's name, email, phone number and the amount" },
+        { label: 'Service providers:', text: 'product images and encrypted backups are stored with Cloudflare' },
         {
           label: 'Delivery rating across stores:',
           text: 'when an order comes from a phone number, every store on the platform sees aggregate figures about how that number received its orders across all stores: received and refused orders, the number of stores and an overall rating. A store never sees the names of other stores, their orders or any other customer data. The purpose is to protect stores from orders refused at the door',
@@ -179,7 +197,7 @@ export const privacyEn: Policy = {
       title: 'Storage and security',
       items: [
         { text: "Data is stored on the platform's servers and every connection is encrypted (HTTPS)" },
-        { text: "A daily database backup is taken, and an encrypted copy is kept in the platform owner's Google Drive; it can only be opened with a key held by the owner" },
+        { text: 'A database backup is taken every hour, and an encrypted copy is kept off the server with Cloudflare; it can only be opened with a key held by the platform' },
         { text: 'Backups older than 30 days are deleted automatically' },
         { text: "Sensitive actions such as refunds and deletions need a manager's approval with an authenticator app code" },
       ],
@@ -208,13 +226,5 @@ export const privacyEn: Policy = {
       title: 'Contact',
       paragraphs: [`For any privacy question or data request: ${POLICY_EMAIL}`],
     },
-  ],
-};
-
-// Required by Google for the OAuth app used for backups. Keep the app name and the Limited Use wording.
-export const googleDataSection: PolicySection = {
-  title: 'Google user data (coco backup)',
-  paragraphs: [
-    'The "coco backup" application is used only by the owner of the CoCo Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. CoCo Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements',
   ],
 };

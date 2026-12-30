@@ -56,7 +56,7 @@ export function Section({ section }: { section: PolicySection }) {
   );
 }
 
-export function PolicyBlock({ policy, extra }: { policy: Policy; extra?: PolicySection }) {
+export function PolicyBlock({ policy }: { policy: Policy }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-4 mb-2">
@@ -78,17 +78,16 @@ export function PolicyBlock({ policy, extra }: { policy: Policy; extra?: PolicyS
       {policy.sections.map((s) => (
         <Section key={s.title} section={s} />
       ))}
-      {extra && <Section section={extra} />}
     </div>
   );
 }
 
-export function PolicyPageView({ ar, en, extraEn }: { ar: Policy; en: Policy; extraEn?: PolicySection }) {
+export function PolicyPageView({ ar, en }: { ar: Policy; en: Policy }) {
   const { lang } = useLang();
   return (
     <div className="px-3 md:px-6 pb-24 space-y-12">
-      {/* Only the chosen language (owner, 2026-12-13); English adds its extra section. */}
-      {lang === 'ar' ? <PolicyBlock policy={ar} /> : <PolicyBlock policy={en} extra={extraEn} />}
+      {/* Only the chosen language (owner, 2026-12-13). */}
+      <PolicyBlock policy={lang === 'ar' ? ar : en} />
     </div>
   );
 }

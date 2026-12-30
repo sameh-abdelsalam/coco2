@@ -1,6 +1,5 @@
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
-import { cellNumber } from '@/lib/csv';
-import { latinDigits } from '@/lib/csv';
+import { cellNumber, latinDigits } from '@/lib/csv';
 import { cleanGovernorate, cleanMoney, cleanPhone } from '@/lib/sheets/clean';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import { servingShippingApp, shippingQuote } from '@/lib/order-flow/payment-options';

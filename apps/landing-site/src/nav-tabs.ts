@@ -23,7 +23,7 @@ export function useActiveTab(): string {
   const [section, setSection] = useState('home');
 
   useEffect(() => {
-    if (pathname === '/privacy' || pathname === '/terms' || pathname === '/refund') return;
+    if (pathname !== '/') return;
     const onScroll = () => {
       let current = 'home';
       for (const id of SECTION_IDS) {
@@ -37,8 +37,5 @@ export function useActiveTab(): string {
     return () => window.removeEventListener('scroll', onScroll);
   }, [pathname]);
 
-  if (pathname === '/privacy') return 'privacy';
-  if (pathname === '/terms') return 'terms';
-  if (pathname === '/refund') return 'refund';
-  return section;
+  return pathname === '/' ? section : pathname.slice(1);
 }

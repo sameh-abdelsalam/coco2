@@ -215,3 +215,18 @@ Stage 6, dashboard (`apps/admin-dashboard/src`, every file):
 | Medium | `example.com.eg` was not offered its `www` | `isBareDomain`, as the server reads it. `bare-domain.test.ts` |
 | Medium | A retry after a failed publish made a second landing page | The saved page is kept for the retry |
 | Low | Buttons a member may not use (block, delete, new order); a choice changed while it was being saved was lost (domain, Meta account, catalog); a product without variants made a second line on an edited order; Google preview unreadable on the light look; the platform panel on a phone | Fixed |
+
+Stage 7, intro site, CoCo Pay, server and CI files (every file read):
+
+| Found | Fix |
+|---|---|
+| CoCo Pay closed when the internet came back: Android's network callback ran on its own thread and woke the Flutter reader from it | the callback runs on the main thread (`CocoService.kt`) |
+| CoCo Pay could be installed on Android 5 to 7, where its service cannot start | `minSdk` 26 (Android 8) |
+| A shared link or an ad of the site showed no picture | `public/share.png` (1200x630) with `og:image` and a large Twitter card |
+| A hung font download kept the splash over the page for good | the splash waits 3 seconds at most (`main.tsx`) |
+| `/ai`, `/data-deletion` and unknown pages lit «الرئيسية» in the menu | `useActiveTab` follows sections on `/` only |
+| Policies said what the platform does not do: backups in Google Drive, InstaPay for subscriptions, cancelling from the dashboard, automatic renewal, an activation email and a refund email | the texts say what the code does; Messenger, Instagram, comments, Meta audiences, EasyKash and hourly backups are named; the unused Google section is gone |
+| The live check did not open `/terms`, `/refund`, `/data-deletion`, `robots.txt`, `sitemap.xml` | added to `tools/live-smoke.sh`, with the share picture |
+
+Known, left: an address the intro site does not have gets nginx's plain 404. The old `coco-gdrive` rclone remote and 8 old
+encrypted copies (to 2026-12-02) in the owner's Google Drive are unused; deleting them waits for the owner.
