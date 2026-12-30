@@ -312,7 +312,7 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	if c := post(h.SignupStart, req); c != http.StatusInternalServerError {
 		t.Fatalf("broken lookup = %d", c)
 	}
-	if c := post(h.PasswordStart, req); c != http.StatusInternalServerError {
+	if c := post(h.PasswordStart, map[string]string{"phone": req["phone"]}); c != http.StatusInternalServerError {
 		t.Fatalf("a reset during an outage must not say a code is coming: %d", c)
 	}
 	if len(outbox.sent) != 0 {
