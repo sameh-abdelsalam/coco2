@@ -73,7 +73,7 @@ func stepSetTracking(s *step, in ActionInput) error {
 		return err
 	}
 	if err == nil && live != t {
-		return refuse("رقم التتبع لهذا الطلب من شركة الشحن: " + live)
+		return refuse("رقم التتبع لهذا الطلب من شركة الشحن: %s", live)
 	}
 	s.order.TrackingNumber = t
 	s.log("carrier", "رقم التتبع "+t)

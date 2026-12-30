@@ -50,7 +50,7 @@ func TestAssignCarrierAndLabel(t *testing.T) {
 	if o = run(t, s, tid, o.ID, "set_tracking", ActionInput{TrackingNumber: " T-1 "}); o.TrackingNumber != "T-1" || o.DeliveryStatus != "shipped" {
 		t.Fatalf("tracking: %q %s", o.TrackingNumber, o.DeliveryStatus)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status) VALUES ($1, $2::uuid, 'bosta', 'B-1', 'created')`, tid, o.ID); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status) VALUES ($1, coco_uuid($2), 'bosta', 'B-1', 'created')`, tid, o.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.RunAction(ctx, tid, o.ID, "set_tracking", ActionInput{TrackingNumber: "B-2"}, actor); err == nil {
