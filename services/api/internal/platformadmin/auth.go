@@ -309,6 +309,10 @@ func (a *Auth) require(next http.Handler) http.Handler {
 		}
 		var changed time.Time
 		err = a.pool.QueryRow(r.Context(), `SELECT password_changed_at FROM platform_admins WHERE email = $1`, claims.UserID).Scan(&changed)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			httpx.Internal(w)
+			return
+		}
 		if err != nil || claims.IssuedAt < changed.Unix() {
 			httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، سجّل الدخول مجددًا.", nil)
 			return

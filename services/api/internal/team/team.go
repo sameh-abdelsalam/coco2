@@ -107,6 +107,8 @@ type memberReq struct {
 	Permissions []string `json:"permissions"`
 }
 
+const passwordMsg = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
+
 func (req *memberReq) check(withPassword bool) map[string]string {
 	f := map[string]string{}
 	if strings.TrimSpace(req.Name) == "" || len([]rune(strings.TrimSpace(req.Name))) > 100 {
@@ -117,7 +119,7 @@ func (req *memberReq) check(withPassword bool) map[string]string {
 		f["phone"] = egypt.PhoneError
 	}
 	if withPassword && (len(req.Password) < 8 || len(req.Password) > 72) {
-		f["password"] = "كلمة المرور 8 أحرف على الأقل."
+		f["password"] = passwordMsg
 	}
 	return f
 }
@@ -212,12 +214,14 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// password sets a member's password. Never the owner's: that needs the current one or a code
+// (auth.ChangePassword), or an owner's open session would be enough to take the store.
 func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Password string `json:"password"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || (len(req.Password) < 8 || len(req.Password) > 72) {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور 8 أحرف على الأقل.", map[string]string{"password": "كلمة المرور 8 أحرف على الأقل."})
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", passwordMsg, map[string]string{"password": passwordMsg})
 		return
 	}
 	hash, err := auth.HashSecret(req.Password)
@@ -227,7 +231,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	}
 	var n int64
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2) AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
+		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2) AND role <> 'owner' AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
 		n = tag.RowsAffected()
 		return err
 	})
@@ -236,7 +240,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n == 0 {
-		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود.", nil)
+		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود، أو هو مالك المتجر.", nil)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -166,9 +166,12 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
               className={inputCls}
             />
           </Field>
-          <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
-            <PasswordInput value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="new-password" />
-          </Field>
+          {/* The owner's password changes from the account settings only: with the current one or a code. */}
+          {!isOwner && (
+            <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
+              <PasswordInput value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="new-password" />
+            </Field>
+          )}
         </div>
       </Card>
 

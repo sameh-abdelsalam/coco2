@@ -227,7 +227,6 @@ func (h *Handler) logAction(r *http.Request, id uuid.UUID, action, detail string
 	}
 }
 
-// setService turns one service on or off for a store (owner 2026-12-11).
 // refund records a refund of a paid subscription payment made in EasyKash.
 func (h *Handler) refund(w http.ResponseWriter, r *http.Request) {
 	id, ok := storeID(w, r)

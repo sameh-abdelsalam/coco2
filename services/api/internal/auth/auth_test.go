@@ -45,7 +45,7 @@ func TestJWT(t *testing.T) {
 type memAuthStore struct {
 	users       map[string]User
 	slugs       map[string]uuid.UUID
-	lookupErr   error // when set, FindUserByPhone fails like a broken database
+	lookupErr   error // when set, finding a user fails like a broken database
 	registerErr error // when set, RegisterTenantAndOwner fails like a broken database
 	banned      bool  // when set, Banned reports the sign-up as banned
 }
@@ -106,6 +106,9 @@ func (s *memAuthStore) FindUserByPhone(_ context.Context, phone string) (User, e
 }
 
 func (s *memAuthStore) FindUserByID(_ context.Context, tenantID, userID uuid.UUID) (User, error) {
+	if s.lookupErr != nil {
+		return User{}, s.lookupErr
+	}
 	for _, u := range s.users {
 		if u.TenantID == tenantID && u.ID == userID {
 			return u, nil
@@ -309,6 +312,9 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	if c := post(h.SignupStart, req); c != http.StatusInternalServerError {
 		t.Fatalf("broken lookup = %d", c)
 	}
+	if c := post(h.PasswordStart, map[string]string{"phone": req["phone"]}); c != http.StatusInternalServerError {
+		t.Fatalf("a reset during an outage must not say a code is coming: %d", c)
+	}
 	if len(outbox.sent) != 0 {
 		t.Fatalf("a code was sent anyway: %d", len(outbox.sent))
 	}
@@ -382,15 +388,27 @@ func (s *memSignupStore) DeleteCode(_ context.Context, key, codeHash string) err
 }
 
 // memSender keeps the sent codes so the test can read them.
-type memSender struct{ sent []string }
+type memSender struct {
+	mu   sync.Mutex
+	sent []string
+}
 
 func (m *memSender) SendCode(_ context.Context, _, code string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.sent = append(m.sent, code)
 	return nil
 }
 
 func (m *memSender) lastCode(t *testing.T) string {
 	t.Helper()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := 0; len(m.sent) == 0 && i < 200; i++ { // a reset's code leaves after the answer
+		m.mu.Unlock()
+		time.Sleep(10 * time.Millisecond)
+		m.mu.Lock()
+	}
 	if len(m.sent) == 0 {
 		t.Fatal("no code sent")
 	}
@@ -519,6 +537,13 @@ func TestLoginBrokenLookup(t *testing.T) {
 	h.Login(rec, httptest.NewRequest("POST", "/", &buf))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("login during outage = %d", rec.Code)
+	}
+	// Someone already signed in keeps the session: a 401 would sign them out of every page.
+	signedIn := context.WithValue(context.Background(), claimsCtxKey, Claims{UserID: uuid.NewString(), TenantID: uuid.NewString(), Role: "owner"})
+	rec = httptest.NewRecorder()
+	h.GetProfile(rec, httptest.NewRequest("GET", "/", nil).WithContext(signedIn))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("profile during outage = %d", rec.Code)
 	}
 }
 
