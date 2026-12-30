@@ -191,8 +191,8 @@ Stage 5, platform money (`billing`, `paydevices`, `paypage`, `reports`, `storeim
 
 | Level | Found | Fix and test |
 | --- | --- | --- |
-| High | A subscription paid by card whose notice was lost was never asked about again after 10 minutes: the money was taken and the store stayed stopped | Every unpaid payment of the last 3 days is asked about when the owner opens the page. `TestWindowPerMethod` |
-| Medium | When EasyKash did not open its page, the subscription page counted down up to 3 hours to a code that does not exist, and the hour's limit counted it | The payment is removed (`Drop`). `TestPaysPerHour` |
+| High | A subscription paid by card whose notice was lost was never asked about again after 10 minutes: the money was taken and the store stayed stopped | Every unpaid payment of the last 3 days is asked about when the owner opens the page, the open ones first, unless the platform turned the store on by hand (`NextToAsk`). `TestWindowPerMethod`, `TestActivateGrantsAndRecords` |
+| Medium | When EasyKash did not open its page, the subscription page counted down up to 3 hours to a code that does not exist, and the hour's limit counted it | It is marked as never opened, and money paid on it still counts; money for a payment that is not here is logged (`NotOpened`). `TestPaysPerHour` |
 | Medium | Store deletion (every picture, one by one), certificates and subscription messages ran in the line of the order timers, and held them up while another server was slow | Order timers and carts have their own line (`cmd/worker`) |
 | Medium | What customers paid on returns was listed in the money report and left out of its total and net | Counted. `TestMoney` |
 | Low | Money of an order held for review or fake counted in the home page's received; the phone of a stopped member was reported silent | Left out. `TestDeviceKeyLifecycle` |
