@@ -18,10 +18,10 @@ export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
   replyCancelled: 'تم إلغاء طلبك *{order}* بناءً على طلبك.\nيسعدنا خدمتك في أي وقت.',
 };
 
-/** The poll sent right after the request: tapping an option answers like typing its number. */
 /** The official (Meta) confirmation: the approved template's body and its three buttons (metachannels/confirm.go). */
 export const OFFICIAL_REQUEST = 'مرحبًا {name}، وصل طلبك رقم {order} من {store} بإجمالي {total}. يرجى اختيار تأكيد الطلب أو تعديله أو إلغاؤه من الأزرار.';
 
+/** The poll sent right after the request: tapping an option answers like typing its number. */
 export const REPLY_POLL = { question: 'اختر ردك على الطلب', options: ['تأكيد الطلب', 'تعديل الطلب', 'إلغاء الطلب'] };
 
 const paymentText = (o: FullOrder) => {

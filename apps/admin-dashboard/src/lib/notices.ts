@@ -89,7 +89,8 @@ let lastByPage: Record<string, number> | null = null;
 const inFlight = new Map<string, Promise<NoticesAnswer>>();
 
 /** One tab's notifications ('' for all), and the unread count of every page and tab.
- * The bell, the menu and the page ask together: one request answers all of them. */
+ * The bell, the menu and the page ask together: one request answers all of them. One asked a moment
+ * later gets its own: the running one may have been read before what just changed. */
 export const fetchNotices = (group: string, before = 0) => {
   const q = new URLSearchParams();
   if (group) q.set('group', group);
@@ -97,13 +98,14 @@ export const fetchNotices = (group: string, before = 0) => {
   const key = q.toString();
   const running = inFlight.get(key);
   if (running) return running;
-  const request = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?${key}` : ''}`)
+  const request: Promise<NoticesAnswer> = api<NoticesAnswer>('GET', `/admin/notifications${key ? `?${key}` : ''}`)
     .then((a) => {
       lastByPage = a.byPage;
       return a;
     })
-    .finally(() => inFlight.delete(key));
+    .finally(() => inFlight.get(key) === request && inFlight.delete(key));
   inFlight.set(key, request);
+  setTimeout(() => inFlight.get(key) === request && inFlight.delete(key), 50);
   return request;
 };
 

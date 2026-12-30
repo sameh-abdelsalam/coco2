@@ -1,5 +1,5 @@
 import { api, errorMessage } from '@/lib/api/client';
-import { settingsStore, type StoreSettings } from '@/lib/settings-store';
+import { DEFAULT_SETTINGS, settingsStore, type StoreSettings } from '@/lib/settings-store';
 
 /**
  * Store settings on the API (`/admin/settings`): the sections store, tracking,
@@ -9,22 +9,20 @@ import { settingsStore, type StoreSettings } from '@/lib/settings-store';
 
 type Sections = Pick<StoreSettings, 'store' | 'tracking' | 'confirmation' | 'orderFlow' | 'waMessages' | 'setup'>;
 
-/** The server leaves an unset hour of the day out, so the hour kept here goes before its answer is laid over (else a cleared hour comes back). */
-const noHours = <T extends object>(kept: T, answer: object | undefined, ...hours: (keyof T)[]): T =>
-  answer ? { ...kept, ...Object.fromEntries(hours.map((h) => [h, undefined])) } : kept;
-
+/**
+ * An answered section is laid over the defaults, never over what was here: a value the merchant cleared (the logo,
+ * an amount, an hour) is not in the answer, and the old one would come back and be saved again.
+ */
 export const merge = (server: Partial<Sections>) =>
   settingsStore.update('default', (s) => ({
     ...s,
-    store: { ...s.store, ...server.store },
-    tracking: { ...s.tracking, ...server.tracking },
-    confirmation: { ...noHours(s.confirmation, server.confirmation, 'replyAt', 'autoCancelAt'), ...server.confirmation },
-    orderFlow: { ...s.orderFlow, ...server.orderFlow },
-    waMessages: {
-      ...s.waMessages,
-      ...server.waMessages,
-      confirmReminder: { ...noHours(s.waMessages.confirmReminder, server.waMessages?.confirmReminder, 'at'), ...server.waMessages?.confirmReminder },
-    },
+    store: server.store ? { ...DEFAULT_SETTINGS.store, ...server.store } : s.store,
+    tracking: server.tracking ? { ...DEFAULT_SETTINGS.tracking, ...server.tracking } : s.tracking,
+    confirmation: server.confirmation ? { ...DEFAULT_SETTINGS.confirmation, ...server.confirmation } : s.confirmation,
+    orderFlow: server.orderFlow ? { ...DEFAULT_SETTINGS.orderFlow, ...server.orderFlow } : s.orderFlow,
+    waMessages: server.waMessages
+      ? { ...server.waMessages, confirmReminder: { ...DEFAULT_SETTINGS.waMessages.confirmReminder, ...server.waMessages.confirmReminder } }
+      : s.waMessages,
     setup: { ...s.setup, ...server.setup },
   }));
 

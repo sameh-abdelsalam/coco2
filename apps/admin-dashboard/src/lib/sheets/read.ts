@@ -1,5 +1,5 @@
 import { readSheet } from 'read-excel-file/browser';
-import { csvRecords } from '@/lib/csv';
+import { csvRecords, latinDigits, rowsToRecords } from '@/lib/csv';
 
 /** A sheet read from a file: its header row and one record per line, every cell as text. */
 export interface SheetRows {
@@ -10,7 +10,7 @@ export interface SheetRows {
 const cellText = (v: unknown): string => {
   if (v === null || v === undefined) return '';
   if (v instanceof Date) return v.toISOString().slice(0, 10);
-  return String(v).trim();
+  return latinDigits(String(v).trim());
 };
 
 /**
@@ -20,10 +20,7 @@ const cellText = (v: unknown): string => {
 export async function readSheetFile(file: File): Promise<SheetRows> {
   if (/\.xlsx$/i.test(file.name)) {
     const data = (await readSheet(file)) as unknown[][];
-    const rows = data.map((r) => r.map(cellText)).filter((r) => r.some((c) => c !== ''));
-    const [head = [], ...body] = rows;
-    const headers = head.map((h) => h.trim());
-    return { headers, records: body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? '']))) };
+    return rowsToRecords(data.map((r) => r.map(cellText)).filter((r) => r.some((c) => c !== '')));
   }
   if (/\.xls$/i.test(file.name)) throw new Error('صيغة xls القديمة غير مدعومة. احفظ الملف من Excel بصيغة xlsx أو CSV.');
   return csvRecords((await file.text()).replace(/^﻿/, ''));

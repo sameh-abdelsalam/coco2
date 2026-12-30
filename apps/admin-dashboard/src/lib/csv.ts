@@ -76,9 +76,8 @@ export function parseCsv(text: string): string[][] {
   return rows.map((r) => r.map((c) => latinDigits(c.trim()))).filter((r) => r.some((c) => c !== ''));
 }
 
-/** Rows as objects keyed by the header line; headers are matched after trimming. */
-export function csvRecords(text: string): { headers: string[]; records: Record<string, string>[] } {
-  const [head = [], ...body] = parseCsv(text);
+/** A file's rows as objects keyed by its header line; headers are matched after trimming. */
+export function rowsToRecords([head = [], ...body]: string[][]): { headers: string[]; records: Record<string, string>[] } {
   // A repeated or empty header keeps its own column ("الهاتف (2)") instead of overwriting the first.
   const seen = new Map<string, number>();
   const headers = head.map((h, i) => {
@@ -89,6 +88,8 @@ export function csvRecords(text: string): { headers: string[]; records: Record<s
   });
   return { headers, records: body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? '']))) };
 }
+
+export const csvRecords = (text: string) => rowsToRecords(parseCsv(text));
 
 /** A number typed in a cell ("1,250 ج.م", "99,5", "٩٩٫٥"); NaN when it is not one plain number. */
 export const cellNumber = (v: string | undefined) => {

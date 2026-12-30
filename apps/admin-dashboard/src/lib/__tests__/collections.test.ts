@@ -52,6 +52,18 @@ describe('collection remove', () => {
     expect(store.getAll().map((x) => x.id)).toEqual(['b']);
   });
 
+  it('a change to another record does not bring it back', () => {
+    vi.useFakeTimers();
+    const store = createCollection([
+      { id: 'a', n: 1 },
+      { id: 'b', n: 1 },
+    ]);
+    store.remove(['a']);
+    store.update('b', { n: 2 });
+    vi.advanceTimersByTime(1000);
+    expect(store.getAll()).toEqual([{ id: 'b', n: 2 }]);
+  });
+
   it('keeps a record that comes back inside the fade-out window', () => {
     vi.useFakeTimers();
     const store = createCollection([{ id: 'a' }, { id: 'b' }]);

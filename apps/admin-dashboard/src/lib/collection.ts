@@ -49,7 +49,9 @@ export function createCollection<T extends { id: string }>(initial: T[]): Collec
   };
   const set: Collection<T>['set'] = (next) => {
     const value = typeof next === 'function' ? next(items) : next;
-    cancelLeaving(value.map((x) => x.id));
+    // Only a record written again comes back; the others on their way out are in the list untouched.
+    const held = new Set(items);
+    cancelLeaving(value.filter((x) => !held.has(x)).map((x) => x.id));
     rawSet(value);
   };
 
