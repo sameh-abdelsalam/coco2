@@ -137,7 +137,7 @@ export const termsEn: Policy = {
   title: 'Terms and Conditions',
   updated: 'Last updated: December 30, 2026',
   intro: [
-    'CoCo Orders is operated by Al Arafa General Supplies LLC, commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
+    'CoCo Orders is operated by Al Arafa General Supplies S.A.E., commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
     'Welcome to CoCo Orders (cocoorders.com). These Terms and Conditions govern your access to and use of our platform, merchant dashboard, storefronts, the CoCo Pay app, and all related services and APIs',
     'By registering an account or using any of our services, you expressly agree to be bound by these Terms. If you do not agree, please discontinue using the platform immediately',
   ],

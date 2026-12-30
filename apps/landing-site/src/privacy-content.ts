@@ -119,7 +119,7 @@ export const privacyEn: Policy = {
   title: 'Privacy Policy',
   updated: 'Last updated: December 30, 2026',
   intro: [
-    'CoCo Orders is a platform operated by Al Arafa General Supplies LLC, commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
+    'CoCo Orders is a platform operated by Al Arafa General Supplies S.A.E., commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
     "CoCo Orders is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the CoCo Pay Android app",
     "This policy explains what data the platform handles, why, who it is shared with, how it is protected, and the rights of each person. The platform handles each store's customer data on behalf of the merchant who owns the store and for no other purpose",
   ],

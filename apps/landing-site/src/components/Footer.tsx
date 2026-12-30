@@ -127,7 +127,7 @@ export function Footer() {
       <div className="px-6 md:px-10 py-5 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-white/55">
         <p className="text-center md:text-start">
           © {new Date().getFullYear()} <BrandName light />.{' '}
-          {t({ ar: 'جميع الحقوق محفوظة. منصة تابعة لشركة العرفه للتوريدات العمومية ش م م', en: 'All rights reserved. A platform of Al Arafa General Supplies LLC' })}
+          {t({ ar: 'جميع الحقوق محفوظة. منصة تابعة لشركة العرفه للتوريدات العمومية ش م م', en: 'All rights reserved. A platform of Al Arafa General Supplies S.A.E.' })}
         </p>
         <p dir="ltr">{LINKS.site}</p>
       </div>

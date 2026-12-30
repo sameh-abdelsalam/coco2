@@ -34,7 +34,7 @@ export const refundAr: Policy = {
       items: [
         {
           label: 'نفس وسيلة الدفع الأصلية:',
-          text: 'تُرد المبالغ المستردة إلى نفس وسيلة الدفع التي استخدمها التاجر عند السداد عبر بوابة الدفع إيزي كاش (البطاقة البنكية Visa أو Mastercard أو ميزة، أو المحفظة الإلكترونية)',
+          text: 'تُرد المبالغ المستردة إلى نفس وسيلة الدفع التي استخدمها التاجر عند السداد عبر بوابة الدفع إيزي كاش (البطاقة البنكية Visa أو Mastercard أو ميزة، أو Apple Pay، أو المحفظة الإلكترونية). وإذا كان الدفع نقدًا عبر فوري أو أمان، يُحوَّل المبلغ إلى محفظة أو حساب بنكي باسم التاجر',
         },
         {
           label: 'المدة الزمنية للرد:',
@@ -104,7 +104,7 @@ export const refundEn: Policy = {
       items: [
         {
           label: 'Original Payment Method:',
-          text: 'Refunds are made to the original payment method used via EasyKash (Visa, Mastercard, Meeza cards, or mobile wallets)',
+          text: 'Refunds are made to the original payment method used via EasyKash (Visa, Mastercard or Meeza cards, Apple Pay, or mobile wallets). A payment made in cash through Fawry or Aman is refunded to a mobile wallet or bank account under the merchant name',
         },
         {
           label: 'Timeframe:',
