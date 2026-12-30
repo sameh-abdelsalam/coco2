@@ -244,8 +244,8 @@ func TestPollerSkipsADisconnectedCompany(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, updated_at)
-		SELECT $1, gen_random_uuid(), 'gone', 'G' || n, 'in_transit', NOW() - INTERVAL '3 hours' FROM generate_series(1, 200) n
-		UNION ALL SELECT $1, gen_random_uuid(), 'polly', 'P1', 'in_transit', NOW() - INTERVAL '2 hours'`, tid); err != nil {
+		SELECT $1::uuid, gen_random_uuid(), 'gone', 'G' || n, 'in_transit', NOW() - INTERVAL '3 hours' FROM generate_series(1, 200) n
+		UNION ALL SELECT $1::uuid, gen_random_uuid(), 'polly', 'P1', 'in_transit', NOW() - INTERVAL '2 hours'`, tid); err != nil {
 		t.Fatal(err)
 	}
 	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
