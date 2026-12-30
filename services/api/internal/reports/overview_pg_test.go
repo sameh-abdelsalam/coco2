@@ -84,7 +84,7 @@ func TestMoney(t *testing.T) {
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO order_money_ledger (tenant_id, order_id, kind, amount_piasters, fee_piasters, channel) VALUES
 			($1, $2::uuid, 'transfer', 10000, 0, 'فودافون كاش'), ($1, $2::uuid, 'cod_collected', 40000, 0, 'كاش'),
-			($1, $2::uuid, 'refund', 5000, 500, 'كاش'), ($1, $2::uuid, 'remittance', 40000, 3000, 'سريع')`, tid, id)
+			($1, $2::uuid, 'refund', 5000, 500, 'كاش'), ($1, $2::uuid, 'charge', 2000, 0, 'كاش'), ($1, $2::uuid, 'remittance', 40000, 3000, 'سريع')`, tid, id)
 		return err
 	})
 	if err != nil {
@@ -96,7 +96,7 @@ func TestMoney(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.In != 50000 || m.Refunds != 5000 || m.Fees != 3500 || m.Net != 41500 || m.Remitted != 40000 || len(m.Entries) != 4 || m.Entries[0].OrderNumber != "OR-M1" {
+	if m.In != 52000 || m.Refunds != 5000 || m.Fees != 3500 || m.Net != 43500 || m.Remitted != 40000 || len(m.Entries) != 5 || m.Entries[0].OrderNumber != "OR-M1" {
 		t.Fatalf("money: %+v", m)
 	}
 }

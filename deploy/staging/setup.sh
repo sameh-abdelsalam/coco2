@@ -28,7 +28,7 @@ APP_ENV=production
 APP_ADDR=127.0.0.1:8180
 APP_SECRET=$(openssl rand -hex 32)
 BASE_DOMAIN=$ST
-DATABASE_URL=postgres://coco_staging:$DBPASS@127.0.0.1:5432/coco_staging?sslmode=disable&pool_max_conns=12
+DATABASE_URL=postgres://coco_staging:$DBPASS@127.0.0.1:5432/coco_staging?sslmode=disable&pool_max_conns=16
 REDIS_URL=redis://:$REDISPASS@127.0.0.1:6479/0
 STORE_INDEX_FILE=$W/web/store/index.html
 CERT_DIR=$L/certs

@@ -93,7 +93,18 @@ func TestActivateGrantsAndRecords(t *testing.T) {
 		($1, 'store_order', 'طلب جديد', '/orders')`, u.TenantID); err != nil {
 		t.Fatal(err)
 	}
+	// A card payment whose notice was lost, after which support turns the store on by hand.
+	card, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE subscription_payments SET created_at = NOW() - INTERVAL '11 minutes' WHERE id = $1`, card); err != nil {
+		t.Fatal(err)
+	}
 	until, err := s.Activate(ctx, u.TenantID, "3m")
+	if id, err := s.NextToAsk(ctx, u.TenantID); err != nil || id != uuid.Nil {
+		t.Fatalf("the payment would give its months a second time: %v %v", id, err)
+	}
 	if err != nil || until == nil || until.Before(time.Now().AddDate(0, 2, 0)) {
 		t.Fatalf("activate: %v %v", until, err)
 	}

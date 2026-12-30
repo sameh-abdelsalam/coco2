@@ -107,7 +107,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		var status string
 		// The newest payment still open in its own window, opened after the last paid one.
 		err = tx.QueryRow(ctx, `SELECT status, method, amount_piasters, mobile, created_at FROM subscription_payments
-			WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
+			WHERE tenant_id = $1 AND method <> '' AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -162,7 +162,7 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 			return err
 		}
 		var recent int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1 AND created_at > NOW() - INTERVAL '1 hour'`, tid).Scan(&recent); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1 AND method <> '' AND created_at > NOW() - INTERVAL '1 hour'`, tid).Scan(&recent); err != nil {
 			return err
 		}
 		if recent >= MaxPaysPerHour {
@@ -174,36 +174,50 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 	return
 }
 
-// Pending returns the payments to ask EasyKash about: every payment still unpaid and inside its
-// window, each at most once a minute (checked_at, shared by every server and tab). Not only the
-// newest: a merchant may pay an older Fawry code after opening a newer one, or pay two codes, and
-// a callback that never arrived must not leave that money uncounted. EasyKash's callback is the
-// main path; this only catches a callback that never arrived.
-func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
-	var ids []uuid.UUID
+// NextToAsk claims one payment to ask EasyKash about: an unpaid one of the last 3 days, those still in
+// their window first, then the newest; none is uuid.Nil. One is asked about once a minute at most, after
+// its window every 10 minutes (checked_at, shared by every server and tab). Not only the newest: a
+// merchant may pay an older Fawry code after opening a newer one. And not only the open ones: a card
+// paid while our server was down is asked about when the owner comes back, unless the platform turned
+// the store on by hand meanwhile (its months would be given twice). EasyKash's callback is the main
+// path; this only catches a callback that never arrived.
+func (s *Store) NextToAsk(ctx context.Context, tid uuid.UUID) (uuid.UUID, error) {
+	var id uuid.UUID
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `UPDATE subscription_payments SET checked_at = NOW()
-			WHERE id IN (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+`
-				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
-				ORDER BY created_at LIMIT 20)
-			RETURNING id`, tid)
-		if err != nil {
-			return err
+		err := tx.QueryRow(ctx, `UPDATE subscription_payments SET checked_at = NOW()
+			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND status = 'pending' AND created_at > NOW() - INTERVAL '3 days'
+				AND CASE WHEN `+openSQL("")+` THEN checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds'
+					ELSE (checked_at IS NULL OR checked_at < NOW() - INTERVAL '10 minutes')
+						AND created_at > COALESCE((SELECT MAX(paid_at) FROM subscription_payments WHERE tenant_id = $1 AND method = 'platform'), '-infinity') END
+				ORDER BY (`+openSQL("")+`) DESC, created_at DESC LIMIT 1 FOR UPDATE SKIP LOCKED)
+			RETURNING id`, tid).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var id uuid.UUID
-			if err := rows.Scan(&id); err != nil {
-				return err
-			}
-			ids = append(ids, id)
-		}
-		return rows.Err()
+		return err
 	})
-	return ids, err
+	return id, err
 }
 
-var errUnderpaid = errors.New("billing: amount below the price")
+// setPending changes a payment that is still unpaid.
+func (s *Store) setPending(ctx context.Context, tid, pid uuid.UUID, set string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE subscription_payments SET `+set+` WHERE tenant_id = $1 AND id = $2 AND status = 'pending'`, tid, pid)
+		return err
+	})
+}
+
+// NotOpened marks a payment whose EasyKash page the owner never got, by having no method: the page
+// does not count down to it, nor the hour's limit count it, nor the store's payments list it. It is
+// kept, as EasyKash may have made it before its answer was lost: money paid on it still counts.
+func (s *Store) NotOpened(ctx context.Context, tid, pid uuid.UUID) error {
+	return s.setPending(ctx, tid, pid, `method = ''`)
+}
+
+var (
+	errUnderpaid = errors.New("billing: amount below the price")
+	errNoPayment = errors.New("billing: money for a payment that is not here")
+)
 
 // MarkPaid marks a pending payment paid and adds the plan's months to the store's subscription. A repeated
 // callback for the same payment changes nothing.
@@ -213,11 +227,12 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var want money.Piasters
 		var months int
-		err := tx.QueryRow(ctx, `SELECT amount_piasters, months FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want, &months)
+		var status string
+		err := tx.QueryRow(ctx, `SELECT amount_piasters, months, status FROM subscription_payments WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, tid, pid).Scan(&want, &months, &status)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil // already paid, or not ours
+			return errNoPayment // its store was deleted
 		}
-		if err != nil {
+		if err != nil || status != "pending" {
 			return err
 		}
 		if amount < want {
@@ -309,15 +324,25 @@ func (h *Handler) settle(ctx context.Context, tid uuid.UUID) {
 	if !h.ek.Ready() {
 		return
 	}
-	ids, err := h.store.Pending(ctx, tid)
-	if err != nil {
-		h.log.Error("subscription pending", "err", err)
-		return
-	}
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	asking, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	for _, pid := range ids {
-		q, err := h.ek.Inquire(ctx, tid.String()+"."+pid.String())
+	for range 10 {
+		pid, err := h.store.NextToAsk(ctx, tid)
+		if err != nil {
+			h.log.Error("subscription pending", "err", err)
+			return
+		}
+		if pid == uuid.Nil {
+			return
+		}
+		q, err := h.ek.Inquire(asking, tid.String()+"."+pid.String())
+		if asking.Err() != nil && err != nil {
+			// EasyKash is slow now: this one was not answered, so the next visit asks about it again.
+			if err := h.store.setPending(context.WithoutCancel(ctx), tid, pid, `checked_at = NULL`); err != nil {
+				h.log.Error("subscription pending", "err", err)
+			}
+			return
+		}
 		if err != nil {
 			// "not attempted yet": the payer has not paid; nothing to record.
 			if !strings.Contains(err.Error(), "not attempted") {
@@ -393,6 +418,9 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		h.log.Error("easykash link", "err", err)
+		if err := h.store.NotOpened(context.WithoutCancel(r.Context()), tid, pid); err != nil {
+			h.log.Error("unopened payment", "err", err, "payment", pid)
+		}
 		httpx.Error(w, http.StatusBadGateway, "gateway", "تعذر فتح صفحة الدفع، حاول مرة أخرى.", nil)
 		return
 	}
@@ -428,7 +456,7 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.store.MarkPaid(r.Context(), tid, pid, amount, c.EasykashRef, c.PaymentMethod); err != nil {
 		h.log.Error("easykash callback", "err", err, "ref", c.CustomerReference)
-		if errors.Is(err, errUnderpaid) {
+		if errors.Is(err, errUnderpaid) || errors.Is(err, errNoPayment) {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
@@ -462,7 +490,7 @@ func (s *Store) History(ctx context.Context, tid uuid.UUID) ([]HistoryRow, error
 		rows, err := tx.Query(ctx, `SELECT id, amount_piasters,
 				CASE WHEN status = 'paid' THEN 'paid' WHEN `+openSQL("")+` THEN 'pending' ELSE 'expired' END,
 				method, easykash_ref, created_at, paid_at
-			FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50`, tid)
+			FROM subscription_payments WHERE tenant_id = $1 AND (status = 'paid' OR method <> '') ORDER BY created_at DESC LIMIT 50`, tid)
 		if err != nil {
 			return err
 		}
