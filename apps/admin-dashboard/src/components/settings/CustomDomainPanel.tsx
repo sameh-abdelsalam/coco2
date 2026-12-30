@@ -21,6 +21,9 @@ export const DOMAIN_STATUS: Record<DomainStatus, { label: string; tone: string; 
 
 const when = (iso?: string) => (iso ? cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '');
 
+/** example.com or example.com.eg: a registered domain itself, so www can be added (as `apexLabels` on the server). */
+export const isBareDomain = (d: string) => /^[^.]+\.([^.]+|(com|net|org|co|edu|gov|info|biz|name|sci)\.[a-z]{2})$/.test(d);
+
 /** DNS records to add, each with its value to copy. */
 const Records = ({ title, records }: { title: string; records: DnsRecord[] }) => (
   <div className="space-y-2">
@@ -71,7 +74,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
       </div>
     );
 
-  const bare = value.trim().split('.').length === 2;
+  const bare = isBareDomain(value.trim());
   const save = async () => {
     if (!value.trim()) return setError('اكتب النطاق.');
     setSaving(true);
@@ -110,6 +113,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           <input
             value={value}
             onChange={(e) => (setValue(e.target.value.toLowerCase().trim()), setError(''))}
+            disabled={saving}
             dir="ltr"
             placeholder="shop.example.com"
             className={cn(inputCls, 'text-right font-mono max-w-md')}
@@ -126,7 +130,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
         </div>
         <FieldError message={error} />
       </Field>
-      {bare && <Switch checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
+      {bare && <Switch disabled={saving} checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
 
       {domain && status && StatusIcon && (
         <div className="motion-enter rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-3 text-xs">

@@ -47,7 +47,7 @@ export function MetaCatalogCard() {
         <div className="flex justify-center py-6">
           <DotsSpinner />
         </div>
-      ) : error || !data ? (
+      ) : !data ? (
         <StatusNote tone="danger" text="تعذّر قراءة حالة الكتالوج." />
       ) : (
         <div className="space-y-4">
@@ -58,6 +58,7 @@ export function MetaCatalogCard() {
               { id: NEW, label: 'كتالوج جديد باسم المتجر', hint: 'ينشأ في النشاط التجاري المالك للحساب الإعلاني' },
             ]}
             value={chosen}
+            disabled={busy}
             onChange={setChoice}
           />
           <StatusNote

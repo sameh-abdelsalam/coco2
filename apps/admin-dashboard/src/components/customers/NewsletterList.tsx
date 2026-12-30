@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { DataTable, ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, exportToCsv } from '@/components/data-table';
@@ -83,9 +84,13 @@ export function NewsletterList() {
                   </td>
                   <td className="py-2 px-1.5">{subscribedOn(s.createdAt)}</td>
                   <td className="py-2 px-1.5">
-                    <button type="button" className={btn} title="حذف" aria-label={`حذف ${s.email}`} onClick={() => setDeleting(s)}>
-                      <Trash2 className="w-3.5 h-3.5 text-rose-700" />
-                    </button>
+                    {canEdit('customers') ? (
+                      <button type="button" className={btn} title="حذف" aria-label={`حذف ${s.email}`} onClick={() => setDeleting(s)}>
+                        <Trash2 className="w-3.5 h-3.5 text-rose-700" />
+                      </button>
+                    ) : (
+                      '-'
+                    )}
                   </td>
                 </tr>
               ))

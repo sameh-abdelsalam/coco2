@@ -79,7 +79,7 @@ export function usePlatformRead<T>(key: string, load: () => Promise<T>, again = 
             seen.set(key, { value, at });
             if (live) setState({ data: value, failed: false });
           },
-          () => live && setState((s) => ({ ...s, failed: true })),
+          () => live && setState({ data: (seen.get(key)?.value as T | undefined) ?? null, failed: true }), // never another tab's rows
         ),
       delay,
     );

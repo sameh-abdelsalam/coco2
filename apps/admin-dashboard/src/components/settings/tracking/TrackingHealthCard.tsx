@@ -2,21 +2,30 @@ import { useMemo } from 'react';
 import { AlertTriangle, HeartPulse } from 'lucide-react';
 import { StatusPill } from '@/components/common/StatusPill';
 import { Card } from '@/components/ui/card';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useAdLog } from '@/lib/api/ads-api';
 import { RECENT_EVENTS_FAILURE_ISSUE, trackingIssues, type Tracking } from './tracking-config';
 
 /** Lists tracking issues and sends event failures straight to their detailed report. */
 export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onOpenRecentEvents: () => void }) {
-  const { health } = useAdLog();
+  const { health, loaded, failed } = useAdLog();
   const issues = useMemo(() => trackingIssues(t, health.failed), [t, health.failed]);
+  // Without the log, no known problem is not yet "healthy".
+  const known = loaded || issues.length > 0;
   return (
     <Card
       icon={HeartPulse}
       title="صحة التتبع"
       description="يفحص ربط المنصات والأحداث المرسلة، ويعرض ما يحتاج إلى إصلاح."
-      aside={<StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}
+      aside={known && <StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}
     >
-      {issues.length === 0 ? (
+      {!known ? (
+        failed ? (
+          <p className="text-xs text-rose-700">تعذّر تحميل سجل الأحداث، فلا تُعرف حالة التتبع الآن.</p>
+        ) : (
+          <DotsSpinner />
+        )
+      ) : issues.length === 0 ? (
         <p className="text-xs text-[var(--c-brand)] font-bold">كل شيء يعمل كما ينبغي.</p>
       ) : (
         <>

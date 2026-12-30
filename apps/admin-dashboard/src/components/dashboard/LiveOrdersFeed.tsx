@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpLeft, ShoppingBag } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { LiveOrder } from '../../types';
 import { formatTwoPartName } from '@/lib/names';
 import { formatMoney } from '@/lib/money';
@@ -11,11 +12,13 @@ import { recordChip } from '@/components/data-table/record-no';
 
 interface LiveOrdersFeedProps {
   orders: LiveOrder[];
+  loading?: boolean;
+  failed?: boolean;
   onConfirmWhatsApp?: (order: LiveOrder) => void;
 }
 
 /** The newest orders in the report table look (owner, 2026-12-14): one line each, every cell centered. */
-export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, onConfirmWhatsApp }) => {
+export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, loading, failed, onConfirmWhatsApp }) => {
   const open = (order: LiveOrder) => onConfirmWhatsApp?.(order);
   return (
     <Card
@@ -24,8 +27,12 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({ orders, onConfir
       description="آخر الطلبات التي دخلت المتجر، وتتحدث وحدها دون إعادة فتح الصفحة."
       aside={<span className="text-[11px] text-[var(--c-brand)] bg-[var(--c-brand-soft)] px-3 py-1 rounded-badge border border-[var(--c-brand)]/30 font-bold">تحديث تلقائي</span>}
     >
-      {orders.length === 0 ? (
-        <ReportEmpty text="لا توجد طلبات بعد. يظهر هنا أحدث طلب يدخل المتجر." />
+      {orders.length === 0 && loading ? (
+        <div className="flex justify-center py-6">
+          <DotsSpinner />
+        </div>
+      ) : orders.length === 0 ? (
+        <ReportEmpty text={failed ? 'تعذّر تحميل الطلبات. أعد فتح الصفحة للمحاولة مرة أخرى.' : 'لا توجد طلبات بعد. يظهر هنا أحدث طلب يدخل المتجر.'} />
       ) : (
         <ReportTable
           headers={['رقم الطلب', 'العميل', 'القطع', 'الإجمالي', 'الدفع', 'حالة الطلب', 'التوقيت', 'إجراءات']}

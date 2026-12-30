@@ -44,10 +44,10 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
       </Field>
       <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
         <span className="block text-[11px] text-[var(--c-text-2)]">{store}</span>
-        <span className="block text-sm text-[#8AB4F8] truncate">
+        <span className="block text-sm text-[var(--c-wa-link)] truncate">
           {title} | {store}
         </span>
-        <span className="block text-xs text-[#BDC1C6] line-clamp-2">{description}</span>
+        <span className="block text-xs text-[var(--c-text-2)] line-clamp-2">{description}</span>
       </div>
     </Card>
   );

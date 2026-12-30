@@ -157,7 +157,7 @@ export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promi
     setState((s) => ({ data: known ?? s.data, error: '', loading: true }));
     load(ctrl.signal)
       .then((data) => !ctrl.signal.aborted && setState({ data: rememberAt(key, data, version), error: '', loading: false }))
-      .catch((e) => !ctrl.signal.aborted && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
+      .catch((e) => !ctrl.signal.aborted && setState({ data: lastSeen<T>(key) ?? null, error: errorMessage(e), loading: false })); // never another key's answer
     return () => ctrl.abort();
     // `load` and `areas` are built from the key's own inputs, so the key says when to read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

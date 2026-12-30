@@ -42,6 +42,15 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   const [draft, setDraft] = useState<Draft>(() => start(false));
   const [saved, setSaved] = useState<Draft>(() => start(true));
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Settings changed elsewhere (another screen, another member): the saved copy follows them, and the
+  // draft too while nothing in it was changed; otherwise a later save would write the old ones back.
+  const [base, setBase] = useState(app?.settings);
+  if (app?.settings !== base) {
+    setBase(app?.settings);
+    const fresh = start(true);
+    setSaved(fresh);
+    if (JSON.stringify(draft) === JSON.stringify(saved)) setDraft(fresh);
+  }
   const available = Boolean(app?.installed && app.kind === 'shipping');
   const wasAvailable = useRef(available);
   useEffect(() => {

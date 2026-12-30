@@ -59,6 +59,7 @@ export function WebhooksCard() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<Endpoint | null>(null);
+  const [testing, setTesting] = useState('');
   const [deleting, setDeleting] = useState<Endpoint | null>(null);
 
   const seen = useRead(
@@ -70,7 +71,7 @@ export function WebhooksCard() {
       })),
     { areas: ['webhooks'], maxAge: 60_000 },
   );
-  const list = seen.data?.list ?? (seen.error ? [] : null);
+  const list = seen.data?.list ?? null;
   const log = seen.data?.log ?? [];
   const reload = seen.reload;
   useEffect(() => {
@@ -95,12 +96,15 @@ export function WebhooksCard() {
   };
 
   const test = async (ep: Endpoint) => {
+    setTesting(ep.id);
     try {
       const res = await api<{ message: string }>('POST', `/admin/webhooks/${ep.id}/test`);
       notify.success('أُرسلت التجربة', { description: res.message });
       window.setTimeout(() => void reload(), 6000);
     } catch (e) {
       notify.error('تعذّر إرسال التجربة', { description: errorMessage(e) });
+    } finally {
+      setTesting('');
     }
   };
 
@@ -112,7 +116,14 @@ export function WebhooksCard() {
       title="إشعارات لأنظمتك (Webhooks)"
       description="يرسل CoCo Orders طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
     >
-      {list === null ? (
+      {list === null && seen.error ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-rose-700">تعذّر تحميل عناوين الإشعارات.</p>
+          <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
+            حاول مرة أخرى
+          </button>
+        </div>
+      ) : list === null ? (
         <div className="flex justify-center py-4">
           <DotsSpinner />
         </div>
@@ -139,11 +150,12 @@ export function WebhooksCard() {
                   <button
                     type="button"
                     onClick={() => void test(ep)}
+                    disabled={!!testing}
                     title="إرسال تجربة"
                     aria-label={`إرسال تجربة إلى ${ep.url}`}
                     className="motion-micro p-1.5 rounded-icon bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-line-strong)] cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    {testing === ep.id ? <DotsSpinner /> : <Send className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     type="button"
@@ -225,6 +237,7 @@ export function WebhooksCard() {
             void api('DELETE', `/admin/webhooks/${ep.id}`).then(
               () => {
                 notify.success('تم حذف العنوان');
+                setCreated((c) => (c?.id === ep.id ? null : c));
                 return reload();
               },
               (e) => notify.error('تعذّر الحذف', { description: errorMessage(e) }),

@@ -34,6 +34,10 @@ describe('remitErrors', () => {
     expect(remitErrors(100, 0, 120).received).toContain('الرسوم تساوي المبلغ المحصَّل');
   });
 
+  it('accepts decimals that add up exactly', () => {
+    expect(remitErrors(0.3, 0.1, 0.2)).toEqual({});
+  });
+
   it('refuses more than was collected and negative fees', () => {
     expect(remitErrors(100, 90, 20).received).toBeTruthy();
     expect(remitErrors(100, 90, -5).fees).toBeTruthy();

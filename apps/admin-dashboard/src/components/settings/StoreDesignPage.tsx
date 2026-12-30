@@ -29,7 +29,8 @@ export function StoreDesignPage({ tab }: { tab?: string }) {
       <div key={active} className="space-y-3">
         {active === 'ai' && (
           <>
-            <AiToolsCard subscribed={!!sub.data?.active} />
+            {/* Locked only when the store is known to have no subscription; the API refuses anyway. */}
+            <AiToolsCard subscribed={sub.data?.active ?? true} />
             <DesignHistoryCard version={version} onChanged={() => setVersion((v) => v + 1)} />
             <LandingPagesPage />
           </>

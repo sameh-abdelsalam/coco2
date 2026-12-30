@@ -71,7 +71,14 @@ export const MessageLogCard: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[var(--c-line)]">
             {rows.length === 0 && (
-              <EmptyTableRow colSpan={COLS} loading={!res && !failed} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
+              <EmptyTableRow
+                colSpan={COLS}
+                loading={!res && !failed}
+                failed={!!failed}
+                filtered={tab !== 'all'}
+                empty="لا توجد رسائل مرسلة بعد."
+                noMatch="لا توجد رسائل مطابقة لهذا التبويب."
+              />
             )}
             {rows.map((m) => {
               const open = acc.isOpen(m.id);

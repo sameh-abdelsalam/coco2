@@ -79,7 +79,7 @@ export function MetaAutoConnect() {
         <div className="flex justify-center py-6">
           <DotsSpinner />
         </div>
-      ) : error || !data ? (
+      ) : !data ? (
         <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
       ) : !data.connected ? (
         <div className="space-y-3">
@@ -117,6 +117,7 @@ export function MetaAutoConnect() {
                 title="الحساب الإعلاني"
                 options={data.accounts.map((a) => ({ id: a.id, label: a.name, hint: `${a.id.replace('act_', '')} - ${a.currency}`, off: a.account_status !== 1 }))}
                 value={chosenAccount}
+                disabled={saving}
                 onChange={(id) => {
                   setAccount(id);
                   setPixel('');
@@ -127,6 +128,7 @@ export function MetaAutoConnect() {
                   title="البكسل"
                   options={data.pixels.map((p) => ({ id: p.id, label: p.name, hint: p.id }))}
                   value={chosenPixel}
+                  disabled={saving}
                   onChange={setPixel}
                   empty="لا يوجد بكسل في هذا الحساب الإعلاني. أنشئ بكسل من مدير الأحداث في ميتا ثم أعد فتح هذه الصفحة."
                 />
@@ -230,12 +232,15 @@ export function OptionList({
   value,
   onChange,
   empty,
+  disabled,
 }: {
   title: string;
   options: { id: string; label: string; hint: string; off?: boolean }[];
   value: string;
   onChange: (id: string) => void;
   empty?: string;
+  /** While the choice is being saved, so a later press is not lost with the answer. */
+  disabled?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -249,7 +254,7 @@ export function OptionList({
             type="button"
             role="radio"
             aria-checked={value === o.id}
-            disabled={o.off}
+            disabled={o.off || disabled}
             onClick={() => onChange(o.id)}
             className={cn(
               'motion-micro w-full flex items-center justify-between gap-3 rounded-control border px-4 py-3 text-start cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',

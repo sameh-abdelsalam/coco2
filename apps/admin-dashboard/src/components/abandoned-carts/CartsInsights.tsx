@@ -50,16 +50,14 @@ const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ tit
  * the products left most, the ad source and the governorate. Tells the merchant where the real
  * problem is (price, shipping, a product, a campaign).
  */
-export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) => {
+export const CartsInsights: React.FC<{ stats: CartStats | null; failed?: boolean }> = ({ stats, failed }) => {
   const recoveredByMessages = stats?.recoveredByMessages ?? 0;
   const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
   const stopAtShipping = stats?.stopAtShipping ?? 0;
   if (!stats)
     return (
       <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
+        <div className="flex justify-center py-6">{failed ? <p className="text-xs text-rose-700">تعذّر تحميل التقرير. أعد فتح الصفحة للمحاولة مرة أخرى.</p> : <DotsSpinner />}</div>
       </Card>
     );
   return (

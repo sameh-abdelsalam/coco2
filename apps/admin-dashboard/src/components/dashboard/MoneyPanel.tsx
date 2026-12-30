@@ -102,7 +102,7 @@ export function MoneyPanel() {
                   exportToCsv<MoneyEntryRow>(
                     m.entries,
                     [
-                      { header: 'الوقت', value: (e) => e.at },
+                      { header: 'الوقت', value: (e) => timeFmt.format(new Date(e.at)) },
                       { header: 'الطلب', value: (e) => e.orderNumber },
                       { header: 'الحركة', value: (e) => MONEY_KINDS[e.kind] ?? e.kind },
                       { header: 'القناة', value: (e) => e.channel },

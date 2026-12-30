@@ -1,5 +1,5 @@
 import type { FieldErrors } from '@/components/common/form';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { generateProductCode } from '@/lib/products-data';
 import { productsStore, saveProduct } from '@/lib/products-store';
 import { ensureCategory } from '@/lib/categories-store';
@@ -78,11 +78,6 @@ export function useProductForm(editId?: string) {
   const [category, setCategory] = useState(existing?.category ?? '');
   const [customCategory, setCustomCategory] = useState('');
   const [published, setPublished] = useState(existing ? existing.status !== 'draft' : true);
-
-  // Free image previews when leaving the page.
-  const imagesRef = useRef(images);
-  imagesRef.current = images;
-  useEffect(() => () => imagesRef.current.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u)), []);
 
   const updateMain = (k: number, patch: Partial<MainVariantDraft>) => setMains((m) => m.map((x) => (x.key === k ? { ...x, ...patch } : x)));
   const updateSub = (mk: number, sk: number, patch: Partial<SubVariantDraft>) =>

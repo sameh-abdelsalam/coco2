@@ -28,7 +28,7 @@ const STATUS: Record<DesignRequest['status'], { label: string; cls: string }> = 
  */
 export const StoreDesignOffer: React.FC = () => {
   const [again, setAgain] = useState(0);
-  const sub = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'] });
+  const sub = useLastSeen('subscription', fetchSubscription, { areas: ['subscription'], again });
   const reqs = useLastSeen('design-requests', fetchDesignRequests, { areas: ['design-requests'], again });
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
@@ -73,6 +73,19 @@ export const StoreDesignOffer: React.FC = () => {
       <div className="flex justify-center py-8">
         <DotsSpinner className="text-[var(--c-brand)]" />
       </div>
+    );
+
+  // Not read is not "no subscription" and not "no request": say so instead of a locked or a second form.
+  if (!sub.data || (!reqs.data && reqs.error))
+    return (
+      <Card icon={ClipboardList} title="طلبات التصميم" description="حالة الاشتراك وطلبات التصميم السابقة.">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-rose-700">تعذّر تحميل بيانات طلب التصميم. {sub.error || reqs.error}</p>
+          <button type="button" onClick={() => setAgain((n) => n + 1)} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
+            حاول مرة أخرى
+          </button>
+        </div>
+      </Card>
     );
 
   return (

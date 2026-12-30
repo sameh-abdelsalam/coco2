@@ -14,6 +14,9 @@ import { fetchChannelPosts, fetchChannels, removePostRule, savePostRule, type Ch
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { cairoFormat } from '@/lib/order-dates';
+
+const dayFmt = cairoFormat({ day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const NEW_RULE: CommentRule = { enabled: true, words: '', publicText: '', privateText: '' };
 
@@ -120,8 +123,7 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-[var(--c-text)] truncate">{post.text || 'منشور بدون نص'}</span>
           <span className="block text-xs text-[var(--c-muted)]">
-            {new Date(post.at).toLocaleDateString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })} -{' '}
-            {post.rule ? (post.rule.enabled ? 'له رد خاص' : 'الرد متوقف لهذا المنشور') : 'يتبع الرد العام'}
+            {dayFmt.format(new Date(post.at))} - {post.rule ? (post.rule.enabled ? 'له رد خاص' : 'الرد متوقف لهذا المنشور') : 'يتبع الرد العام'}
           </span>
         </span>
       </button>

@@ -5,6 +5,10 @@ import { uploadImage } from '@/lib/api/uploads-api';
 import { countWords } from '@/lib/count-words';
 import { notify } from '@/lib/notify';
 
+let onTheWay = 0;
+/** Pictures still on their way, whatever picker started them: a form saved now would lose them. */
+export const imagesUploading = () => onTheWay > 0;
+
 /**
  * Uploads picked images right away and returns their saved addresses, for every image picker
  * (product images, variant images, category image). Files outside the limits in `lib/images.ts`
@@ -29,6 +33,7 @@ export function useImageUpload() {
     const accepted = good.slice(0, Math.max(0, max));
     if (skipped) notify.warning(`تم تجاهل ${countWords(skipped, 'file', true)}`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
     setUploading((n) => n + accepted.length);
+    onTheWay += accepted.length;
     const urls: string[] = [];
     for (const file of accepted) {
       try {
@@ -39,6 +44,7 @@ export function useImageUpload() {
         notify.error('تعذّر رفع الصورة', { description: errorMessage(e) });
       } finally {
         setUploading((n) => n - 1);
+        onTheWay--;
       }
     }
     return urls;

@@ -17,7 +17,8 @@ const btn =
 
 const DONE: Record<PageAction, string> = { publish: 'نُشرت الصفحة', discard: 'حُذفت المسودة', rollback: 'عادت الصفحة إلى نسختها السابقة', hide: 'أُخفيت الصفحة', show: 'ظهرت الصفحة' };
 
-const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'لم تُنشر بعد' : 'مخفية') : p.hasDraft ? 'منشورة، وفيها تعديل لم يُنشر' : 'منشورة');
+const stateOf = (p: LandingPage) =>
+  !p.published ? (!p.hasLive ? 'لم تُنشر بعد' : p.hasDraft ? 'مخفية، وفيها تعديل لم يُنشر' : 'مخفية') : p.hasDraft ? 'منشورة، وفيها تعديل لم يُنشر' : 'منشورة';
 
 /**
  * Landing pages (owner 2026-12-08): one page per product or campaign at <store>/<slug>, designed
