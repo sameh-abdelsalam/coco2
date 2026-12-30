@@ -120,7 +120,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
     { id: 'hero', label: 'الرئيسية', href: '#hero', icon: <Home className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'hero') },
     {
       id: 'best-sellers',
-      label: 'الأكثر مبيعاً',
+      label: 'أحدث المنتجات',
       href: '#best-sellers',
       icon: <Flame className="w-4 h-4 shrink-0" />,
       onClick: (e: React.MouseEvent) => handleSectionClick(e, 'best-sellers'),
@@ -170,7 +170,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
         style={{ contain: 'layout style' }}
       >
         <nav
-          className={`pointer-events-auto w-full rounded-full px-3.5 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between border ${
+          className={`pointer-events-auto w-full rounded-xl px-3.5 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between border ${
             isScrolled
               ? 'bg-[#141416]/95 backdrop-blur-xl border-white/[0.18] shadow-[0_16px_40px_rgba(0,0,0,0.75)]'
               : 'bg-[#18181a]/90 backdrop-blur-lg border-white/[0.12] shadow-[0_12px_36px_rgba(0,0,0,0.55)]'
@@ -202,7 +202,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
                   href={link.href}
                   id={`nav-link-${link.id}`}
                   onClick={link.onClick}
-                  className={`px-3.5 py-1.5 rounded-full text-xs md:text-[13px] lg:text-[14px] whitespace-nowrap cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs md:text-[13px] lg:text-[14px] whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-[#d8f946] text-black font-extrabold shadow-lg shadow-[#d8f946]/25 scale-105'
                       : 'text-neutral-300 hover:text-white hover:bg-white/[0.08] font-medium'
@@ -222,7 +222,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
             <button
               id="btn-connect-wallet"
               onClick={onOpenCart}
-              className="px-5 sm:px-6 py-2 rounded-full border border-[#d8f946]/50 bg-[#d8f946]/10 hover:bg-[#d8f946] text-[#d8f946] hover:text-black text-xs md:text-[13px] font-bold tracking-wide active:scale-95 transition-all cursor-pointer shadow-lg flex items-center gap-2"
+              className="px-5 sm:px-6 py-2 rounded-xl border border-[#d8f946]/50 bg-[#d8f946]/10 hover:bg-[#d8f946] text-[#d8f946] hover:text-black text-xs md:text-[13px] font-bold tracking-wide active:scale-95 transition-all cursor-pointer shadow-lg flex items-center gap-2"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>السلة والطلب السريع</span>
@@ -237,7 +237,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
                 setMobileMenuOpen(false);
                 onOpenCart();
               }}
-              className="px-3 py-1.5 rounded-full border border-[#d8f946]/50 bg-[#d8f946]/10 text-[#d8f946] text-xs font-bold flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl border border-[#d8f946]/50 bg-[#d8f946]/10 text-[#d8f946] text-xs font-bold flex items-center gap-1.5"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>السلة</span>

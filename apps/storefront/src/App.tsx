@@ -169,11 +169,12 @@ export default function App() {
   }, []);
 
   // The browser tab names the open page and the store.
+  // A landing page names itself (applyLandingSeo); a new read of the store must not undo it.
   useEffect(() => {
     document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId, currentOrderId ?? undefined);
     // Description, canonical address, link preview and structured data for search engines.
     applyPageSeo(viewMode, selectedProductId, selectedCategoryId, window.location.origin + appPath('/'));
-  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, storeVersion]);
+  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, viewMode === 'landing' ? 0 : storeVersion]);
 
   // Instant scroll to top on view changes (ONLY for non-home page transitions)
   useEffect(() => {

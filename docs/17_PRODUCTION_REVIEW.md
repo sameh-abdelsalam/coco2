@@ -159,3 +159,10 @@ Stage 3, the store (`storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks
 | Medium | Renaming a variant made it a new one, so its orders gave their pieces back to nothing | The form sends the variant's own id. Same test |
 | Medium | An abandoned cart the merchant deleted came back a minute later, and its reminders with it | The store cart is marked (`0138`) until the customer comes back. `TestDeletedCartStaysDeleted` |
 | Medium | Search engines and link previews were given the price of a sold out choice, and a payment on delivery promise from stores that may not offer it | Only a price that can be paid, a neutral line (`seo/page.go`, `seo.ts`). `TestPageHeads` |
+| High | A governorate typed in full and left by the keyboard or a tap was thrown away, so the order asked for it again | A name typed in full is chosen on leaving the field (`SearchSelect`) |
+| Medium | The WhatsApp link of the AI starting theme had no country code, so it opened no chat | `store.whatsapp_url`, ready to use. `TestStarterThemeWorks` |
+| Medium | The home page called the newest products «الأكثر مبيعًا» | It says «أحدث المنتجات», what the list is |
+| Medium | A card could show the old price of a sold out choice beside another choice's price | The old price of the choice it prices. `product.test.ts` |
+| Medium | A category drew every product at once (thousands on a phone) | 48, then «عرض المزيد» |
+| Medium | When the merchant saved anything, open tabs of a theme went back to the first, and a landing page lost its title | Both stay (`theme-actions.ts`, `App.tsx`) |
+| Low | The strip of related products stopped at its end instead of going round; back and forward arrows pointed the wrong way; round buttons beside the 7px rule; fields that zoomed an iPhone; words that promised fabrics and cuts for any product | Fixed |

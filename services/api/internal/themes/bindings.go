@@ -3,6 +3,8 @@ package themes
 import (
 	"html"
 	"math"
+
+	"coco/services/api/internal/platform/egypt"
 )
 
 // The store's data turned into the contract's identifiers (spec.go), every text escaped.
@@ -159,6 +161,10 @@ func Bindings(p Page) map[string]any {
 	store := map[string]any{"name": esc(p.Store.Name), "slug": esc(p.Store.Slug), "url": esc(p.Store.URL), "logo": esc(p.Store.Logo), "bio": esc(p.Store.Bio),
 		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
 		"email": esc(p.Store.Email), "address": esc(p.Store.Address), "shipping_policy": esc(p.Store.ShippingPolicy), "return_policy": esc(p.Store.ReturnPolicy), "social": social}
+	store["whatsapp_url"] = ""
+	if egypt.IsMobile(p.Store.WhatsApp) {
+		store["whatsapp_url"] = "https://wa.me/" + egypt.Intl(p.Store.WhatsApp)
+	}
 	base := esc(p.Store.URL)
 	return map[string]any{
 		"store": store, "shop": store, "products": products, "categories": categories, "slides": slides, "hero_slides": slides,

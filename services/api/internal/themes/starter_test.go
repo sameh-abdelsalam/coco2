@@ -44,6 +44,9 @@ func TestStarterThemeWorks(t *testing.T) {
 	if !strings.Contains(pages["home"], `alt="قميص &lt;b&gt;`) {
 		t.Error("a product name with signs lost its picture text")
 	}
+	if !strings.Contains(pages["home"], `https://wa.me/201012345678`) {
+		t.Error("the store's WhatsApp link has no country code")
+	}
 	for _, a := range Advise(Starter, pages, "https://cocoorders.com/store/noor", nil) {
 		t.Error(a)
 	}

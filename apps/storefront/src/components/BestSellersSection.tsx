@@ -77,23 +77,23 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({ onBuyI
         aria-hidden="true"
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[90px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.12em] text-white/[0.022] uppercase"
       >
-        الأكثر مبيعًا
+        أحدث المنتجات
       </div>
 
       <div className="w-full flex flex-col relative z-10">
         {/* Clean Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/[0.08] mb-8">
           <div>
-            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">الأعلى طلباً{brandName ? ` • ${brandName}` : ''}</span>
-            <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">الأكثر مبيعًا</h2>
+            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">وصل حديثًا{brandName ? ` • ${brandName}` : ''}</span>
+            <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">أحدث المنتجات</h2>
           </div>
         </div>
 
         {/* Carousel Track Container or Empty State */}
         {carouselItems.length === 0 ? (
           <div className="py-12 text-center bg-[#171719] rounded-3xl border border-white/5 my-6 text-neutral-400">
-            <p className="text-base font-semibold text-neutral-300">لا توجد منتجات الأكثر مبيعاً حالياً</p>
-            <p className="text-xs text-neutral-500 mt-1">عند إضافة المنتجات من لوحة تحكم النظام ستظهر هنا تلقائياً</p>
+            <p className="text-base font-semibold text-neutral-300">لا توجد منتجات حاليًا</p>
+            <p className="text-xs text-neutral-500 mt-1">ستظهر المنتجات هنا فور إضافتها.</p>
           </div>
         ) : (
           <div className="relative z-10 mt-6 group/carousel">

@@ -17,6 +17,8 @@ interface CategoryProductsPageProps {
 }
 
 type PriceRange = 'all' | 'under1000' | '1000to2000' | 'above2000';
+/** Cards drawn at once: a store may hold thousands of products. */
+const PAGE = 48;
 type SortOption = 'newest' | 'priceLow' | 'priceHigh';
 
 export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ categoryId, onBackToCategories, onSelectProduct }) => {
@@ -32,6 +34,8 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
   const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRange>('all');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => setShown(PAGE), [searchQuery, selectedPriceRange, sortBy]);
 
   // If category does not exist in system or is inactive, render explicit Not Found State
   if (!categoryInfo) {
@@ -43,7 +47,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           <p className="text-sm text-neutral-400 max-w-md">قد يكون القسم أُغلق أو تغيّر رابطه. تصفح بقية الأقسام والمنتجات.</p>
           <button
             onClick={onBackToCategories}
-            className="mt-4 px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-extrabold text-xs sm:text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
+            className="mt-4 px-6 py-2.5 rounded-xl bg-[#d8f946] text-black font-extrabold text-xs sm:text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
           >
             العودة إلى كافة الفئات والأقسام
           </button>
@@ -97,9 +101,9 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
       <div className="mb-4">
         <button
           onClick={onBackToCategories}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/10 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/10 transition-colors cursor-pointer"
         >
-          <ArrowRight className="w-4 h-4 text-[#d8f946] rtl:rotate-180" />
+          <ArrowRight className="w-4 h-4 text-[#d8f946]" />
           <span>العودة لكافة الأقسام والفئات</span>
         </button>
       </div>
@@ -203,13 +207,13 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           <SlidersHorizontal className="w-12 h-12 text-neutral-500" />
           <h3 className="text-lg font-bold text-white">لم يتم العثور على منتجات مطابقة للفلاتر</h3>
           <p className="text-xs text-neutral-400">جرب البحث بكلمات أخرى أو تغيير خيارات التصفية السعرية</p>
-          <button onClick={resetFilters} className="mt-2 px-5 py-2 rounded-full bg-[#d8f946] text-black font-bold text-xs hover:bg-[#c2e438] transition-colors cursor-pointer">
+          <button onClick={resetFilters} className="mt-2 px-5 py-2 rounded-xl bg-[#d8f946] text-black font-bold text-xs hover:bg-[#c2e438] transition-colors cursor-pointer">
             إعادة التصفية
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {filteredProducts.map((product) => (
+          {filteredProducts.slice(0, shown).map((product) => (
             <div
               key={product.id}
               onClick={() => onSelectProduct(product.id)}
@@ -273,6 +277,17 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {filteredProducts.length > shown && (
+        <div className="flex justify-center mt-8">
+          <button
+            type="button"
+            onClick={() => setShown((n) => n + PAGE)}
+            className="min-h-12 px-8 rounded-xl bg-[#d8f946] text-black font-bold text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
+          >
+            عرض المزيد
+          </button>
         </div>
       )}
     </div>

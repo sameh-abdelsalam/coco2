@@ -37,8 +37,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product, variant
 
         {/* Badges on Top Right */}
         <div className="absolute top-3 right-3 z-10 flex flex-col gap-1.5">
-          <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-bold text-[#d8f946] border border-[#d8f946]/30">{product.category}</span>
-          {soldOut && <span className="px-3 py-1 rounded-full bg-red-600/80 backdrop-blur-md text-[11px] font-bold text-white border border-red-500/50">نفدت الكمية بالمخزن</span>}
+          <span className="px-3 py-1 rounded-xl bg-black/60 backdrop-blur-md text-[11px] font-bold text-[#d8f946] border border-[#d8f946]/30">{product.category}</span>
+          {soldOut && <span className="px-3 py-1 rounded-xl bg-red-600/80 backdrop-blur-md text-[11px] font-bold text-white border border-red-500/50">نفدت الكمية بالمخزن</span>}
         </div>
 
         {/* Gallery Navigation Arrows */}
