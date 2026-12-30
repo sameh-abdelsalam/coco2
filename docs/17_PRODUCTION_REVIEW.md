@@ -174,7 +174,7 @@ Stage 4, outside services (`metachannels`, `whatsapp`, `platformwa`, `ads`, `car
 | Level | Found | Fix and test |
 | --- | --- | --- |
 | High | Turning a shipping company off or on from its card wiped its balance, or what the store owes it | The stored amounts are read before they are written (`keepAccount`). `TestOpenAccountIsKept` |
-| High | 200 shipments that could not be asked about (company disconnected, or it refuses the question) stood in front of every other shipment for ever, so no status moved | Each goes to the end of the line (`poller.go`). `TestPollerMovesAnUnaskedShipmentBack` |
+| High | 200 shipments that could not be asked about (company disconnected, or it refuses the question) stood in front of every other shipment for ever, so no status moved | Each company has its own line of 200, and a failed question goes to its end (`poller.go`). `TestPollerSkipsADisconnectedCompany` |
 | High | Turbo, Mylerz, Aramex: an answer that could not be read counted as a refusal, so the order could be shipped twice; with Turbo, a key never checked was saved as working | It is a lost answer: the merchant checks first. `TestUnreadableAnswerIsNotARefusal`, `TestCreateWithoutAnAnswerIsNotARefusal`, `TestAdapterAgainstLocalAramex` |
 | High | Mylerz «Not Delivered» or «Delivery Exception», Turbo «Undelivered» or «لم يتم التوصيل», were read as delivered | Read as a failed attempt. Status tests of both |
 | Medium | ShipBlu took the first place whose name holds the area, before the one with that very name | The exact name first. `TestAdapterAgainstLocalShipBlu` |

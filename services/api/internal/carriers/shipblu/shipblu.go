@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -287,10 +288,19 @@ func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governora
 	if err != nil {
 		return "", "", "", err
 	}
+	// The city of that name first, so its zones answer without asking about every other city.
+	slices.SortStableFunc(cities, func(a, b named) int { return b.matches(area) - a.matches(area) })
 	var city, zone string
 	best = 0
+	began := time.Now()
 	for _, ct := range cities {
+		if best == 2 || (best == 1 && time.Since(began) > 10*time.Second) {
+			break // found, or near enough with the time left for creating the shipment
+		}
 		zones, err := a.list(ctx, c, "/cities/"+ct.id()+"/zones/")
+		if err != nil && best > 0 {
+			break
+		}
 		if err != nil {
 			return "", "", "", err
 		}

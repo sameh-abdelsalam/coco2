@@ -58,8 +58,11 @@ type openShipment struct {
 func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 	var due []openShipment
 	err := db.WithTenantTx(ctx, p.h.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT carrier, tracking_number, status, updated_at FROM carrier_shipments
-			WHERE tenant_id = $1 AND status NOT IN ('delivered', 'returned', 'cancelled', 'lost_or_damaged') ORDER BY updated_at LIMIT 200`, tid)
+		// 200 a company: one that is disconnected or silent never stands in front of the others.
+		rows, err := tx.Query(ctx, `SELECT carrier, tracking_number, status, updated_at FROM (
+				SELECT carrier, tracking_number, status, updated_at, ROW_NUMBER() OVER (PARTITION BY carrier ORDER BY updated_at) AS place
+				FROM carrier_shipments WHERE tenant_id = $1 AND status NOT IN ('delivered', 'returned', 'cancelled', 'lost_or_damaged')) open
+			WHERE place <= 200 ORDER BY updated_at`, tid)
 		if err != nil {
 			return err
 		}
@@ -107,8 +110,7 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 			})
 		}
 		if c == nil || err != nil {
-			later()
-			continue
+			continue // not asked: it keeps its place
 		}
 		callCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 		sh, err := c.Get(callCtx, cr, env, s.tracking)
@@ -118,7 +120,7 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 			later() // whatever the reason, the others come before it next time
 			if errors.Is(err, context.DeadlineExceeded) {
 				if a.slow++; a.slow == 3 {
-					a.err = err // the company itself does not answer: the rest are not asked now
+					a.err = err // the company itself does not answer: the rest wait for the next pass
 				}
 			}
 			continue

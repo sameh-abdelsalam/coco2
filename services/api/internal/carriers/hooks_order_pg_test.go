@@ -234,9 +234,9 @@ func TestPushAfterPollRecordsTheCash(t *testing.T) {
 	}
 }
 
-// A shipment that cannot be asked about (its company is no longer connected) goes to the end of the
-// line; the oldest 200 used to stay in front of every other shipment for ever.
-func TestPollerMovesAnUnaskedShipmentBack(t *testing.T) {
+// 200 shipments of a company no longer connected used to stand in front of every other company's
+// for ever.
+func TestPollerSkipsADisconnectedCompany(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	tid := uuid.New()
@@ -244,14 +244,25 @@ func TestPollerMovesAnUnaskedShipmentBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, updated_at)
-		VALUES ($1, $2, 'gone', 'G1', 'in_transit', NOW() - INTERVAL '2 hours')`, tid, uuid.New()); err != nil {
+		SELECT $1, gen_random_uuid(), 'gone', 'G' || n, 'in_transit', NOW() - INTERVAL '3 hours' FROM generate_series(1, 200) n
+		UNION ALL SELECT $1, gen_random_uuid(), 'polly', 'P1', 'in_transit', NOW() - INTERVAL '2 hours'`, tid); err != nil {
 		t.Fatal(err)
 	}
-	if err := NewPoller(NewHandler(pool, NewRegistry(), nil)).pollTenant(ctx, tid); err != nil {
+	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
 		t.Fatal(err)
 	}
-	var moved bool
-	if err := pool.QueryRow(ctx, `SELECT updated_at > NOW() - INTERVAL '1 minute' FROM carrier_shipments WHERE tenant_id = $1`, tid).Scan(&moved); err != nil || !moved {
-		t.Fatalf("still first in line: %v %v", moved, err)
+	store := NewStore(pool, sealer)
+	if err := store.Save(ctx, tid, "polly", "prod", Credentials{"apiKey": "good"}); err != nil {
+		t.Fatal(err)
+	}
+	c := newStub("polly", false)
+	c.status["P1"] = OutForDelivery
+	if err := NewPoller(NewHandler(pool, NewRegistry(c), store)).pollTenant(ctx, tid); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM carrier_shipments WHERE tenant_id = $1 AND carrier = 'polly'`, tid).Scan(&status); err != nil || status != string(OutForDelivery) {
+		t.Fatalf("status %q %v", status, err)
 	}
 }

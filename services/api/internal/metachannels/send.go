@@ -145,8 +145,9 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 			return errors.New("metachannels: META_SYSTEM_TOKEN is not set")
 		}
 		externalID, err := deliver(ctx, o, s.systemToken)
-		if tokenRevoked(err) {
-			// CoCo's own token failing is the platform's to fix, never the merchant's reconnect.
+		var ge *graphError
+		if tokenRevoked(err) || (errors.As(err, &ge) && (ge.Code == 10 || ge.Code == 200)) {
+			// CoCo's own token failing, or short of a permission, is the platform's to fix, never the merchant's reconnect.
 			return fmt.Errorf("whatsapp system token: %v", err)
 		}
 		if err != nil {

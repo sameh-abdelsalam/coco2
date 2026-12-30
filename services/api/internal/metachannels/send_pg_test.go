@@ -191,7 +191,7 @@ func TestWhatsAppReplyRefusals(t *testing.T) {
 	pool := testdb.Open(t)
 	s, _ := NewSender(pool, "app-secret", "SYS-TOKEN")
 	ctx := context.Background()
-	for _, x := range []struct{ code, tries, queued int }{{131026, 0, 0}, {131016, 0, 1}, {131016, maxAttempts - 1, 0}} {
+	for _, x := range []struct{ code, tries, queued int }{{131026, 0, 0}, {200, 0, 1}, {131016, 0, 1}, {131016, maxAttempts - 1, 0}} {
 		var seen string
 		fakeGraph(t, 400, `{"error":{"code":`+strconv.Itoa(x.code)+`,"message":"x"}}`, &seen)
 		_, msgID, channelID := queueReply(t, pool, s)

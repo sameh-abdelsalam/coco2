@@ -189,4 +189,15 @@ func TestTypedMessageAfterButtonRings(t *testing.T) {
 			t.Fatalf("step %d (%s): %d notices, want %d (%v)", i, step.kind, n, step.want, err)
 		}
 	}
+	// A Messenger menu tap has no order and no notice of its own: it rings, once.
+	for i := range 2 {
+		m := incoming{channelExternalID: ext, contactID: "PSID", messageID: ext + "tap" + strconv.Itoa(i), kind: "button", text: "تواصل معنا", at: at}
+		if err := saveIncoming(ctx, pool, nil, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications WHERE tenant_id = $1 AND kind = 'message'`, tid).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("after two menu taps: %d notices, want 2 (%v)", n, err)
+	}
 }

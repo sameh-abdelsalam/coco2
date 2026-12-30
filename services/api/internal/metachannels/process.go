@@ -284,13 +284,15 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 				RETURNING unread, COALESCE(NULLIF(contact_name, ''), contact_phone)`, convID, m.at, preview).Scan(&unread, &who)
 			// One bell notification when a chat starts waiting, not one per message.
 			// A button tap answers a template (the order confirmation): its own notice says what happened,
-			// and it never silences the question typed after it.
-			ring := err == nil && m.kind != "button" && m.kind != "interactive"
+			// and it never silences the question typed after it. A tap with no number (a Messenger menu)
+			// answers no order, so it rings like a message.
+			answers := m.contactPhone != ""
+			ring := err == nil && !(answers && (m.kind == "button" || m.kind == "interactive"))
 			if ring && unread > 1 {
 				err = tx.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM (SELECT kind FROM messages
 					WHERE tenant_id = $1 AND conversation_id = $2 AND direction = 'in' AND external_id <> $3
-					ORDER BY created_at DESC LIMIT $4) waiting WHERE kind NOT IN ('button', 'interactive'))`,
-					tid, convID, m.messageID, unread-1).Scan(&ring)
+					ORDER BY created_at DESC LIMIT $4) waiting WHERE NOT $5 OR kind NOT IN ('button', 'interactive'))`,
+					tid, convID, m.messageID, unread-1, answers).Scan(&ring)
 			}
 			if err == nil && ring {
 				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, preview, "/messages?c="+convID.String(), "msg:"+m.messageID)
