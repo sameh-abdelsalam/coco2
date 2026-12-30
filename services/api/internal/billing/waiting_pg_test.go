@@ -65,13 +65,24 @@ func TestPaysPerHour(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
+	var last uuid.UUID
 	for i := 0; i < MaxPaysPerHour; i++ {
-		if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "fawry", "01000000000"); err != nil {
+		if last, _, _, _, err = s.Start(ctx, u.TenantID, u.ID, "9m", "fawry", "01000000000"); err != nil {
 			t.Fatalf("payment %d: %v", i+1, err)
 		}
 	}
 	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "aman", "01000000000"); !errors.Is(err, ErrTooManyPays) {
 		t.Fatalf("payment over the limit: %v", err)
+	}
+	// One whose page EasyKash never opened is not a payment: it leaves no code to wait for and no count.
+	if err := s.Drop(ctx, u.TenantID, last); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := s.History(ctx, u.TenantID); err != nil || len(h) != MaxPaysPerHour-1 {
+		t.Fatalf("dropped payment still listed: %v %d", err, len(h))
+	}
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "aman", "01000000000"); err != nil {
+		t.Fatalf("after a dropped payment: %v", err)
 	}
 }
 
@@ -102,6 +113,10 @@ func TestWindowPerMethod(t *testing.T) {
 	}
 	if st, _ := s.Status(ctx, u.TenantID); st.Waiting == nil || st.Waiting.Method != "fawry" {
 		t.Fatalf("fawry should show again: %+v", st.Waiting)
+	}
+	// Its window is over, but a card paid while our server was down is still asked about, for 3 days.
+	if ids, err := s.Pending(ctx, u.TenantID); err != nil || len(ids) != 2 {
+		t.Fatalf("a payment past its window is not asked about: %v %v", err, ids)
 	}
 	h, _ := s.History(ctx, u.TenantID)
 	for _, r := range h {

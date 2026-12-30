@@ -174,18 +174,19 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, planID, method, m
 	return
 }
 
-// Pending returns the payments to ask EasyKash about: every payment still unpaid and inside its
-// window, each at most once a minute (checked_at, shared by every server and tab). Not only the
-// newest: a merchant may pay an older Fawry code after opening a newer one, or pay two codes, and
-// a callback that never arrived must not leave that money uncounted. EasyKash's callback is the
-// main path; this only catches a callback that never arrived.
+// Pending returns the payments to ask EasyKash about, newest first: every unpaid one of the last 3
+// days, inside its window once a minute at most, after it every 10 minutes (checked_at, shared by
+// every server and tab). Not only the newest: a merchant may pay an older Fawry code after opening a
+// newer one. And not only the open ones: a card paid while our server was down is asked about when
+// the owner comes back, long after its 10 minutes. EasyKash's callback is the main path; this only
+// catches a callback that never arrived.
 func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `UPDATE subscription_payments SET checked_at = NOW()
-			WHERE id IN (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+`
-				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
-				ORDER BY created_at LIMIT 20)
+			WHERE id IN (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND status = 'pending' AND created_at > NOW() - INTERVAL '3 days'
+				AND (checked_at IS NULL OR checked_at < NOW() - CASE WHEN `+openSQL("")+` THEN INTERVAL '60 seconds' ELSE INTERVAL '10 minutes' END)
+				ORDER BY created_at DESC LIMIT 10)
 			RETURNING id`, tid)
 		if err != nil {
 			return err
@@ -201,6 +202,15 @@ func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error)
 		return rows.Err()
 	})
 	return ids, err
+}
+
+// Drop removes a payment whose page EasyKash never opened: nobody can pay it, so the page must not
+// count down to it, nor the hour's limit count it.
+func (s *Store) Drop(ctx context.Context, tid, pid uuid.UUID) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending'`, tid, pid)
+		return err
+	})
 }
 
 var errUnderpaid = errors.New("billing: amount below the price")
@@ -393,6 +403,9 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		h.log.Error("easykash link", "err", err)
+		if err := h.store.Drop(context.WithoutCancel(r.Context()), tid, pid); err != nil {
+			h.log.Error("unopened payment", "err", err, "payment", pid)
+		}
 		httpx.Error(w, http.StatusBadGateway, "gateway", "تعذر فتح صفحة الدفع، حاول مرة أخرى.", nil)
 		return
 	}

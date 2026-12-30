@@ -335,98 +335,76 @@ func main() {
 	}
 	issuer := &domains.ACMEIssuer{Directory: cfg.ACMEDirectory, Email: cfg.ACMEEmail, Keys: domainStore, Challenges: domainStore}
 	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.DomainTarget, cfg.CertDir, log)
-	lastCartSweep := time.Time{}
-	lastKeysCleanup := time.Time{}
-	lastTierRefresh := time.Time{}
 	// Subscription messages from the platform WhatsApp number (off until PLATFORM_WA_PHONE_ID is set).
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
 	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
 	notices := billing.Notices{WA: platformWA, Mail: mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), Link: cfg.PublicURL + "/settings/subscription"}
-	lastNotices := time.Time{}
 
-	go func() {
-		ticker := time.NewTicker(orders.SweepEvery)
-		defer ticker.Stop()
+	// tick runs its jobs one after another on their own loop, each when it is due; a failed one is
+	// tried again a minute later (or sooner when it runs more often).
+	type timed struct {
+		name  string
+		every time.Duration
+		pass  func() error
+	}
+	tick := func(list ...timed) {
+		due := make([]time.Time, len(list))
+		t := time.NewTicker(orders.SweepEvery)
+		defer t.Stop()
 		for {
 			select {
 			case <-sig.Done():
 				return
-			case <-ticker.C:
-				if err := job("orders-sweep", func() error { return ordersStore.Sweep(ctx) }); err != nil && ctx.Err() == nil {
-					log.Error("order sweep failed", "error", err)
+			case <-t.C:
+			}
+			for i, j := range list {
+				if sig.Err() != nil || time.Now().Before(due[i]) {
+					continue
 				}
-				// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
-				if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
-					var n int
-					if err := job("tiers", func() (err error) { n, err = customers.RefreshTiers(ctx, pool); return err }); err != nil && ctx.Err() == nil {
-						log.Error("customer tier refresh failed", "error", err)
-					} else if lastTierRefresh = time.Now(); n > 0 {
-						log.Info("customer tiers refreshed", "changed", n)
-					}
-				}
-				if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
-					if err := job("notices", func() error { return billingStore.SendNotices(ctx, notices, log) }); err != nil && ctx.Err() == nil {
-						log.Error("subscription notices failed", "error", err)
-					} else {
-						lastNotices = time.Now()
-					}
-				}
-				if time.Since(lastKeysCleanup) >= time.Hour {
-					done := true
-					var n int
-					if err := job("store-purge", func() (err error) { n, err = billingStore.PurgeStores(ctx, purgeImages); return err }); err != nil && ctx.Err() == nil {
-						log.Error("store purge failed", "error", err)
-						done = false
-					} else if n > 0 {
-						log.Info("stores deleted after the subscription ended", "count", n)
-					}
-					if err := job("idempotency", func() error { return idempotency.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("idempotency cleanup failed", "error", err)
-						done = false
-					}
-					if err := job("notifications-cleanup", func() error { return notify.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("notifications cleanup failed", "error", err)
-						done = false
-					}
-					if err := job("pay-phones", func() error { return paydevices.TellSilent(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("silent pay phones check failed", "error", err)
-						done = false
-					}
-					if err := job("refused-checkouts-cleanup", func() error { return orders.CleanupRefused(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("refused checkouts cleanup failed", "error", err)
-						done = false
-					}
-					if err := job("webhooks-cleanup", func() error { return webhooks.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("webhook deliveries cleanup failed", "error", err)
-						done = false
-					}
-					if err := job("ads-cleanup", func() error { return ads.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
-						log.Error("ad events cleanup failed", "error", err)
-						done = false
-					}
-					if done {
-						lastKeysCleanup = time.Now()
-					}
-				}
-				if time.Since(lastCartSweep) >= time.Minute {
-					done := true
-					if err := job("carts", func() error { return shop.SweepCarts(ctx) }); err != nil && ctx.Err() == nil {
-						log.Error("cart recovery sweep failed", "error", err)
-						done = false
-					}
-					if err := job("domains", func() error { return domainsWorker.RunOnce(ctx) }); err != nil && ctx.Err() == nil {
-						log.Error("domains sweep failed", "error", err)
-						done = false
-					}
-					if done {
-						lastCartSweep = time.Now()
-					}
+				due[i] = time.Now().Add(j.every)
+				if err := job(j.name, j.pass); err != nil && ctx.Err() == nil {
+					log.Error("job failed", "job", j.name, "error", err)
+					due[i] = time.Now().Add(min(j.every, time.Minute))
 				}
 			}
 		}
-	}()
+	}
+	// Order timers and carts wait for nothing outside the database.
+	go tick(
+		timed{"orders-sweep", 0, func() error { return ordersStore.Sweep(ctx) }},
+		timed{"carts", time.Minute, func() error { return shop.SweepCarts(ctx) }},
+	)
+	// The slow ones, which ask other servers or go through every store, never hold those up.
+	slow := []timed{
+		{"domains", time.Minute, func() error { return domainsWorker.RunOnce(ctx) }},
+		// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
+		{"tiers", customers.RefreshTiersEvery, func() error {
+			n, err := customers.RefreshTiers(ctx, pool)
+			if n > 0 {
+				log.Info("customer tiers refreshed", "changed", n)
+			}
+			return err
+		}},
+		{"store-purge", time.Hour, func() error {
+			n, err := billingStore.PurgeStores(ctx, purgeImages)
+			if n > 0 {
+				log.Info("stores deleted after the subscription ended", "count", n)
+			}
+			return err
+		}},
+		{"idempotency", time.Hour, func() error { return idempotency.Cleanup(ctx, pool) }},
+		{"notifications-cleanup", time.Hour, func() error { return notify.Cleanup(ctx, pool) }},
+		{"pay-phones", time.Hour, func() error { return paydevices.TellSilent(ctx, pool) }},
+		{"refused-checkouts-cleanup", time.Hour, func() error { return orders.CleanupRefused(ctx, pool) }},
+		{"webhooks-cleanup", time.Hour, func() error { return webhooks.Cleanup(ctx, pool) }},
+		{"ads-cleanup", time.Hour, func() error { return ads.Cleanup(ctx, pool) }},
+	}
+	if platformWA != nil {
+		slow = append(slow, timed{"notices", billing.NoticesEvery, func() error { return billingStore.SendNotices(ctx, notices, log) }})
+	}
+	go tick(slow...)
 
 	<-sig.Done()
 	log.Info("shutting down coco-worker")

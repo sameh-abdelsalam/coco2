@@ -52,7 +52,7 @@ export function MoneyPanel() {
         {error && !m && <p className="text-xs text-rose-700">{error}</p>}
         {m && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-            <Stat label="دخل من العملاء" value={formatMoney(m.in)} sub="تحويلات وتحصيل وتعويضات" tone="text-[var(--c-brand)]" />
+            <Stat label="دخل من العملاء" value={formatMoney(m.in)} sub="تحويلات وتحصيل ومبالغ المرتجعات وتعويضات" tone="text-[var(--c-brand)]" />
             <Stat label="رُد للعملاء" value={formatMoney(m.refunds)} tone="text-rose-700" />
             <Stat label="الرسوم" value={formatMoney(m.fees)} sub="رسوم التوريد وتحويل المبالغ المردودة" />
             <Stat label="الصافي" value={formatMoney(m.net)} />

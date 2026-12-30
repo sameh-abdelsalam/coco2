@@ -171,7 +171,7 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 		}
 		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END), 0)::bigint
 			FROM order_money_ledger l JOIN orders o ON o.id = l.order_id AND o.tenant_id = $1
-			WHERE l.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3
+			WHERE l.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted
 			AND l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund')`, tid, start, end).Scan(&out.Received); err != nil {
 			return err
 		}

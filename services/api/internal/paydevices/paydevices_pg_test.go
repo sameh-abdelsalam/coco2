@@ -92,6 +92,20 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 		t.Fatal("a new silence was not told")
 	}
 	silent(2)
+	member := func(active bool) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE users SET active = $2 WHERE id = $1`, u.ID, active)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	member(false)
+	if told() != 2 {
+		t.Fatal("the phone of a stopped member was reported")
+	}
+	member(true)
 	if _, _, err := s.Register(ctx, u.TenantID, u.ID, "Pixel 9"); err != nil {
 		t.Fatal(err)
 	}

@@ -49,7 +49,7 @@ type MoneyReport struct {
 	From  string      `json:"from"`
 	To    string      `json:"to"`
 	Lines []MoneyLine `json:"lines"`
-	// In: transfers, cash collected and carrier compensation. Out: refunds. Fees: carrier fees on remittances.
+	// In: transfers, cash collected, what customers paid on returns and carrier compensation. Out: refunds. Fees: carrier fees on remittances.
 	In       money.Piasters   `json:"in"`
 	Refunds  money.Piasters   `json:"refunds"`
 	Fees     money.Piasters   `json:"fees"`
@@ -83,7 +83,7 @@ func (s *Store) Money(ctx context.Context, tid uuid.UUID, start, end time.Time) 
 			}
 			out.Lines = append(out.Lines, l)
 			switch l.Kind {
-			case "transfer", "cod_collected", "compensation":
+			case "transfer", "cod_collected", "charge", "compensation":
 				out.In += l.Amount
 			case "refund":
 				out.Refunds += l.Amount

@@ -186,3 +186,15 @@ Stage 4, outside services (`metachannels`, `whatsapp`, `platformwa`, `ads`, `car
 | Medium | The ads pages counted days in world time: orders after midnight in Cairo fell on the day before | Cairo days. `TestPeriodIsInCairoDays` |
 | Medium | Webhook deliveries and ad events, with customers' details, stayed for ever | Deleted by the worker after 30 and 90 days, a waiting one never (`db.CleanStores`). `TestCleanupKeepsWaitingEvents`, `TestPutBackKeepsOrder` |
 | Low | Reinstalling a company with an open account answered «حدث خطأ غير متوقع»; Arabic notes were allowed half their length; a waybill refused for a dead key did not ask to reconnect; Messenger menu taps never arrived; one refused WhatsApp dataset was asked for up to 200 times a pass | Fixed |
+
+Stage 5, platform money (`billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`, `cmd`):
+
+| Level | Found | Fix and test |
+| --- | --- | --- |
+| High | A subscription paid by card whose notice was lost was never asked about again after 10 minutes: the money was taken and the store stayed stopped | Every unpaid payment of the last 3 days is asked about when the owner opens the page. `TestWindowPerMethod` |
+| Medium | When EasyKash did not open its page, the subscription page counted down up to 3 hours to a code that does not exist, and the hour's limit counted it | The payment is removed (`Drop`). `TestPaysPerHour` |
+| Medium | Store deletion (every picture, one by one), certificates and subscription messages ran in the line of the order timers, and held them up while another server was slow | Order timers and carts have their own line (`cmd/worker`) |
+| Medium | What customers paid on returns was listed in the money report and left out of its total and net | Counted. `TestMoney` |
+| Low | Money of an order held for review or fake counted in the home page's received; the phone of a stopped member was reported silent | Left out. `TestDeviceKeyLifecycle` |
+
+`paypage`, `storeimport`, `importtemplates`, `settings`, `attention`: nothing wrong found.
