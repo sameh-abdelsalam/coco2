@@ -208,6 +208,7 @@ func (s *PGStore) UpdateProduct(ctx context.Context, tid uuid.UUID, id string, p
 			if now, ok := before[v.ID]; ok && v.KeepStock {
 				p.Variants[i].Stock = now
 			}
+			p.Variants[i].KeepStock = false // for this save only: the answer must not carry it into the next one
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM product_variants WHERE tenant_id = $1 AND product_id = $2`, tid, id); err != nil {
 			return err

@@ -162,7 +162,7 @@ func Bindings(p Page) map[string]any {
 		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
 		"email": esc(p.Store.Email), "address": esc(p.Store.Address), "shipping_policy": esc(p.Store.ShippingPolicy), "return_policy": esc(p.Store.ReturnPolicy), "social": social}
 	store["whatsapp_url"] = ""
-	if egypt.IsMobile(p.Store.WhatsApp) {
+	if egypt.IsMobile(egypt.SignInPhone(p.Store.WhatsApp)) { // in any form the merchant saved it
 		store["whatsapp_url"] = "https://wa.me/" + egypt.Intl(p.Store.WhatsApp)
 	}
 	base := esc(p.Store.URL)
