@@ -168,3 +168,21 @@ Stage 3, the store (`storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks
 | Medium | A category drew every product at once (thousands on a phone) | 48, then «عرض المزيد» |
 | Medium | When the merchant saved anything, open tabs of a theme went back to the first, and a landing page lost its title | Both stay (`theme-actions.ts`, `App.tsx`) |
 | Low | The strip of related products stopped at its end instead of going round; back and forward arrows pointed the wrong way; round buttons beside the 7px rule; fields that zoomed an iPhone; words that promised fabrics and cuts for any product | Fixed |
+
+Stage 4, outside services (`metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`):
+
+| Level | Found | Fix and test |
+| --- | --- | --- |
+| High | Turning a shipping company off or on from its card wiped its balance, or what the store owes it | The stored amounts are read before they are written (`keepAccount`). `TestOpenAccountIsKept` |
+| High | 200 shipments that could not be asked about (company disconnected, or it refuses the question) stood in front of every other shipment for ever, so no status moved | Each goes to the end of the line (`poller.go`). `TestPollerMovesAnUnaskedShipmentBack` |
+| High | Turbo, Mylerz, Aramex: an answer that could not be read counted as a refusal, so the order could be shipped twice; with Turbo, a key never checked was saved as working | It is a lost answer: the merchant checks first. `TestUnreadableAnswerIsNotARefusal`, `TestCreateWithoutAnAnswerIsNotARefusal`, `TestAdapterAgainstLocalAramex` |
+| High | Mylerz «Not Delivered» or «Delivery Exception», Turbo «Undelivered» or «لم يتم التوصيل», were read as delivered | Read as a failed attempt. Status tests of both |
+| Medium | ShipBlu took the first place whose name holds the area, before the one with that very name | The exact name first. `TestAdapterAgainstLocalShipBlu` |
+| Medium | A long Arabic reason from a company was cut inside a letter, the database refused it and the company sent it for ever | Cut by letters. `TestCleanEventAndFinalStatus` |
+| Medium | The cash a courier took was not recorded when our own check had seen the delivery first | Recorded from the push. `TestPushAfterPollRecordsTheCash` |
+| Medium | A shipping company that was down «refused» the merchant's right keys | It says the company does not answer. `TestConnectSaysWhyItFailed` |
+| Medium | A WhatsApp reply Meta refuses for good was tried five times, then shown with no reason | Told at once with its reason. `TestWhatsAppReplyRefusals` |
+| Medium | Two quick messages could reach the customer reversed | Sent as written (`send.go`, `whatsapp/worker.go`). `TestRepliesKeepTheirOrder` |
+| Medium | The ads pages counted days in world time: orders after midnight in Cairo fell on the day before | Cairo days. `TestPeriodIsInCairoDays` |
+| Medium | Webhook deliveries and ad events, with customers' details, stayed for ever | Deleted by the worker after 30 and 90 days, a waiting one never (`db.CleanStores`). `TestCleanupKeepsWaitingEvents`, `TestPutBackKeepsOrder` |
+| Low | Reinstalling a company with an open account answered «حدث خطأ غير متوقع»; Arabic notes were allowed half their length; a waybill refused for a dead key did not ask to reconnect; Messenger menu taps never arrived; one refused WhatsApp dataset was asked for up to 200 times a pass | Fixed |

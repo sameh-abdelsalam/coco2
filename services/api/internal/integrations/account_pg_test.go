@@ -270,6 +270,15 @@ func TestOpenAccountIsKept(t *testing.T) {
 	if err != nil || got.Settings.Billing == nil || got.Settings.Billing.Mode != ModePrepaid || got.Settings.Billing.Balance != 50000 {
 		t.Fatalf("a save without billing lost the open account: %+v %v", got, err)
 	}
+	// The card switch, off and on, never touches the money.
+	for _, on := range []bool{false, true} {
+		if _, err := s.SetEnabled(ctx, tid, co.ID, on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err = s.Get(ctx, tid, co.ID); err != nil || got.Settings.Billing == nil || got.Settings.Billing.Balance != 50000 {
+		t.Fatalf("the switch changed the balance: %+v %v", got.Settings.Billing, err)
+	}
 	// Settled to zero, everything is closed: now it can be uninstalled.
 	if _, err := s.RecordAccount(ctx, tid, co.ID, AccountAction{Kind: EntryAdjust, Amount: 0, Note: "تسوية"}, "المالك"); err != nil {
 		t.Fatal(err)

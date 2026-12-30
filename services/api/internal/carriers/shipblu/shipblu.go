@@ -234,14 +234,20 @@ type named map[string]any
 
 func (n named) id() string { return fmt.Sprint(n["id"]) }
 
-func (n named) matches(want string) bool {
-	w := norm(want)
+// matches: 2 the name itself, 1 a longer name holding it, 0 another place.
+func (n named) matches(want string) int {
+	w, best := norm(want), 0
 	for k, v := range n {
-		if s, ok := v.(string); ok && strings.Contains(k, "name") && w != "" && (norm(s) == w || strings.Contains(norm(s), w)) {
-			return true
+		if s, ok := v.(string); ok && strings.Contains(k, "name") && w != "" {
+			if norm(s) == w {
+				return 2
+			}
+			if strings.Contains(norm(s), w) {
+				best = 1
+			}
 		}
 	}
-	return false
+	return best
 }
 
 func (a *Adapter) list(ctx context.Context, c carriers.Credentials, path string) ([]named, error) {
@@ -260,17 +266,18 @@ func (a *Adapter) list(ctx context.Context, c carriers.Credentials, path string)
 }
 
 // Resolve walks ShipBlu's governorates, cities and zones and returns the zone id the order needs.
-// The area is matched against cities first, then their zones; an unknown place is refused.
+// The area's own name, as a zone or a city, comes before a longer name that holds it; an unknown
+// place is refused.
 func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governorate, area string) (string, string, string, error) {
 	govs, err := a.list(ctx, c, "/governorates/")
 	if err != nil {
 		return "", "", "", err
 	}
 	var gov named
+	best := 0
 	for _, g := range govs {
-		if g.matches(governorate) {
-			gov = g
-			break
+		if m := g.matches(governorate); m > best {
+			gov, best = g, m
 		}
 	}
 	if gov == nil {
@@ -280,6 +287,8 @@ func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governora
 	if err != nil {
 		return "", "", "", err
 	}
+	var city, zone string
+	best = 0
 	for _, ct := range cities {
 		zones, err := a.list(ctx, c, "/cities/"+ct.id()+"/zones/")
 		if err != nil {
@@ -287,10 +296,17 @@ func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governora
 		}
 		cityMatch := ct.matches(area)
 		for _, z := range zones {
-			if z.matches(area) || (cityMatch && len(zones) > 0) {
+			m := z.matches(area)
+			if m == 2 {
 				return ct.id(), z.id(), "", nil
 			}
+			if m = max(m, cityMatch); m > best {
+				city, zone, best = ct.id(), z.id(), m
+			}
 		}
+	}
+	if best > 0 {
+		return city, zone, "", nil
 	}
 	return "", "", "", fmt.Errorf("%w: لم تُعرف منطقة «%s» لدى شيب بلو", carriers.ErrRejected, area)
 }

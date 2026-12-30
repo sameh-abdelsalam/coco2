@@ -72,3 +72,31 @@ func TestAdapterAgainstLocalTurbo(t *testing.T) {
 		t.Fatal("status words")
 	}
 }
+
+// A page instead of Turbo's answer, or an accepted order without its barcode, is not a refusal: the
+// order may exist there, and a key was never checked.
+func TestUnreadableAnswerIsNotARefusal(t *testing.T) {
+	answer := "<html>maintenance</html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(answer)) }))
+	defer srv.Close()
+	a := New()
+	a.Base = srv.URL
+	ctx := context.Background()
+	c := carriers.Credentials{"authKey": "k", "clientCode": "C1"}
+	if err := a.Check(ctx, c, "prod"); err == nil {
+		t.Fatal("a page was taken as an accepted key")
+	}
+	for _, answer = range []string{answer, `{}`, `{"success":true,"result":{}}`} {
+		if _, err := a.Create(ctx, c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-1"}); !carriers.Retryable(err) {
+			t.Fatalf("%s = %v", answer, err)
+		}
+	}
+	for in, want := range map[string]carriers.Status{"Undelivered": carriers.FailedAttempt, "لم يتم التوصيل": carriers.FailedAttempt, "تم التوصيل": carriers.Delivered} {
+		if got := statusOf(in); got != want {
+			t.Fatalf("%s = %s", in, got)
+		}
+	}
+	if statusOf("سيتم التسليم غدًا") == carriers.Delivered {
+		t.Fatal("a delivery to come was read as done")
+	}
+}

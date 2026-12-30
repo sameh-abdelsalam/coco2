@@ -11,7 +11,7 @@ site; nothing is deleted for good without the owner's yes to that item.
 Stages (sizes are lines of code)
 - [ ] 0. Server: updates, restart 04:15 of 2026-12-31, monitor and backup scripts (PR 274), restore test.
 - [x] 1. Money and orders: `orders` 11,500, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`.
-- [ ] 2. Doors and secrets: `auth`, `managerauth`, `team`, `platformadmin`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`, `mcp`.
+- [x] 2. Doors and secrets: `auth`, `managerauth`, `team`, `platformadmin`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`, `mcp`.
 - [ ] 3. The store: `storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`; `apps/storefront`.
 - [ ] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
 - [ ] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
@@ -29,3 +29,4 @@ Stages (sizes are lines of code)
 - 2026-12-30: PR 275 green and merged (0ac57cde). Stage 3 on `fix/launch-3-store`: Go packages read whole; fixes: page details in the draft (`0137`), theme and search prices, stock kept on a product edit, deleted carts (`0138`). Left: `apps/storefront`. Known limit: a domain another store typed first and never proved stays taken until support removes it.
 - 2026-12-30: `apps/storefront` read whole, its fixes in PR 277 (rows in `docs/17`). PR 276 test repaired (eaecb63d). Next: CI and review of 276, merge, then 277, then stage 4.
 - 2026-12-30: PR 276 reviewed, green, merged (c922bb8f), live check running. PR 277: review finding and one test repaired. Stage 4 reading begins.
+- 2026-12-30: PR 276 live, smoke fail=0. PR 277 green, merged (daa8e6ef), live check running. Stage 4 read whole; fixes and tests on `fix/launch-4-services`, listed in `docs/17`. Next: its CI and review, then stage 5.

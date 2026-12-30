@@ -398,6 +398,14 @@ func main() {
 						log.Error("refused checkouts cleanup failed", "error", err)
 						done = false
 					}
+					if err := job("webhooks-cleanup", func() error { return webhooks.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("webhook deliveries cleanup failed", "error", err)
+						done = false
+					}
+					if err := job("ads-cleanup", func() error { return ads.Cleanup(ctx, pool) }); err != nil && ctx.Err() == nil {
+						log.Error("ad events cleanup failed", "error", err)
+						done = false
+					}
 					if done {
 						lastKeysCleanup = time.Now()
 					}

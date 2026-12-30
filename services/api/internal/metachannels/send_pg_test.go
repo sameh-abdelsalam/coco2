@@ -2,9 +2,11 @@ package metachannels
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -180,5 +182,71 @@ func TestContactNameFromGraph(t *testing.T) {
 	}
 	if got := s.contactName(context.Background(), tid, ext, "NEW-PSID"); got != "Mona Ali" || !strings.Contains(seen, "access_token=PAGE-TOKEN") {
 		t.Fatalf("name %q called %q", got, seen)
+	}
+}
+
+// Meta's final refusal of a WhatsApp reply is told at once with its reason; a passing error is tried
+// again, and once given up never says it will be.
+func TestWhatsAppReplyRefusals(t *testing.T) {
+	pool := testdb.Open(t)
+	s, _ := NewSender(pool, "app-secret", "SYS-TOKEN")
+	ctx := context.Background()
+	for _, x := range []struct{ code, tries, queued int }{{131026, 0, 0}, {131016, 0, 1}, {131016, maxAttempts - 1, 0}} {
+		var seen string
+		fakeGraph(t, 400, `{"error":{"code":`+strconv.Itoa(x.code)+`,"message":"x"}}`, &seen)
+		_, msgID, channelID := queueReply(t, pool, s)
+		if _, err := pool.Exec(ctx, `UPDATE meta_channels SET kind = 'whatsapp' WHERE id = $1`, channelID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE meta_outbox SET attempts = $2 WHERE message_id = $1`, msgID, x.tries); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.SendDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var reason string
+		var queued int
+		if err := pool.QueryRow(ctx, `SELECT error, (SELECT COUNT(*) FROM meta_outbox WHERE message_id = $1) FROM messages WHERE id = $1`, msgID).Scan(&reason, &queued); err != nil {
+			t.Fatal(err)
+		}
+		if queued != x.queued || (x.code == 131026 && reason != metaFails[131026].reason) || strings.Contains(reason, "تلقائيًا") || (queued == 0) != (reason != "") {
+			t.Fatalf("%+v: queued %d reason %q", x, queued, reason)
+		}
+	}
+}
+
+// Two quick replies reach the customer in the order they were written.
+func TestRepliesKeepTheirOrder(t *testing.T) {
+	pool := testdb.Open(t)
+	s, _ := NewSender(pool, "app-secret", "")
+	ctx := context.Background()
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			Message struct{ Text string } `json:"message"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		sent = append(sent, b.Message.Text)
+		_, _ = w.Write([]byte(`{"message_id":"mid.` + uuid.NewString() + `"}`))
+	}))
+	old := graphBase
+	graphBase = srv.URL
+	t.Cleanup(func() { graphBase = old; srv.Close() })
+	tid, last, channelID := queueReply(t, pool, s) // "hi", written last
+	for i, text := range []string{"second", "first"} {
+		var id uuid.UUID
+		if err := pool.QueryRow(ctx, `INSERT INTO messages (tenant_id, conversation_id, channel_id, external_id, direction, text, status)
+			SELECT $1, conversation_id, $2, $3, 'out', $4, 'queued' FROM messages WHERE id = $5 RETURNING id`, tid, channelID, "local:"+text, text, last).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_outbox (message_id, tenant_id, next_try_at) VALUES ($1, $2, NOW() - make_interval(secs => $3))`, id, tid, float64(10*(i+1))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.SendDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(sent, " "); got != "first second hi" {
+		t.Fatalf("sent %q", got)
 	}
 }

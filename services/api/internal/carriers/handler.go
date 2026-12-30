@@ -132,6 +132,10 @@ func (h *Handler) connect(w http.ResponseWriter, r *http.Request) {
 	if err := c.Check(ctx, req.Credentials, env); err != nil {
 		// The values are never logged, only that the check failed.
 		slog.Info("carrier check failed", "carrier", c.ID(), "env", env, "reconnect", errors.Is(err, ErrReconnect))
+		if !errors.Is(err, ErrReconnect) && !errors.Is(err, ErrRejected) {
+			failure(w, err) // the company did not answer: the values were never judged
+			return
+		}
 		httpx.Error(w, http.StatusUnprocessableEntity, "check_failed", "رفضت الشركة بيانات الربط. راجعها من لوحة الشركة وحاول مرة أخرى.", nil)
 		return
 	}

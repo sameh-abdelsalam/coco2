@@ -202,3 +202,56 @@ func TestReconnectIsToldOnce(t *testing.T) {
 		t.Fatal("a stop after the link worked again was not told")
 	}
 }
+
+// The push after a poll saw the delivery records the cash the courier took, not what was asked.
+func TestPushAfterPollRecordsTheCash(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "cash-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return saveShipment(ctx, tx, tid, "bosta", uuid.NewString(), Shipment{TrackingNumber: "T5", Status: Created}, 75000)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(pool, NewRegistry(), nil)
+	h.OnDelivered(func(context.Context, pgx.Tx, uuid.UUID, string, string, *money.Piasters) error { return nil })
+	asked, cash := money.Piasters(75000), money.Piasters(70000)
+	for _, x := range []struct {
+		amount *money.Piasters
+		push   bool
+		want   int64
+	}{{&asked, false, 75000}, {&cash, true, 70000}} {
+		if err := h.recordEvent(ctx, tid, "bosta", "T5", Event{At: time.Now().UTC(), Status: Delivered}, x.amount, x.push); err != nil {
+			t.Fatal(err)
+		}
+		var got int64
+		if err := pool.QueryRow(ctx, `SELECT collected_piasters FROM cod_receivables WHERE tenant_id = $1 AND status = 'collected'`, tid).Scan(&got); err != nil || got != x.want {
+			t.Fatalf("push %v: collected %d %v, want %d", x.push, got, err, x.want)
+		}
+	}
+}
+
+// A shipment that cannot be asked about (its company is no longer connected) goes to the end of the
+// line; the oldest 200 used to stay in front of every other shipment for ever.
+func TestPollerMovesAnUnaskedShipmentBack(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "poll-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, updated_at)
+		VALUES ($1, $2, 'gone', 'G1', 'in_transit', NOW() - INTERVAL '2 hours')`, tid, uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewPoller(NewHandler(pool, NewRegistry(), nil)).pollTenant(ctx, tid); err != nil {
+		t.Fatal(err)
+	}
+	var moved bool
+	if err := pool.QueryRow(ctx, `SELECT updated_at > NOW() - INTERVAL '1 minute' FROM carrier_shipments WHERE tenant_id = $1`, tid).Scan(&moved); err != nil || !moved {
+		t.Fatalf("still first in line: %v %v", moved, err)
+	}
+}

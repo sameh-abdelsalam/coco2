@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
 	"coco/services/api/internal/platform/money"
 )
@@ -101,16 +102,26 @@ func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "أُرسل حدث تجريبي، وتظهر نتيجته في سجل الأحداث خلال ثوانٍ"})
 }
 
+// cairoToday is the start of the store's day; a UTC day would move two or three hours of orders to
+// the day before.
+func cairoToday() time.Time {
+	n := time.Now().In(egypt.Cairo)
+	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, egypt.Cairo)
+}
+
+// cairoDay reads a YYYY-MM-DD query value as a Cairo day.
+func cairoDay(r *http.Request, key string, missing time.Time) time.Time {
+	if v, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get(key), egypt.Cairo); err == nil {
+		return v
+	}
+	return missing
+}
+
 // period reads from/to (YYYY-MM-DD); default the last 30 days, at most a year.
 func period(w http.ResponseWriter, r *http.Request) (time.Time, time.Time, bool) {
-	to := time.Now().UTC().Truncate(24 * time.Hour)
-	from := to.AddDate(0, 0, -29)
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("from")); err == nil {
-		from = v
-	}
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("to")); err == nil {
-		to = v
-	}
+	to := cairoToday()
+	from := cairoDay(r, "from", to.AddDate(0, 0, -29))
+	to = cairoDay(r, "to", to)
 	if to.Before(from) || to.Sub(from) > 366*24*time.Hour {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر فترة صحيحة (سنة على الأكثر).", nil)
 		return from, to, false

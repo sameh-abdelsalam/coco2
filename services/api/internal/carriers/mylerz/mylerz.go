@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -135,7 +136,9 @@ func (a *Adapter) call(ctx context.Context, c carriers.Credentials, method, path
 		return envelope{}, raw, fmt.Errorf("mylerz %d", res.StatusCode)
 	}
 	var e envelope
-	_ = json.Unmarshal(raw, &e)
+	if err := json.Unmarshal(raw, &e); err != nil && res.StatusCode < 400 {
+		return e, raw, fmt.Errorf("mylerz: unreadable answer: %w", err)
+	}
 	if res.StatusCode >= 400 || e.IsErrorState {
 		return e, raw, fmt.Errorf("%w: mylerz %s", carriers.ErrRejected, e.ErrorDescription)
 	}
@@ -178,6 +181,9 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 		if len(v.Packages) > 0 {
 			msg = v.Packages[0].ErrorMessage
 		}
+		if msg == "" { // no refusal and no barcode: the order may exist there
+			return carriers.Shipment{Raw: raw}, errors.New("mylerz: no barcode in the answer")
+		}
 		return carriers.Shipment{Raw: raw}, fmt.Errorf("%w: mylerz %s", carriers.ErrRejected, msg)
 	}
 	return carriers.Shipment{TrackingNumber: v.Packages[0].BarCode, Status: carriers.Created, Raw: raw, COD: r.COD}, nil
@@ -186,8 +192,9 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 // statusOf reads Mylerz's status words ([VERIFY] the full list with Mylerz).
 func statusOf(names ...string) carriers.Status {
 	s := strings.ToLower(strings.Join(names, " "))
+	missed := strings.Contains(s, "undelivered") || strings.Contains(s, "not delivered") || strings.Contains(s, "delivery exception")
 	switch {
-	case strings.Contains(s, "deliver") && !strings.Contains(s, "out for") && !strings.Contains(s, "fail") && !strings.Contains(s, "attempt") && !strings.Contains(s, "un"):
+	case strings.Contains(s, "delivered") && !missed && !strings.Contains(s, "out for") && !strings.Contains(s, "fail") && !strings.Contains(s, "attempt") && !strings.Contains(s, "return"):
 		return carriers.Delivered
 	case strings.Contains(s, "out for delivery"):
 		return carriers.OutForDelivery
@@ -197,6 +204,8 @@ func statusOf(names ...string) carriers.Status {
 		return carriers.Returned
 	case strings.Contains(s, "return"):
 		return carriers.RTO
+	case missed:
+		return carriers.FailedAttempt
 	case strings.Contains(s, "cancel"):
 		return carriers.Cancelled
 	case strings.Contains(s, "lost"), strings.Contains(s, "damage"):

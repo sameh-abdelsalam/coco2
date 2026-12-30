@@ -107,6 +107,7 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 			})
 		}
 		if c == nil || err != nil {
+			later()
 			continue
 		}
 		callCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -114,10 +115,10 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		cancel()
 		if err != nil {
 			p.h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			later() // whatever the reason, the others come before it next time
 			if errors.Is(err, context.DeadlineExceeded) {
-				later() // the others come before it next time
 				if a.slow++; a.slow == 3 {
-					a.err = err // the company itself does not answer: the rest wait for the next pass
+					a.err = err // the company itself does not answer: the rest are not asked now
 				}
 			}
 			continue

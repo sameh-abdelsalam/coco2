@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -56,21 +57,22 @@ const sendLease = 20 * time.Minute
 // send is recorded on its own right after it, so no lock or open transaction waits on Meta.
 // It returns how many it took.
 func (s *Sender) SendDue(ctx context.Context) (int, error) {
-	rows, err := s.pool.Query(ctx, `UPDATE meta_outbox SET attempts = attempts + 1, next_try_at = NOW() + $2::interval
-		WHERE message_id IN (SELECT message_id FROM meta_outbox WHERE next_try_at <= NOW()
+	rows, err := s.pool.Query(ctx, `WITH due AS (SELECT message_id, next_try_at AS was FROM meta_outbox WHERE next_try_at <= NOW()
 			ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED)
-		RETURNING message_id, tenant_id, attempts`, SendBatch, sendLease.String())
+		UPDATE meta_outbox o SET attempts = o.attempts + 1, next_try_at = NOW() + $2::interval FROM due WHERE o.message_id = due.message_id
+		RETURNING o.message_id, o.tenant_id, o.attempts, due.was`, SendBatch, sendLease.String())
 	if err != nil {
 		return 0, err
 	}
 	type job struct {
 		id, tid  uuid.UUID
 		attempts int
+		was      time.Time
 	}
 	var jobs []job
 	for rows.Next() {
 		var j job
-		if err := rows.Scan(&j.id, &j.tid, &j.attempts); err != nil {
+		if err := rows.Scan(&j.id, &j.tid, &j.attempts, &j.was); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -80,6 +82,8 @@ func (s *Sender) SendDue(ctx context.Context) (int, error) {
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
+	// RETURNING gives rows in any order; two quick replies must reach the customer as written.
+	slices.SortFunc(jobs, func(a, b job) int { return a.was.Compare(b.was) })
 	for _, j := range jobs {
 		sendErr := s.sendOne(ctx, j.tid, j.id)
 		var se *sendError
@@ -141,9 +145,12 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 			return errors.New("metachannels: META_SYSTEM_TOKEN is not set")
 		}
 		externalID, err := deliver(ctx, o, s.systemToken)
-		if err != nil {
+		if tokenRevoked(err) {
 			// CoCo's own token failing is the platform's to fix, never the merchant's reconnect.
 			return fmt.Errorf("whatsapp system token: %v", err)
+		}
+		if err != nil {
+			return classify(err) // a final refusal is told at once, with its reason
 		}
 		return s.markSent(ctx, tid, msgID, o, externalID)
 	}
@@ -253,7 +260,7 @@ func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
 		reason = "انتهى ربط القناة، أعد ربطها من صفحة الرسائل، تبويب القنوات."
 	}
 	var se *sendError
-	if errors.As(cause, &se) && se.reason != "" {
+	if errors.As(cause, &se) && se.reason != "" && !se.retry { // a passing error says «tried again», no longer true
 		reason = se.reason
 	}
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {

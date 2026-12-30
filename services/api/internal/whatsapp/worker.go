@@ -466,6 +466,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		id, kind, orderID, phone, text, lastErr string
 		data                                    []byte
 		tries                                   int
+		at                                      time.Time
 	}
 	var batch []msg
 	official := false
@@ -486,14 +487,14 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND (status = 'queued'
 				OR (status = 'handed' AND handed_at < $3::timestamptz - make_interval(mins => LEAST(power(2, attempts)::int, 60))))
 				ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
-			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts, COALESCE(error, '')`, tid, officialBatch, now)
+			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts, COALESCE(error, ''), created_at`, tid, officialBatch, now)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var m msg
-			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text, &m.data, &m.tries, &m.lastErr); err != nil {
+			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text, &m.data, &m.tries, &m.lastErr, &m.at); err != nil {
 				return err
 			}
 			batch = append(batch, m)
@@ -503,6 +504,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 	if err != nil || !official {
 		return official, err
 	}
+	sort.Slice(batch, func(i, j int) bool { return batch[i].at.Before(batch[j].at) }) // RETURNING has no order
 	defer logChanged(tid, len(batch))
 	began := time.Now()
 	for i, m := range batch {

@@ -9,6 +9,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"coco/services/api/internal/db"
 )
 
 // SignalWindow: only orders placed in this window get signals (so turning tracking on later never
@@ -21,6 +24,12 @@ var (
 	deliveredStatuses = map[string]bool{"delivered": true, "partial_return": true, "full_return": true, "exchanged": true}
 	failedStatuses    = map[string]bool{"delivery_refused": true, "cancelled_before_ship": true}
 )
+
+// Cleanup deletes answered events older than 90 days, long past SignalWindow, so nothing deleted can
+// be queued again. Runs hourly in the worker.
+func Cleanup(ctx context.Context, pool *pgxpool.Pool) error {
+	return db.CleanStores(ctx, pool, `DELETE FROM ad_events WHERE tenant_id = $1 AND status <> 'pending' AND created_at < NOW() - INTERVAL '90 days'`)
+}
 
 type orderRow struct {
 	id                             uuid.UUID
