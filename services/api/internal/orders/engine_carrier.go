@@ -12,8 +12,8 @@ import (
 )
 
 // Side steps that do not move the order's status (owner, 2026-11-28):
-// assigning the shipment to a company or courier before shipping, and recording a printed
-// waybill. They are not in ActionRules (no status button); each checks when it is allowed.
+// assigning the shipment to a company or courier before shipping, writing its tracking number once
+// it is out, and recording a printed waybill. They are not in ActionRules (no status button); each checks when it is allowed.
 var sideSteps = map[string]struct {
 	allowed func(FullOrder) string
 	run     func(*step, ActionInput) error
@@ -25,6 +25,12 @@ var sideSteps = map[string]struct {
 		}
 		return "لا يمكن تغيير شركة الشحن أو المندوب بعد تسليم الطلب للشحن."
 	}, run: stepAssignCarrier},
+	"set_tracking": {allowed: func(o FullOrder) string {
+		if o.DeliveryStatus == "shipped" {
+			return ""
+		}
+		return "رقم التتبع يُكتب للطلب الذي خرج للشحن فقط."
+	}, run: stepSetTracking},
 	"label_printed": {allowed: func(o FullOrder) string {
 		switch o.DeliveryStatus {
 		case "cancelled_before_ship":
@@ -47,6 +53,19 @@ func stepAssignCarrier(s *step, in ActionInput) error {
 	}
 	s.order.Carrier, s.order.CarrierLabel = id, label
 	s.log("carrier", "أُسند الطلب إلى "+label)
+	return nil
+}
+
+func stepSetTracking(s *step, in ActionInput) error {
+	t := strings.TrimSpace(in.TrackingNumber)
+	if t == "" || t == "-" || len([]rune(t)) > 100 {
+		return refuse("اكتب رقم التتبع كما أعطته شركة الشحن.")
+	}
+	if s.order.TrackingNumber == t {
+		return nil
+	}
+	s.order.TrackingNumber = t
+	s.log("carrier", "رقم التتبع "+t)
 	return nil
 }
 

@@ -120,7 +120,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             disabled={saving || (!!domain && value === domain.domain && withWww === domain.withWww)}
             className="motion-micro motion-press px-5 py-2 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
-            {saving && <DotsSpinner className="text-white" />}
+            {saving && <DotsSpinner />}
             {domain ? 'حفظ النطاق' : 'ربط النطاق'}
           </button>
         </div>

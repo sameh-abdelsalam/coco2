@@ -95,5 +95,8 @@ export async function resendLostOrder(id: string): Promise<Result> {
 /** Assigns the shipment to a company or courier before shipping (saved with a history line). */
 export const assignCarrier = (id: string, carrier: string, carrierLabel: string, actor: Actor): Promise<Result> => remote(id, 'assign_carrier', { carrier, carrierLabel }, actor);
 
+/** Writes the shipment's tracking number once the order is out (many orders ship without one). */
+export const setTracking = (id: string, trackingNumber: string, actor: Actor): Promise<Result> => remote(id, 'set_tracking', { trackingNumber }, actor);
+
 /** Records that the order's waybill was printed (a line in its activity log). */
 export const labelPrinted = (id: string, actor: Actor): Promise<Result> => remote(id, 'label_printed', {}, actor);

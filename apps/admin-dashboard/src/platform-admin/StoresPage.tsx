@@ -93,11 +93,11 @@ export function StoresPage() {
           description: store.name,
         },
       );
-      reload();
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
     } finally {
       running.current = false;
+      reload(); // after a failure too: the answer may be lost while the write landed
     }
   };
 

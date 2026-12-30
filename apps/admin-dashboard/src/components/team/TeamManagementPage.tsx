@@ -222,6 +222,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
   };
   const read = (next: string, [from, to]: [string, string]) => {
     const mine = ++ticket.current;
+    const was = days;
     setDays(next);
     setLoading(true);
     loadPerformance(from, to)
@@ -229,7 +230,9 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
         if (mine === ticket.current) setRows(r);
       })
       .catch((e) => {
-        if (mine === ticket.current) notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
+        if (mine !== ticket.current) return;
+        setDays(was); // the numbers on screen are still that period's
+        notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
       })
       .finally(() => {
         if (mine === ticket.current) setLoading(false);

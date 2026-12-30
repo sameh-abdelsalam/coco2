@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, X } from 'lucide-react';
 import { cn } from 'cn';
@@ -90,8 +91,11 @@ function SavedView({ w, onClose }: { w: ReturnWizard; onClose: () => void }) {
   );
 }
 
-function WizardBody({ request, closing, onClose }: { request: ReturnWizardRequest; closing: boolean; onClose: () => void }) {
+function WizardBody({ request, closing, busy, onClose }: { request: ReturnWizardRequest; closing: boolean; busy: { current: boolean }; onClose: () => void }) {
   const w = useReturnWizard(request);
+  useEffect(() => {
+    busy.current = w.saving;
+  }, [busy, w.saving]);
   const View = STEP_VIEWS[w.step.id];
   // Paying a refund needs the owner's PIN when an employee uses the dashboard.
   const pin = usePinGate();
@@ -168,9 +172,11 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
  */
 export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardRequest | null; onClose: () => void }) {
   const presence = usePresence(request);
+  // While it saves the window stays, so a refusal is always read.
+  const busy = useRef(false);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay onClose={onClose}>
+    <ModalOverlay onClose={() => !busy.current && onClose()}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
@@ -181,7 +187,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <WizardBody request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
+          <WizardBody request={presence.value} closing={presence.state === 'closed'} busy={busy} onClose={onClose} />
         </div>
       </div>
     </ModalOverlay>

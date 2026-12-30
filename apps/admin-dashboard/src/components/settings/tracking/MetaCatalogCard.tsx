@@ -75,7 +75,7 @@ export function MetaCatalogCard() {
               onClick={() => void run(() => chooseCatalog(chosen === NEW ? '' : chosen), 'تم ربط الكتالوج.')}
               className={primaryBtn}
             >
-              {busy ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+              {busy ? <DotsSpinner /> : <Check className="w-4 h-4" />}
               حفظ
             </button>
             {data.catalogId && (

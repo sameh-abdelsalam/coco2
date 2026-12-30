@@ -131,7 +131,7 @@ func stepShip(s *step, in ActionInput) error {
 	}
 	s.log("delivery", text+billingText)
 	tracking := o.TrackingNumber
-	if tracking == "" {
+	if tracking == "" || tracking == "-" { // "-" is stored for no number yet
 		tracking = "يصلك من شركة الشحن"
 	}
 	return s.waQueue("shipped", "order_shipped", map[string]string{
@@ -358,6 +358,7 @@ func stepReopen(s *step, in ActionInput) error {
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
 	s.order.Confirmation = nil
+	s.order.TrackingNumber = "-"                            // the old shipment is over, the next one has its own number
 	if s.before.DeliveryStatus == "cancelled_before_ship" { // the cancel gave the code's use back
 		if err := discounts.CountUseInTx(s.ctx, s.tx, s.tid, s.order.DiscountCode, 1); err != nil {
 			return err

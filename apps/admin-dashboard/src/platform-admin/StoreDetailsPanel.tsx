@@ -80,11 +80,12 @@ export function StoreDetailsPanel({ id, panel }: { id: string; panel: StorePanel
     try {
       await work();
       notify.success(done);
-      setAgain((n) => n + 1);
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
     } finally {
       running.current = false;
+      // After a failure too: the answer may be lost while the write landed.
+      setAgain((n) => n + 1);
     }
   };
   const owner = d?.team.find((m) => m.role === 'owner');

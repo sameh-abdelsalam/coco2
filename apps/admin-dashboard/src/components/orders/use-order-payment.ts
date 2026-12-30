@@ -142,7 +142,8 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     setReference,
     carrier,
     setCarrier,
-    shipping: existing || typedShipping ? shipping : t && !quote.errors.shipping ? String(t.shipping) : '',
+    // Emptied by hand, the box stays empty (its hint shows the counted price), or the price jumped back mid-typing.
+    shipping: existing || shippingEdited ? shipping : t && !quote.errors.shipping ? String(t.shipping) : '',
     setShipping: (v: string) => {
       setShipping(v);
       setShippingEdited(true);

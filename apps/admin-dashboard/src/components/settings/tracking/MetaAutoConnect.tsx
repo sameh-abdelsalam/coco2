@@ -95,7 +95,7 @@ export function MetaAutoConnect() {
             />
           </div>
           <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
-            {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
+            {opening ? <DotsSpinner /> : <BadgeCheck className="w-4 h-4" />}
             ربط حساب الإعلانات
           </button>
           <StatusNote tone="info" text={data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط غير متاح حاليًا.'} />
@@ -106,7 +106,7 @@ export function MetaAutoConnect() {
             <div className="space-y-3">
               <StatusNote tone="waiting" text="انتهى الربط من جهة ميتا. أعد الربط لتعود الأحداث والتقارير." />
               <button type="button" onClick={() => void connect()} disabled={opening} className={primaryBtn}>
-                {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
+                {opening ? <DotsSpinner /> : <BadgeCheck className="w-4 h-4" />}
                 إعادة الربط
               </button>
             </div>
@@ -153,7 +153,7 @@ export function MetaAutoConnect() {
                 disabled={saving || !chosenAccount || (chosenAccount === data.adAccountId && chosenPixel === (data.pixelId ?? ''))}
                 className={primaryBtn}
               >
-                {saving ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+                {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
                 حفظ
               </button>
             )}
@@ -216,7 +216,7 @@ function RateField({ currency, rate, onSaved }: { currency: string; rate: number
           aria-label="سعر التحويل بالجنيه"
         />
         <button type="button" onClick={() => void save()} disabled={saving || !(n > 0) || n === rate} className={primaryBtn}>
-          {saving ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+          {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
           حفظ
         </button>
       </div>

@@ -19,7 +19,7 @@ export interface CaseMoneyRequest {
   mode: 'refund' | 'collect';
 }
 
-function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closing: boolean; onClose: () => void }) {
+function Body({ request, closing, busy, onClose }: { request: CaseMoneyRequest; closing: boolean; busy: { current: boolean }; onClose: () => void }) {
   const { c, mode } = request;
   const amount = Math.abs(customerBalance(c));
   const channels = refundChannels();
@@ -32,7 +32,6 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
   const refund = mode === 'refund';
 
   // One write at a time: a second click while the first is on its way would refund or collect twice.
-  const busy = useRef(false);
   const [saving, setSaving] = useState(false);
 
   const run = async (actor: Actor) => {
@@ -75,7 +74,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || saving}
           aria-label="إغلاق"
           className="motion-micro w-8 h-8 rounded-icon bg-[var(--c-surface)] border border-[var(--c-line-strong)] flex items-center justify-center text-[var(--c-text)] cursor-pointer"
         >
@@ -107,7 +106,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         <button
           type="button"
           onClick={onClose}
-          disabled={closing}
+          disabled={closing || saving}
           className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
         >
           إلغاء
@@ -129,9 +128,11 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
 /** Settles a case's money from the returns page: a refund to the customer, or money collected from them. */
 export function CaseMoneyDialog({ request, onClose }: { request: CaseMoneyRequest | null; onClose: () => void }) {
   const presence = usePresence(request);
+  // While it saves the window stays, so a refusal is always read.
+  const busy = useRef(false);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay onClose={onClose}>
+    <ModalOverlay onClose={() => !busy.current && onClose()}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
@@ -141,7 +142,7 @@ export function CaseMoneyDialog({ request, onClose }: { request: CaseMoneyReques
           data-state={presence.state}
           className="motion-dialog bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-2xl max-w-md w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <Body request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
+          <Body request={presence.value} closing={presence.state === 'closed'} busy={busy} onClose={onClose} />
         </div>
       </div>
     </ModalOverlay>

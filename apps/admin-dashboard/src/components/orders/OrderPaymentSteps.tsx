@@ -89,7 +89,13 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
         <FieldError message={errors.carrier} />
         <Field label="سعر الشحن للعميل" className="max-w-xs" error={errors.shipping}>
           <div className="relative">
-            <input value={p.shipping} onChange={(e) => p.setShipping(decimalDigits(e.target.value))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
+            <input
+              value={p.shipping}
+              onChange={(e) => p.setShipping(decimalDigits(e.target.value))}
+              inputMode="decimal"
+              placeholder={String(p.shippingFee)}
+              className={cn(inputCls, 'pl-12')}
+            />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--c-text-2)]">{CURRENCY}</span>
           </div>
           <span className="text-[11px] text-[var(--c-muted)]">
@@ -100,7 +106,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                 : p.shippingSource.missing
                   ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.'
                   : ''}
-            {p.shippingEdited && (
+            {!existing && p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[var(--c-brand)] cursor-pointer">
                 رجوع للسعر المحسوب
               </button>

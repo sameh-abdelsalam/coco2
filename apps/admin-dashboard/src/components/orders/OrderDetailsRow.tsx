@@ -76,7 +76,7 @@ export function OrderDetailsRow({
                 { label: 'المطلوب قبل الشحن', value: tierTexts.action(order.customerTier) },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
-                { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
+                { label: 'أرجع بعد الاستلام', value: returnedOrders?.toString() },
                 { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
               ]}
             />

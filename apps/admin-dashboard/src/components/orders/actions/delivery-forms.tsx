@@ -115,7 +115,15 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
           سعر {quote.appName} لمحافظة العميل: {formatMoney(quote.price)}.
         </p>
       )}
-      <CarrierShipButtons orderId={order.id} tracking={tracking} onTracking={setTracking} />
+      <CarrierShipButtons
+        orderId={order.id}
+        tracking={tracking}
+        // The company that made the shipment is the one the order goes out with.
+        onTracking={(t, id) => {
+          setTracking(t);
+          if (options.some((o) => o.id === id)) setCarrier(id);
+        }}
+      />
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>

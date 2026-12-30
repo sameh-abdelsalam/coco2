@@ -18,7 +18,7 @@ interface Connected {
  * (fixes plan step 17) and fills the tracking number; then prints the company's own waybill.
  * Shown only for companies with a working connection.
  */
-export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId: string; tracking: string; onTracking: (t: string) => void }) {
+export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId: string; tracking: string; onTracking: (t: string, carrier: string) => void }) {
   const seen = useLastSeen('carriers', () => api<{ data: Connected[] }>('GET', '/admin/carriers').then((r) => r.data ?? []), { areas: ['carriers'], maxAge: 5 * 60_000 });
   const companies = (seen.data ?? []).filter((c) => c.connections.some((x) => x.environment === 'prod' && x.status === 'ok'));
   const failed = !!seen.error && !seen.data;
@@ -34,7 +34,7 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
     setBusy(c.id);
     try {
       const res = await api<{ trackingNumber: string; existing?: boolean }>('POST', `/admin/carriers/${c.id}/shipments`, { orderId, checked });
-      onTracking(res.trackingNumber);
+      onTracking(res.trackingNumber, c.id);
       setMade({ id: c.id, tracking: res.trackingNumber });
       notify.success(res.existing ? `الشحنة موجودة بالفعل في ${c.name}` : `تم إنشاء الشحنة في ${c.name}`, {
         description: `رقم الشحنة ${res.trackingNumber}. أكمل التسليم لحفظه في الطلب.`,

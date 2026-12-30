@@ -40,7 +40,16 @@ func TestAssignCarrierAndLabel(t *testing.T) {
 	}
 	o = run(t, s, tid, o.ID, "confirm", ActionInput{})
 	o = run(t, s, tid, o.ID, "process", ActionInput{})
+	if _, err := s.RunAction(ctx, tid, o.ID, "set_tracking", ActionInput{TrackingNumber: "T-1"}, actor); err == nil {
+		t.Fatal("tracking number written before shipping")
+	}
 	o = run(t, s, tid, o.ID, "ship", ActionInput{Carrier: o.Carrier, CarrierLabel: o.CarrierLabel})
+	if _, err := s.RunAction(ctx, tid, o.ID, "set_tracking", ActionInput{TrackingNumber: " "}, actor); err == nil {
+		t.Fatal("empty tracking number accepted")
+	}
+	if o = run(t, s, tid, o.ID, "set_tracking", ActionInput{TrackingNumber: " T-1 "}); o.TrackingNumber != "T-1" || o.DeliveryStatus != "shipped" {
+		t.Fatalf("tracking: %q %s", o.TrackingNumber, o.DeliveryStatus)
+	}
 	if _, err := s.RunAction(ctx, tid, o.ID, "assign_carrier", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة"}, actor); err == nil {
 		t.Fatal("carrier changed after shipping")
 	}

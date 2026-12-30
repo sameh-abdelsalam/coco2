@@ -52,7 +52,11 @@ export const CategoriesManagementPage: React.FC = () => {
 
   const byCategory = useMemo(() => {
     const map = new Map<string, typeof products>();
-    for (const p of products) map.set(p.category, [...(map.get(p.category) ?? []), p]);
+    for (const p of products) {
+      const list = map.get(p.category);
+      if (list) list.push(p);
+      else map.set(p.category, [p]);
+    }
     return map;
   }, [products]);
   const productsOf = (c: Category) => byCategory.get(c.name) ?? [];
