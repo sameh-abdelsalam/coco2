@@ -232,7 +232,7 @@ Stage 9, documents and the database's own rules:
 
 | Found | Fix and test |
 |---|---|
-| 50 checks of the database covered only rows written after they were added, not the older ones | Tried on every live row (none bad), then turned on for all (`0139`). `TestMigrationsUpDownUp` fails on one left |
+| 50 checks of the database covered only rows written after they were added, not the older ones | Tried on every live row (none bad), then turned on for all, read past forced row security (`0139`). `TestMigrationsUpDownUp` fails on one left, `TestValidateReadsHiddenRows` runs it as the plain owner |
 | Documents 01 to 18 read against the code, every column and function against a real database | Old names, dates and «not built» lines that are built now, corrected |
 
 Known, left: an address the intro site does not have gets nginx's plain 404. The old `coco-gdrive` rclone remote and 8 old
