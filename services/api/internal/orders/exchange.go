@@ -160,8 +160,8 @@ func (s *Store) createExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 }
 
 // ChargeCarrier takes a return or exchange trip from the carrier account like any shipment and
-// returns the text for the activity log.
-func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error) {
+// returns the text for the activity log, and whether the account moved.
+func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, bool, error) {
 	return s.billing.Charge(ctx, tx, tid, carrier, cost)
 }
 

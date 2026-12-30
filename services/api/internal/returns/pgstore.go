@@ -18,14 +18,14 @@ var ErrNotFound = errors.New("هذه الحالة غير موجودة. ربما 
 const caseColumns = `id::text, type, COALESCE(order_id::text, ''), order_number, customer_name, customer_phone, governorate,
 	fault_by, reason, shipping_cost_piasters, customer_share_piasters, paid_by_customer_piasters, status, money_status,
 	case_date, notes, surcharge_piasters, return_tracking, carried_to_order, received,
-	COALESCE(exchange_order_id::text, ''), exchange_order_number, number`
+	COALESCE(exchange_order_id::text, ''), exchange_order_number, number, charged_carrier, charged_piasters`
 
 func scanCase(row pgx.Row) (ReturnCase, error) {
 	var c ReturnCase
 	err := row.Scan(&c.ID, &c.Type, &c.OrderID, &c.OrderNumber, &c.CustomerName, &c.CustomerPhone, &c.Governorate,
 		&c.FaultBy, &c.Reason, &c.ShippingCost, &c.CustomerShare, &c.PaidByCustomer, &c.Status, &c.MoneyStatus,
 		&c.Date, &c.Notes, &c.Surcharge, &c.ReturnTracking, &c.CarriedToOrder, &c.Received,
-		&c.ExchangeOrderID, &c.ExchangeOrderNumber, &c.Number)
+		&c.ExchangeOrderID, &c.ExchangeOrderNumber, &c.Number, &c.ChargedCarrier, &c.Charged)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}

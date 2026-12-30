@@ -46,6 +46,9 @@ type ReturnCase struct {
 	Received            bool           `json:"received,omitempty"`
 	ExchangeOrderID     string         `json:"exchangeOrderId,omitempty"`
 	ExchangeOrderNumber string         `json:"exchangeOrderNumber,omitempty"`
+	// Charged is what the trip took from the account of ChargedCarrier (0: nothing), for the server only.
+	ChargedCarrier string         `json:"-"`
+	Charged        money.Piasters `json:"-"`
 	// AttentionReason is why the case waits for the merchant (list answers only; never stored).
 	AttentionReason string `json:"attentionReason,omitempty"`
 	// Balance is CustomerBalance, written on every answer; a value sent in is ignored (MarshalJSON).

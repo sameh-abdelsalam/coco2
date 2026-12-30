@@ -101,7 +101,7 @@ func stepShip(s *step, in ActionInput) error {
 		return err
 	}
 	shipmentCost := fee.Shipping + fee.Pickup
-	billingText, err := s.billing.Charge(s.ctx, s.tx, s.tid, in.Carrier, shipmentCost)
+	billingText, _, err := s.billing.Charge(s.ctx, s.tx, s.tid, in.Carrier, shipmentCost)
 	if err != nil {
 		return err
 	}

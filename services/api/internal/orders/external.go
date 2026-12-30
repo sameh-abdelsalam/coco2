@@ -68,47 +68,44 @@ func (s *Store) ApplyReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o
 	return err
 }
 
-// CancelReturnCase takes back what a deleted case did to its order, whose pieces never moved: the
-// order returns to the status it had (others: another case still has some of its pieces), the
-// customer's record and the carrier's account too.
-func (s *Store) CancelReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, caseType string, others bool, trip money.Piasters, actor Actor) error {
+// CancelReturnCase takes back what a deleted case did to its order, whose pieces never moved. status
+// is where the order goes back to, if it is still where the case put it ("" leaves it). phone is the
+// customer the case was counted on, and billed the carrier account's text for the activity line.
+func (s *Store) CancelReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, caseType, status, phone, billed string, actor Actor) error {
 	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
 	if err != nil {
 		return err
 	}
-	o, phone := &st.order, customers.NormalizePhone(st.order.CustomerPhone)
-	billed, err := s.billing.Charge(ctx, tx, tid, o.Carrier, -trip)
-	if err != nil {
+	o := &st.order
+	count := "returned_orders"
+	if caseType == "refusal" {
+		count = "refused_orders"
+	}
+	if _, err := tx.Exec(ctx, `UPDATE customers SET `+count+` = GREATEST(`+count+` - 1, 0) WHERE tenant_id = $1 AND `+samePhone,
+		tid, customers.NormalizePhone(phone)); err != nil {
 		return err
 	}
-	count := "returned_orders"
 	switch {
-	case caseType == "refusal":
-		count = "refused_orders"
-		if o.DeliveryStatus != "delivery_refused" {
-			break // reopened since: only the record is corrected
+	case status == "":
+	case caseType != "refusal":
+		if slices.Contains([]string{"partial_return", "full_return", "exchanged"}, o.DeliveryStatus) {
+			o.DeliveryStatus = status
 		}
+	case o.DeliveryStatus == "delivery_refused": // not reopened since
 		if err := carryAgain(st); err != nil {
 			return err
 		}
-		o.DeliveryStatus, o.StockHeld, o.RefusalDisputed = "shipped", true, false
+		o.DeliveryStatus, o.StockHeld, o.RefusalDisputed = status, true, false
 		if _, err := tx.Exec(ctx, `UPDATE orders SET refusal_disputed = false WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, orderID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE customers SET open_orders = open_orders + 1 WHERE tenant_id = $1 AND `+samePhone, tid, phone); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE customers SET open_orders = open_orders + 1 WHERE tenant_id = $1 AND `+samePhone,
+			tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
 			return err
 		}
 		if _, err := openCollection(st, o.Carrier, o.CarrierLabel); err != nil {
 			return err
 		}
-	case slices.Contains([]string{"partial_return", "full_return", "exchanged"}, o.DeliveryStatus):
-		o.DeliveryStatus = "delivered"
-		if others {
-			o.DeliveryStatus = "partial_return"
-		}
-	}
-	if _, err := tx.Exec(ctx, `UPDATE customers SET `+count+` = GREATEST(`+count+` - 1, 0) WHERE tenant_id = $1 AND `+samePhone, tid, phone); err != nil {
-		return err
 	}
 	text := "حُذفت الحالة المسجّلة على الطلب"
 	if o.DeliveryStatus != st.before.DeliveryStatus {

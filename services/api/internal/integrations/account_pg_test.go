@@ -32,7 +32,7 @@ func TestCarrierAccount(t *testing.T) {
 		var text string
 		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			var err error
-			text, err = s.Charge(ctx, tx, tid, id, egp(cost))
+			text, _, err = s.Charge(ctx, tx, tid, id, egp(cost))
 			return err
 		}); err != nil {
 			t.Fatal(err)

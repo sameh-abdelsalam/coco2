@@ -128,7 +128,7 @@ Stage 1, money and orders (`orders`, `returns`, `collections`, `pricing`, `disco
 | Level | Found | Fix and test |
 | --- | --- | --- |
 | High | Deleting a delivered, lost or returned order put its pieces back in the stock; a lost or refused order reopened then cancelled gave back pieces that had gone | An ended order holds no pieces (`finishStep`), delete gives back only what is held. `TestEndedOrderGivesNoStockBack` |
-| High | Deleting a return or refusal registered by mistake left the order, the customer's record and the carrier's account changed for ever | `CancelReturnCase` takes the whole case back in one transaction. `TestDeleteTakesTheCaseBack` |
+| High | Deleting a return or refusal registered by mistake left the order, the customer's record and the carrier's account changed for ever | `CancelReturnCase` takes the whole case back in one transaction: the status from the cases that stay, the trip on the account it was charged to (migration `0136`). `TestDeleteTakesTheCaseBack`, `TestDeleteOldRefusal`, `TestDeleteCasesTogether` |
 | Medium | Editing a case's shipping cost never moved the carrier's account | The difference is charged or given back. `TestCarrierAccount` |
 | Medium | A database read cut half way could give an order with fewer products or money lines | The end of every read is checked (`pg_order.go`) |
 | Medium | A failed request answered «حدث خطأ غير متوقع» and its cause was written nowhere | Every refused statement is logged as `query_failed` with the request's id, never the values (`db/trace.go`). `TestFailedQueriesSayWhy` |
