@@ -18,6 +18,7 @@
 - Services: `systemctl status coco-api coco-api-b coco-worker coco-worker-b coco-done postgresql@18-main redis-server nginx`.
 - Logs: `journalctl -u coco-api -n 100 --no-pager` (same for `coco-worker`, `coco-done`); files in
   `/var/log/coco`. Every API log line carries the request id.
+  Why a request failed: the `query_failed` line with the same `request_id` (`journalctl -u coco-api -u coco-api-b | grep query_failed`).
 
 ## 2. Common problems
 

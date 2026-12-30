@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
@@ -71,10 +72,8 @@ func TestPayTokenCarriesTheStore(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)
 	tid := newTenant(t, pool)
-	tok, err := newPayToken(tid)
-	if err != nil || len(tok) < 40 || strings.ContainsAny(tok, "+/=") {
-		t.Fatalf("token %q %v", tok, err)
-	}
+	// The long token of links sent before the short codes: they keep opening.
+	tok := base64.RawURLEncoding.EncodeToString(tid[:]) + strings.Repeat("a", 24)
 	if got, ok := s.tenantOfToken(context.Background(), tok); !ok || got != tid {
 		t.Fatalf("store from token: %v %v", got, ok)
 	}

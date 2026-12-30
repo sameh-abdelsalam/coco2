@@ -96,33 +96,12 @@ func stepShip(s *step, in ActionInput) error {
 		return refuse("اختر شركة الشحن أو المندوب.")
 	}
 	due := MoneySummary(*o).DueOnDelivery
-	gov := o.CustomerGovernorate
-	if gov == "" {
-		gov = o.CustomerCity
-	}
-	fee, err := s.billing.Quote(s.ctx, s.tx, s.tid, in.Carrier, gov, o.CustomerArea, due)
+	fee, err := openCollection(s, in.Carrier, in.CarrierLabel)
 	if err != nil {
 		return err
 	}
 	shipmentCost := fee.Shipping + fee.Pickup
-	if err := dropPendingCollection(s.ctx, s.tx, s.tid, o.ID); err != nil {
-		return err
-	}
-	// A company paid from its collections keeps its shipping and fees from the cash; otherwise only the collection fee.
-	expectedFees := fee.Collection
-	if fee.Billing == "deduct" {
-		expectedFees += shipmentCost
-	}
-	if due > 0 {
-		holderType := "company"
-		if strings.HasPrefix(in.Carrier, "courier:") {
-			holderType = "courier"
-		}
-		if err := addCollection(s.ctx, s.tx, s.tid, *o, in.CarrierLabel, holderType, due, expectedFees); err != nil {
-			return err
-		}
-	}
-	billingText, err := s.billing.Charge(s.ctx, s.tx, s.tid, in.Carrier, shipmentCost)
+	billingText, _, err := s.billing.Charge(s.ctx, s.tx, s.tid, in.Carrier, shipmentCost)
 	if err != nil {
 		return err
 	}
@@ -158,6 +137,34 @@ func stepShip(s *step, in ActionInput) error {
 	return s.waQueue("shipped", "order_shipped", map[string]string{
 		"carrier": in.CarrierLabel, "tracking": tracking, "rest": restText(due),
 	}, msglinks.Track, o.OrderNumber)
+}
+
+// openCollection writes the cash line the carrier must collect at the door (none when nothing is
+// due) and returns the carrier's prices for this shipment.
+func openCollection(s *step, carrier, label string) (CarrierQuote, error) {
+	o := &s.order
+	due := MoneySummary(*o).DueOnDelivery
+	gov := o.CustomerGovernorate
+	if gov == "" {
+		gov = o.CustomerCity
+	}
+	fee, err := s.billing.Quote(s.ctx, s.tx, s.tid, carrier, gov, o.CustomerArea, due)
+	if err != nil {
+		return fee, err
+	}
+	if err := dropPendingCollection(s.ctx, s.tx, s.tid, o.ID); err != nil || due <= 0 {
+		return fee, err
+	}
+	// A company paid from its collections keeps its shipping and fees from the cash; otherwise only the collection fee.
+	expectedFees := fee.Collection
+	if fee.Billing == "deduct" {
+		expectedFees += fee.Shipping + fee.Pickup
+	}
+	holderType := "company"
+	if strings.HasPrefix(carrier, "courier:") {
+		holderType = "courier"
+	}
+	return fee, addCollection(s.ctx, s.tx, s.tid, *o, label, holderType, due, expectedFees)
 }
 
 // stepDeliver records what the courier collected (less than due only with a reason).

@@ -327,7 +327,6 @@ func (s *step) rateCustomer() error {
 	return nil
 }
 
-// needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
 // tierAction is what the tier needs before shipping under the store's rule for risky customers,
 // same as useTierTexts in the dashboard's customer-tier.ts.
 func tierAction(tier, rule string) string {
@@ -342,6 +341,7 @@ func tierAction(tier, rule string) string {
 	return customers.TierActions[tier]
 }
 
+// needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
 func needsCall(tier string) bool {
 	return tier == customers.TierRisky || tier == customers.TierCritical
 }

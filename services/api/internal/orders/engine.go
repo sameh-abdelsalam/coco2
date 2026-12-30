@@ -3,6 +3,7 @@ package orders
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -206,6 +207,11 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		return OrderView{}, err
 	}
 	st.rules = rc
+	// The pieces of an order that ended are with the customer, lost, or come back through their
+	// return case: it holds none, so deleting it, or cancelling it once reopened, gives none back.
+	if !stillOpen(st.order.DeliveryStatus) {
+		st.order.StockHeld = false
+	}
 	o, d := derive(st.order, st.rules)
 	if o.PaymentStatusLabel != st.before.PaymentStatusLabel {
 		st.note("payment", fmt.Sprintf("تغيّرت حالة الدفع إلى «%s»", o.PaymentStatusLabel))
@@ -254,6 +260,12 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		return OrderView{}, err
 	}
 	return viewOf(saved, st.rules), nil
+}
+
+// stillOpen is an order on its way to the customer: it holds its pieces and its code's use, and
+// counts in the customer's open orders.
+func stillOpen(deliveryStatus string) bool {
+	return slices.Contains([]string{"new", "confirmed", "processing", "shipped"}, deliveryStatus)
 }
 
 // runSide runs a side step (engine_carrier.go) with its own check instead of the status rules.

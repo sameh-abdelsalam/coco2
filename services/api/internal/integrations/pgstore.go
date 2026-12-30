@@ -466,22 +466,23 @@ func (s *PGStore) Quote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, 
 
 // Charge implements orders.CarrierBilling, matching chargeCarrierAccount in engine.ts: a shipment
 // is taken from a prepaid balance or a deposit, added to what is owed, or recorded as paid on
-// pickup. A company paid from its collections is not charged here.
-func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error) {
-	if cost <= 0 {
-		return "", nil
+// pickup. A company paid from its collections is not charged here. A negative cost gives back a trip
+// that did not happen, or cost less than it was charged. moved says the account itself changed.
+func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (text string, moved bool, err error) {
+	if cost == 0 {
+		return "", false, nil
 	}
 	var it Integration
-	err := lockTx(ctx, tx, tid, carrier, &it)
+	err = lockTx(ctx, tx, tid, carrier, &it)
 	if errors.Is(err, ErrNotFound) {
-		return "", nil
+		return "", false, nil
 	}
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	b := it.Settings.Billing
 	if b == nil {
-		return "", nil
+		return "", false, nil
 	}
 	after := money.Piasters(0)
 	switch {
@@ -489,24 +490,35 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 		b.Balance -= cost
 		after = b.Balance
 	case b.Mode == ModePerShipment && b.PayTiming == "at_pickup":
+		if cost < 0 {
+			return "", false, nil // paid on the spot: the account holds nothing to give back
+		}
 	case usesOwed(*b):
 		b.Owed += cost
 		after = b.Owed
 	default:
-		return "", nil
+		return "", false, nil
 	}
-	kind, text := chargeText(*b, it.Name, cost)
+	var kind string
+	kind, text = chargeText(*b, it.Name, cost)
+	amount, note := cost, ""
+	if cost < 0 {
+		kind, text, note = EntryAdjust, ". أُعيد "+(-cost).Format()+" في حساب "+it.Name, "تصحيح تكلفة مرتجع"
+		if usesBalance(b.Mode) {
+			amount = -cost // a correction is written as what it did to the balance or the debt
+		}
+	}
 	if err := saveSettings(ctx, tx, tid, &it); err != nil {
-		return "", err
+		return "", false, err
 	}
 	channel := ""
 	if kind == EntryPaid {
 		channel = b.PayMethod
 	}
-	if err := addEntry(ctx, tx, tid, carrier, kind, cost, after, channel, "", "", ""); err != nil {
-		return "", err
+	if err := addEntry(ctx, tx, tid, carrier, kind, amount, after, channel, "", note, ""); err != nil {
+		return "", false, err
 	}
-	return text, nil
+	return text, kind != EntryPaid, nil
 }
 
 // ListInTx is every app of the store, read inside the caller's transaction (an order is priced

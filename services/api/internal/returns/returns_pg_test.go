@@ -13,6 +13,7 @@ import (
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/testdb"
 )
 
@@ -423,5 +424,148 @@ func TestReceiveGuardsTheInspectionWindow(t *testing.T) {
 	}
 	if c.Surcharge != 0 {
 		t.Fatalf("a negative surcharge must be refused: %v", c.Surcharge)
+	}
+}
+
+// A case registered by mistake is deleted: the order, the customer's record and the cash the courier
+// must collect are what they were before it.
+func TestDeleteTakesTheCaseBack(t *testing.T) {
+	f := setup(t)
+	record := func() (refused, returned, open, lines int) {
+		if err := db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(f.ctx, `SELECT refused_orders, returned_orders, open_orders,
+				(SELECT COUNT(*) FROM collections WHERE tenant_id = $1 AND status = 'out_for_delivery' AND amount_piasters = 56000)
+				FROM customers WHERE tenant_id = $1`, f.tid).Scan(&refused, &returned, &open, &lines)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	o := f.shipped()
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "in_transit"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refused, _, open, lines := record(); refused != 1 || open != 0 || lines != 0 {
+		t.Fatalf("after the refusal: refused %d open %d lines %d", refused, open, lines)
+	}
+	if err := f.cases.Delete(f.ctx, f.tid, c.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if refused, _, open, lines := record(); got.DeliveryStatus != "shipped" || !got.StockHeld || refused != 0 || open != 1 || lines != 1 {
+		t.Fatalf("after deleting the refusal: %s held %v refused %d open %d lines %d", got.DeliveryStatus, got.StockHeld, refused, open, lines)
+	}
+
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	var ids []string
+	for range 2 {
+		c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+			FaultBy: "customer", Status: "awaiting"}}, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, c.ID)
+	}
+	for i, want := range []string{"partial_return", "delivered"} {
+		if err := f.cases.Delete(f.ctx, f.tid, ids[i], owner); err != nil {
+			t.Fatal(err)
+		}
+		got, _ = f.orders.Get(f.ctx, f.tid, o.ID)
+		if _, returned, _, _ := record(); got.DeliveryStatus != want || returned != 1-i {
+			t.Fatalf("after deleting return %d: %s returned %d, want %s", i+1, got.DeliveryStatus, returned, want)
+		}
+	}
+}
+
+// accounts is what each shipping company's account was charged.
+type accounts map[string]money.Piasters
+
+func (accounts) Quote(context.Context, pgx.Tx, uuid.UUID, string, string, string, money.Piasters) (orders.CarrierQuote, error) {
+	return orders.CarrierQuote{Billing: "invoice"}, nil
+}
+
+func (a accounts) Charge(_ context.Context, _ pgx.Tx, _ uuid.UUID, carrier string, cost money.Piasters) (string, bool, error) {
+	a[carrier] += cost
+	return "", cost != 0, nil
+}
+
+// An order refused twice, by two companies: deleting the first refusal gives its own company the trip
+// back and corrects the customer, and never undoes the second one.
+func TestDeleteOldRefusal(t *testing.T) {
+	f := setup(t)
+	billed := accounts{}
+	f.orders.SetCarrierBilling(billed)
+	refuse := func(id string) ReturnCase {
+		c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: id, Items: shirts(2, "good"),
+			FaultBy: "store", Status: "in_transit"}, Money: MoneyChoices{ShippingCost: amount(6000), Payer: "store"}}, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	o := f.shipped()
+	first := refuse(o.ID)
+	f.step(o.ID, "reopen", orders.ActionInput{Reason: "رجع العميل"})
+	f.step(o.ID, "confirm", orders.ActionInput{})
+	f.step(o.ID, "process", orders.ActionInput{})
+	f.step(o.ID, "ship", orders.ActionInput{Carrier: "aramex", CarrierLabel: "أرامكس"})
+	second := refuse(o.ID)
+	if billed["bosta"] != 6000 || billed["aramex"] != 6000 {
+		t.Fatalf("trips charged: %v", billed)
+	}
+	if err := f.cases.Delete(f.ctx, f.tid, first.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.orders.Get(f.ctx, f.tid, o.ID); got.DeliveryStatus != "delivery_refused" || got.StockHeld || billed["bosta"] != 0 || billed["aramex"] != 6000 {
+		t.Fatalf("after the old refusal: %s held %v %v", got.DeliveryStatus, got.StockHeld, billed)
+	}
+	if err := f.cases.Delete(f.ctx, f.tid, second.ID, owner); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.orders.Get(f.ctx, f.tid, o.ID); got.DeliveryStatus != "shipped" || !got.StockHeld || billed["aramex"] != 0 {
+		t.Fatalf("after the last refusal: %s held %v %v", got.DeliveryStatus, got.StockHeld, billed)
+	}
+}
+
+// Two cases of one order deleted at the same moment (the bulk delete) see each other, and an exchange
+// that stays keeps the order exchanged.
+func TestDeleteCasesTogether(t *testing.T) {
+	f := setup(t)
+	register := func(id, kind string) string {
+		req := RegisterRequest{Case: ReturnCase{Type: kind, OrderID: id, Items: shirts(1, "good"), FaultBy: "store", Status: "awaiting"},
+			Money: MoneyChoices{ShippingCost: amount(0), Payer: "store"}}
+		if kind == "exchange" {
+			req.Replacements = []orders.ReplacementItem{{Name: "بنطلون", Quantity: 1, UnitPrice: 40000}}
+		}
+		c, err := f.cases.Register(f.ctx, f.tid, req, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.ID
+	}
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	a, b := register(o.ID, "return"), register(o.ID, "return")
+	done := make(chan error, 2)
+	for _, id := range []string{a, b} {
+		go func() { done <- f.cases.Delete(f.ctx, f.tid, id, owner) }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _ := f.orders.Get(f.ctx, f.tid, o.ID); got.DeliveryStatus != "delivered" {
+		t.Fatalf("both returns deleted: %s", got.DeliveryStatus)
+	}
+	back := register(o.ID, "return")
+	register(o.ID, "exchange")
+	if err := f.cases.Delete(f.ctx, f.tid, back, owner); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.orders.Get(f.ctx, f.tid, o.ID); got.DeliveryStatus != "exchanged" {
+		t.Fatalf("the exchange stays: %s", got.DeliveryStatus)
 	}
 }

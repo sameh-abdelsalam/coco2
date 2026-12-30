@@ -2,15 +2,17 @@ package orders
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
 	"coco/services/api/internal/platform/money"
-	"errors"
 )
 
 // Steps other modules run on an order inside their own transaction (collections, returns), so the
@@ -66,9 +68,57 @@ func (s *Store) ApplyReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o
 	return err
 }
 
+// CancelReturnCase takes back what a deleted case did to its order, whose pieces never moved. status
+// is where the order goes back to, if it is still where the case put it ("" leaves it). phone is the
+// customer the case was counted on, and billed the carrier account's text for the activity line.
+func (s *Store) CancelReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, caseType, status, phone, billed string, actor Actor) error {
+	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
+	if err != nil {
+		return err
+	}
+	o := &st.order
+	count := "returned_orders"
+	if caseType == "refusal" {
+		count = "refused_orders"
+	}
+	if _, err := tx.Exec(ctx, `UPDATE customers SET `+count+` = GREATEST(`+count+` - 1, 0) WHERE tenant_id = $1 AND `+samePhone,
+		tid, customers.NormalizePhone(phone)); err != nil {
+		return err
+	}
+	switch {
+	case status == "":
+	case caseType != "refusal":
+		if slices.Contains([]string{"partial_return", "full_return", "exchanged"}, o.DeliveryStatus) {
+			o.DeliveryStatus = status
+		}
+	case o.DeliveryStatus == "delivery_refused": // not reopened since
+		if err := carryAgain(st); err != nil {
+			return err
+		}
+		o.DeliveryStatus, o.StockHeld, o.RefusalDisputed = status, true, false
+		if _, err := tx.Exec(ctx, `UPDATE orders SET refusal_disputed = false WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, orderID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE customers SET open_orders = open_orders + 1 WHERE tenant_id = $1 AND `+samePhone,
+			tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
+			return err
+		}
+		if _, err := openCollection(st, o.Carrier, o.CarrierLabel); err != nil {
+			return err
+		}
+	}
+	text := "حُذفت الحالة المسجّلة على الطلب"
+	if o.DeliveryStatus != st.before.DeliveryStatus {
+		text += fmt.Sprintf("، فعاد الطلب «%s»", DeliveryStatusLabels[o.DeliveryStatus])
+	}
+	st.log("delivery", text+billed)
+	_, err = s.finishStep(st)
+	return err
+}
+
 // ReturnPiecesToStock puts a case's good pieces back in the stock when they arrive, same as
-// returnPiecesToStock in engine.ts; a refused order no longer holds its pieces.
-func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, good []OrderItem, refusal bool, text string, actor Actor) error {
+// returnPiecesToStock in engine.ts.
+func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, good []OrderItem, text string, actor Actor) error {
 	if len(good) > 0 && orderID != "" {
 		// Returned pieces come back to the variant the order line was made for (audit A40).
 		for i := range good {
@@ -93,9 +143,6 @@ func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
 	if err != nil {
 		return err
-	}
-	if refusal {
-		st.order.StockHeld = false
 	}
 	st.log("stock", text)
 	_, err = s.finishStep(st)

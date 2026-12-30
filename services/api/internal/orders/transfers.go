@@ -72,7 +72,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 	if in.ReceivedAt.IsZero() || in.ReceivedAt.After(s.now().Add(10*time.Minute)) {
 		in.ReceivedAt = s.now()
 	}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// The same receipt sent again (SMS and notification) keeps its number.
 		err := tx.QueryRow(ctx, `SELECT number FROM incoming_transfers WHERE tenant_id = $1 AND channel = $2 AND reference = $3`,
 			tid, in.Channel, in.Reference).Scan(&in.Number)
@@ -164,7 +164,7 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 		return OrderView{}, &StepError{Message: "اكتب الرقم الذي حوّلت منه صحيحًا، مثل 01012345678."}
 	}
 	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "العميل"})
 		if err != nil {
 			return err
@@ -204,9 +204,18 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 // locked again for each message, for ever); each receipt is locked first, so two callers can
 // never spend it twice. A receipt another caller holds is skipped, not waited for: that caller
 // may hold an order this one needs, so waiting could deadlock; the next pass (the sweep) retries it.
+// Only receipts some waiting order names (its number or a phone) are read: a phone also reads money
+// that is for no order, and those would be tried one by one in every pass, more of them every day.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
-	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, ''), received_at
-		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL AND NOT suspect ORDER BY received_at FOR UPDATE SKIP LOCKED`, tid)
+	rows, err := tx.Query(ctx, `WITH waiting AS MATERIALIZED (
+			SELECT transfer->>'reference' AS reference, `+plainDigits(`transfer->>'senderPhone'`)+` AS sender, `+plainDigits("customer_phone")+` AS phone
+			FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('awaiting', 'checking', 'failed') AND delivery_status <> 'cancelled_before_ship'),
+		names AS MATERIALIZED (SELECT sender AS phone FROM waiting WHERE sender <> '' UNION SELECT phone FROM waiting WHERE phone <> '')
+		SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, ''), received_at
+		FROM incoming_transfers t WHERE tenant_id = $1 AND order_id IS NULL AND NOT suspect
+			AND (reference IN (SELECT w.reference FROM waiting w WHERE w.reference IS NOT NULL)
+				OR sender_phone IN (SELECT n.phone FROM names n) OR '2' || sender_phone IN (SELECT n.phone FROM names n))
+		ORDER BY received_at FOR UPDATE OF t SKIP LOCKED`, tid)
 	if err != nil {
 		return err
 	}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -79,7 +78,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			errs[k] = msg
 		}
 		req.Items = priced
-		if _, fits := productsTotalFits(req.Items); !fits && errs["products"] == "" {
+		if _, fits := ProductsTotalFits(req.Items); !fits && errs["products"] == "" {
 			errs["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 		}
 		itemsChanged := !sameItems(o.Items, req.Items)
@@ -234,7 +233,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 // back to the stock, the pending collection line is dropped and the customer's open-order count
 // closes. The caller has passed the manager approval gate.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		o, err := loadOrder(ctx, tx, tid, id, true)
 		if err != nil {
 			return err
@@ -242,13 +241,13 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		// Only an order still open counts in the customer's open orders and holds a use of its code:
 		// delivery, refusal and cancellation already took theirs off, and taking it off again would
 		// close another one. The code first, as a new order locks it before the customer.
-		open := slices.Contains([]string{"new", "confirmed", "processing", "shipped"}, o.DeliveryStatus)
+		open := stillOpen(o.DeliveryStatus)
 		if open {
 			if err := discounts.CountUseInTx(ctx, tx, tid, o.DiscountCode, -1); err != nil {
 				return err
 			}
 		}
-		if o.StockHeld {
+		if open && o.StockHeld {
 			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber + " (حذف الطلب)"}); err != nil {
 				return err
 			}

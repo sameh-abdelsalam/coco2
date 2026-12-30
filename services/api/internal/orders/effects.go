@@ -28,7 +28,7 @@ type CarrierQuote struct {
 // in (internal/integrations); a store without one (tests, the worker's bare store) charges nothing.
 type CarrierBilling interface {
 	Quote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, governorate, area string, due money.Piasters) (CarrierQuote, error)
-	Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error)
+	Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (text string, moved bool, err error)
 }
 
 type noCarrierBilling struct{}
@@ -37,8 +37,8 @@ func (noCarrierBilling) Quote(context.Context, pgx.Tx, uuid.UUID, string, string
 	return CarrierQuote{Billing: "deduct"}, nil
 }
 
-func (noCarrierBilling) Charge(context.Context, pgx.Tx, uuid.UUID, string, money.Piasters) (string, error) {
-	return "", nil
+func (noCarrierBilling) Charge(context.Context, pgx.Tx, uuid.UUID, string, money.Piasters) (string, bool, error) {
+	return "", false, nil
 }
 
 // dropPendingCollection removes the order's cash line while it is still out for delivery.

@@ -168,7 +168,7 @@ func (s *Store) applyToOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o or
 			return err
 		}
 	}
-	billed, err := s.orders.ChargeCarrier(ctx, tx, tid, o.Carrier, c.ShippingCost)
+	billed, err := s.chargeTrip(ctx, tx, tid, c, o.Carrier, c.ShippingCost)
 	if err != nil {
 		return err
 	}
@@ -189,6 +189,23 @@ func (s *Store) applyToOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o or
 		return err
 	}
 	return s.orders.ApplyReturnCase(ctx, tx, tid, o.ID, c.Type, c.Type == "refusal" || returned >= ordered, actor)
+}
+
+// chargeTrip takes a case's trip from the carrier's account, or gives back what it took (a negative
+// change), and keeps on the case what really moved and where: the order's company, or how it is paid,
+// may have changed since.
+func (s *Store) chargeTrip(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase, carrier string, change money.Piasters) (string, error) {
+	if c.ChargedCarrier != "" {
+		carrier = c.ChargedCarrier
+	}
+	change = max(change, -c.Charged)
+	billed, moved, err := s.orders.ChargeCarrier(ctx, tx, tid, carrier, change)
+	if err != nil || !moved {
+		return billed, err
+	}
+	_, err = tx.Exec(ctx, `UPDATE return_cases SET charged_carrier = $3, charged_piasters = charged_piasters + $4
+		WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, c.ID, carrier, change)
+	return billed, err
 }
 
 // overReturned refuses pieces beyond what the order still has (a piece is never returned twice).
@@ -244,11 +261,13 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		if c.CustomerShare > c.ShippingCost && !(keepDeposit && c.CustomerShare <= prev.CustomerShare) {
 			return &ValidationError{Fields: FieldErrors{"share": "ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن."}}
 		}
+		carrier := ""
 		if prev.OrderID != "" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
 			if err != nil {
 				return err
 			}
+			carrier = o.Carrier
 			PricesFromOrder(c.Items, o.Items)
 			if why, err := overReturned(ctx, tx, tid, o, c, id); err != nil || why != "" {
 				if err != nil {
@@ -292,6 +311,15 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		}
 		if err := updateCase(ctx, tx, tid, c); err != nil {
 			return err
+		}
+		if change := c.ShippingCost - prev.ShippingCost; change != 0 && prev.OrderID != "" {
+			billed, err := s.chargeTrip(ctx, tx, tid, prev, carrier, change)
+			if err != nil {
+				return err
+			}
+			if err := s.orders.AddOrderNote(ctx, tx, tid, prev.OrderID, "return", "أصبحت تكلفة شحن الحالة "+c.ShippingCost.Format()+billed); err != nil {
+				return err
+			}
 		}
 		if wantReceive {
 			if err := s.receive(ctx, tx, tid, &c, c.Items, c.Surcharge, c.Status, actor); err != nil {
@@ -407,7 +435,7 @@ func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *Return
 	if extra > 0 {
 		text += "، ومبلغ إضافي على العميل " + extra.Format()
 	}
-	return s.orders.ReturnPiecesToStock(ctx, tx, tid, c.OrderID, good, c.Type == "refusal", text, actor)
+	return s.orders.ReturnPiecesToStock(ctx, tx, tid, c.OrderID, good, text, actor)
 }
 
 // SettleRequest settles a case's money from the returns page: collect (customer paid their share),
@@ -459,9 +487,10 @@ func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req Settle
 
 // Delete removes a case that has not happened yet. Once pieces arrived or money settled,
 // deleting would erase the over-return history and let the same pieces be returned and
-// refunded again while the stock and the ledger keep the first time.
-func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+// refunded again while the stock and the ledger keep the first time. The order goes back to what it
+// was before the case.
+func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string, actor orders.Actor) error {
+	return db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCase(ctx, tx, tid, id)
 		if err != nil {
 			return err
@@ -469,12 +498,48 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		if c.Received || settledMoney[c.MoneyStatus] || c.ExchangeOrderID != "" || c.CarriedToOrder != "" {
 			return &ValidationError{Fields: FieldErrors{"status": "وصلت قطع هذه الحالة أو سُوّي مبلغها، فلا تُحذف."}}
 		}
-		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
-		if err == nil && tag.RowsAffected() == 0 {
-			return ErrNotFound
+		var billed, status string
+		if c.OrderID != "" {
+			// The order is held first: two cases of one order deleted at once must see each other.
+			if _, err := s.orders.GetInTx(ctx, tx, tid, c.OrderID); err != nil {
+				return err
+			}
+			if status, err = statusWithout(ctx, tx, tid, c); err != nil {
+				return err
+			}
+			if billed, err = s.chargeTrip(ctx, tx, tid, c, "", -c.Charged); err != nil {
+				return err
+			}
 		}
-		return err
+		if _, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id); err != nil || c.OrderID == "" {
+			return err
+		}
+		return s.orders.CancelReturnCase(ctx, tx, tid, c.OrderID, c.Type, status, c.CustomerPhone, billed, actor)
 	})
+}
+
+// statusWithout is the status a case's order has without it, from the cases that stay; "" when a
+// newer case decided the status, so an old refusal never undoes the one after it.
+func statusWithout(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase) (string, error) {
+	var newer bool
+	var last string // the last return or exchange that stays
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM return_cases o WHERE o.tenant_id = c.tenant_id AND o.order_id = c.order_id AND o.created_at > c.created_at),
+			COALESCE((SELECT o.type FROM return_cases o WHERE o.tenant_id = c.tenant_id AND o.order_id = c.order_id AND o.id <> c.id
+				AND o.type <> 'refusal' ORDER BY o.created_at DESC LIMIT 1), '')
+		FROM return_cases c WHERE c.tenant_id = $1 AND c.id = coco_uuid($2)`, tid, c.ID).Scan(&newer, &last); err != nil {
+		return "", err
+	}
+	switch {
+	case c.Type == "refusal" && newer:
+		return "", nil
+	case c.Type == "refusal":
+		return "shipped", nil
+	case last == "exchange":
+		return "exchanged", nil
+	case last == "return":
+		return "partial_return", nil
+	}
+	return "delivered", nil
 }
 
 // Carried returns the amounts a customer owes from earlier cases, waiting for their next order

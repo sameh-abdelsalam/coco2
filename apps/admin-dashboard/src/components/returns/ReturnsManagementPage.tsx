@@ -270,7 +270,7 @@ const ReturnsList: React.FC = () => {
         open={confirmBulkDelete}
         destructive
         title={`حذف ${countWords(selection.count, 'case', true)}`}
-        description={<>سيتم حذف {countWords(selection.count, 'case', true)} من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
+        description={<>سيتم حذف {countWords(selection.count, 'case', true)} من السجل نهائيًا، ويعود كل طلب إلى ما كان عليه قبل تسجيلها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${countWords(selection.count, 'case', true)}`}
         doneMessage={false}
         onConfirm={() => {
@@ -291,7 +291,7 @@ const ReturnsList: React.FC = () => {
         open={deleting !== null}
         destructive
         title={`حذف حالة الطلب ${deleting?.orderNumber ?? ''}`}
-        description={<>سيتم حذف هذه الحالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
+        description={<>سيتم حذف هذه الحالة من السجل نهائيًا، ويعود الطلب إلى ما كان عليه قبل تسجيلها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف الحالة"
         doneMessage={false}
         onConfirm={() => {

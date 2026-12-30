@@ -79,12 +79,12 @@ func (s *Store) tenantOfToken(ctx context.Context, token string) (uuid.UUID, boo
 	return id, err == nil
 }
 
-// payLink returns the order's payment page address, making its token the first time.
 // PayLinkInTx is payLink for other packages (the store sends a transfer order to its pay page).
 func PayLinkInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (string, error) {
 	return payLink(ctx, tx, tid, orderID)
 }
 
+// payLink returns the order's payment page address, making its token the first time.
 func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (string, error) {
 	if payBaseURL == "" {
 		return "", nil
@@ -240,15 +240,6 @@ func normalizeToken(token string) string {
 		return strings.ToUpper(token)
 	}
 	return token
-}
-
-// newPayToken makes the long token used before short codes (links sent then keep opening).
-func newPayToken(tid uuid.UUID) (string, error) {
-	r := make([]byte, 18)
-	if _, err := rand.Read(r); err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(tid[:]) + base64.RawURLEncoding.EncodeToString(r), nil
 }
 
 // PayLinkOf returns the payment page address of an order that still waits for a transfer, so the

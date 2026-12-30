@@ -146,7 +146,7 @@ func (h *Handler) Settle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.Delete(r.Context(), auth.TenantID(r), chi.URLParam(r, "id")); err != nil {
+	if err := h.store.Delete(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), actor(r)); err != nil {
 		writeError(w, err)
 		return
 	}

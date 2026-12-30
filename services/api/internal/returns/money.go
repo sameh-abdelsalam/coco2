@@ -368,7 +368,7 @@ func addValue(sum, v uint64) (uint64, bool) {
 	return next, true
 }
 
-// itemsFit says the returned pieces' value fits in money.Piasters (productsTotalFits refuses the
+// itemsFit says the returned pieces' value fits in money.Piasters (ProductsTotalFits refuses the
 // same on the create page): a wrapped value would corrupt the case's money, and a negative price
 // is no price a real order carries.
 func itemsFit(items []ReturnItem) bool {

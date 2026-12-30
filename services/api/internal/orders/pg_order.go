@@ -66,6 +66,9 @@ func loadChildren(ctx context.Context, tx pgx.Tx, tid uuid.UUID, list []FullOrde
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err // a read cut halfway is never an order with fewer pieces
+	}
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, id::text, at, kind, amount_piasters, fee_piasters, channel,
 		reference, actor_by, note FROM order_money_ledger WHERE tenant_id = $1 AND order_id = ANY(coco_uuids($2)) ORDER BY at, id`, tid, ids)
@@ -86,6 +89,9 @@ func loadChildren(ctx context.Context, tx pgx.Tx, tid uuid.UUID, list []FullOrde
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, at, kind, text FROM order_history
 		WHERE tenant_id = $1 AND order_id = ANY(coco_uuids($2)) ORDER BY at, id`, tid, ids)
@@ -210,6 +216,9 @@ func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string,
 		keptCost[n+"|"+v] = cost
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	for i := range items {
 		if items[i].VariantID == "" {
 			items[i].VariantID = kept[items[i].Name+"|"+items[i].Variant]
