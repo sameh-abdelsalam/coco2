@@ -70,6 +70,10 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "بعض المحافظات تشحنها طريقة أخرى. أوقفها هناك أولًا.", coverageErrors(cov))
 		return
 	}
+	if errors.Is(err, ErrAccountOpen) {
+		writeAccountOpen(w)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
@@ -164,7 +168,7 @@ func (h *Handler) RecordAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الحركة غير صالحة.", nil)
 		return
 	}
-	if len(req.Reference) > 120 || len(req.Note) > 500 || len(req.Channel) > 40 {
+	if len([]rune(req.Reference)) > 120 || len([]rune(req.Note)) > 500 || len([]rune(req.Channel)) > 40 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "النص أطول من المسموح.", nil)
 		return
 	}

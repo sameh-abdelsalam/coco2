@@ -108,8 +108,8 @@ func cleanEvent(ev Event, now time.Time) Event {
 	if ev.Attempts < 0 {
 		ev.Attempts = 0
 	}
-	if len(ev.Reason) > 500 {
-		ev.Reason = ev.Reason[:500]
+	if r := []rune(ev.Reason); len(r) > 500 { // letters, not bytes: half a letter is refused by the database
+		ev.Reason = string(r[:500])
 	}
 	return ev
 }
@@ -136,8 +136,16 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		if err != nil {
 			return err
 		}
+		collect := func() error {
+			_, err := tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = COALESCE(collected_at, NOW()), status = 'collected'
+				WHERE shipment_id = $1 AND (status = 'expected' OR ($3 AND status = 'collected'))`, id, int64(*collected), push)
+			return err
+		}
 		// A poll may have seen the delivery first; the push that follows is what proves the cash.
 		if push && h.delivered != nil && collected != nil && ev.Status == Delivered && Status(status) == Delivered {
+			if err := collect(); err != nil {
+				return err
+			}
 			return h.delivered(ctx, tx, tid, orderID.String(), tracking, collected)
 		}
 		if ev.Status == Unknown || (Status(status) == ev.Status && ev.Attempts <= attempts) {
@@ -166,7 +174,7 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 			return err
 		}
 		if ev.Status == Delivered && collected != nil {
-			if _, err = tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = NOW(), status = 'collected' WHERE shipment_id = $1 AND status = 'expected'`, id, int64(*collected)); err != nil {
+			if err := collect(); err != nil {
 				return err
 			}
 		}

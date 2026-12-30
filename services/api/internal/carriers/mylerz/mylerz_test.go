@@ -73,8 +73,9 @@ func TestAdapterAgainstLocalMylerz(t *testing.T) {
 	if err != nil || string(pdf) != "%PDF-1" {
 		t.Fatalf("label = %q %v", pdf, err)
 	}
-	for in, want := range map[string]carriers.Status{"Delivered": carriers.Delivered, "Delivery Failed": carriers.FailedAttempt, "Returned to shipper": carriers.Returned, "Undelivered": carriers.FailedAttempt} {
-		if got := statusOf(in); got != want && !(in == "Undelivered" && got != carriers.Delivered) {
+	for in, want := range map[string]carriers.Status{"Delivered": carriers.Delivered, "Delivery Failed": carriers.FailedAttempt, "Returned to shipper": carriers.Returned, "Undelivered": carriers.FailedAttempt,
+		"Not Delivered": carriers.FailedAttempt, "Delivery Exception": carriers.FailedAttempt, "Delivery Scheduled": carriers.Unknown} {
+		if got := statusOf(in); got != want {
 			t.Fatalf("%s = %s", in, got)
 		}
 	}
@@ -91,5 +92,26 @@ func TestPrivateHostRefused(t *testing.T) {
 	}
 	if err == nil || reached {
 		t.Fatalf("a private address was reached (error %v)", err)
+	}
+}
+
+// An answer with neither a barcode nor a refusal is unknown: the order may exist there.
+func TestCreateWithoutAnAnswerIsNotARefusal(t *testing.T) {
+	answer := ""
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok"}`))
+			return
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	a := &Adapter{HTTP: srv.Client()}
+	c := carriers.Credentials{"host": srv.URL, "username": "u", "password": "p"}
+	for in, lost := range map[string]bool{"<html>": true, `{"Value":null}`: true, `{"Value":{"Packages":[{"ErrorMessage":"wrong area"}]}}`: false} {
+		answer = in
+		if _, err := a.Create(context.Background(), c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-1"}); err == nil || carriers.Retryable(err) != lost {
+			t.Fatalf("%s = %v", in, err)
+		}
 	}
 }

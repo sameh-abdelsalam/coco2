@@ -297,6 +297,7 @@ func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
 	}
 	pdf, format, err := c.Label(ctx, cr, env, []string{chi.URLParam(r, "tracking")})
 	if err != nil {
+		h.markIfReconnect(ctx, tid, c.ID(), env, err)
 		failure(w, err)
 		return
 	}

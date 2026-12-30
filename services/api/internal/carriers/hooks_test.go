@@ -1,6 +1,8 @@
 package carriers
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,7 +68,28 @@ func TestCleanEventAndFinalStatus(t *testing.T) {
 	if !ev.At.Equal(now) || ev.Attempts != 0 || len(ev.Reason) != 500 {
 		t.Fatalf("cleanEvent = %+v", ev)
 	}
+	if r := cleanEvent(Event{Reason: strings.Repeat("ع", 900)}, now).Reason; r != strings.Repeat("ع", 500) {
+		t.Fatalf("a long Arabic reason was cut inside a letter: %d bytes", len(r))
+	}
 	if !finalStatus(Returned) || !finalStatus(Cancelled) || finalStatus(Delivered) || finalStatus(InTransit) {
 		t.Fatal("finalStatus")
+	}
+}
+
+type downStub struct{ *stub }
+
+func (downStub) Check(context.Context, Credentials, string) error { return errors.New("503") }
+
+// A company that does not answer has not refused the merchant's values.
+func TestConnectSaysWhyItFailed(t *testing.T) {
+	h := NewHandler(nil, NewRegistry(newStub("up", false), downStub{newStub("down", false)}), nil)
+	r := chi.NewRouter()
+	r.Post("/{id}", h.connect)
+	for id, want := range map[string]int{"up": http.StatusUnprocessableEntity, "down": http.StatusBadGateway} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest("POST", "/"+id, strings.NewReader(`{"environment":"prod","credentials":{"apiKey":"bad"}}`)))
+		if rec.Code != want {
+			t.Fatalf("%s = %d, want %d: %s", id, rec.Code, want, rec.Body)
+		}
 	}
 }

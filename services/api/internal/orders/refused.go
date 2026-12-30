@@ -106,22 +106,5 @@ func (s *Store) Refused(ctx context.Context, tid uuid.UUID, search string, page,
 
 // CleanupRefused deletes refused checkouts older than 30 days. Runs hourly in the worker.
 func CleanupRefused(ctx context.Context, pool *pgxpool.Pool) error {
-	rows, err := pool.Query(ctx, `SELECT id FROM tenants`)
-	if err != nil {
-		return err
-	}
-	tenants, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	if err != nil {
-		return err
-	}
-	var firstErr error
-	for _, tid := range tenants {
-		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, `DELETE FROM refused_checkouts WHERE tenant_id = $1 AND last_at < NOW() - INTERVAL '30 days'`, tid)
-			return err
-		}); err != nil && firstErr == nil {
-			firstErr = err // one store's failure must not leave every later store uncleaned
-		}
-	}
-	return firstErr
+	return db.CleanStores(ctx, pool, `DELETE FROM refused_checkouts WHERE tenant_id = $1 AND last_at < NOW() - INTERVAL '30 days'`)
 }

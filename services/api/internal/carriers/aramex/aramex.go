@@ -199,7 +199,11 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, env string
 	if authFailed(out.Notifications) {
 		return carriers.Shipment{Raw: raw}, carriers.ErrReconnect
 	}
-	if out.HasErrors || len(out.Shipments) == 0 || out.Shipments[0].ID == "" || out.Shipments[0].HasErrors {
+	// A shipment with a number and no error of its own exists, whatever the answer says around it.
+	if len(out.Shipments) == 0 || out.Shipments[0].ID == "" || out.Shipments[0].HasErrors {
+		if !out.HasErrors && (len(out.Shipments) == 0 || !out.Shipments[0].HasErrors) {
+			return carriers.Shipment{Raw: raw}, fmt.Errorf("aramex: no shipment number in the answer")
+		}
 		msg := notes(out.Notifications)
 		if len(out.Shipments) > 0 {
 			msg = strings.Trim(msg+"؛ "+notes(out.Shipments[0].Notifications), "؛ ")

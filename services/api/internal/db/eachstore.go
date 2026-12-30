@@ -2,11 +2,14 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -19,6 +22,25 @@ const (
 	// messages for 12 minutes (review 2026-12-26).
 	StoreTurn = 10 * time.Second
 )
+
+// CleanStores runs one deleting statement ($1 is the store) in every store; the worker's hourly
+// clean-ups use it. One store's failure never leaves the others uncleaned.
+func CleanStores(ctx context.Context, pool *pgxpool.Pool, statement string) error {
+	rows, err := pool.Query(ctx, `SELECT id FROM tenants`)
+	if err != nil {
+		return err
+	}
+	stores, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	return errors.Join(EachStore(ctx, "cleanup", stores, func(ctx context.Context, tid uuid.UUID) error {
+		return WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, statement, tid)
+			return err
+		})
+	})...)
+}
 
 // EachStore runs fn for every store, storesAtOnce at a time. One store's error or crash is collected
 // and never stops the others.

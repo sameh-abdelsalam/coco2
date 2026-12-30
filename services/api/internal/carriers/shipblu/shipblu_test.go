@@ -22,9 +22,11 @@ func TestAdapterAgainstLocalShipBlu(t *testing.T) {
 		case r.URL.Path == "/merchants/":
 			_, _ = w.Write([]byte(`{"count":1,"results":[{"id":1,"name":"x"}]}`))
 		case r.URL.Path == "/governorates/":
-			_, _ = w.Write([]byte(`[{"id":1,"name":"Cairo","name_ar":"القاهرة"}]`))
+			_, _ = w.Write([]byte(`[{"id":2,"name":"New Cairo","name_ar":"القاهرة الجديدة"},{"id":1,"name":"Cairo","name_ar":"القاهرة"}]`))
 		case r.URL.Path == "/governorates/1/cities/":
-			_, _ = w.Write([]byte(`[{"id":7,"name":"Nasr City","name_ar":"مدينة نصر"}]`))
+			_, _ = w.Write([]byte(`[{"id":6,"name":"East Nasr City","name_ar":"شرق مدينة نصر"},{"id":7,"name":"Nasr City","name_ar":"مدينة نصر"}]`))
+		case r.URL.Path == "/cities/6/zones/":
+			_, _ = w.Write([]byte(`[{"id":60,"name":"Zone 9","name_ar":"الحي التاسع"}]`))
 		case r.URL.Path == "/cities/7/zones/":
 			_, _ = w.Write([]byte(`[{"id":70,"name":"Zone 1","name_ar":"الحي الأول"}]`))
 		case r.Method == "POST" && r.URL.Path == "/delivery-orders/":
@@ -50,7 +52,7 @@ func TestAdapterAgainstLocalShipBlu(t *testing.T) {
 	if err := a.Check(ctx, c, "prod"); err != nil {
 		t.Fatal(err)
 	}
-	_, zone, _, err := a.Resolve(ctx, c, "القاهره", "مدينه نصر")
+	_, zone, _, err := a.Resolve(ctx, c, "القاهره", "مدينه نصر") // the exact names, though longer ones come first
 	if err != nil || zone != "70" {
 		t.Fatalf("resolve = %s %v", zone, err)
 	}

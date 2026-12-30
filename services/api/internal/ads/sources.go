@@ -64,14 +64,7 @@ func (s *Store) Sources(ctx context.Context, tid uuid.UUID, from, to time.Time) 
 // sources answers GET /admin/ads/sources?from=YYYY-MM-DD&to=YYYY-MM-DD. Without from it counts
 // from the first order; without to it counts up to today.
 func (h *Handler) sources(w http.ResponseWriter, r *http.Request) {
-	to := time.Now().UTC().Truncate(24 * time.Hour)
-	var from time.Time
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("from")); err == nil {
-		from = v
-	}
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("to")); err == nil {
-		to = v
-	}
+	from, to := cairoDay(r, "from", time.Time{}), cairoDay(r, "to", cairoToday())
 	if to.Before(from) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر فترة صحيحة.", nil)
 		return

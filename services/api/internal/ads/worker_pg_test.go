@@ -2,6 +2,7 @@ package ads
 
 import (
 	"context"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -46,5 +47,36 @@ func TestUnparsablePayloadFailsOnce(t *testing.T) {
 	}
 	if status != "failed" || attempts != 1 || !strings.Contains(reason, "لا يمكن قراءة بيانات الحدث") {
 		t.Fatalf("unparsable payload: status %q attempts %d reason %q", status, attempts, reason)
+	}
+}
+
+// The clean-up takes answered events past 90 days only.
+func TestCleanupKeepsWaitingEvents(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "ac-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO ad_events (tenant_id, platform, event_id, name, payload, status, created_at) VALUES
+		($1, 'meta', 'old-sent', 'Purchase', '{}', 'sent', NOW() - INTERVAL '91 days'),
+		($1, 'meta', 'old-waiting', 'Purchase', '{}', 'pending', NOW() - INTERVAL '91 days'),
+		($1, 'meta', 'new-sent', 'Purchase', '{}', 'sent', NOW() - INTERVAL '89 days')`, tid); err != nil {
+		t.Fatal(err)
+	}
+	if err := Cleanup(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var left string
+	if err := pool.QueryRow(ctx, `SELECT string_agg(event_id, ',' ORDER BY event_id) FROM ad_events WHERE tenant_id = $1`, tid).Scan(&left); err != nil || left != "new-sent,old-waiting" {
+		t.Fatalf("left %q %v", left, err)
+	}
+}
+
+// Days are Cairo's: an order after midnight there is today's, not yesterday's.
+func TestPeriodIsInCairoDays(t *testing.T) {
+	from, to, ok := period(httptest.NewRecorder(), httptest.NewRequest("GET", "/?from=2026-12-01&to=2026-12-02", nil))
+	if !ok || from.UTC().Format(time.RFC3339) != "2026-11-30T22:00:00Z" || to.Format("2006-01-02") != "2026-12-02" {
+		t.Fatalf("%v %v %v", from, to, ok)
 	}
 }

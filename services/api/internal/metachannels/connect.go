@@ -298,7 +298,7 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 	var chans []channel
 	for _, p := range pages.Data {
 		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(p.ID)+"/subscribed_apps", url.Values{
-			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes,message_deliveries,message_reads,feed"},
+			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes,message_deliveries,message_reads,messaging_postbacks,feed"},
 		}, nil, nil); err != nil {
 			return err
 		}

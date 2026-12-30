@@ -72,7 +72,11 @@ func (a *Adapter) call(ctx context.Context, c carriers.Credentials, path string,
 		return nil, raw, fmt.Errorf("turbo %d", res.StatusCode)
 	}
 	var out map[string]any
-	_ = json.Unmarshal(raw, &out)
+	err = json.Unmarshal(raw, &out)
+	if _, told := out["success"]; err != nil || (!told && res.StatusCode < 400) {
+		// Not Turbo's own answer (a page in between): neither accepted nor refused.
+		return nil, raw, fmt.Errorf("turbo: unreadable answer (%d)", res.StatusCode)
+	}
 	if ok, _ := out["success"].(bool); !ok && fmt.Sprint(out["success"]) != "1" {
 		msg := fmt.Sprint(out["message"])
 		if strings.Contains(strings.ToLower(msg), "auth") || strings.Contains(msg, "مفتاح") {
@@ -107,7 +111,7 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 	res, _ := out["result"].(map[string]any)
 	bar := fmt.Sprint(res["bar_code"])
 	if bar == "" || bar == "<nil>" {
-		return carriers.Shipment{Raw: raw}, fmt.Errorf("%w: turbo returned no barcode", carriers.ErrRejected)
+		return carriers.Shipment{Raw: raw}, errors.New("turbo: no barcode in the answer") // accepted: the order may exist there
 	}
 	return carriers.Shipment{TrackingNumber: bar, Status: carriers.Created, Raw: raw, COD: r.COD}, nil
 }
@@ -124,9 +128,9 @@ func statusOf(s string) carriers.Status {
 		return false
 	}
 	switch {
-	case has("لم يتم التسليم", "مؤجل", "رفض", "not delivered", "postpon", "refus"):
+	case has("لم يتم التسليم", "لم يتم التوصيل", "مؤجل", "رفض", "not delivered", "undelivered", "postpon", "refus"):
 		return carriers.FailedAttempt
-	case has("تم التسليم", "تم التوصيل", "delivered"):
+	case !has("يتم") && has("تم التسليم", "تم التوصيل", "delivered"): // «سيتم التسليم» holds the same letters
 		return carriers.Delivered
 	case has("خرج للتوصيل", "مع المندوب", "out for delivery"):
 		return carriers.OutForDelivery

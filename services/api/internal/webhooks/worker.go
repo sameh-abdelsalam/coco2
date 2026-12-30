@@ -21,6 +21,12 @@ import (
 	"coco/services/api/internal/notify"
 )
 
+// Cleanup deletes answered deliveries older than 30 days: each holds an order with its customer's
+// details. One still waiting stays. Runs hourly in the worker.
+func Cleanup(ctx context.Context, pool *pgxpool.Pool) error {
+	return db.CleanStores(ctx, pool, `DELETE FROM webhook_deliveries WHERE tenant_id = $1 AND status <> 'pending' AND created_at < NOW() - INTERVAL '30 days'`)
+}
+
 // Worker sends the due deliveries of every store; coco-worker calls RunOnce every few seconds.
 type Worker struct {
 	pool   *pgxpool.Pool

@@ -64,6 +64,18 @@ func TestAdapterAgainstLocalAramex(t *testing.T) {
 	if err := a.Cancel(ctx, c, "prod", "1"); !errors.Is(err, carriers.ErrUnsupported) {
 		t.Fatal("Aramex has no API cancel")
 	}
+	// A number with no error of its own is a shipment; an answer with nothing in it is unknown.
+	answer := `{"HasErrors":true,"Notifications":[{"Code":"W1","Message":"label later"}],"Shipments":[{"ID":"9911","HasErrors":false}]}`
+	odd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(answer)) }))
+	defer odd.Close()
+	a.Base = map[string]string{"prod": odd.URL}
+	if sh, err := a.Create(ctx, c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-2"}); err != nil || sh.TrackingNumber != "9911" {
+		t.Fatalf("created with a note = %+v %v", sh, err)
+	}
+	answer = `{}`
+	if _, err := a.Create(ctx, c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-2"}); !carriers.Retryable(err) {
+		t.Fatalf("empty answer = %v", err)
+	}
 	if statusOf("Not Delivered - Consignee not available") != carriers.FailedAttempt || statusOf("Returned to Shipper") != carriers.Returned {
 		t.Fatal("status words")
 	}

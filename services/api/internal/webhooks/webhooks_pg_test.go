@@ -219,9 +219,33 @@ func TestPutBackKeepsOrder(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// The clean-up takes answered deliveries past 30 days, never one still waiting.
+	left := func(status string) (n int) {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = $2, created_at = NOW() - INTERVAL '31 days' WHERE tenant_id = $1`, tid, status); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := Cleanup(ctx, pool); err != nil {
+			t.Fatal(err)
+		}
+		_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT count(*) FROM webhook_deliveries WHERE tenant_id = $1`, tid).Scan(&n)
+		})
+		return n
+	}
+	if n := left("pending"); n != 1 {
+		t.Fatalf("a waiting delivery was deleted: %d left", n)
+	}
 	w := NewWorker(pool, sealer)
 	w.turn = -1 // over before the first call
 	if err := w.runTenant(ctx, tid, time.Now()); err != nil || due() != 1 {
 		t.Fatalf("not put back at its own time: %d %v", due(), err)
+	}
+	if n := left("sent"); n != 0 {
+		t.Fatalf("an old answered delivery stayed: %d", n)
 	}
 }

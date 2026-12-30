@@ -74,11 +74,15 @@ func (s *Sender) syncStoreWAOrders(ctx context.Context, tid uuid.UUID) (int, err
 	}
 	q := url.Values{"access_token": {s.systemToken}}
 	datasets := map[uuid.UUID]string{}
+	noDataset := map[uuid.UUID]bool{} // refused in this pass: asked again in the next, not for every order
 	n := 0
 	var errs []error
 	for _, o := range due {
 		if o.dataset == "" {
 			o.dataset = datasets[o.channelID]
+		}
+		if noDataset[o.channelID] {
+			continue
 		}
 		if o.dataset == "" {
 			// One dataset per WhatsApp account; Meta answers the existing one when it is there.
@@ -86,6 +90,7 @@ func (s *Sender) syncStoreWAOrders(ctx context.Context, tid uuid.UUID) (int, err
 				ID string `json:"id"`
 			}
 			if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(o.waba)+"/dataset", q, nil, &res); err != nil || res.ID == "" {
+				noDataset[o.channelID] = true
 				errs = append(errs, fmt.Errorf("dataset %s: %w", o.waba, errors.Join(err, errors.New("no dataset id"))))
 				continue // tried again on the next pass
 			}

@@ -108,10 +108,12 @@ func keepAccount(saved *ShippingBilling, stored *ShippingBilling) {
 	if saved == nil {
 		return
 	}
-	saved.Balance, saved.Owed = 0, 0
+	// Read first: the card switch saves the stored setting itself, so both may be one struct.
+	var balance, owed money.Piasters
 	if stored != nil {
-		saved.Balance, saved.Owed = stored.Balance, stored.Owed
+		balance, owed = stored.Balance, stored.Owed
 	}
+	saved.Balance, saved.Owed = balance, owed
 }
 
 // chargeText is the activity log line for a shipment charged to the account.

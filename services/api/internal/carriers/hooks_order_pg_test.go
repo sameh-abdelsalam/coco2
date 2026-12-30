@@ -202,3 +202,67 @@ func TestReconnectIsToldOnce(t *testing.T) {
 		t.Fatal("a stop after the link worked again was not told")
 	}
 }
+
+// The push after a poll saw the delivery records the cash the courier took, not what was asked.
+func TestPushAfterPollRecordsTheCash(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "cash-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return saveShipment(ctx, tx, tid, "bosta", uuid.NewString(), Shipment{TrackingNumber: "T5", Status: Created}, 75000)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(pool, NewRegistry(), nil)
+	h.OnDelivered(func(context.Context, pgx.Tx, uuid.UUID, string, string, *money.Piasters) error { return nil })
+	asked, cash := money.Piasters(75000), money.Piasters(70000)
+	for _, x := range []struct {
+		amount *money.Piasters
+		push   bool
+		want   int64
+	}{{&asked, false, 75000}, {&cash, true, 70000}} {
+		if err := h.recordEvent(ctx, tid, "bosta", "T5", Event{At: time.Now().UTC(), Status: Delivered}, x.amount, x.push); err != nil {
+			t.Fatal(err)
+		}
+		var got int64
+		if err := pool.QueryRow(ctx, `SELECT collected_piasters FROM cod_receivables WHERE tenant_id = $1 AND status = 'collected'`, tid).Scan(&got); err != nil || got != x.want {
+			t.Fatalf("push %v: collected %d %v, want %d", x.push, got, err, x.want)
+		}
+	}
+}
+
+// 200 shipments of a company no longer connected used to stand in front of every other company's
+// for ever.
+func TestPollerSkipsADisconnectedCompany(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "poll-"+tid.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, updated_at)
+		SELECT $1::uuid, gen_random_uuid(), 'gone', 'G' || n, 'in_transit', NOW() - INTERVAL '3 hours' FROM generate_series(1, 200) n
+		UNION ALL SELECT $1::uuid, gen_random_uuid(), 'polly', 'P1', 'in_transit', NOW() - INTERVAL '2 hours'`, tid); err != nil {
+		t.Fatal(err)
+	}
+	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(pool, sealer)
+	if err := store.Save(ctx, tid, "polly", "prod", Credentials{"apiKey": "good"}); err != nil {
+		t.Fatal(err)
+	}
+	c := newStub("polly", false)
+	c.status["P1"] = OutForDelivery
+	if err := NewPoller(NewHandler(pool, NewRegistry(c), store)).pollTenant(ctx, tid); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM carrier_shipments WHERE tenant_id = $1 AND carrier = 'polly'`, tid).Scan(&status); err != nil || status != string(OutForDelivery) {
+		t.Fatalf("status %q %v", status, err)
+	}
+}
