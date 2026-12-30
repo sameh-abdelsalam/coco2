@@ -17,7 +17,10 @@ check() { # name url expected-status [text that must be in the body]
 }
 check "API health" "https://$D/healthz" 200 '"ok"'
 check "intro page" "https://$D/" 200
-check "privacy page" "https://$D/privacy" 200
+for p in privacy terms refund data-deletion; do check "$p page" "https://$D/$p" 200; done
+check "share picture" "https://$D/store/_intro/share.png" 200 PNG
+check "robots.txt" "https://$D/robots.txt" 200 "Sitemap:"
+check "sitemap.xml" "https://$D/sitemap.xml" 200 "<urlset"
 check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
 if curl -sI -m 20 "https://dashboard.$D/" | grep -qi "script-src 'self'"; then echo "ok   dashboard runs its own scripts only"; else echo "FAIL dashboard script rule missing (deploy/server-setup.sh)"; fail=1; fi
 check "dashboard API health" "https://dashboard.$D/healthz" 200

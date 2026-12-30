@@ -4,7 +4,7 @@ import type { Policy } from './privacy-content';
 
 export const termsAr: Policy = {
   title: 'الشروط والأحكام',
-  updated: 'آخر تحديث: 30 نوفمبر 2026',
+  updated: 'آخر تحديث: 30 ديسمبر 2026',
   intro: [
     'منصة CoCo Orders تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، وعنوانها: قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر',
     'أهلاً بك في منصة CoCo Orders (cocoorders.com). تُحدد هذه الشروط والأحكام القواعد والضوابط المنظمة لاستخدامك للمنصة، ولوحة تحكم التاجر، والمتاجر الإلكترونية، وتطبيق CoCo Pay، وكافة الخدمات والواجهات البرمجية التابعة لها',
@@ -59,10 +59,13 @@ export const termsAr: Policy = {
       title: '4. الاشتراكات والرسوم والدفع الإلكتروني',
       items: [
         { label: 'باقات الخدمة:', text: 'توفر المنصة باقات اشتراك متعددة، موضحة الرسوم والمميزات بوضوح على الموقع الإلكتروني بالجنيه المصري (ج.م)' },
-        { label: 'الفوترة والتجديد:', text: 'تُدفع رسوم الاشتراك مقدمًا بحسب مدة الباقة المختارة (3 أو 6 أو 9 أشهر). ويحق للتاجر ترقية أو خفض باقته في أي وقت' },
+        {
+          label: 'الفوترة والتجديد:',
+          text: 'تُدفع رسوم الاشتراك مقدمًا بحسب مدة الباقة المختارة الموضحة على الموقع، ولا يتجدد الاشتراك تلقائيًا: يختار التاجر الباقة التي تناسبه عند كل تجديد',
+        },
         {
           label: 'بوابة الدفع الإلكتروني:',
-          text: 'تتم معالجة المدفوعات والاشتراكات عبر بوابة الدفع الإلكتروني المعتمدة إيزي كاش (EasyKash)، الخاضعة لضوابط البنك المركزي المصري ومعايير أمان بطاقات الدفع العالمية (PCI-DSS). تدعم البوابة الدفع ببطاقات فيزا، ماستركارد، ميزة، والمحافظ الإلكترونية، وانستا باي',
+          text: 'تتم معالجة المدفوعات والاشتراكات عبر بوابة الدفع الإلكتروني المعتمدة إيزي كاش (EasyKash)، الخاضعة لضوابط البنك المركزي المصري ومعايير أمان بطاقات الدفع العالمية (PCI-DSS). تدعم البوابة الدفع ببطاقات فيزا وماستركارد وميزة، والمحافظ الإلكترونية، وفوري، وأمان، وApple Pay',
         },
         {
           label: 'حماية بيانات الدفع:',
@@ -78,7 +81,7 @@ export const termsAr: Policy = {
           label: 'التسليم الفوري:',
           text: 'يتم تسليم وتفعيل الخدمة إلكترونيًا وفوريًا بمجرد إتمام عملية التسجيل وسداد الرسوم. تتاح لوحة التحكم والمتجر مباشرة دون الحاجة لأي شحن مادي أو تدخل يدوي',
         },
-        { label: 'إشعار التفعيل:', text: 'يصل التاجر تأكيد التفعيل وبيانات الحساب على بريده الإلكتروني ورسالة ترحيبية فورية لاستكمال إعدادات متجره والبدء في استقبال الطلبات' },
+        { label: 'إشعار التفعيل:', text: 'يظهر تفعيل الاشتراك ومدته فورًا في لوحة التحكم، وتصل التاجر رسالة تأكيد على واتساب' },
       ],
     },
     {
@@ -107,7 +110,7 @@ export const termsAr: Policy = {
     {
       title: '8. الإنهاء وإلغاء الحساب',
       paragraphs: [
-        'يحق للتاجر إنهاء حسابه وإلغاء اشتراكه في أي وقت من خلال لوحة التحكم أو بمراسلة فريق الدعم. وتخضع طلبات استرداد الرسوم لأحكام «سياسة الاسترجاع والإلغاء» المعتمدة لدى المنصة',
+        'يحق للتاجر إنهاء حسابه وإلغاء اشتراكه في أي وقت بمراسلة فريق الدعم، أو بعدم التجديد عند انتهاء المدة. وتخضع طلبات استرداد الرسوم لأحكام «سياسة الاسترجاع والإلغاء» المعتمدة لدى المنصة',
         'يحق للمنصة إنهاء أو تعليق الحساب في حال عدم سداد الرسوم المستحقة، أو انتهاك شروط الاستخدام، أو تلقي شكاوى رسمية مؤكدة بوجود ممارسات احتيالية',
       ],
     },
@@ -132,8 +135,9 @@ export const termsAr: Policy = {
 
 export const termsEn: Policy = {
   title: 'Terms and Conditions',
-  updated: 'Last updated: November 30, 2026',
+  updated: 'Last updated: December 30, 2026',
   intro: [
+    'CoCo Orders is operated by Al Arafa General Supplies LLC, commercial register no. 128314, plot 2/19, crafts industrial zone C, Badr City, Cairo, Egypt',
     'Welcome to CoCo Orders (cocoorders.com). These Terms and Conditions govern your access to and use of our platform, merchant dashboard, storefronts, the CoCo Pay app, and all related services and APIs',
     'By registering an account or using any of our services, you expressly agree to be bound by these Terms. If you do not agree, please discontinue using the platform immediately',
   ],
@@ -183,10 +187,13 @@ export const termsEn: Policy = {
       title: '4. Subscriptions, Fees, and Electronic Payments',
       items: [
         { label: 'Plans:', text: 'Subscription tiers and pricing are clearly displayed on the website in Egyptian Pounds (EGP / ج.م)' },
-        { label: 'Billing:', text: 'Subscriptions are billed in advance based on the chosen plan (3, 6 or 9 months). Merchants may upgrade or downgrade at any time' },
+        {
+          label: 'Billing:',
+          text: 'Subscriptions are billed in advance for the length of the chosen plan shown on the website, and never renew automatically: the merchant chooses a plan at each renewal',
+        },
         {
           label: 'Payment Gateway:',
-          text: 'Payments and subscriptions are securely processed through EasyKash, an authorized payment gateway operating under Central Bank of Egypt regulations and PCI-DSS compliance standards. Supported methods include Visa, Mastercard, Meeza cards, mobile wallets, and InstaPay',
+          text: 'Payments and subscriptions are securely processed through EasyKash, an authorized payment gateway operating under Central Bank of Egypt regulations and PCI-DSS compliance standards. Supported methods include Visa, Mastercard and Meeza cards, mobile wallets, Fawry, Aman and Apple Pay',
         },
         {
           label: 'Payment Security:',
@@ -202,7 +209,10 @@ export const termsEn: Policy = {
           label: 'Instant Delivery:',
           text: 'Service delivery and account activation occur electronically and immediately upon successful registration and payment. Access to the dashboard and store is instant, with no physical shipping required',
         },
-        { label: 'Confirmation Notice:', text: 'Merchants receive instant email and on-screen confirmation with access instructions to immediately begin managing their stores' },
+        {
+          label: 'Confirmation Notice:',
+          text: 'The active subscription and its period appear in the dashboard at once, and the merchant receives a confirmation message on WhatsApp',
+        },
       ],
     },
     {
@@ -231,7 +241,7 @@ export const termsEn: Policy = {
     {
       title: '8. Termination and Cancellation',
       paragraphs: [
-        'Merchants may cancel their subscription at any time via the dashboard or by contacting support. Refund eligibility is governed by our published Refund and Cancellation Policy',
+        'Merchants may cancel their subscription at any time by contacting support, or by not renewing when it ends. Refund eligibility is governed by our published Refund and Cancellation Policy',
         'CoCo Orders may terminate or suspend accounts for non-payment, breach of terms, or verified fraudulent conduct',
       ],
     },

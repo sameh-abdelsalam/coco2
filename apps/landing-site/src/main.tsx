@@ -9,7 +9,6 @@ import './fonts.css';
 import './index.css';
 import { startSmoothScroll } from './smooth-scroll';
 
-// Opening or refreshing the page always starts at the hero (owner, 2026-12-13): no remembered scroll, no jump to a #section.
 // A refresh always opens at the hero (owner, 2026-12-13); a link to a section (#plans) still opens that section.
 const reloaded = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
 if (reloaded) {
@@ -20,11 +19,11 @@ if (reloaded) {
 
 startSmoothScroll();
 
-// Splash (index.html): the logo shows once its font is in, stays a moment, then fades out over the page.
+// Splash (index.html): the logo shows once its font is in (3 seconds at most: a slow network never keeps the page
+// covered), stays a moment, then fades out over the page.
 const splash = document.getElementById('splash');
 if (splash) {
-  document.fonts
-    .load("500 1em 'Thmanyah Sans'")
+  Promise.race([document.fonts.load("500 1em 'Thmanyah Sans'"), new Promise((r) => setTimeout(r, 3000))])
     .catch(() => undefined)
     .then(() => {
       splash.dataset.ready = '';
