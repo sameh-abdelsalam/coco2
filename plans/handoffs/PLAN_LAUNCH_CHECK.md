@@ -15,7 +15,7 @@ Stages (sizes are lines of code)
 - [x] 3. The store: `storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`; `apps/storefront`.
 - [x] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
 - [x] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
-- [ ] 6. Dashboard: `src/lib` 11,200, `src/components` 35,800, `platform-admin`; phone and computer sizes, dark and light.
+- [x] 6. Dashboard: `src/lib` 11,200, `src/components` 35,800, `platform-admin`; phone and computer sizes, dark and light.
 - [ ] 7. Intro site, CoCo Pay, `deploy`, `tools`, workflows.
 - [ ] 8. Whole-platform tests on the final version: CI, E2E, attack, no-downtime, crowd, faults, 4 hours, deep checks;
       a merchant's and a buyer's whole journey on staging; the staging copy's own limit on the real server.
@@ -33,3 +33,4 @@ Stages (sizes are lines of code)
 - 2026-12-30: PR 277 live. PR 278 reviewed (4 findings fixed, fbac7ef4), CI running. Stage 5 read whole; fixes and tests on `fix/launch-5-money` (on top of 278), listed in `docs/17`. Next: CI and merge of 278, then stage 5's; stage 6 reading.
 - 2026-12-30: PR 278 live (ae8960f8, smoke fail=0). PR 279 green, merged (61652816), live check running. Stage 6 read whole (every dashboard file), fixes and tests in PR 280 (table in `docs/17`). Next: its CI and `/code-review`, merge, live check, staging update, then stage 7.
 - 2026-12-30: PR 279 live (smoke fail=0). PR 280: `go vet` failure repaired (850fd8db), CI running. Stage 7 read whole; fixes on `fix/launch-7-sites` (on top of 280), table in `docs/17`. Next: merge 280, live check, then stage 7 CI and review.
+- 2026-12-30: stage 6 merged (PR 280, 8495294d), live check running. Stage 7 (PR 281) reviewed, CI running. Stage 8 runs started on it: attack 52792070696, no downtime 52792076249, deep checks 52792081767, load 52792087254, real life 52792095405. Stage 9 on `fix/launch-9-docs` (on top of 281): documents read against the code, migration `0139`. Next: merge 281, then 9.

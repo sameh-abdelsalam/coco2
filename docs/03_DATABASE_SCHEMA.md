@@ -1,6 +1,6 @@
 # 03. Database tables
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0131` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-25.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0139` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-30.
 
 ---
 
@@ -11,7 +11,7 @@
 3. **Immutable Ledger:** `order_money_ledger` rows are append-only (`INSERT` only; never `UPDATE` or `DELETE`).
 4. **JSONB for Complex Nested Configs:** Deeply nested per-merchant settings (`store_settings`, `integration.settings` rates/policies/billing) use `JSONB` with Go-level validation so schema evolution remains clean.
 5. **Extensions:** created by migrations: `pgcrypto` and `citext` (`0001`), `pg_trgm` (`0033`). No migration creates `pg_stat_statements`.
-6. **Migrations:** `schema_migrations` (`version` primary key, `applied_at`) is created by the migrator (`internal/db/migrate.go`), not by a migration; it stores no checksum. Applied migrations are never edited; a schema change is a new numbered migration with up and down. Several `NOT VALID` constraints (`0104`, `0106`, `0112`, `0114`-`0117`, `0119`) check new and changed rows but are not yet validated against old rows.
+6. **Migrations:** `schema_migrations` (`version` primary key, `applied_at`) is created by the migrator (`internal/db/migrate.go`), not by a migration; it stores no checksum. Applied migrations are never edited; a schema change is a new numbered migration with up and down. A constraint added `NOT VALID` (to keep the table open) is validated by a later migration (`0139` did all of them; `TestMigrationsUpDownUp` fails on one left).
 7. **Dates:** timestamps are `TIMESTAMPTZ`. Calendar dates are `DATE` only in `discounts.starts_at`/`ends_at` and `ad_spend_daily.day`; `orders.order_date`, `return_cases.case_date`, `damaged_items.item_date`, `collections.collected_at`/`remitted_at` and `ad_spend.month` are `TEXT` (`YYYY-MM-DD`, empty where unset), held by the writers, not by a format check.
 
 ---
@@ -97,7 +97,7 @@ erDiagram
 - **`collections`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID REFERENCES orders(id)`, `order_number TEXT NOT NULL`, `customer_name TEXT NOT NULL`, `holder TEXT NOT NULL`, `holder_type TEXT NOT NULL CHECK (holder_type IN ('company', 'courier'))`, `amount_piasters BIGINT NOT NULL`, `fees_piasters BIGINT NOT NULL DEFAULT 0`, `status TEXT NOT NULL CHECK (status IN ('out_for_delivery', 'held', 'remitted', 'short'))`, `collected_at TEXT NOT NULL DEFAULT ''`, `remitted_at TEXT NOT NULL DEFAULT ''`, `remittance_ref TEXT NOT NULL DEFAULT ''`, `remittance_number TEXT NOT NULL DEFAULT ''` (`0020`, shared by a batch, so no unique index), `short_amount_piasters BIGINT NOT NULL DEFAULT 0`, `created_at TIMESTAMPTZ`.
 
 ### 3.7 Abandoned Carts & Ad Tracking
-- **`abandoned_carts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0021`), `cart_id UUID`, `customer_name TEXT NOT NULL`, `phone TEXT NOT NULL`, `items JSONB NOT NULL`, `source TEXT NOT NULL DEFAULT ''`, `last_activity TIMESTAMPTZ NOT NULL`, `status TEXT NOT NULL CHECK (status IN ('abandoned', 'recovered_self', 'recovered_whatsapp'))`, `order_number TEXT NOT NULL DEFAULT ''`, `coupon_code TEXT NOT NULL DEFAULT ''`, `value`, `step`, `attribution`, `governorate`, `score`, `messages_sent`, `recovered_total`, `recovered_at`, `created_at` (`0026`, `0027`), `first_msg_sent_at`, `second_msg_sent_at`, `third_sent_at TIMESTAMPTZ`.
+- **`abandoned_carts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0021`), `cart_id UUID`, `customer_name TEXT NOT NULL`, `phone TEXT NOT NULL`, `items JSONB NOT NULL`, `source TEXT NOT NULL DEFAULT ''`, `last_activity TIMESTAMPTZ NOT NULL`, `status TEXT NOT NULL CHECK (status IN ('abandoned', 'recovered_self', 'recovered_whatsapp'))`, `order_number TEXT NOT NULL DEFAULT ''`, `coupon_code TEXT NOT NULL DEFAULT ''`, `value`, `step`, `attribution`, `governorate`, `score`, `messages_sent`, `recovered_total`, `recovered_at`, `created_at` (`0026`, `0027`), `first_sent_at`, `second_sent_at`, `third_sent_at TIMESTAMPTZ`.
 - **`tracking_events`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `platform TEXT NOT NULL CHECK (platform IN ('meta', 'tiktok', 'google', 'snapchat'))`, `event TEXT NOT NULL`, `order_number TEXT NOT NULL DEFAULT ''`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `ok BOOLEAN NOT NULL`, `error TEXT NOT NULL DEFAULT ''`.
 
 ### 3.8 Store connection (migration `0023_store_keys`)
@@ -141,7 +141,7 @@ erDiagram
 - `0064_meta_comment_reply`: **`meta_comment_reply`** (the general rule: `enabled`, `words`, `public_text`, `private_text`), **`meta_comment_post_rules`** (a rule per post), **`meta_comment_answers`** (`(channel_id, comment_id) PK`, `answered_at`, `error`: each comment answered once).
 - `0065_meta_audiences`: **`meta_audiences`** (`(tenant_id, kind) PK`, kind buyers, refusers or carts, `enabled`, `audience_id`, `lookalike_id`, `people`, `synced_at`, `error`).
 - `0067_meta_wa_events`: `orders.ctwa_clid`, `ctwa_at` (chat opened from a click-to-WhatsApp ad); **`meta_wa_order_events`** (`(tenant_id, order_id) PK`, `sent_at`, `error`: Purchase sent once).
-- `0068_meta_worker_due`: trigger `coco_audiences_due` keeps `ads_linked_tenants.audiences_due_at`; **`wa_click_tenants`** (`tenant_id PK`, `until`: stores with live ad chats); list `fingerprint` so an unchanged list is not sent again.
+- `0068_meta_worker_due`: trigger `trg_meta_audiences_due` (function `coco_audiences_due`) keeps `ads_linked_tenants.audiences_due_at`; **`wa_click_tenants`** (`tenant_id PK`, `until`: stores with live ad chats); list `fingerprint` so an unchanged list is not sent again.
 - `0069_wa_official_confirm`: `meta_channels.confirmations`, `inbox` (dropped in `0093`: one WhatsApp connect, every number reaches the inbox); its `template_status`, `template_reason` are dropped in `0080`.
 - `0070_subscriptions`: `tenants.paid_until`; **`subscription_payments`** (`id`, `tenant_id`, `amount NUMERIC(12,2)` in pounds, `status` pending or paid, `easykash_ref`, `method`, `created_at`, `paid_at`; row security). `0071` adds `mobile`, `0072` `checked_at`. `0074` turns `amount` into `amount_piasters BIGINT` like every amount.
 - `0071_platform_admin`: **`platform_admins`** (`email` CITEXT PK, `password_hash`, `password_changed_at`; platform level, no tenant), **`platform_settings`** (one row: `subscription_price`, the 9-month plan; `0097` adds `price_3m`, `price_6m` and `subscription_payments.plan`, `months`).
@@ -199,8 +199,9 @@ erDiagram
 - `0136_return_case_charge` (2026-12-30): `return_cases.charged_carrier` and `charged_piasters`, what a case's trip really took from a company's account; deleting or correcting the case gives back exactly that.
 - `0137_page_draft_details` (2026-12-30): `store_pages.draft_details` and `prev_details` (`slug`, `title`, `description`, `productId`): the details of a live page wait in the draft like its template, and go back with a rollback.
 - `0138_cart_dropped` (2026-12-30): `storefront_carts.dropped_at`, when the merchant deleted its abandoned cart; it is listed again only when the customer comes back to it later.
+- `0139_validate_constraints` (2026-12-30): the 50 checks and references added `NOT VALID` until `0119` now cover the old rows too.
 
-### 3.10 Table inventory (97 live tables at `0131`, plus `schema_migrations`)
+### 3.10 Table inventory (97 live tables at `0139`, plus `schema_migrations`)
 
 `0121` added `carrier_ship_attempts`. 71 tables have forced row security:
 `abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `incoming_transfers`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_devices`, `pay_links`, `product_variants`, `products`, `return_cases`, `refused_checkouts`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.

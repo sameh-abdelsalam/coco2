@@ -169,7 +169,8 @@ func applyUp(ctx context.Context, conn *pgxpool.Conn, m Migration) error {
 			return err
 		})
 		var pg *pgconn.PgError
-		if err == nil || try == migrationLockTries || !errors.As(err, &pg) || pg.Code != "55P03" {
+		if err == nil || try == migrationLockTries || !errors.As(err, &pg) ||
+			(pg.Code != "55P03" && pg.Code != "40P01") { // the lock wait ended, or it and a request waited for each other
 			return err
 		}
 		select {

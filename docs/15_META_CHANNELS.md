@@ -1,13 +1,13 @@
 # 15. Meta channels: inbox, WhatsApp, ads
 
-Live. Package `internal/metachannels`, platform number `internal/platformwa`; dashboard «ربط القنوات» (`components/channels/`), «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: images and other media (a non-text message is kept with its kind only), filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
+Live. Package `internal/metachannels`, platform number `internal/platformwa`; dashboard «ربط القنوات» (`components/channels/`), «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: sending documents, filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
 
 Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 (id in `.access/IDS.md`), business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
 
 ## What the merchant gets
 - Page «ربط القنوات» (`/channels`, side menu under الإعدادات, owner only; owner 2026-12-10: every connection in one place, each with only its own permissions): a summary of what is connected (WhatsApp, confirmations, Facebook and Instagram, each ad platform), the WhatsApp card (Embedded Signup; every number reaches the inbox, and one can send the confirmations: «استخدامه للتأكيد» / «إيقاف»), the Facebook and Instagram card (one Facebook login brings each chosen page and its Instagram account), and the ad platforms, one card each (`PlatformsCard`, owner 2026-12-10: Meta by its connect, TikTok, Google, Snapchat, Google offline conversions). Any number of channels per store. Pages that need a connection show `ConnectFirst` (`components/common/NeedsConnection.tsx`): a notice in the middle with a button to «ربط القنوات».
-- Page «الرسائل»: tab «المحادثات» (permission inbox.reply), tab «الرد التلقائي» (owner), and with no channel connected a `ConnectFirst` notice. «المحادثات»: every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note. «إنشاء طلب» (owner 2026-12-09) opens /orders/new with the chat's number, name and source (WhatsApp) filled through the route state; a known number fills the rest; the merchant picks the products and saves.
+- Page «الرسائل»: tab «المحادثات» (permission inbox.reply), tab «الرد التلقائي» (owner), and with no channel connected a `ConnectFirst` notice. «المحادثات»: every chat of every channel, newest first, channel mark, unread count; open and reply with text, a picture, a video or a voice; outside the 24-hour window the reply box is replaced by a note. «إنشاء طلب» (owner 2026-12-09) opens /orders/new with the chat's number, name and source (WhatsApp) filled through the route state; a known number fills the rest; the merchant picks the products and saves.
 
 ## Pieces (Go, inside `services/api`, modular monolith, ADR 007)
 - Package `internal/metachannels`:
@@ -51,7 +51,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` at once (`eve
 - Meta loops (spend, audiences, WhatsApp order events; `tenants.go` `forTenants`): 8 stores at a time; audiences open only stores whose `ads_linked_tenants.audiences_due_at` is past (kept by trigger `trg_meta_audiences_due`, migration 0068); order events only stores in `wa_click_tenants` (ad chat in the last 8 days); a list with the same `fingerprint` as its last push is not sent. shortcut: a store's list is read whole into memory (1M customers about 100 MB); stream it if stores grow that big.
 - Webhook does no work besides the signature check and one insert; the worker scales by more
   workers (`SKIP LOCKED`).
-- Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channels`.
+- Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channel_routes`.
 - A token Meta revokes marks the channel `status = needs_reconnect` and «ربط القنوات» asks to
   reconnect.
 
@@ -102,7 +102,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` at once (`eve
 - Free text: a marketing message (cart, code) inside the customer's 24 hours goes as plain text with a link button at no marketing cost when `wa_messages.freeText` is on (default on).
 - Queue (2026-12-08): the worker reads only stores in `wa_outbox_due` (trigger on insert, migration 0081). A message stays `handed` until Meta's answer is saved, so a restart loses nothing; a handed message is taken again after 2, 4 ... 60 minutes (also Meta's passing errors: busy, throttled, network), and fails after 6 tries; each passing reason is kept on the row (shown in the message log) and the final failure names the last one, such as a template still in review (2026-12-20). Final errors carry the merchant's reason and its fix (`send_errors.go` `metaFails`, one table for refused sends and "failed" webhooks); a failed confirmation or prepaid payment message puts the order in «يحتاج إجراء». Meta's message id is kept on the row (`wamid`, 0122): a "failed" status that arrives after "sent" fails the row and its order the same way (`saveStatus` -> `Sender.OnWhatsAppFailed` -> `orders.MarkSendFailed`). Delivery is at least once: a crash between Meta's accept and the save can send one message twice.
 - Messages are fixed (owner): shown as previews with Meta's review; merchants turn the optional ones off (order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered) and pick codes. Own wording per merchant (migration 0085, `wa_own_templates`): PUT/DELETE `/meta/whatsapp/templates/{key}`, sent to Meta as a new version (`coco_m_<key>_v<n>`) and sent in place of the base one once Meta approves it (no separate choice; `wa_messages.own` removed 2026-12-10). Parked (owner 2026-12-17, #216): the dashboard no longer offers it, the server code and table stay for a later update.
-- Meta prices in US dollars, one place `apps/admin-dashboard/src/lib/meta-prices.ts` with its date (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card; check Meta's CSV on update).
+- Meta prices in US dollars, one place `metachannels/prices.go` with its date (the dashboard reads them, `lib/meta-prices.ts`) (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card; check Meta's CSV on update).
 - Limit: text messages (replies) fail outside Meta's 24h window (code 131047, shown with the reason). A payment problem on the account (131042) is shown as such. A failure on CoCo's own platform number (no store owns it) is logged with Meta's reason (`platform whatsapp message failed`); Meta's raw answers stay in `meta_inbound`.
 
 ## Platform WhatsApp number (owner 2026-12-08, built)
@@ -128,7 +128,7 @@ Server file `/etc/coco/coco.env` (never in git; before each change a copy `coco.
 | Name | Secret | Where it comes from | Lost? |
 |---|---|---|---|
 | `META_APP_ID` 1806502307135730 | no | Meta app | in this file |
-| `META_CONFIG_PAGES` 1465776461776223 | no | Facebook Login for Business config "CoCo Facebook and Instagram" (user token, 7 permissions) | in this file |
+| `META_CONFIG_PAGES` 1465776461776223 | no | Facebook Login for Business config "CoCo Facebook and Instagram" (user token, 10 permissions) | in this file |
 | `META_CONFIG_WHATSAPP` 1171542735241468 | no | WhatsApp Embedded Signup config | in this file |
 | `META_CONFIG_ADS` 2236307540635846 | no | Facebook Login for Business config "CoCo Ads and Catalog" (system-user token, never expires; ad accounts required, catalogs, pixels; ads_management, ads_read, business_management, catalog_management) | in this file |
 | `META_SYSTEM_USER_ID` 122108145621562012 (fixed 2026-12-09; the old 61596860386570 was wrong and broke WhatsApp connect) | no | Business settings > System users > `cocoplatform` (Admin, app CoCo Orders full control) | in this file |

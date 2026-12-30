@@ -1,6 +1,6 @@
 # 10. Server access and what runs there
 
-What is on the server and how to reach it, read on the server itself on 2026-12-25. When something breaks:
+What is on the server and how to reach it, read on the server itself on 2026-12-30. When something breaks:
 `12_TROUBLESHOOTING.md`.
 
 ## Where the access lives
@@ -27,7 +27,7 @@ need `sudo`.
 
 ## The server
 
-Contabo VPS, Ubuntu 26.04 LTS, 6 processors, 11 GB memory, 96 GB disk (15% used). Set up by `deploy/server-setup.sh`
+Contabo VPS, Ubuntu 26.04 LTS, 6 processors, 11 GB memory, 96 GB disk (8% used). Set up by `deploy/server-setup.sh`
 (safe to re-run: `ssh -F "D:/koko/.access/ssh_config" coco-vps 'sudo bash -s' < deploy/server-setup.sh`). Nothing is
 built on it: GitHub builds and uploads. Clock: Cairo.
 
@@ -58,8 +58,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 - On both hosts: `/api/` to the API (per-address limit in `coco-http.conf`: 100 requests a second, burst 200, the same on the server and in `deploy/server-setup.sh` since 2026-12-21; 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
-- `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
-  Google's OAuth branding for the backup app) are both the built page of the intro site `apps/landing-site`, whose files
+- `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`) are both the built page of the intro site `apps/landing-site`, whose files
   are under `/store/_intro/`; `/store/` the platform store
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
 - `dashboard.cocoorders.com`: root `/var/www/coco/dashboard`, assets cached a year, `index.html`
@@ -166,8 +165,8 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
 - `coco-restore-test.sh`, every Friday: downloads the newest copy from R2 (through `coco-offsite`),
   restores it into a throwaway database and compares row counts with the live one; without the
   remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
-- `coco-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
-  site, the same error in the services' log for about an hour (2026-12-25), disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
+- `coco-monitor.sh`, every 5 minutes: both APIs and workers and the public site (each asked again after 30 seconds),
+  PostgreSQL, Redis, free memory, processor load, database connections, Redis memory, 5xx answers, waves of suspect orders, the same error in the services' log for about an hour (2026-12-25), disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/coco/ops.env`, sent by the server's Postfix.
 - Off-server copy (2026-12-03, quality S03): rclone remote `coco-r2` (Cloudflare R2, the private
   backup bucket from `.access/r2.env`, S3 keys that never expire) under the crypt remote

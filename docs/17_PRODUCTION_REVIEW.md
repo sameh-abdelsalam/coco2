@@ -228,5 +228,12 @@ Stage 7, intro site, CoCo Pay, server and CI files (every file read):
 | Policies said what the platform does not do: backups in Google Drive, InstaPay for subscriptions, cancelling from the dashboard, automatic renewal, an activation email and a refund email | the texts say what the code does; Messenger, Instagram, comments, Meta audiences, EasyKash and hourly backups are named; the unused Google section is gone |
 | The live check did not open `/terms`, `/refund`, `/data-deletion`, `robots.txt`, `sitemap.xml` | added to `tools/live-smoke.sh`, with the share picture |
 
+Stage 9, documents and the database's own rules:
+
+| Found | Fix and test |
+|---|---|
+| 50 checks of the database covered only rows written after they were added, not the older ones | Tried on every live row (none bad), then turned on for all, read past forced row security (`0139`). `TestMigrationsUpDownUp` fails on one left, `TestValidateReadsHiddenRows` runs it as the plain owner |
+| Documents 01 to 18 read against the code, every column and function against a real database | Old names, dates and «not built» lines that are built now, corrected |
+
 Known, left: an address the intro site does not have gets nginx's plain 404. The old `coco-gdrive` rclone remote and 8 old
 encrypted copies (to 2026-12-02) in the owner's Google Drive are unused; deleting them waits for the owner.

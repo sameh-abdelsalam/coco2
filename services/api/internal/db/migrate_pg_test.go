@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
@@ -19,6 +21,16 @@ import (
 func TestMigrationsUpDownUp(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.Open(t) // applies every migration
+
+	// No check or reference guards new rows only: a NOT VALID one is validated by a later migration.
+	var unchecked []string
+	if err := pool.QueryRow(ctx, `SELECT COALESCE(array_agg(conrelid::regclass || '.' || conname), '{}')
+		FROM pg_constraint WHERE NOT convalidated`).Scan(&unchecked); err != nil {
+		t.Fatalf("read constraints: %v", err)
+	}
+	if len(unchecked) > 0 {
+		t.Fatalf("constraints that skip old rows: %v", unchecked)
+	}
 
 	if err := db.MigrateDown(ctx, pool, migrations.FS); err != nil {
 		t.Fatalf("roll back: %v", err)
@@ -32,6 +44,72 @@ func TestMigrationsUpDownUp(t *testing.T) {
 	}
 	if err := db.MigrateUp(ctx, pool, migrations.FS); err != nil {
 		t.Fatalf("apply again: %v", err)
+	}
+}
+
+// 0139 must read the old rows although the owner is a plain role behind forced row security, as on
+// the server: a good queued row whose parent is hidden passes, and an orphan of a hidden table is refused.
+func TestValidateReadsHiddenRows(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	migs, err := db.LoadMigrations(migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sql string
+	for _, m := range migs {
+		if strings.HasPrefix(m.Version, "0139_") {
+			sql = m.UpSQL
+		}
+	}
+	if sql == "" {
+		t.Fatal("migration 0139 not found")
+	}
+	run := func(orphan string) (unchecked, unforced int, err error) {
+		tx, e := pool.Begin(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, e := tx.Exec(ctx, `DO $$ BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coco_rls_probe') THEN CREATE ROLE coco_rls_probe NOSUPERUSER; END IF;
+			END $$;
+			CREATE SCHEMA probe AUTHORIZATION coco_rls_probe;
+			SET LOCAL ROLE coco_rls_probe;
+			SET LOCAL search_path = probe;
+			CREATE TABLE parent (tenant_id INT, id INT, PRIMARY KEY (tenant_id, id));
+			CREATE TABLE child (tenant_id INT, parent_id INT);
+			CREATE TABLE queue (tenant_id INT, parent_id INT);
+			INSERT INTO parent VALUES (1, 1);
+			INSERT INTO child VALUES (1, 1);
+			INSERT INTO queue VALUES (1, 1);`+orphan+`
+			ALTER TABLE child ADD CONSTRAINT child_parent FOREIGN KEY (tenant_id, parent_id) REFERENCES parent NOT VALID;
+			ALTER TABLE queue ADD CONSTRAINT queue_parent FOREIGN KEY (tenant_id, parent_id) REFERENCES parent NOT VALID;
+			ALTER TABLE parent ENABLE ROW LEVEL SECURITY;
+			ALTER TABLE parent FORCE ROW LEVEL SECURITY;
+			ALTER TABLE child ENABLE ROW LEVEL SECURITY;
+			ALTER TABLE child FORCE ROW LEVEL SECURITY;`); e != nil {
+			t.Fatal(e)
+		}
+		if _, err = tx.Exec(ctx, sql); err != nil {
+			return 0, 0, err
+		}
+		if e := tx.QueryRow(ctx, `SELECT
+			(SELECT COUNT(*) FROM pg_constraint WHERE connamespace = 'probe'::regnamespace AND NOT convalidated),
+			(SELECT COUNT(*) FROM pg_class WHERE relnamespace = 'probe'::regnamespace AND relrowsecurity AND NOT relforcerowsecurity)`).
+			Scan(&unchecked, &unforced); e != nil {
+			t.Fatal(e)
+		}
+		return unchecked, unforced, nil
+	}
+
+	if unchecked, unforced, err := run(""); err != nil || unchecked != 0 || unforced != 0 {
+		t.Fatalf("good rows: %v, %d not validated, %d tables left without forced row security", err, unchecked, unforced)
+	}
+	_, _, err = run(`INSERT INTO child VALUES (2, 1);`)
+	var pg *pgconn.PgError
+	if !errors.As(err, &pg) || pg.Code != "23503" {
+		t.Fatalf("a row that points at another store's parent: %v, want a foreign key refusal", err)
 	}
 }
 
