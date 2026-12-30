@@ -167,38 +167,39 @@ export interface OrderFlowSettings {
 
 const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true });
 
-/** Store settings (one record): empty defaults, filled from the API after sign-in (`loadSettings`). */
-export const settingsStore = createCollection<StoreSettings>([
-  {
-    id: 'default',
-    store: {
-      active: true,
-      name: '',
-      link: '',
-      bio: '',
-      announcementEnabled: false,
-      announcement: '',
-      shippingPolicy: '',
-      returnPolicy: '',
-      phone: '',
-      whatsapp: '',
-      email: '',
-      address: '',
-      social: { facebook: '', instagram: '', tiktok: '' },
-    },
-    tracking: {
-      meta: pixel(),
-      tiktok: pixel(),
-      google: pixel(),
-      snapchat: pixel(),
-      purchaseAt: 'ordered',
-      serverSide: false,
-      confirmedOrders: true,
-      onlinePaidOrders: true,
-    },
-    confirmation: { whatsappEnabled: false, autoSend: true, replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
-    orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
-    waMessages: { confirmReminder: { count: 0, afterHours: 2, showDeadline: true } },
-    setup: { reviewed: [], hidden: false },
+/** What a store that saved nothing has. */
+export const DEFAULT_SETTINGS: StoreSettings = {
+  id: 'default',
+  store: {
+    active: true,
+    name: '',
+    link: '',
+    bio: '',
+    announcementEnabled: false,
+    announcement: '',
+    shippingPolicy: '',
+    returnPolicy: '',
+    phone: '',
+    whatsapp: '',
+    email: '',
+    address: '',
+    social: { facebook: '', instagram: '', tiktok: '' },
   },
-]);
+  tracking: {
+    meta: pixel(),
+    tiktok: pixel(),
+    google: pixel(),
+    snapchat: pixel(),
+    purchaseAt: 'ordered',
+    serverSide: false,
+    confirmedOrders: true,
+    onlinePaidOrders: true,
+  },
+  confirmation: { whatsappEnabled: false, autoSend: true, replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
+  orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
+  waMessages: { confirmReminder: { count: 0, afterHours: 2, showDeadline: true } },
+  setup: { reviewed: [], hidden: false },
+};
+
+/** Store settings (one record): the defaults, filled from the API after sign-in (`loadSettings`). */
+export const settingsStore = createCollection<StoreSettings>([DEFAULT_SETTINGS]);

@@ -62,6 +62,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
   const [submitted, setSubmitted] = useState(false);
   const submittedRef = useRef(false);
   const titleId = useId();
+  const formId = useId();
   // A new action starts with an empty code and reason, never with the previous one's.
   useEffect(() => {
     setCode('');
@@ -111,6 +112,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
             </h3>
           </header>
           <form
+            id={formId}
             className="p-4 space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -146,8 +148,9 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               إلغاء
             </button>
             <button
-              type="button"
-              onClick={submit}
+              // A form of two fields sends on Enter only when it has a submit button.
+              type="submit"
+              form={formId}
               disabled={closing || submitted}
               className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[var(--c-brand)] text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer"
             >

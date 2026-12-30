@@ -42,7 +42,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   if (changed)
     return (
       <p className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3 text-xs text-[var(--c-text-2)] max-w-2xl">
-        أكمل طريقة الدفع أعلاه، فتُحفظ وحدها ويظهر هنا حساب الشركة وحركاته.
+        احفظ طريقة المحاسبة أولًا ليظهر هنا حساب الشركة وحركاته.
       </p>
     );
 

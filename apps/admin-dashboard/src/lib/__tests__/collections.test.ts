@@ -34,6 +34,10 @@ describe('remitErrors', () => {
     expect(remitErrors(100, 0, 120).received).toContain('الرسوم تساوي المبلغ المحصَّل');
   });
 
+  it('accepts decimals that add up exactly', () => {
+    expect(remitErrors(0.3, 0.1, 0.2)).toEqual({});
+  });
+
   it('refuses more than was collected and negative fees', () => {
     expect(remitErrors(100, 90, 20).received).toBeTruthy();
     expect(remitErrors(100, 90, -5).fees).toBeTruthy();
@@ -50,6 +54,18 @@ describe('collection remove', () => {
     expect(store.getAll().map((x) => x.id)).toEqual(['a', 'b']); // still fading
     vi.advanceTimersByTime(140);
     expect(store.getAll().map((x) => x.id)).toEqual(['b']);
+  });
+
+  it('a change to another record does not bring it back', () => {
+    vi.useFakeTimers();
+    const store = createCollection([
+      { id: 'a', n: 1 },
+      { id: 'b', n: 1 },
+    ]);
+    store.remove(['a']);
+    store.update('b', { n: 2 });
+    vi.advanceTimersByTime(1000);
+    expect(store.getAll()).toEqual([{ id: 'b', n: 2 }]);
   });
 
   it('keeps a record that comes back inside the fade-out window', () => {

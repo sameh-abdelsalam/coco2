@@ -68,7 +68,7 @@ export function ReportsPanel() {
           ))}
         </div>
         <div className="flex items-center gap-2">
-          {ov.loading && !o && <DotsSpinner />}
+          {((ov.loading && !o) || (pr.loading && !p) || (insights.loading && !ins)) && <DotsSpinner />}
           {period.picker}
         </div>
       </div>

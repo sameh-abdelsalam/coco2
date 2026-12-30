@@ -1,6 +1,7 @@
 import type { FullOrder } from '@/types';
 import { StatusChanger } from '@/components/data-table';
 import { useCarrierOptions, type CarrierOption } from './order-carriers';
+import { canStep } from '@/lib/permissions';
 
 /**
  * Carrier accordion of an order: assign the shipment to a shipping company or to one
@@ -16,6 +17,13 @@ export function OrderCarrierPanel({ order, onAssign }: { order: FullOrder; onAss
   const companies = options.filter((o) => o.group === 'company');
   const couriers = options.filter((o) => o.group === 'courier');
 
+  // The server changes the company only before the order goes out (orders/engine_carrier.go).
+  if (!['new', 'confirmed', 'processing'].includes(order.deliveryStatus) || !canStep('ship'))
+    return (
+      <p className="text-xs text-[var(--c-text-2)]">
+        المسؤول عن الشحنة: {order.carrierLabel || 'لم يُسند الطلب'}.{canStep('ship') && ' لا يمكن تغييره بعد خروج الطلب للشحن أو إلغائه.'}
+      </p>
+    );
   if (options.length === 0) return <p className="text-xs text-[var(--c-text-2)]">لا توجد شركة شحن مفعّلة. فعّل شركة من إدارة الشحن أولًا.</p>;
   return (
     <div className="space-y-2.5">

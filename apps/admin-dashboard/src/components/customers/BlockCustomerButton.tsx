@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import { useState } from 'react';
 import { Ban, ShieldCheck } from 'lucide-react';
 import { ConfirmDialog } from '@/components/data-table';
@@ -16,7 +17,7 @@ export function BlockCustomerButton({ customer: c }: { customer: Customer }) {
   const [reason, setReason] = useState('');
   const blocked = !!c.blocked;
   // Blocked by the rating (too many refusals), not by hand: nothing to unblock here.
-  if (!blocked && c.rating?.tier === 'blocked') return null;
+  if (!canEdit('customers') || (!blocked && c.rating?.tier === 'blocked')) return null;
 
   const save = async () => {
     setOpen(false);

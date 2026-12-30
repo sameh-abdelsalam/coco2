@@ -14,19 +14,10 @@ import { OrderLink } from '@/components/data-table/record-no';
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
   const [openEvent, setOpenEvent] = useState<string | null>(null);
-  const { events, health, loaded } = useAdLog();
+  const { events, health, loaded, failed } = useAdLog();
   useLiveAdLog();
   // A failed read (loadAdLog reports it) never reads as "no events sent yet".
-  const [tried, setTried] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void loadAdLog().then(() => {
-      if (live) setTried(true);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  useEffect(() => void loadAdLog(), []);
   const btn =
     'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs font-bold text-[var(--c-text)] cursor-pointer';
   return (
@@ -54,7 +45,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
           )}
         </span>
       </div>
-      {events.length === 0 && !loaded && tried && <p className="text-xs text-rose-700">تعذّر تحميل السجل.</p>}
+      {events.length === 0 && !loaded && failed && <p className="text-xs text-rose-700">تعذّر تحميل السجل.</p>}
       {events.length === 0 && loaded && <p className="text-xs text-[var(--c-muted)]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
       <div className="rounded-container border border-[var(--c-line)] overflow-hidden divide-y divide-[var(--c-line)]">
         {events.map((e) => (

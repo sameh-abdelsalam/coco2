@@ -11,6 +11,8 @@ import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn
 import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { useTierTexts } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
+import { countWords } from '@/lib/count-words';
+import { settingsStore } from '@/lib/settings-store';
 import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -31,6 +33,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
   const tierTexts = useTierTexts();
   const navigate = useNavigate();
   const [customers] = useCollection(customersStore);
+  const [[settings]] = useCollection(settingsStore);
   const customer = customers.find((c) => c.id === customerId);
   const orders = useCustomerOrders(customer?.phone);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -66,10 +69,12 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
                 تعديل العميل
               </button>
             )}
-            <a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" className={detailsSecondaryBtn}>
-              <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
-              واتساب
-            </a>
+            {c.hasWhatsApp && (
+              <a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" className={detailsSecondaryBtn}>
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                واتساب
+              </a>
+            )}
             <a href={telLink(c.phone)} className={detailsSecondaryBtn}>
               <Phone className="w-3.5 h-3.5" />
               اتصال
@@ -123,7 +128,8 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
             ]}
           />
           <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[var(--c-text-2)]'}>
-            {tierTexts.advice(tier)} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
+            {tierTexts.advice(tier)} تُحسب النسبة من أحدث الطلبات المنتهية (حتى {settings.orderFlow.rateWindowOrders ?? 10}) خلال{' '}
+            {countWords(settings.orderFlow.rateWindowMonths ?? 12, 'month', true)}، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
         </Card>
 

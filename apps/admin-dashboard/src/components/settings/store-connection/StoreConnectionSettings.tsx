@@ -25,6 +25,7 @@ export function StoreConnectionSettings() {
   const [conn, setConn] = useState<StoreConnection | null>(() => lastSeen<StoreConnection>('store-connection') ?? null);
   const [testing, setTesting] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [failed, setFailed] = useState('');
   const isOwner = currentUser()?.role === 'owner';
 
@@ -84,8 +85,8 @@ export function StoreConnectionSettings() {
             {testing ? <DotsSpinner /> : <PlugZap size={14} />}
             اختبار الاتصال
           </button>
-          <button type="button" onClick={() => setRotating(true)} className={btnCls}>
-            <RefreshCw size={14} />
+          <button type="button" onClick={() => setRotating(true)} disabled={changing} className={btnCls}>
+            {changing ? <DotsSpinner /> : <RefreshCw size={14} />}
             تغيير المفتاح
           </button>
         </div>
@@ -106,12 +107,14 @@ export function StoreConnectionSettings() {
         doneMessage={false}
         onConfirm={() => {
           setRotating(false);
+          setChanging(true);
           void rotatePublicKey()
             .then(({ publicKey }) => {
               setConn((cur) => (cur ? { ...cur, publicKey } : cur));
               notify.success('تم تغيير المفتاح العام', { description: 'ضع المفتاح الجديد في المتجر.' });
             })
-            .catch((e) => notify.error('تعذّر تغيير المفتاح', { description: errorMessage(e) }));
+            .catch((e) => notify.error('تعذّر تغيير المفتاح', { description: errorMessage(e) }))
+            .finally(() => setChanging(false));
         }}
         onCancel={() => setRotating(false)}
       />

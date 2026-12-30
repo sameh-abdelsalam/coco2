@@ -82,8 +82,6 @@ export interface StoreRow {
   periodKind: PeriodKind;
 }
 
-/** The services the platform can turn off for one store. */
-
 /** Everything about one store, for support (GET /platform/stores/{id}). */
 export interface StoreDetails {
   id: string;

@@ -26,9 +26,11 @@ interface LogState {
   events: AdEvent[];
   health: AdHealth;
   loaded: boolean;
+  /** The latest read failed. */
+  failed: boolean;
 }
 
-let log: LogState = { events: [], health: { sent: 0, pending: 0, failed: 0 }, loaded: false };
+let log: LogState = { events: [], health: { sent: 0, pending: 0, failed: 0 }, loaded: false, failed: false };
 const listeners = new Set<() => void>();
 const setLog = (next: LogState) => {
   log = next;
@@ -54,12 +56,15 @@ export function useLiveAdLog(): void {
   }, [tick]);
 }
 
+let reads = 0;
 /** quiet: a background read that fails says nothing and keeps what is shown. */
 export async function loadAdLog(quiet = false): Promise<void> {
+  const mine = ++reads; // an older read that answers late never replaces a newer one
   try {
     const res = await api<{ data: AdEvent[]; health: AdHealth }>('GET', '/admin/ads/events?limit=50');
-    setLog({ events: res.data, health: res.health, loaded: true });
+    if (mine === reads) setLog({ events: res.data, health: res.health, loaded: true, failed: false });
   } catch (e) {
+    if (mine === reads) setLog({ ...log, failed: true });
     if (!quiet) notify.error('تعذّر تحميل سجل الأحداث', { description: errorMessage(e) });
   }
 }

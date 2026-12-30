@@ -26,6 +26,7 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar';
 
 type PageId = 'overview' | 'stores' | 'payments' | 'design' | 'settings';
@@ -92,29 +93,7 @@ export function PlatformApp() {
             </SidebarHeader>
             <SidebarContent className="px-2 py-2 group-data-[collapsible=icon]:px-0">
               <SidebarGroup className="py-1">
-                <SidebarMenu className="space-y-0.5">
-                  {PAGES.map((p) => (
-                    <SidebarMenuItem key={p.id}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={page === p.id}
-                        className="group/item text-xs text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control transition-none data-[active=true]:bg-[var(--c-brand-soft)] data-[active=true]:text-[var(--c-brand)]"
-                      >
-                        <a
-                          href={'#' + p.id}
-                          aria-label={p.label}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setPage(p.id);
-                          }}
-                        >
-                          <p.icon className="w-4 h-4 text-[var(--c-brand)] group-hover/item:text-[var(--c-brand)] shrink-0" />
-                          <span className="group-data-[collapsible=icon]:hidden">{p.label}</span>
-                        </a>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
+                <PagesMenu page={page} onPage={setPage} />
               </SidebarGroup>
             </SidebarContent>
             <SidebarFooter className="border-t border-[var(--c-line)] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
@@ -141,5 +120,36 @@ export function PlatformApp() {
         </SidebarProvider>
       )}
     </>
+  );
+}
+
+/** The pages in the side menu; on a phone the menu covers the page, so choosing one closes it. */
+function PagesMenu({ page, onPage }: { page: PageId; onPage: (id: PageId) => void }) {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenu className="space-y-0.5">
+      {PAGES.map((p) => (
+        <SidebarMenuItem key={p.id}>
+          <SidebarMenuButton
+            asChild
+            isActive={page === p.id}
+            className="group/item text-xs text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control transition-none data-[active=true]:bg-[var(--c-brand-soft)] data-[active=true]:text-[var(--c-brand)]"
+          >
+            <a
+              href={'#' + p.id}
+              aria-label={p.label}
+              onClick={(e) => {
+                e.preventDefault();
+                setOpenMobile(false);
+                onPage(p.id);
+              }}
+            >
+              <p.icon className="w-4 h-4 text-[var(--c-brand)] group-hover/item:text-[var(--c-brand)] shrink-0" />
+              <span className="group-data-[collapsible=icon]:hidden">{p.label}</span>
+            </a>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
   );
 }

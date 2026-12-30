@@ -11,3 +11,11 @@ it('a cleared hour of the day stays cleared, and an answer without the section k
   merge({ confirmation: { ...conf, autoCancelHours: 48 } });
   expect(at()).toBeUndefined();
 });
+
+it('a cleared logo and a cleared amount do not come back', () => {
+  const s = () => settingsStore.get('default')!;
+  merge({ store: { ...s().store, logo: 'https://x/logo.webp' }, confirmation: { ...s().confirmation, callAbove: 2000 } });
+  // The server answers what was saved, without the cleared values.
+  merge(JSON.parse(JSON.stringify({ store: { ...s().store, logo: undefined }, confirmation: { ...s().confirmation, callAbove: undefined } })));
+  expect([s().store.logo, s().confirmation.callAbove]).toEqual([undefined, undefined]);
+});

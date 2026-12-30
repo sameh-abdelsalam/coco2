@@ -31,6 +31,22 @@ const PAGE_FILES: Record<string, () => Promise<unknown>> = {
   landing: () => import('@/components/landing/CreateLandingPage'),
 };
 
+/** The pages opened from a list. One that fails to load early (offline, a new release) is asked for again when it opens. */
+const FORM_FILES: (() => Promise<unknown>)[] = [
+  () => import('@/components/orders/CreateOrderPage'),
+  () => import('@/components/orders/OrderDetailsPage'),
+  () => import('@/components/products/ProductDetailsPage'),
+  () => import('@/components/customers/CustomerDetailsPage'),
+  () => import('@/components/products/CreateProductPage'),
+  () => import('@/components/categories/CreateCategoryPage'),
+  () => import('@/components/customers/CreateCustomerPage'),
+  () => import('@/components/discounts/CreateDiscountPage'),
+  () => import('@/components/team/TeamMemberPage'),
+  () => import('@/components/payments/PaymentAppSettingsPage'),
+  () => import('@/components/shipping/ShippingAppSettingsPage'),
+  () => import('@/components/damaged/CreateDamagedPage'),
+];
+
 /** Fetches one sidebar page's file now (menu hover or focus); a file already fetched costs nothing. */
 export function preloadPage(id: string) {
   void PAGE_FILES[id.split('/')[0]]?.().catch(() => undefined);
@@ -42,18 +58,7 @@ export function preloadPages() {
   preloaded = true;
   const load = () => {
     for (const file of Object.values(PAGE_FILES)) void file().catch(() => undefined);
-    void import('@/components/orders/CreateOrderPage');
-    void import('@/components/orders/OrderDetailsPage');
-    void import('@/components/products/ProductDetailsPage');
-    void import('@/components/customers/CustomerDetailsPage');
-    void import('@/components/products/CreateProductPage');
-    void import('@/components/categories/CreateCategoryPage');
-    void import('@/components/customers/CreateCustomerPage');
-    void import('@/components/discounts/CreateDiscountPage');
-    void import('@/components/team/TeamMemberPage');
-    void import('@/components/payments/PaymentAppSettingsPage');
-    void import('@/components/shipping/ShippingAppSettingsPage');
-    void import('@/components/damaged/CreateDamagedPage');
+    for (const file of FORM_FILES) void file().catch(() => undefined);
   };
   // Soon after the first page is drawn, not after a long idle wait: a click a second later finds its file.
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;

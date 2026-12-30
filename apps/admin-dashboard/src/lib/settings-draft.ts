@@ -3,6 +3,7 @@ import { useCollection } from '@/lib/collection';
 import { settingsStore, type StoreSettings as Settings } from '@/lib/settings-store';
 import { saveSettings } from '@/lib/api/settings-api';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { followSaved } from '@/lib/follow-saved';
 import { useSectionSaves, type SectionOf } from '@/lib/section-save';
 import { notify } from '@/lib/notify';
 
@@ -14,12 +15,12 @@ export function useSettingsDraft() {
   const [list] = useCollection(settingsStore);
   const saved = list[0];
   const [draft, setDraft] = useState<Settings>(() => structuredClone(saved));
-  // When the saved settings change (a reload after the live stream reconnects), an untouched draft
-  // follows them; otherwise a later save would write the stale copy over the newer settings.
+  // When the saved settings change elsewhere, what was not edited here follows them; otherwise a
+  // later save would write the stale copy over the newer settings.
   const [base, setBase] = useState(saved);
   if (saved !== base) {
     setBase(saved);
-    if (JSON.stringify(draft) === JSON.stringify(base)) setDraft(structuredClone(saved));
+    setDraft(structuredClone(followSaved(draft, base, saved)));
   }
   const [errors, setErrors] = useState<FieldErrors>({});
 

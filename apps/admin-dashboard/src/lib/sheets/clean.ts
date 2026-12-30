@@ -1,4 +1,4 @@
-import { decimalText } from '@/lib/csv';
+import { decimalText, latinDigits } from '@/lib/csv';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import { phoneDigits } from '@/lib/phone';
 
@@ -7,9 +7,6 @@ import { phoneDigits } from '@/lib/phone';
  * Each cleaner returns the clean value, or undefined when it cannot read it (the row then shows
  * its own error, never a guess).
  */
-
-/** Arabic-Indic digits to English ones. */
-export const latinDigits = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
 /** 010 1234 5678, +201012345678, 00201012345678, 1012345678 -> 01012345678. */
 export function cleanPhone(v: string): string | undefined {

@@ -1,3 +1,4 @@
+import { canEdit } from '@/lib/permissions';
 import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ShoppingBag, X } from 'lucide-react';
@@ -61,14 +62,16 @@ export function ChatWindow({ conversation, onClose }: { conversation: Conversati
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={newOrder}
-              className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              إنشاء طلب
-            </button>
+            {canEdit('orders') && (
+              <button
+                type="button"
+                onClick={newOrder}
+                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[var(--c-brand)] text-[var(--c-brand)] bg-[var(--c-surface)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                إنشاء طلب
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

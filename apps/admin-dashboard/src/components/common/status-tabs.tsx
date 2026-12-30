@@ -38,7 +38,7 @@ export const StatusTabs = <Id extends string>({
             className={cn(
               'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
               sel
-                ? cn('bg-[var(--c-surface)]/25', t.attention ? 'text-black' : 'text-white')
+                ? cn('bg-[var(--c-surface)]/25', t.attention ? 'text-black' : 'text-[var(--c-on-brand)]')
                 : t.attention && t.count > 0
                   ? 'bg-amber-500 text-black'
                   : t.count > 0

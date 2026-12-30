@@ -206,7 +206,10 @@ export const ShippingPricingSection: React.FC<{
               return next;
             })
           }
-          onToggleAll={() => setSelected(visible.every((n) => selected.has(n)) ? new Set() : new Set(visible))}
+          onToggleAll={() =>
+            // Only the rows shown by the search; what was chosen before it stays chosen.
+            setSelected((prev) => (visible.every((n) => prev.has(n)) ? new Set([...prev].filter((n) => !visible.includes(n))) : new Set([...prev, ...visible])))
+          }
           onUpdate={updateGov}
           takenBy={takenBy}
           errors={errors}

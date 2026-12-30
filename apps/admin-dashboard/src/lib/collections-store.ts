@@ -89,7 +89,7 @@ export const remitErrors = (gross: number, received: number, fees: number): { re
   if (!(received > 0))
     e.received =
       fees >= gross && gross > 0 ? 'الرسوم تساوي المبلغ المحصَّل أو أكبر منه، فلا مبلغ يصل. لا يمكن تسجيل توريد بلا مبلغ واصل؛ راجع الرسوم مع الجهة.' : 'اكتب المبلغ الذي وصلك.';
-  else if (received + fees > gross) e.received = 'المبلغ والرسوم أكبر من المحصَّل.';
+  else if (Math.round((received + fees - gross) * 100) > 0) e.received = 'المبلغ والرسوم أكبر من المحصَّل.';
   return e;
 };
 

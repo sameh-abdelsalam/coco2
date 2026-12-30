@@ -47,7 +47,7 @@ export function MetaCatalogCard() {
         <div className="flex justify-center py-6">
           <DotsSpinner />
         </div>
-      ) : error || !data ? (
+      ) : !data ? (
         <StatusNote tone="danger" text="تعذّر قراءة حالة الكتالوج." />
       ) : (
         <div className="space-y-4">
@@ -58,6 +58,7 @@ export function MetaCatalogCard() {
               { id: NEW, label: 'كتالوج جديد باسم المتجر', hint: 'ينشأ في النشاط التجاري المالك للحساب الإعلاني' },
             ]}
             value={chosen}
+            disabled={busy}
             onChange={setChoice}
           />
           <StatusNote
@@ -75,7 +76,7 @@ export function MetaCatalogCard() {
               onClick={() => void run(() => chooseCatalog(chosen === NEW ? '' : chosen), 'تم ربط الكتالوج.')}
               className={primaryBtn}
             >
-              {busy ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+              {busy ? <DotsSpinner /> : <Check className="w-4 h-4" />}
               حفظ
             </button>
             {data.catalogId && (

@@ -79,6 +79,7 @@ export function DesignRequestsPage() {
                 colSpan={6}
                 loading={!data && !failed}
                 failed={failed}
+                onRetry={reload}
                 filtered={!!q || tab !== 'all'}
                 empty="لا توجد طلبات تصميم بعد."
                 noMatch="لا توجد طلبات مطابقة."

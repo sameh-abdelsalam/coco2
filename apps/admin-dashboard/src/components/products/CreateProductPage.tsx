@@ -14,6 +14,7 @@ import { ProductSeoStep } from './ProductSeoStep';
 import { StockMovementsStep } from './StockMovementsStep';
 import { ProductCategoryStep } from './ProductCategoryStep';
 import { notify } from '@/lib/notify';
+import { imagesUploading } from '@/hooks/use-image-upload';
 
 /** Add a product, or edit one when `editId` is given. */
 export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => {
@@ -27,6 +28,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   const handleSave = async () => {
     if (saving) return;
+    if (imagesUploading()) return void notify.warning('انتظر حتى يكتمل رفع الصور', { description: 'ثم احفظ المنتج، حتى لا تضيع صورة منها.' });
     setSaving(true);
     const result = await form
       .save()

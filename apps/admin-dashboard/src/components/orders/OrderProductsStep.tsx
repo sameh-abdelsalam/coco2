@@ -50,9 +50,11 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
     const p = catalog.find((x) => x.id === productId);
     if (!p) return;
     // The same product and variant already in the order: one more piece on that line, never a second line.
+    // A saved line of a product without variants carries no variant name.
+    const same = (l: CartLine) => l.productId === p.id && (l.variant || 'أساسي') === variant;
     setLines((prev) =>
-      prev.some((l) => l.productId === p.id && l.variant === variant)
-        ? prev.map((l) => (l.productId === p.id && l.variant === variant ? { ...l, quantity: l.quantity + 1 } : l))
+      prev.some(same)
+        ? prev.map((l) => (same(l) ? { ...l, quantity: l.quantity + 1 } : l))
         : [...prev, { productId: p.id, name: p.name, variants: p.variants, variant, quantity: 1, unitPrice: p.prices[variant] ?? p.price, image: p.image }],
     );
     setProductQuery('');

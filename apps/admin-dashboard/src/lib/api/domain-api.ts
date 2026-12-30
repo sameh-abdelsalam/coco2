@@ -32,7 +32,7 @@ export interface StoreDomain {
 
 const DOMAIN_KEY = 'store-domain';
 
-/** The domain, read again every 20 seconds until it works. */
+/** The domain, read again when the server's checks change it. */
 export function useStoreDomain() {
   // The domain read before shows at once and is read again (owner, 2026-12-03: no loading on navigation).
   const [domain, setDomainState] = useState<StoreDomain | null | undefined>(() => lastSeen<StoreDomain | null>(DOMAIN_KEY));
@@ -74,7 +74,7 @@ export function useStoreDomain() {
   return { domain, setDomain, reload };
 }
 
-/**
+/*
  * The address customers use (without https): the store's own domain once it works, otherwise the
  * CoCo Orders link. The CoCo Orders link itself stays the store's id (feeds, slug) and moves to the domain by 301.
  */

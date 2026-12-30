@@ -1,12 +1,5 @@
 import { countWords } from '@/lib/count-words';
-import { todayISO } from '@/lib/order-dates';
-
-/** The day one year before today in Cairo, the oldest day the carts report reads. */
-const yearAgoISO = () => {
-  const d = new Date(`${todayISO()}T00:00:00`);
-  d.setDate(d.getDate() - 365);
-  return d.toLocaleDateString('en-CA');
-};
+import { addDaysISO, todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
@@ -114,8 +107,8 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   // Kept with the period it counts, so another period's numbers never show under the new one.
   const dates = periodDates(period, customRange);
   const statsKey = `cart-stats|${dates ? `${dates.from}|${dates.to}` : 'all'}`;
-  // «الكل» counts the last year: the server reads at most 366 days (a longer range was refused).
-  const statsSeen = useLastSeen(statsKey, () => (dates ? fetchCartStats(dates.from, dates.to) : fetchCartStats(yearAgoISO(), todayISO())), { areas: ['carts'] });
+  // «كل الفترات» counts the last year: the server reads at most 366 days (a longer range was refused).
+  const statsSeen = useLastSeen(statsKey, () => (dates ? fetchCartStats(dates.from, dates.to) : fetchCartStats(addDaysISO(todayISO(), -365), todayISO())), { areas: ['carts'] });
   const stats = lastSeen<CartStats>(statsKey) ?? null;
   useEffect(() => {
     if (statsSeen.error) notify.error('تعذّر تحميل ملخص السلات', { description: statsSeen.error });
@@ -229,7 +222,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         </>
       )}
 
-      {page === 'reports' && <CartsInsights stats={stats} />}
+      {page === 'reports' && <CartsInsights stats={stats} failed={!!statsSeen.error} />}
       {page === 'settings' && <RecoveryMessagesCard />}
 
       {page === 'carts' && (

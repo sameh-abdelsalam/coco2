@@ -93,11 +93,11 @@ export function StoresPage() {
           description: store.name,
         },
       );
-      reload();
     } catch (e) {
       notify.error('تعذر تنفيذ الإجراء', { description: e instanceof Error ? e.message : '' });
     } finally {
       running.current = false;
+      reload(); // after a failure too: the answer may be lost while the write landed
     }
   };
 
@@ -121,7 +121,15 @@ export function StoresPage() {
           </thead>
           <tbody className="divide-y divide-[var(--c-line)] text-xs">
             {!data || rows.length === 0 ? (
-              <EmptyTableRow colSpan={7} loading={!data && !failed} failed={failed} filtered={!!q || tab !== 'all'} empty="لا توجد متاجر بعد." noMatch="لا توجد متاجر مطابقة." />
+              <EmptyTableRow
+                colSpan={7}
+                loading={!data && !failed}
+                failed={failed}
+                onRetry={reload}
+                filtered={!!q || tab !== 'all'}
+                empty="لا توجد متاجر بعد."
+                noMatch="لا توجد متاجر مطابقة."
+              />
             ) : (
               rows.map((s) => (
                 <Fragment key={s.id}>

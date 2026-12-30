@@ -30,10 +30,16 @@ interface ServerEntry extends Omit<CarrierAccountEntry, 'id' | 'appId'> {
   id: number;
 }
 
+/** The newest read of each company: an older one that answers late must not hide a movement just saved. */
+const newest = new Map<string, number>();
+
 /** Loads a company's latest movements (on the API); a failure is returned as a message. */
 export async function loadCarrierAccount(appId: string): Promise<string | undefined> {
+  const mine = (newest.get(appId) ?? 0) + 1;
+  newest.set(appId, mine);
   try {
     const res = await api<{ data: ServerEntry[] | null }>('GET', `/admin/integrations/${appId}/account`);
+    if (newest.get(appId) !== mine) return undefined;
     const list = (res.data ?? []).map((e) => ({ ...e, id: `ca_${e.id}`, appId }));
     carrierAccountStore.set((prev) => [...list, ...prev.filter((e) => e.appId !== appId)]);
     return undefined;

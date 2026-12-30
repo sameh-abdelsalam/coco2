@@ -81,11 +81,11 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     setSaving(true);
     try {
       const p = await saveLandingPage(saved?.id, { title: title.trim(), slug, description, productId, body, style });
+      setPage(p); // saved: if the next step fails, trying again updates this page and never adds a second
       if (mode === 'preview') {
         const url = await renewPagePreview(p.id);
         if (tab) tab.location.href = url;
         else window.open(url, '_blank', 'noopener');
-        setPage(p);
         if (!saved) navigate(`/landing/${p.id}/edit`, { replace: true });
         return;
       }

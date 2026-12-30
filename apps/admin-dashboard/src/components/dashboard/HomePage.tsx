@@ -18,6 +18,7 @@ import { HomeHero } from './HomeHero';
 import { ReportsPanel } from './ReportsPanel';
 import { MoneyPanel } from './MoneyPanel';
 import { CarriersReport } from './CarriersReport';
+import { ReportEmpty } from './ReportEmpty';
 import { useReportPeriod } from './report-period';
 
 export type HomeSubTab = 'overview' | 'reports' | 'money' | 'tracking' | 'shipping';
@@ -64,9 +65,9 @@ function NewestOrders() {
   const navigate = useNavigate();
   // The six newest orders as the server has them now (newest first, live names and statuses), not
   // whatever the cache holds (third live review, F-5 and H-8).
-  const { rows } = useOrdersPage('limit=6', '');
+  const { rows, loading, failed } = useOrdersPage('limit=6', '');
   const orders = rows.map(toLiveOrder);
-  return <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />;
+  return <LiveOrdersFeed loading={loading} failed={failed} orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />;
 }
 
 /** Overview: what this member may see of the figures, the newest orders and the ads. */
@@ -76,6 +77,7 @@ function OverviewTab() {
       {can('reports.view') && <OverviewFigures />}
       {can('orders.view') && <NewestOrders />}
       {can('ads.manage') && <AdTrackingCard rows={3} />}
+      {!can('reports.view') && !can('orders.view') && !can('ads.manage') && <ReportEmpty text="اختر صفحة من القائمة الجانبية للبدء." />}
     </div>
   );
 }

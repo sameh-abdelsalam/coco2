@@ -38,7 +38,7 @@ export function PaymentsPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const { data, failed } = useList(platformApi.payments, tab, q, page);
+  const { data, failed, reload } = useList(platformApi.payments, tab, q, page);
   const acc = useRowAccordion<'details'>();
   const rows = data?.data ?? [];
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 30)));
@@ -64,6 +64,7 @@ export function PaymentsPage() {
                 colSpan={5}
                 loading={!data && !failed}
                 failed={failed}
+                onRetry={reload}
                 filtered={!!q || tab !== 'all'}
                 empty="لا توجد مدفوعات بعد."
                 noMatch="لا توجد مدفوعات مطابقة."

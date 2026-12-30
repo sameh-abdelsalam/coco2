@@ -152,7 +152,7 @@ function Body({ orders, closing, busyRef, onClose, onDone }: { orders: FullOrder
                     {n} من {orders.length}
                   </span>
                 </span>
-                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[var(--c-muted)]')}>{s.hint}</span>
+                <span className={cn('block mt-1 text-[11px]', !on && 'text-[var(--c-muted)]')}>{s.hint}</span>
               </button>
             );
           })}

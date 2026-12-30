@@ -29,6 +29,7 @@ var ConfirmationNeedsMerchant = map[string]bool{
 // ActionDone is the notification after each step succeeds, same as ACTION_DONE in rules.ts.
 var ActionDone = map[string]string{
 	"assign_carrier":    "تم إسناد الطلب",
+	"set_tracking":      "تم حفظ رقم التتبع",
 	"label_printed":     "سُجلت طباعة البوليصة",
 	"confirm":           "تم تأكيد الطلب",
 	"send_confirmation": "رسالة التأكيد في طريقها للإرسال عبر واتساب",

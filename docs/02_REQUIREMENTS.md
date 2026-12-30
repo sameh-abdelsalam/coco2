@@ -121,7 +121,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   since 2026-11-30). Customers and abandoned carts are read the same way (2026-11-29): their pages from the server (`useServerPage` in `hooks/use-server-page.ts`, shared with orders), customer lookups by phone (`useCustomerOfPhone`), the carts summary and insights from `/admin/carts/stats`, and the sidebar counters from `/admin/attention`; status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
-  (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
+  (`OrderCarrierPanel`; an order that left without a tracking number takes it there, 2026-12-30). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
   through the engine, skipped ones listed with the reason), bulk shipping (`BulkShipDialog`), export,
   delete. Under the customer: "رقم محظور" and "طلب مكرر" (another order from the same mobile within a
   day; worked out by the API in `internal/orders/flags.go`). "استيراد من ملف" imports orders from CSV (one line per product, lines

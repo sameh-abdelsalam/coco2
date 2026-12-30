@@ -39,10 +39,13 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
   );
 }
 
+/** Pounds to the piaster, without the tails a sum of decimals leaves. */
+const piasters = (n: number) => Math.round(n * 100) / 100;
+
 function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; closing: boolean; onClose: () => void; onDone: () => void }) {
-  const gross = items.reduce((s, c) => s + c.amount, 0);
-  const expectedFees = items.reduce((s, c) => s + c.fees, 0);
-  const [received, setReceived] = useState(String(Math.max(0, gross - expectedFees)));
+  const gross = piasters(items.reduce((s, c) => s + c.amount, 0));
+  const expectedFees = piasters(items.reduce((s, c) => s + c.fees, 0));
+  const [received, setReceived] = useState(String(Math.max(0, piasters(gross - expectedFees))));
   const [fees, setFees] = useState(String(expectedFees));
   const [ref, setRef] = useState('');
   const [gapIs, setGapIs] = useState<'fees' | 'claim'>('claim');
@@ -50,7 +53,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
   const [saving, setSaving] = useState(false);
   const r = Number(received) || 0;
   const f = Number(fees) || 0;
-  const gap = Math.round(gross - r - f);
+  const gap = piasters(gross - r - f);
 
   const save = async () => {
     if (saving) return;
@@ -58,7 +61,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
     if (e.received === 'المبلغ والرسوم أكبر من المحصَّل.') e.received = `المبلغ والرسوم أكبر من المحصَّل (${formatMoney(gross)}).`;
     setErrors(e);
     if (Object.keys(e).length) return;
-    const totalFees = gapIs === 'fees' ? f + Math.max(gap, 0) : f;
+    const totalFees = gapIs === 'fees' ? piasters(f + Math.max(gap, 0)) : f;
     setSaving(true);
     const error = await remitCollections(
       items.map((c) => c.id),

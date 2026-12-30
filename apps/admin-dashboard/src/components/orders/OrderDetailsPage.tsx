@@ -1,4 +1,4 @@
-import { canEdit } from '@/lib/permissions';
+import { canEdit, canStep } from '@/lib/permissions';
 import { openPage } from '@/lib/notify';
 import { Card } from '@/components/ui/card';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
@@ -42,6 +42,7 @@ function confirmationText(o: FullOrder): string {
   return `تأكد ${CONFIRMED_WITH[c?.channel ?? ''] ?? (o.confirmedBy === 'auto' ? 'تلقائيًا' : 'يدويًا')}`;
 }
 import { OrderShipmentsPanel } from './OrderShipmentsPanel';
+import { TrackingField } from './TrackingField';
 import { RefusalDisputeButton } from './RefusalDisputeButton';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
@@ -175,6 +176,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'رقم التتبع', value: order.trackingNumber, ltr: true },
             ]}
           />
+          {order.deliveryStatus === 'shipped' && canStep('ship') && <TrackingField order={order} />}
           {!isShipped(order) && (
             <OrderCarrierPanel
               order={order}

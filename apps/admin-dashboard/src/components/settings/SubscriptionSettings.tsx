@@ -288,8 +288,14 @@ const printInvoice = async (p: SubscriptionPayment) => {
 
 /** The store's own payments to CoCo: every attempt, its amount, way and result. */
 const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
-  const { data } = useLastSeen('subscription-payments', fetchSubscriptionPayments, { areas: ['subscription'], again });
+  const { data, error } = useLastSeen('subscription-payments', fetchSubscriptionPayments, { areas: ['subscription'], again });
   const rows = data?.data ?? [];
+  if (!data && error)
+    return (
+      <Card icon={History} title="سجل المدفوعات" description="كل دفعة للاشتراك: المبلغ وطريقة الدفع ونتيجتها.">
+        <p className="text-xs text-rose-700">تعذّر تحميل سجل المدفوعات. {error}</p>
+      </Card>
+    );
   if (!rows.length) return null;
   return (
     <Card icon={History} title="سجل المدفوعات" description="كل دفعة للاشتراك: المبلغ وطريقة الدفع ونتيجتها.">

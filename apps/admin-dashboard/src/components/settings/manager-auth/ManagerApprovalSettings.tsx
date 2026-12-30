@@ -1,21 +1,21 @@
 import { ShieldAlert, Smartphone } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { errorMessage } from '@/lib/api/client';
+import { remember, useLastSeen } from '@/lib/last-seen';
 import { currentUser } from '@/lib/api/session';
-import { loadManagerAuthStatus, type ManagerAuthStatus } from '@/lib/api/manager-auth-api';
+import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { LinkAppCard } from './LinkAppCard';
 import { AuditLogCard } from './AuditLogCard';
 
 // The status is loaded when the settings page opens (prefetchApprovalStatus), so this tab opens
 // with its content at once and its entrance plays like every other tab.
-let cached: ManagerAuthStatus | null = null;
+const KEY = 'approval-status';
 
 export async function prefetchApprovalStatus() {
   try {
-    cached = await loadManagerAuthStatus();
+    remember(KEY, await loadManagerAuthStatus());
   } catch {
     // the tab loads it again when opened
   }
@@ -41,25 +41,10 @@ function ProtectedActionsCard() {
  * since 2026-11-26. Works on the API only.
  */
 export function ManagerApprovalSettings() {
-  const [status, setStatus] = useState<ManagerAuthStatus | null>(cached);
   const [version, setVersion] = useState(0);
-  const [failed, setFailed] = useState('');
+  const { data: status, error: failed } = useLastSeen(KEY, loadManagerAuthStatus, { again: version });
+  const reload = () => setVersion((v) => v + 1);
   const isOwner = currentUser()?.role === 'owner';
-
-  const reload = useCallback(async () => {
-    try {
-      cached = await loadManagerAuthStatus();
-      setStatus(cached);
-      setFailed('');
-      setVersion((v) => v + 1);
-    } catch (e) {
-      setFailed(errorMessage(e));
-    }
-  }, []);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
 
   if (!status) {
     return (
@@ -67,7 +52,7 @@ export function ManagerApprovalSettings() {
         {failed ? (
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs text-rose-700">تعذّر تحميل حالة تطبيق المصادقة. {failed}</p>
-            <button type="button" onClick={() => void reload()} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
+            <button type="button" onClick={reload} className="motion-micro text-xs font-bold text-[var(--c-brand)] cursor-pointer">
               حاول مرة أخرى
             </button>
           </div>
@@ -98,7 +83,7 @@ export function ManagerApprovalSettings() {
   }
   return (
     <>
-      <LinkAppCard status={status} onChanged={() => void reload()} />
+      <LinkAppCard status={status} onChanged={reload} />
       <ProtectedActionsCard />
       <AuditLogCard refreshKey={version} />
     </>

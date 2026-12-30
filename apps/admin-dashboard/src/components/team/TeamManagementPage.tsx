@@ -205,31 +205,40 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
 
   // The page read the default period again (after a delete or a live change): show it only
   // while the default period is the one on screen; a chosen period is never yanked away.
+  // The period of the rows on screen, put back when another one cannot be read.
+  const shown = useRef<{ days: string; range?: DateRange }>({ days: DEFAULT_PERIOD });
   const daysRef = useRef(days);
   daysRef.current = days;
   useEffect(() => {
     if (daysRef.current !== DEFAULT_PERIOD) return;
     ticket.current++;
     setRows(initial);
+    shown.current = { days: DEFAULT_PERIOD };
     setLoading(false);
   }, [initial]);
 
   const [range, setRange] = useState<DateRange>();
+
   const choose = (next: string) => read(next, periodRange(next));
   const chooseRange = (r: DateRange) => {
     setRange(r);
-    if (r.from) read('custom', [dayText(r.from), dayText(r.to ?? r.from)]);
+    if (r.from) read('custom', [dayText(r.from), dayText(r.to ?? r.from)], r);
   };
-  const read = (next: string, [from, to]: [string, string]) => {
+  const read = (next: string, [from, to]: [string, string], picked?: DateRange) => {
     const mine = ++ticket.current;
     setDays(next);
     setLoading(true);
     loadPerformance(from, to)
       .then((r) => {
-        if (mine === ticket.current) setRows(r);
+        if (mine !== ticket.current) return;
+        setRows(r);
+        shown.current = { days: next, range: picked };
       })
       .catch((e) => {
-        if (mine === ticket.current) notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
+        if (mine !== ticket.current) return;
+        setDays(shown.current.days); // the numbers on screen are still that period's
+        setRange(shown.current.range);
+        notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
       })
       .finally(() => {
         if (mine === ticket.current) setLoading(false);

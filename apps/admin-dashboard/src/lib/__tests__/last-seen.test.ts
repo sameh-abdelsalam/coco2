@@ -45,3 +45,14 @@ it('reads again when maxAge passes while the screen stays open', async () => {
   expect(load).toHaveBeenCalledTimes(2);
   expect(result.current.data).toBe(2);
 });
+
+it("never leaves another key's answer on screen when the new key fails", async () => {
+  const load = vi.fn(async (key: string) => (key === 'k-bad' ? Promise.reject(new Error('x')) : key));
+  const { result, rerender } = renderHook(({ k }) => useLastSeen(k, () => load(k)), { initialProps: { k: 'k-good' } });
+  await act(async () => undefined);
+  expect(result.current.data).toBe('k-good');
+  rerender({ k: 'k-bad' });
+  await act(async () => undefined);
+  expect(result.current.data).toBeNull();
+  expect(result.current.error).not.toBe('');
+});

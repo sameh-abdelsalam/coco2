@@ -278,8 +278,10 @@ const ReturnsList: React.FC = () => {
           // done is said only after the server deleted them all.
           const chosen = cases.filter((c) => selection.selectedIds.has(c.id));
           void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => {
-            const error = results.find((r) => r);
-            if (error) return reportFailure(error);
+            const failed = results.filter((r) => r);
+            if (failed.length === chosen.length) return reportFailure(failed[0]!);
+            if (failed.length)
+              return void notify.warning(`تم حذف ${countWords(chosen.length - failed.length, 'case', true)}، ولم تُحذف ${failed.length}`, { description: failed[0] });
             notify.success(`تم حذف ${countWords(chosen.length, 'case', true)}`);
           });
           selection.clear();

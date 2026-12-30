@@ -43,7 +43,7 @@ export function WeeklyReportCard() {
         disabled={loading}
         className="motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[var(--c-brand)] px-4 py-2.5 text-sm font-bold text-[var(--c-on-brand)] hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-60"
       >
-        {loading ? <DotsSpinner className="text-white" /> : <Download className="w-4 h-4" />}
+        {loading ? <DotsSpinner /> : <Download className="w-4 h-4" />}
         تنزيل تقرير الأسبوع
       </button>
     </Card>
