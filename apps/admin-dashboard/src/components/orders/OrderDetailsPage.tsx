@@ -176,7 +176,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'رقم التتبع', value: order.trackingNumber, ltr: true },
             ]}
           />
-          {order.deliveryStatus === 'shipped' && canStep('ship') && <TrackingField order={order} />}
+          {order.deliveryStatus === 'shipped' && canStep('ship') && <TrackingField key={order.id} order={order} />}
           {!isShipped(order) && (
             <OrderCarrierPanel
               order={order}
