@@ -270,7 +270,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
   Blocking (2026-11-28, migration `0030`): the customer page blocks a number with a reason; numbers
-  with at least `autoBlockRefusals` refusals are blocked automatically (`customers.IsBlocked`, same
+  with at least `autoBlockRefusals` refusals are blocked automatically (SQL `customer_rating`, same
   rule in `isCustomerBlocked`); the store refuses their checkout; the customers list has a
   "محظورون" tab; the create-order page warns about a blocked number or an order from the same number
   in the last day (`PhoneWarnings`) but lets the merchant save.
@@ -447,7 +447,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `platform_settings`), design requests. API list: `docs/04` section 8. A stopped store (`tenants.status`
   suspended): its team cannot sign in or use the API, its shop is already hidden.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
-  (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
+  (and whether www opens too); the screen shows the DNS record to add (CNAME to `stores.cocoorders.com` for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,
   issuing, working, not yet). coco-worker checks the DNS every few minutes, gets a free Let's Encrypt
   certificate by itself (HTTP check answered by any API server from `acme_challenges`), keeps it in

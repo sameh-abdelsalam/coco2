@@ -20,6 +20,16 @@ func TestMigrationsUpDownUp(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.Open(t) // applies every migration
 
+	// No check or reference guards new rows only: a NOT VALID one is validated by a later migration.
+	var unchecked []string
+	if err := pool.QueryRow(ctx, `SELECT COALESCE(array_agg(conrelid::regclass || '.' || conname), '{}')
+		FROM pg_constraint WHERE NOT convalidated`).Scan(&unchecked); err != nil {
+		t.Fatalf("read constraints: %v", err)
+	}
+	if len(unchecked) > 0 {
+		t.Fatalf("constraints that skip old rows: %v", unchecked)
+	}
+
 	if err := db.MigrateDown(ctx, pool, migrations.FS); err != nil {
 		t.Fatalf("roll back: %v", err)
 	}

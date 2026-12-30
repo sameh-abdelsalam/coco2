@@ -161,8 +161,7 @@ compromise is a platform compromise; Cloudflare's proxy stands in front of the s
 
 Known limits, stated plainly: one server is a single point of failure; card data never touches
 the platform (EasyKash hosts payment); personal-data ledgers (`phone_outcomes`, `phone_blocks`)
-have no retention bound yet; several `NOT VALID` constraints are not yet validated against old
-rows (docs/03 section 1).
+have no retention bound yet.
 
 ## 10. Audit coverage (what is actually recorded)
 

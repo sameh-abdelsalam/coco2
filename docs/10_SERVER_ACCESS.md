@@ -1,6 +1,6 @@
 # 10. Server access and what runs there
 
-What is on the server and how to reach it, read on the server itself on 2026-12-25. When something breaks:
+What is on the server and how to reach it, read on the server itself on 2026-12-30. When something breaks:
 `12_TROUBLESHOOTING.md`.
 
 ## Where the access lives
@@ -27,7 +27,7 @@ need `sudo`.
 
 ## The server
 
-Contabo VPS, Ubuntu 26.04 LTS, 6 processors, 11 GB memory, 96 GB disk (15% used). Set up by `deploy/server-setup.sh`
+Contabo VPS, Ubuntu 26.04 LTS, 6 processors, 11 GB memory, 96 GB disk (8% used). Set up by `deploy/server-setup.sh`
 (safe to re-run: `ssh -F "D:/koko/.access/ssh_config" coco-vps 'sudo bash -s' < deploy/server-setup.sh`). Nothing is
 built on it: GitHub builds and uploads. Clock: Cairo.
 
@@ -58,8 +58,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 - On both hosts: `/api/` to the API (per-address limit in `coco-http.conf`: 100 requests a second, burst 200, the same on the server and in `deploy/server-setup.sh` since 2026-12-21; 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
-- `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
-  Google's OAuth branding for the backup app) are both the built page of the intro site `apps/landing-site`, whose files
+- `cocoorders.com`: root `/var/www/coco/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`) are both the built page of the intro site `apps/landing-site`, whose files
   are under `/store/_intro/`; `/store/` the platform store
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
 - `dashboard.cocoorders.com`: root `/var/www/coco/dashboard`, assets cached a year, `index.html`
