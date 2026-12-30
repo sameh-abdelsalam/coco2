@@ -2,7 +2,7 @@
 // add to cart, buy now, quick view, carousel, tabs, countdown, the cart count, the search box and the newsletter. Used by the themed home and the
 // landing pages, so every designed page behaves the same.
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { addToCart, useCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
 import { coco, CocoError } from './client';
@@ -19,7 +19,10 @@ interface Handlers {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Wires every data-coco-* element under root; deps re-run it when the HTML changes. */
-export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unknown, { onSelectProduct, onOpenCart, onNavigate }: Handlers) {
+export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unknown, handlers: Handlers) {
+  // The app makes these anew at every draw: read when used, so a redraw never resets the open tabs.
+  const latest = useRef(handlers);
+  latest.current = handlers;
   const { showToast } = useToast();
   const pieces = (useCart()?.items ?? []).reduce((sum, line) => sum + line.quantity, 0);
 
@@ -50,10 +53,10 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       if (!btn) return;
       e.preventDefault();
       const quick = btn.getAttribute('data-coco-quick-view');
-      if (quick) return onSelectProduct(quick);
+      if (quick) return latest.current.onSelectProduct(quick);
       const id = btn.getAttribute('data-coco-add-to-cart') || btn.getAttribute('data-coco-buy-now') || '';
       const variant = btn.getAttribute('data-coco-variant') || '';
-      if (!variant) return onSelectProduct(id);
+      if (!variant) return latest.current.onSelectProduct(id);
       // Same answers as the built-in cards' cart button (useQuickAdd): a refused or failed add is said.
       // A double tap adds once: the element is marked while its add is in flight.
       if (btn.dataset.cocoAdding) return;
@@ -62,7 +65,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         const problem = await addToCart(id, variant, 1);
         if (problem) showToast(problem, 'warning');
         // Also with a problem: the cart is where the customer lowers the quantity.
-        if (btn.hasAttribute('data-coco-buy-now')) onOpenCart();
+        if (btn.hasAttribute('data-coco-buy-now')) latest.current.onOpenCart();
         else if (!problem) showToast('تم إضافة المنتج للسلة بنجاح', 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
@@ -87,6 +90,7 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         if (e.key !== 'Enter' || !q) return;
         e.preventDefault();
         const path = '/search?q=' + encodeURIComponent(q);
+        const { onNavigate } = latest.current;
         if (onNavigate) onNavigate(path);
         else window.location.assign(appPath(path));
       });
@@ -188,5 +192,5 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
       el.removeEventListener('click', onClick);
       timers.forEach((t) => window.clearInterval(t));
     };
-  }, [root, deps, onSelectProduct, onOpenCart, onNavigate, showToast]);
+  }, [root, deps, showToast]);
 }

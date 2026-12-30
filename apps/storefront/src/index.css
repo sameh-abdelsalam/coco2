@@ -122,6 +122,15 @@
   font-weight: 500;
 }
 
+/* Safari on a phone zooms the page into any field under 16px. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .fluid-container {
   width: min(100% - 1.5rem, 1440px);
   margin-inline: auto;

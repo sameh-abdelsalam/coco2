@@ -1,4 +1,4 @@
-// A landing page (<store>/p/<slug>, owner 2026-12-08): the server renders its Liquid template with
+// A landing page (<store>/<slug>, owner 2026-12-08): the server renders its Liquid template with
 // the store's live data (GET /storefront/pages/{slug}); this page places that HTML, its CSS, the
 // platform actions and the order forms. The draft shows only through its secret preview link. An
 // expired preview link shows the published page with no banner.
@@ -98,7 +98,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
             setPage(null);
             setAttempt((a) => a + 1);
           }}
-          className="px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-bold text-sm cursor-pointer"
+          className="px-6 py-2.5 rounded-xl bg-[#d8f946] text-black font-bold text-sm cursor-pointer"
         >
           إعادة المحاولة
         </button>

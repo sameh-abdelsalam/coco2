@@ -163,10 +163,8 @@ func (s *Server) callEngineer(ctx context.Context, tid uuid.UUID, name string, a
 			t, e := pageErr(err)
 			return t, e, true
 		}
+		l = l.AsDraft()
 		in := themes.LandingInput{Slug: l.Slug, Title: l.Title, Description: l.Description, ProductID: l.ProductID, Body: l.Body, Style: l.Style}
-		if l.HasDraft {
-			in.Body, in.Style = l.DraftBody, l.DraftStyle
-		}
 		get := func(k string) (string, bool) {
 			switch k {
 			case "body":
@@ -213,11 +211,10 @@ func (s *Server) renderPage(ctx context.Context, tid uuid.UUID, args json.RawMes
 		if perr != nil {
 			return pageErr(perr)
 		}
-		body := l.Body
 		if l.HasDraft && !a.Live {
-			body, from = l.DraftBody, "draft"
+			l, from = l.AsDraft(), "draft"
 		}
-		html, err = s.renderer.RenderOwnPage(ctx, tid, l, body)
+		html, err = s.renderer.RenderOwnPage(ctx, tid, l, l.Body)
 	} else {
 		known := false
 		for _, p := range themes.StorePages {

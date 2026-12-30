@@ -84,7 +84,7 @@ export const Footer: React.FC = () => {
                 </li>
                 <li>
                   <a href="#best-sellers" onClick={goSection} className="hover:text-[#d8f946] transition-colors">
-                    الأكثر مبيعًا
+                    أحدث المنتجات
                   </a>
                 </li>
                 <li>

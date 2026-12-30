@@ -29,17 +29,6 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
 
   useEffect(() => setSearch(value), [value]);
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-        setSearch(value);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [value]);
-
   const typed = searchText(search.trim());
   const filtered = typed && typed !== searchText(value) ? options.filter((o) => searchText(o.name).includes(typed)) : options;
 
@@ -48,6 +37,14 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
     setSearch(name);
     setOpen(false);
     onSelect(name);
+  };
+
+  /** Leaving the field, by a tap or the keyboard: a name typed in full is chosen, anything else goes back to the saved one. */
+  const leave = () => {
+    const exact = typed ? options.find((o) => searchText(o.name) === typed) : undefined;
+    if (exact && exact.name !== value) return select(exact.name);
+    setOpen(false);
+    setSearch(value);
   };
 
   return (
@@ -64,6 +61,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
         aria-describedby={invalid ? `${id}-error` : undefined}
         value={search}
         onFocus={() => setOpen(true)}
+        onBlur={leave}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
@@ -90,13 +88,18 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
       />
       <ChevronDown
         className={`w-4 h-4 text-(--coco-muted) absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer transition-transform ${open ? 'rotate-180' : ''}`}
-        onClick={() => setOpen(!open)}
+        onMouseDown={(e) => e.preventDefault()} // the field keeps the focus, so it does not count as leaving
+        onClick={() => {
+          setOpen(!open);
+          if (!open) ref.current?.querySelector('input')?.focus();
+        }}
       />
 
       {open && (
         <div
           id={listId}
           role="listbox"
+          onMouseDown={(e) => e.preventDefault()}
           className="absolute z-50 top-full right-0 left-0 mt-1.5 max-h-64 overflow-y-auto bg-(--coco-surface) border border-(--coco-line-strong) rounded-(--coco-radius) shadow-2xl divide-y divide-(--coco-line-soft) text-sm"
         >
           {filtered.length > 0 ? (
@@ -107,7 +110,11 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
                 role="option"
                 aria-selected={value === o.name}
                 onMouseEnter={() => setActive(i)}
-                onClick={() => select(o.name)}
+                onClick={() => {
+                  select(o.name);
+                  const input = ref.current?.querySelector('input');
+                  requestAnimationFrame(() => input?.blur()); // the phone's keyboard goes down
+                }}
                 className={`p-3 cursor-pointer flex items-center justify-between hover:bg-(--coco-accent)/10 hover:text-(--coco-accent) transition-colors ${
                   value === o.name || active === i ? 'bg-(--coco-accent)/15 text-(--coco-accent) font-medium' : 'text-(--coco-text-2)'
                 }`}

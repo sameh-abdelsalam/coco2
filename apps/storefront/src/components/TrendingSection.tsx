@@ -44,7 +44,7 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
         {filteredCategories.length === 0 ? (
           <div className="py-12 text-center bg-[#171719] rounded-3xl border border-white/5 my-4 text-neutral-400">
             <p className="text-base font-semibold text-neutral-300">لا توجد أقسام متاحة حالياً</p>
-            <p className="text-xs text-neutral-500 mt-1">عند إضافة الفئات والأقسام من لوحة تحكم النظام ستظهر هنا تلقائياً</p>
+            <p className="text-xs text-neutral-500 mt-1">ستظهر الأقسام هنا فور إضافتها.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">

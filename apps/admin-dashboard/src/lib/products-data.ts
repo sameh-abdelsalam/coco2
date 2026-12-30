@@ -15,6 +15,8 @@ export interface ProductVariant {
   compareAtPrice?: number;
   /** Purchase cost, for profit reports. Never shown to customers. */
   costPrice?: number;
+  /** On an edit: the quantity was not touched, so the server keeps what is in stock now. */
+  keepStock?: boolean;
 }
 
 export interface ProductFeature {

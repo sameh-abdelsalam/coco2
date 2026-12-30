@@ -143,7 +143,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-[#d8f946] hover:bg-[#c2e438] text-black text-xs sm:text-sm font-extrabold transition-all duration-300 cursor-pointer shadow-lg active:scale-95 group/btn"
               >
                 <span>عرض كل {category.name}</span>
-                <ArrowLeft className="w-4 h-4 rtl:rotate-180 group-hover/btn:-translate-x-1 transition-transform" />
+                <ArrowLeft className="w-4 h-4 group-hover/btn:-translate-x-1 transition-transform" />
               </button>
             </div>
           </section>

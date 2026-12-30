@@ -48,7 +48,7 @@ export const Newsletter: React.FC = () => {
           {/* Subscribe Action or Form */}
           <div className="mt-5 sm:mt-7">
             {subscribed ? (
-              <div className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#d8f946]/20 border border-[#d8f946]/40 text-white text-xs sm:text-sm font-medium">
+              <div className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#d8f946]/20 border border-[#d8f946]/40 text-white text-xs sm:text-sm font-medium">
                 <Check className="w-4 h-4 text-[#d8f946]" />
                 <span>تم اشتراكك بنجاح، وسيصلك كل جديد في المتجر.</span>
               </div>
@@ -64,14 +64,14 @@ export const Newsletter: React.FC = () => {
                     placeholder="اكتب بريدك الإلكتروني"
                     aria-label="البريد الإلكتروني"
                     autoComplete="email"
-                    className="w-full pr-11 pl-4 py-3 rounded-full bg-[#1b1b1d] border border-white/20 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] text-right"
+                    className="w-full pr-11 pl-4 py-3 rounded-xl bg-[#1b1b1d] border border-white/20 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] text-right"
                     autoFocus
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-7 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] transition-all cursor-pointer whitespace-nowrap"
+                  className="px-7 py-3 rounded-xl bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] transition-all cursor-pointer whitespace-nowrap"
                 >
                   {busy ? 'جاري الاشتراك...' : 'تأكيد الاشتراك'}
                 </button>
@@ -81,7 +81,7 @@ export const Newsletter: React.FC = () => {
                 type="button"
                 id="newsletter-subscribe-btn"
                 onClick={() => setShowInput(true)}
-                className="px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:shadow-[0_6px_28px_rgba(216,249,70,0.4)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
+                className="px-7 sm:px-8 py-3 rounded-xl bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:shadow-[0_6px_28px_rgba(216,249,70,0.4)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
               >
                 اشترك في نشرة المتجر
               </button>

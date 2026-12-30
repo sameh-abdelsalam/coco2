@@ -7,10 +7,10 @@ import (
 
 func samplePage() Page {
 	return Page{
-		Store: Store{Name: "متجر النور", Slug: "noor", URL: "https://cocoorders.com/store/noor"},
+		Store: Store{Name: "متجر النور", Slug: "noor", URL: "https://cocoorders.com/store/noor", WhatsApp: "+20 10 1234 5678"},
 		Products: []Product{
 			{ID: "p1", Name: `قميص <b>كتان</b>`, Category: "رجالي", Image: "https://cdn/x.jpg", HasVariants: true,
-				Variants: []Variant{{ID: "v1", Name: "M", Price: 450, CompareAt: 600, Availability: "in_stock"}, {ID: "v2", Name: "L", Price: 450, Availability: "sold_out"}}},
+				Variants: []Variant{{ID: "v1", Name: "M", Price: 450, CompareAt: 600, Availability: "in_stock"}, {ID: "v2", Name: "L", Price: 300, Availability: "sold_out"}}},
 			{ID: "p2", Name: "ساعة", Category: "اكسسوارات", Variants: []Variant{{ID: "v3", Name: "أساسي", Price: 1450, Availability: "low_stock"}}},
 		},
 		Categories: []Category{{ID: "c1", Slug: "men", Name: "رجالي", Products: 1}},
@@ -20,7 +20,8 @@ func samplePage() Page {
 }
 
 // The contract's identifiers and aliases reach templates, every store text arrives escaped, money
-// is formatted, and exact stock never leaves (only the display estimate).
+// is formatted, a sold out choice's lower price is never the product's price, and exact stock never
+// leaves (only the display estimate).
 func TestBindingsAndRender(t *testing.T) {
 	b := Bindings(samplePage())
 	tpl := `{% for product in products %}[{{ product.name }}|{{ product.title }}|{{ product.sale_price | money }}|{{ product.price | money }}|{{ product.discount_percent }}|{{ product.quantity }}|{{ product.variations.size }}]{% endfor %}{{ theme_data.title }}{{ categories.first.products_count }}{{ slides.first.alt }}{{ shop.name }}`

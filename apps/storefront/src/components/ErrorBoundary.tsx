@@ -48,7 +48,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReload}
-              className="mt-4 px-6 py-3 rounded-full bg-[#d8f946] text-black font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#c2e438] transition-colors cursor-pointer w-full"
+              className="mt-4 px-6 py-3 rounded-xl bg-[#d8f946] text-black font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#c2e438] transition-colors cursor-pointer w-full"
             >
               <RefreshCw className="w-4 h-4" />
               <span>إعادة تحميل الصفحة</span>

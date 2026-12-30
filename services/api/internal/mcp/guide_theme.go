@@ -68,7 +68,7 @@ func themeGuide(w func(string, ...any)) {
 	w("")
 	w("- `offers`: the discount codes the merchant chose to show, with `label`, `code`, `min_subtotal`, `ends_at`. An offers bar, a code under the price, a countdown to `ends_at`. Never write a code of your own.")
 	w("- `related` on the product page: other products of its category for a \"you may also like\" row.")
-	w("- `store.shipping_policy`, `store.return_policy`, `store.email`, `store.address`, `store.social.<platform>`, `store.whatsapp`: policies on the product page and the footer, contact links.")
+	w("- `store.shipping_policy`, `store.return_policy`, `store.email`, `store.address`, `store.social.<platform>`, `store.whatsapp_url` (the ready chat link; `store.whatsapp` is only the number to show): policies on the product page and the footer, contact links.")
 	w("- `shipping` (governorates and prices, free shipping from, cash on delivery fee) and `payments`: a delivery table or a trust bar.")
 	w("- `data-coco-newsletter`: the newsletter sign-up; subscribers reach the merchant under Customers > النشرة البريدية.")
 	w("- `data-coco-cart-count` inside the cart link: the platform writes how many pieces are in the cart and keeps it current.")

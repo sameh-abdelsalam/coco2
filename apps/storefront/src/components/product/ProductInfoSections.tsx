@@ -63,16 +63,10 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
 
   return (
     <div className="relative w-full mt-4 sm:mt-6">
-      <SectionBackgroundTitle title="التفاصيل" subtitle="تفاصيل وضمانات المنتج" />
+      <SectionBackgroundTitle title="التفاصيل" subtitle="تفاصيل المنتج" />
 
       <div className="relative z-10 w-full space-y-3 px-3 sm:px-5">
-        <InfoAccordion
-          icon={<Sparkles className="w-4 h-4" />}
-          title="تفاصيل المنتج ومواصفات القطعة"
-          hint="الخامات، القصات، والوصف الدقيق"
-          open={!!open.details}
-          onToggle={() => toggle('details')}
-        >
+        <InfoAccordion icon={<Sparkles className="w-4 h-4" />} title="تفاصيل المنتج" hint="الوصف والمواصفات" open={!!open.details} onToggle={() => toggle('details')}>
           <TextBody text={details} />
         </InfoAccordion>
 
@@ -116,7 +110,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-white">لماذا تختار هذا المنتج؟</h3>
-                  <span className="text-[11px] text-neutral-400">مميزات ومواصفات تصنيع فريدة</span>
+                  <span className="text-[11px] text-neutral-400">مميزات المنتج</span>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

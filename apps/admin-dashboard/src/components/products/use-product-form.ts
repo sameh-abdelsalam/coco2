@@ -13,6 +13,7 @@ import {
   type FaqDraft,
   type FeatureDraft,
   type MainVariantDraft,
+  type PriceDraft,
   type ProductFormValues,
   type ReasonDraft,
   type SubVariantDraft,
@@ -39,11 +40,12 @@ export function useProductForm(editId?: string) {
 
   const [hasVariants, setHasVariants] = useState(existingHasVariants);
   const [mains, setMains] = useState<MainVariantDraft[]>(() => (existing && existingHasVariants ? mainsFromProduct(existing) : [newMain()]));
-  const [single, setSingle] = useState({
+  const [single, setSingle] = useState<PriceDraft>({
     price: !existingHasVariants && first ? String(first.price) : '',
     compareAt: !existingHasVariants ? (first?.compareAtPrice?.toString() ?? '') : '',
     cost: !existingHasVariants ? (first?.costPrice?.toString() ?? '') : '',
     stock: !existingHasVariants && first ? String(first.stock) : '',
+    saved: !existingHasVariants && first ? { id: first.id, stock: String(first.stock) } : undefined,
   });
 
   const [subtitle, setSubtitle] = useState(sp?.subtitle ?? '');

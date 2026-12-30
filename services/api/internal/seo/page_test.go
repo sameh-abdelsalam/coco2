@@ -59,7 +59,7 @@ func head(t *testing.T, path string) string {
 func TestPageHeads(t *testing.T) {
 	cases := map[string][]string{
 		"/":                 {"<title>هالة</title>", `content="متجر هالة"`, `href="https://hala.cocoorders.com/"`, `content="https://hala.cocoorders.com/img/logo.png"`, `"@type":"Store"`},
-		"/product/p1":       {"وصف الفستان", `content="product"`, `"lowPrice":250`, `"highPrice":300`, `InStock`, `href="https://hala.cocoorders.com/product/p1"`},
+		"/product/p1":       {"وصف الفستان", `content="product"`, `"@type":"Offer"`, `"price":250`, `InStock`, `href="https://hala.cocoorders.com/product/p1"`},
 		"/category/dresses": {"<title>فساتين | هالة</title>", "فساتين من هالة."},
 		"/offer":            {"<title>عرض الصيف | هالة</title>", `content="خصم كبير"`, `"@type":"Product"`},
 		"/missing-page":     {"<title>هالة</title>"},

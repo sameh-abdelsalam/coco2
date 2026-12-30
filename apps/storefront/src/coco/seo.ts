@@ -55,8 +55,10 @@ const absolute = (src?: string) => (src ? new URL(src, window.location.origin).h
 const canonicalHere = () => window.location.origin + window.location.pathname;
 
 function productLd(p: ApiProduct, url: string, store: string) {
-  const prices = p.variants.map((v) => v.price).filter((n) => n > 0);
-  const inStock = p.available && p.variants.some((v) => v.availability !== 'sold_out');
+  // The price shown is one that can be paid: a sold out variant counts only when all are sold out.
+  const open = p.variants.filter((v) => v.price > 0 && v.availability !== 'sold_out');
+  const prices = (open.length ? open : p.variants).map((v) => v.price).filter((n) => n > 0);
+  const inStock = p.available && open.length > 0;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',

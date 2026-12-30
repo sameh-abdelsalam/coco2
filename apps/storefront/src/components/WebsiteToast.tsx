@@ -47,7 +47,7 @@ export const WebsiteToast: React.FC = () => {
           background: '#090d16',
           color: '#ffffff',
           border: '1.5px solid #d8f946',
-          borderRadius: '9999px',
+          borderRadius: 7,
           boxShadow: '0 12px 35px rgba(0, 0, 0, 0.85)',
           fontSize: '0.88rem',
           fontWeight: 800,

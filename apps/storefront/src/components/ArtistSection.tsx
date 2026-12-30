@@ -21,7 +21,7 @@ export const ArtistSection: React.FC = () => {
           </span>
         )}
         <div className="space-y-3">
-          <span className="inline-block px-3 py-1 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-xs">من نحن</span>
+          <span className="inline-block px-3 py-1 rounded-xl bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-xs">من نحن</span>
           <h2 className="text-2xl sm:text-3xl text-white">{store.name}</h2>
           <p className="text-neutral-300 text-sm sm:text-base leading-relaxed whitespace-pre-line">{bio}</p>
         </div>

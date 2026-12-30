@@ -3,6 +3,8 @@ package themes
 import (
 	"html"
 	"math"
+
+	"coco/services/api/internal/platform/egypt"
 )
 
 // The store's data turned into the contract's identifiers (spec.go), every text escaped.
@@ -63,16 +65,19 @@ func quantity(av string) int {
 
 func productMap(p Product, storeURL string) map[string]any {
 	price, compare := 0.0, 0.0
-	available := false
+	available, priced := false, false
 	av := "sold_out"
+	for _, v := range p.Variants {
+		available = available || v.Availability != "sold_out"
+	}
 	variants := []any{}
 	props := []any{}
-	for i, v := range p.Variants {
-		if i == 0 || v.Price < price {
-			price, compare = v.Price, v.CompareAt
+	for _, v := range p.Variants {
+		// The cheapest price a customer can actually pay, as the built-in design shows it.
+		if (!available || v.Availability != "sold_out") && (!priced || v.Price < price) {
+			price, compare, priced = v.Price, v.CompareAt, true
 		}
 		if v.Availability != "sold_out" {
-			available = true
 			if av == "sold_out" || v.Availability == "in_stock" {
 				av = v.Availability
 			}
@@ -156,6 +161,10 @@ func Bindings(p Page) map[string]any {
 	store := map[string]any{"name": esc(p.Store.Name), "slug": esc(p.Store.Slug), "url": esc(p.Store.URL), "logo": esc(p.Store.Logo), "bio": esc(p.Store.Bio),
 		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
 		"email": esc(p.Store.Email), "address": esc(p.Store.Address), "shipping_policy": esc(p.Store.ShippingPolicy), "return_policy": esc(p.Store.ReturnPolicy), "social": social}
+	store["whatsapp_url"] = ""
+	if egypt.IsMobile(egypt.SignInPhone(p.Store.WhatsApp)) { // in any form the merchant saved it
+		store["whatsapp_url"] = "https://wa.me/" + egypt.Intl(p.Store.WhatsApp)
+	}
 	base := esc(p.Store.URL)
 	return map[string]any{
 		"store": store, "shop": store, "products": products, "categories": categories, "slides": slides, "hero_slides": slides,

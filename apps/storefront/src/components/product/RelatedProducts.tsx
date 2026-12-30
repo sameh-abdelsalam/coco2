@@ -30,10 +30,10 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
       if (firstCard) {
         const gap = window.innerWidth >= 640 ? 16 : 12;
         // Start at the middle copy, so scrolling in either direction can loop seamlessly.
-        container.scrollLeft = -((firstCard.offsetWidth + gap) * products.length);
+        container.scrollTo({ left: -((firstCard.offsetWidth + gap) * products.length), behavior: 'instant' });
       }
     } else {
-      container.scrollLeft = 0;
+      container.scrollTo({ left: 0, behavior: 'instant' });
     }
   }, [products, looping]);
 
@@ -45,10 +45,11 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
     const step = firstCard ? firstCard.offsetWidth + gap : container.clientWidth;
 
     if (looping) {
+      // Instant: under scroll-smooth a plain jump would be animated, then dropped by the step below.
       const setWidth = step * products.length;
       const current = Math.abs(container.scrollLeft);
-      if (current >= setWidth * 2 - step) container.scrollLeft = -(current - setWidth);
-      else if (current <= step) container.scrollLeft = -(current + setWidth);
+      if (current >= setWidth * 2 - step) container.scrollTo({ left: -(current - setWidth), behavior: 'instant' });
+      else if (current <= step) container.scrollTo({ left: -(current + setWidth), behavior: 'instant' });
     }
     container.scrollBy({ left: direction === 'next' ? -step : step, behavior: 'smooth' });
   };

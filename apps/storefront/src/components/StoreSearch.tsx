@@ -26,7 +26,7 @@ export const StoreSearch: React.FC<{ onDone?: () => void; className?: string }> 
         onChange={(e) => setQ(e.target.value)}
         placeholder="ابحث عن منتج"
         aria-label="ابحث عن منتج"
-        className="w-full h-10 pr-10 pl-4 rounded-full bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]/60"
+        className="w-full h-10 pr-10 pl-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]/60"
       />
     </form>
   );

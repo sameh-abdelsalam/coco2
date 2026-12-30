@@ -74,21 +74,58 @@ func TestLandingPages(t *testing.T) {
 	if p, err := svc.Landing(ctx, tid, "watch", ""); err != nil || !strings.Contains(p.HTML, "V1") || p.Style != "h1{color:red}" {
 		t.Fatalf("published: %+v %v", p, err)
 	}
-	in.Body = `<h1>V2</h1>`
-	if _, err := designs.SavePage(ctx, tid, l.ID, in); err != nil {
+	in.Body, in.Slug, in.Title = `<h1>{{ page.title }} V2</h1>`, "watch-2", "ساعة جديدة"
+	if l, err = designs.SavePage(ctx, tid, l.ID, in); err != nil {
 		t.Fatal(err)
 	}
-	if p, _ := svc.Landing(ctx, tid, "watch", ""); !strings.Contains(p.HTML, "V1") {
-		t.Fatal("customers see the new draft")
+	// Nothing of the draft reaches customers, its address and title included.
+	if p, _ := svc.Landing(ctx, tid, "watch", ""); !strings.Contains(p.HTML, "V1") || p.Title != "ساعة" {
+		t.Fatalf("customers see the new draft: %+v", p)
+	}
+	if _, err := svc.Landing(ctx, tid, "watch-2", ""); !errors.Is(err, ErrNoPage) {
+		t.Fatalf("the draft's address is live before publishing: %v", err)
+	}
+	link = designs.PagePreviewLink(ctx, tid, "cocoorders.com", l)
+	token = link[strings.Index(link, "page_preview=")+len("page_preview="):]
+	if p, err := svc.Landing(ctx, tid, "watch", token); err != nil || p.Slug != "watch-2" || !strings.Contains(p.HTML, "ساعة جديدة V2") {
+		t.Fatalf("preview of the new details: %+v %v", p, err)
 	}
 	if err := designs.PublishPage(ctx, tid, l.ID); err != nil {
 		t.Fatal(err)
 	}
+	if p, err := svc.Landing(ctx, tid, "watch-2", ""); err != nil || p.Title != "ساعة جديدة" {
+		t.Fatalf("published details: %+v %v", p, err)
+	}
+	if _, err := svc.Landing(ctx, tid, "watch", ""); !errors.Is(err, ErrNoPage) {
+		t.Fatalf("the old address still opens: %v", err)
+	}
 	if err := designs.RollbackPage(ctx, tid, l.ID); err != nil {
 		t.Fatal(err)
 	}
-	if p, _ := svc.Landing(ctx, tid, "watch", ""); !strings.Contains(p.HTML, "V1") {
+	if p, _ := svc.Landing(ctx, tid, "watch", ""); !strings.Contains(p.HTML, "V1") || p.Title != "ساعة" {
 		t.Fatalf("rollback: %+v", p)
+	}
+	// An address another page took stays refused, at the save and at the publish.
+	in.Slug = "bag"
+	bag, err := designs.SavePage(ctx, tid, "", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := designs.SavePage(ctx, tid, l.ID, in); !errors.Is(err, themes.ErrSlugTaken) {
+		t.Fatalf("a live page took another page's address: %v", err)
+	}
+	in.Slug = "shoe"
+	if _, err := designs.SavePage(ctx, tid, l.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := designs.SavePage(ctx, tid, bag.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	if err := designs.PublishPage(ctx, tid, l.ID); !errors.Is(err, themes.ErrSlugTaken) {
+		t.Fatalf("published on a taken address: %v", err)
+	}
+	if err := designs.DiscardPageDraft(ctx, tid, l.ID); err != nil {
+		t.Fatal(err)
 	}
 	if err := designs.SetPagePublished(ctx, tid, l.ID, false); err != nil {
 		t.Fatal(err)

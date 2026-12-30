@@ -69,7 +69,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
                   className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-[#d8f946] text-xs font-bold border border-white/10">
+                <span className="absolute top-3 right-3 px-3 py-1 rounded-xl bg-black/60 backdrop-blur-md text-[#d8f946] text-xs font-bold border border-white/10">
                   {cat.itemsCount}
                 </span>
               </div>

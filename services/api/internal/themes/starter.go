@@ -40,7 +40,7 @@ var Starter = Design{
     <ul class="footer__links">
       <li><a href="{{ links.products }}">كل المنتجات</a></li>
       <li><a href="{{ links.track_order }}">تتبع طلبك</a></li>
-      {% if store.whatsapp != "" %}<li><a href="https://wa.me/{{ store.whatsapp }}" target="_blank">تواصل عبر واتساب</a></li>{% endif %}
+      {% if store.whatsapp_url != "" %}<li><a href="{{ store.whatsapp_url }}" target="_blank">تواصل عبر واتساب</a></li>{% endif %}
       {% if store.social.instagram %}<li><a href="{{ store.social.instagram }}" target="_blank">انستجرام</a></li>{% endif %}
       {% if store.social.facebook %}<li><a href="{{ store.social.facebook }}" target="_blank">فيسبوك</a></li>{% endif %}
       {% if store.social.tiktok %}<li><a href="{{ store.social.tiktok }}" target="_blank">تيك توك</a></li>{% endif %}
@@ -101,7 +101,7 @@ var Starter = Design{
     <p class="price price--lg">{{ product.sale_price | money }}{% if product.on_sale %} <s>{{ product.price | money }}</s> <span class="badge badge--inline">-{{ product.discount_percent }}%</span>{% endif %}</p>
     {% if product.availability == "low_stock" %}<p class="warn">كمية قليلة متبقية</p>{% endif %}
     <div data-coco-order-form="{{ product.id }}"></div>
-    <details class="more" open><summary>الوصف</summary><div>{{ product.description }}</div></details>
+    <details class="more" open><summary>الوصف</summary><div class="policy">{{ product.description }}</div></details>
     <details class="more"><summary>الشحن والدفع</summary><div><ul>{% for p in payments %}<li>{{ p.name }}</li>{% endfor %}</ul>{% if shipping.free_from %}<p>شحن مجاني للطلبات من {{ shipping.free_from | money }}</p>{% endif %}{% if store.shipping_policy != "" %}<p class="policy">{{ store.shipping_policy }}</p>{% endif %}</div></details>
     {% if store.return_policy != "" %}<details class="more"><summary>الاسترجاع</summary><p class="policy">{{ store.return_policy }}</p></details>{% endif %}
   </div>

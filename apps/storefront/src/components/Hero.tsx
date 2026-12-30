@@ -35,7 +35,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
           {/* Content Column: Text, Badge, Description, CTAs */}
           <div className="lg:col-span-5 xl:col-span-5 z-20 relative pointer-events-auto flex flex-col justify-center items-center text-center lg:items-start lg:text-right">
             {/* Top Eyebrow Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-[13px] sm:text-xs font-semibold mb-3.5 shadow-xs">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-[13px] sm:text-xs font-semibold mb-3.5 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-[#d8f946]" />
               <span>{store.announcement || 'تسوّق أونلاين'}</span>
             </div>
@@ -57,7 +57,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
                 type="button"
                 id="hero-get-started-btn"
                 onClick={onGetStarted}
-                className="px-7 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-extrabold text-[13px] sm:text-[14px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
+                className="px-7 py-3 rounded-xl bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-extrabold text-[13px] sm:text-[14px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
               >
                 تسوّق الآن
               </button>
@@ -67,7 +67,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
                 type="button"
                 id="hero-learn-more-btn"
                 onClick={onLearnMore}
-                className="px-5 py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/15 hover:border-white/30 text-white hover:text-[#d8f946] text-[13px] sm:text-[14px] font-bold inline-flex items-center gap-2 group transition-all cursor-pointer"
+                className="px-5 py-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 hover:border-white/30 text-white hover:text-[#d8f946] text-[13px] sm:text-[14px] font-bold inline-flex items-center gap-2 group transition-all cursor-pointer"
               >
                 <span>اكتشف الفئات</span>
                 <ArrowRight className="w-4 h-4 text-white group-hover:text-[#d8f946] group-hover:-translate-x-1 transition-all rtl:rotate-180" />
