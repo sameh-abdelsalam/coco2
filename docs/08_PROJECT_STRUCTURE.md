@@ -70,9 +70,10 @@ src/
 | `carrier-billing.ts` | How a store pays a shipping company: the modes and their wording |
 | `coco-pay.ts` | CoCo Pay, the one optional payment gateway (Vodafone Cash and InstaPay through it) |
 | `customer-tier.ts` | Labels of the customer's delivery rating and tier (the rules are on the server) |
+| `follow-saved.ts` | An open settings page follows what was saved elsewhere, field by field, and keeps its own edits |
 | `fonts-ready.ts` | Waits for the first screen's font weights before the app draws |
 | `last-seen.ts` | The last answer of every screen's read, shown at once on navigation |
-| `meta-prices.ts` | Meta's WhatsApp prices for Egypt, in US dollars as Meta lists them |
+| `meta-prices.ts` | Meta's WhatsApp prices for Egypt, in dollars and pounds, read from the API |
 | `payment-prepay.ts` | A transfer method's advance-payment rules |
 | `section-save.ts` | `useSectionSaves`: one save per settings container, only its own fields |
 | `shipping-coverage.ts` | One shipping method per governorate |
@@ -155,6 +156,7 @@ components/orders/
   OrderMoneyPanel.tsx        Payment accordion: money fields and the transfer note
   order-status-notes.ts      The full explanation of every delivery status (deliveryStatusNote)
   OrderCarrierPanel.tsx, order-carriers.ts   Assigning a company or courier (assignCarrier)
+  TrackingField.tsx          Adding or correcting the tracking number after shipping
   shipping-papers.ts         Prints waybills and the courier sheet and logs each print
   OrderSourceIcon.tsx        Brand icon of the order source
   OrderPeriodPanel.tsx       Period presets plus the floating calendar inside the filters card

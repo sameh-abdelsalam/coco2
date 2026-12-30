@@ -1,7 +1,7 @@
 # 04. API routes and live events
 
 > The routes `services/api` serves (checked against `cmd/api/main.go` and every `Routes` function on
-> 2026-12-14; `tools/docs-check.mjs` fails when a route literal is not named here). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
+> 2026-12-30; `tools/docs-check.mjs` fails when a route literal is not named here). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
 > in the same change as the code.
 
 ---
