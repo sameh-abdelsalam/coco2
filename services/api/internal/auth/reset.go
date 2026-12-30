@@ -84,11 +84,14 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	if err := h.sendCode(ctx, purposeReset, phone, u.Email, code); err != nil {
-		slog.Warn("password reset whatsapp failed", "error", err)
-		_ = h.signups.Delete(ctx, resetKey(phone))
-		// The same answer as a number with no account, so a failed send never tells which numbers exist.
-	}
+	// Sent after the answer: waiting for it, or saying it failed, would tell which numbers have an account.
+	go func() {
+		send, done := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer done()
+		if err := h.sendCode(send, purposeReset, phone, u.Email, code); err != nil {
+			slog.Warn("password reset code not sent", "error", err)
+		}
+	}()
 	httpx.JSON(w, http.StatusOK, ok)
 }
 

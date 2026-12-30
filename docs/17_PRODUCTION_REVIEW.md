@@ -144,6 +144,8 @@ Stage 2, doors and secrets (`auth`, `managerauth`, `team`, `platformadmin`, `sto
 | High | An owner's open session could set the owner's own password from the team route, without the current one | The route is for members only; the owner uses the account settings (current password or a code). `TestRemovedMemberCannotBeRevived` |
 | Medium | A moment without the database signed the merchant out of the profile page, and the platform admin out of the panel | `500`, the session stays. `TestLoginBrokenLookup` |
 | Medium | A password reset during such a moment said a code was on its way | `500`. `TestSignupStartRefusesBrokenLookup` |
+| Medium | The time a password reset took to answer told which numbers have an account | The code is sent after the answer. `TestPasswordReset` |
+| Medium | After such a moment the platform panel's live updates stopped until a reload | It connects again by itself (`use-list.ts`) |
 | Low | A password over 72 characters was refused with «8 أحرف على الأقل»; the code email had other corners and weight | One message with both limits; 7px and Medium |
 
 `managerauth`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`: nothing wrong found. `mcp`: one, fixed with the store's pages in stage 3 (saving a published page changes its address and title at once, before publishing).
