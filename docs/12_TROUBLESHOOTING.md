@@ -8,7 +8,11 @@
 
 - The monitor (`coco-monitor.sh`, every 5 minutes) emails `ALERT_EMAIL` when the API, worker, CoCo
   Done, PostgreSQL, Redis or the public site is down, when the disk fills, or when the backup or the
-  restore test is too old. A service counts as down only if it still fails 30 seconds later.
+  restore test is too old. A service, or the site from outside, counts as down only if it still fails
+  30 seconds later; why the outside look failed is in `journalctl -u coco-monitor`.
+- Restarts: `journalctl --list-boots`. At 04:15 it is ours, after a security update that needs it
+  (`/etc/apt/apt.conf.d/52coco-reboot`). 2026-12-29 20:14 was the host's (Contabo security update, their
+  email): cut off without a shutdown, back in 42 seconds, every service up by itself, no data lost.
 - Health: `curl -s http://127.0.0.1:8080/healthz` on the server answers `{"status":"ok"}`, or
   `503 db_down` / `503 redis_down` naming what is missing.
 - Services: `systemctl status coco-api coco-api-b coco-worker coco-worker-b coco-done postgresql@18-main redis-server nginx`.

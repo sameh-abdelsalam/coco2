@@ -11,7 +11,8 @@ age() { local v; v=$(tail -1 "$1" 2>/dev/null); case "$v" in (*[!0-9]*|"") echo 
 
 problems=()
 # A service counts as down only if it still fails 30 s later, so a deploy restart (a few seconds)
-# never sends a false alarm (2026-11-30).
+# never sends a false alarm (2026-11-30). The site from outside too: one cut on the way to Cloudflare
+# mailed "the site is down" (2026-12-30); why it failed is in the journal (curl -S).
 up() { "$@" || { sleep 30; "$@"; }; }
 up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("الـ API لا يستجيب (coco-api)")
 ! systemctl -q is-enabled coco-api-b 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8081/healthz || problems+=("النسخة الثانية من الـ API لا تستجيب (coco-api-b)")
@@ -21,7 +22,7 @@ up systemctl is-active --quiet coco-worker || problems+=("خدمة المهام 
 ! systemctl -q is-enabled coco-done 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (coco-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
 systemctl is-active --quiet redis-server || problems+=("Redis متوقف")
-curl -fs -m 15 -o /dev/null https://cocoorders.com/ || problems+=("الموقع لا يفتح من الخارج (cocoorders.com)")
+up curl -fsS -m 15 -o /dev/null https://cocoorders.com/ || problems+=("الموقع لا يفتح من الخارج (cocoorders.com)")
 # Load and capacity (PLAN_realtime C10, 2026-12-10): each warns before the server stops answering.
 memfree=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int(a*100/t)}' /proc/meminfo)
 [ "$memfree" -ge 10 ] || problems+=("الذاكرة المتاحة $memfree% فقط")
