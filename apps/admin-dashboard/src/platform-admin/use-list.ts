@@ -4,6 +4,8 @@ import { BASE, type Page } from './api';
 
 const changed = createSignal();
 let source: EventSource | null = null;
+let opened = false;
+let again: ReturnType<typeof setTimeout> | undefined;
 let gather: ReturnType<typeof setTimeout> | undefined;
 /** Grows with every gathered change of the platform, and when the stream comes back after a gap. */
 let version = 0;
@@ -11,6 +13,22 @@ const bump = () => {
   version++;
   changed.emit();
 };
+
+function connect() {
+  const s = (source = new EventSource(`${BASE}/events`, { withCredentials: true }));
+  // Back after a gap: what changed meanwhile is not known, so every kept answer counts as old.
+  s.onopen = () => (opened ? bump() : (opened = true));
+  s.onmessage = () => {
+    gather ??= setTimeout(() => {
+      gather = undefined;
+      bump();
+    }, 800);
+  };
+  // The browser gives up for good on any answer that is not a stream (a server restarting).
+  s.onerror = () => {
+    if (s === source && s.readyState === EventSource.CLOSED) again = setTimeout(connect, 15_000);
+  };
+}
 
 /**
  * A number that grows when the platform changes (a new store, a payment, a status change, a design
@@ -20,18 +38,7 @@ const bump = () => {
 export function usePlatformLive(): number {
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (!source) {
-      source = new EventSource(`${BASE}/events`, { withCredentials: true });
-      let opened = false;
-      // Back after a gap: what changed meanwhile is not known, so every kept answer counts as old.
-      source.onopen = () => (opened ? bump() : (opened = true));
-      source.onmessage = () => {
-        gather ??= setTimeout(() => {
-          gather = undefined;
-          bump();
-        }, 800);
-      };
-    }
+    if (!source) connect();
     return changed.subscribe(() => setTick((n) => n + 1));
   }, []);
   return tick;
@@ -41,8 +48,10 @@ export function usePlatformLive(): number {
 const seen = new Map<string, { value: unknown; at: number }>();
 export const clearPlatformMemory = () => {
   seen.clear();
+  clearTimeout(again);
   source?.close();
   source = null;
+  opened = false;
 };
 
 /**

@@ -388,15 +388,27 @@ func (s *memSignupStore) DeleteCode(_ context.Context, key, codeHash string) err
 }
 
 // memSender keeps the sent codes so the test can read them.
-type memSender struct{ sent []string }
+type memSender struct {
+	mu   sync.Mutex
+	sent []string
+}
 
 func (m *memSender) SendCode(_ context.Context, _, code string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.sent = append(m.sent, code)
 	return nil
 }
 
 func (m *memSender) lastCode(t *testing.T) string {
 	t.Helper()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := 0; len(m.sent) == 0 && i < 200; i++ { // a reset's code leaves after the answer
+		m.mu.Unlock()
+		time.Sleep(10 * time.Millisecond)
+		m.mu.Lock()
+	}
 	if len(m.sent) == 0 {
 		t.Fatal("no code sent")
 	}
