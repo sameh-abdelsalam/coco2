@@ -49,7 +49,10 @@ esac; done; }
 find "$DIR" -maxdepth 1 -name 'coco-*' -mtime +1 -printf '%f\n' | thin | while read -r f; do rm -f "$DIR/$f"; done
 
 if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'coco-offsite:'; then
-  rclone copy "$DIR" coco-offsite:coco-backups --include "coco-*-$STAMP.*"
+  # --s3-no-head: after each upload this rclone asks for the object by its version, which R2 answers
+  # with 501, so every hour logged a failed first try of files that had arrived (2026-12-30). R2 still
+  # checks each file's MD5 as it receives it.
+  rclone copy "$DIR" coco-offsite:coco-backups --s3-no-head --include "coco-*-$STAMP.*"
   # --use-server-modtime: the upload time comes with the list; without it rclone asks R2 about every
   # file one by one (45 s of each hour's 65, 2026-12-21).
   rclone delete coco-offsite:coco-backups --use-server-modtime --min-age 30d
