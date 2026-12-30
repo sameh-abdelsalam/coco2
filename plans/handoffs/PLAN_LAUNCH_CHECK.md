@@ -13,8 +13,8 @@ Stages (sizes are lines of code)
 - [x] 1. Money and orders: `orders` 11,500, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`.
 - [x] 2. Doors and secrets: `auth`, `managerauth`, `team`, `platformadmin`, `storekeys`, `captcha`, `uploads`, `platform`, `db`, `config`, `mcp`.
 - [x] 3. The store: `storefront`, `themes`, `catalog`, `carts`, `seo`, `oldlinks`, `domains`, `msglinks`, `newsletter`; `apps/storefront`.
-- [ ] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
-- [ ] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
+- [x] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
+- [x] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
 - [ ] 6. Dashboard: `src/lib` 11,200, `src/components` 35,800, `platform-admin`; phone and computer sizes, dark and light.
 - [ ] 7. Intro site, CoCo Pay, `deploy`, `tools`, workflows.
 - [ ] 8. Whole-platform tests on the final version: CI, E2E, attack, no-downtime, crowd, faults, 4 hours, deep checks;
@@ -31,3 +31,4 @@ Stages (sizes are lines of code)
 - 2026-12-30: PR 276 reviewed, green, merged (c922bb8f), live check running. PR 277: review finding and one test repaired. Stage 4 reading begins.
 - 2026-12-30: PR 276 live, smoke fail=0. PR 277 green, merged (daa8e6ef), live check running. Stage 4 read whole; fixes and tests on `fix/launch-4-services`, listed in `docs/17`. Next: its CI and review, then stage 5.
 - 2026-12-30: PR 277 live. PR 278 reviewed (4 findings fixed, fbac7ef4), CI running. Stage 5 read whole; fixes and tests on `fix/launch-5-money` (on top of 278), listed in `docs/17`. Next: CI and merge of 278, then stage 5's; stage 6 reading.
+- 2026-12-30: PR 278 live (ae8960f8, smoke fail=0). PR 279 green, merged (61652816), live check running. Stage 6 read whole (every dashboard file), fixes and tests in PR 280 (table in `docs/17`). Next: its CI and `/code-review`, merge, live check, staging update, then stage 7.

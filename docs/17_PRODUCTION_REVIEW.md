@@ -198,3 +198,19 @@ Stage 5, platform money (`billing`, `paydevices`, `paypage`, `reports`, `storeim
 | Low | Money of an order held for review or fake counted in the home page's received; the phone of a stopped member was reported silent | Left out. `TestDeviceKeyLifecycle` |
 
 `paypage`, `storeimport`, `importtemplates`, `settings`, `attention`: nothing wrong found.
+
+Stage 6, dashboard (`apps/admin-dashboard/src`, every file):
+
+| Level | Found | Fix and test |
+| --- | --- | --- |
+| High | An order handed over without a tracking number could never get one, so its company was never asked about it | «رقم التتبع» on the order after shipping (`set_tracking`). `carrier_pg_test.go` |
+| High | A setting the merchant cleared came back with its default | Defaults fill only what the server never sent. `settings-hours.test.ts` |
+| Medium | A failed read left the previous tab's or page's rows on screen as if they were this one's | Fixed in the shared memory (`last-seen.ts`, `use-list.ts`). `last-seen.test.ts` |
+| Medium | Failed reads shown as «nothing yet»: webhooks, approvals log, subscription payments, design requests, carts report, home page | Each says it failed |
+| Medium | A shipping method's page kept the old settings after they changed elsewhere, and its next save wrote them back | It follows the saved ones (`ShippingAppSettingsPage`) |
+| Medium | Saving a product while a picture was uploading lost the picture | The save waits for it (`imagesUploading`) |
+| Medium | «Select all» in the shipping prices dropped governorates chosen before a search | Only the rows shown change |
+| Medium | A remittance with piasters: the missing amount was rounded to pounds, and 0.1 + 0.2 was refused against 0.3 | Counted in piasters. `collections.test.ts` |
+| Medium | `example.com.eg` was not offered its `www` | `isBareDomain`, as the server reads it. `bare-domain.test.ts` |
+| Medium | A retry after a failed publish made a second landing page | The saved page is kept for the retry |
+| Low | Buttons a member may not use (block, delete, new order); a choice changed while it was being saved was lost (domain, Meta account, catalog); a product without variants made a second line on an edited order; Google preview unreadable on the light look; the platform panel on a phone | Fixed |
