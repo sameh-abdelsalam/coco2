@@ -47,6 +47,10 @@ func (h *Handler) selfWithPassword(w http.ResponseWriter, r *http.Request, curre
 		return User{}, false
 	}
 	u, err := h.store.FindUserByID(r.Context(), tid, uid)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w) // a 401 would sign the merchant out for one moment of a database restart
+		return User{}, false
+	}
 	if err != nil || !u.Active {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
 		return User{}, false

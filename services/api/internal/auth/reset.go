@@ -66,6 +66,10 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 	ok := map[string]any{"message": "إذا كان للرقم حساب، يصله كود الاستعادة " + h.codeWhere() + " خلال دقيقة.", "expiresIn": int(codeTTL.Seconds())}
 	ctx := r.Context()
 	u, err := h.store.FindUserByPhone(ctx, phone)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w) // never "a code is on its way" when nothing was looked up
+		return
+	}
 	if err != nil || !u.Active {
 		httpx.JSON(w, http.StatusOK, ok)
 		return

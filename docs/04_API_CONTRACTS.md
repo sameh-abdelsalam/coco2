@@ -34,7 +34,7 @@
 - `POST /api/v1/auth/password/start` — `{phone}`: sends a 6-digit reset code the same way (by email: only to an account with an email, so team members ask the owner; 10 minutes, 5 tries); the answer is the same whether the number has an account or not. `POST /api/v1/auth/password/reset` — `{phone, code, password}`: saves the new password; the user then signs in with it.
 - `POST /api/v1/auth/logout` — Ends the session.
 - `GET /api/v1/auth/me` — Current user and store. Also accepts a CoCo Pay device key.
-- Team (owner only, `internal/team`): `GET /admin/team/permissions`, `GET/POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password`, `GET /admin/team/performance?from=&to=`. Older routes `GET/POST /admin/employees` (owner only) are still mounted.
+- Team (owner only, `internal/team`): `GET /admin/team/permissions`, `GET/POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password` (a member's only: `404` for the owner, who changes it with `POST /auth/password/change` or a code), `GET /admin/team/performance?from=&to=`. Older routes `GET/POST /admin/employees` (owner only) are still mounted.
 
 ### 2.1 Manager approval by authenticator codes (`internal/managerauth`)
 

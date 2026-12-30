@@ -91,6 +91,11 @@ func TestRemovedMemberCannotBeRevived(t *testing.T) {
 		`{"password":"new-password-1"}`); code != http.StatusNotFound {
 		t.Fatalf("password of removed member: %d", code)
 	}
+	// The owner's own password needs the current one or a code, never an open session alone.
+	if code := call(http.MethodPut, "/team/members/"+owner.ID.String()+"/password",
+		`{"password":"new-password-1"}`); code != http.StatusNotFound {
+		t.Fatalf("the owner's password from the team page: %d", code)
+	}
 	var active bool
 	var gotPhone *string
 	if err := pool.QueryRow(ctx, `SELECT active, phone FROM users WHERE id = $1`, memberID).Scan(&active, &gotPhone); err != nil || active || gotPhone != nil {
