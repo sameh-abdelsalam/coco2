@@ -90,7 +90,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
               />
             );
           if (t.state === 'checking')
-            return <StatusNote tone="info" icon={Search} text={`كتب العميل آخر أرقام العملية ${t.reference ?? ''}، ولم تصل رسالة تحويل ${amount} بها عبر ${channel} حتى الآن.`} />;
+            return <StatusNote tone="info" icon={Search} text={`كتب العميل آخر الأرقام ${t.reference ?? ''}، ولم تصل رسالة تحويل ${amount} بها عبر ${channel} حتى الآن.`} />;
           return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
         })()}
       {t && m.prepaidMissing > 0 && t.state !== 'matched' && <CopyPayLink orderId={order.id} />}

@@ -160,7 +160,7 @@ func TestArrivedTransferPaysItsOrderOnce(t *testing.T) {
 	if err := s.Sweep(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if v, _ = s.Get(ctx, tid, o.ID); v.Transfer.State != "failed" || !strings.HasPrefix(v.Transfer.FailReason, "لم يصل تحويل يطابق رقم العملية 4821 (") {
+	if v, _ = s.Get(ctx, tid, o.ID); v.Transfer.State != "failed" || !strings.HasPrefix(v.Transfer.FailReason, "لم يصل تحويل يطابق الأرقام 4821 (") {
 		t.Fatalf("after the waiting time: %+v", v.Transfer)
 	}
 

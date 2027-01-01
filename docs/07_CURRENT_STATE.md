@@ -53,7 +53,7 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- The CoCo Pay app is not on Google Play yet and was never tried on a real phone with a real transfer.
+- The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0) and was never tried with a real transfer.
 
 ## 4. Next steps
 

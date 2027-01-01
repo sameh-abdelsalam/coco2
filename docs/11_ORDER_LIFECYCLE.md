@@ -57,9 +57,8 @@ The order accordion always shows the payment method.
 | Partial | Part paid, the rest with the carrier | Paid in full |
 | Electronic transfer | Paid in full | Nothing to remit |
 
-A transfer is paid only when the server matches the transaction number and the exact amount (by the
-transaction number + amount, else the sender number + amount, else the order's own phone + amount).
-The customer gives the number they transferred from on the store, the payment page and the dashboard.
+A transfer is paid only when the CoCo Pay server matches the exact amount and the last 4 digits the
+customer writes on the payment page: of the transaction number, or of the mobile they transferred from.
 
 **Payment rules per method (2026-12-02, owner):** every payment
 rule lives on its payment method in Payment management, not in Settings. Each transfer method (Vodafone

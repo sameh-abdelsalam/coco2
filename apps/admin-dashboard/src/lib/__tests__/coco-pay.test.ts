@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phoneReady, phoneWarnings, showsMethods, startSteps } from '@/lib/coco-pay';
+import { phoneBlock, showsMethods, startSteps } from '@/lib/coco-pay';
 import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
 import type { Integration } from '@/lib/integrations-store';
 
@@ -18,15 +18,6 @@ const dev = (p: Partial<PayDevice>): PayDevice => ({
 const ch = (id: string, installed: boolean, enabled: boolean) => ({ id, kind: 'payment', installed, enabled, settings: {} }) as unknown as Integration;
 
 describe('CoCo Pay', () => {
-  it('is ready with one phone that reads, has senders and was seen within the hour', () => {
-    expect(phoneReady([], now)).toBe(false);
-    expect(phoneReady([dev({ senders: 0 })], now)).toBe(false);
-    expect(phoneReady([dev({ sms: false })], now)).toBe(false);
-    expect(phoneReady([dev({ lastSeenAt: '2026-12-04T10:30:00Z' })], now)).toBe(false);
-    expect(phoneReady([dev({})], now)).toBe(true);
-    expect(phoneReady([dev({ sms: false }), dev({ id: 'e' })], now)).toBe(true);
-  });
-
   it('marks each start step from the store itself', () => {
     const wallet = (enabled: boolean, accounts: string[]) => ({ ...ch('vodafone_cash', true, enabled), settings: { accounts } });
     const done = (channels: Integration[], devices: PayDevice[], confirmed = false) =>
@@ -46,12 +37,20 @@ describe('CoCo Pay', () => {
     expect(showsMethods([ch('vodafone_cash', true, true)], [])).toBe(true);
   });
 
-  it('says what stops the confirming, and nothing while one phone works', () => {
-    expect(phoneWarnings([dev({})], now)).toEqual([]);
-    expect(phoneWarnings([], now)[0]).toContain('لا يوجد هاتف');
-    expect(phoneWarnings([dev({ lastSeenAt: '2026-12-04T10:30:00Z' })], now)[0]).toContain('ساعة');
-    expect(phoneWarnings([dev({ sms: false })], now)[0]).toContain('صلاحية');
-    expect(phoneWarnings([dev({ sms: false }), dev({ id: 'e' })], now)).toEqual([]);
+  it('names the one thing that stops the confirming, and nothing while one phone works', () => {
+    const silent = { lastSeenAt: '2026-12-04T10:30:00Z' };
+    expect(phoneBlock([dev({})], now)).toBeUndefined();
+    expect(phoneBlock([dev({ sms: false }), dev({ id: 'e' })], now)).toBeUndefined();
+    expect(phoneBlock([], now)).toContain('اربط هاتفًا');
+    expect(phoneBlock([dev(silent)], now)).toContain('ساعة');
+    expect(phoneBlock([dev({ senders: 0 })], now)).toContain('لم تُختر جهات الرسائل');
+    expect(phoneBlock([dev({ sms: false })], now)).toMatch(/صلاحية.*واسمح بها\.$/);
+    // Linked a minute ago, nothing set up: both steps at once, and never «link a phone».
+    expect(phoneBlock([dev({ sms: false, senders: 0 })], now)).toMatch(/صلاحية.*ثم اختر جهات الرسائل/);
+    // The phone that was set up went silent: a second one left half set up does not hide it.
+    expect(phoneBlock([dev({ id: 'e', sms: false, senders: 0 }), dev(silent)], now)).toContain('ساعة');
+    // None was set up: the nearest to ready speaks.
+    expect(phoneBlock([dev({ sms: false, senders: 0 }), dev({ id: 'e', senders: 0 })], now)).toContain('لم تُختر جهات الرسائل');
   });
 
   it('names what each phone needs', () => {

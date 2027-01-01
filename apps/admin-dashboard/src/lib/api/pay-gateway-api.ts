@@ -4,7 +4,7 @@ import { followAreas } from '@/lib/live-areas';
 
 /**
  * The phones running CoCo Pay, the app that reads the wallets' and banks' messages: linked to the store by a
- * code, and seen by the server every 15 minutes and on every transfer. While one works, a transfer is matched by
+ * code, and seen by the server every 15 minutes, on every transfer and when its setup changes. While one works, a transfer is matched by
  * its exact amount and the last 4 digits the customer writes on the payment page.
  */
 export interface PayDevice {
@@ -21,11 +21,17 @@ export interface PayDevice {
   waiting: number;
 }
 
+/** What is left of a phone's setup, every step of it, or undefined once it can read transfers. */
+export function setupProblem(d: PayDevice): string | undefined {
+  if (!d.sms) return `صلاحية قراءة الرسائل مغلقة على الهاتف. افتح تطبيق CoCo Pay واسمح بها${d.senders ? '' : '، ثم اختر جهات الرسائل'}.`;
+  if (!d.senders) return 'لم تُختر جهات الرسائل بعد. افتح تطبيق CoCo Pay واختر المحافظ والبنوك التي تصلك رسائلها.';
+  return undefined;
+}
+
 /** What needs the merchant's attention on a phone (empty when all is well). */
 export function deviceProblems(d: PayDevice): string[] {
-  const out: string[] = [];
-  if (!d.sms) out.push('صلاحية قراءة الرسائل مغلقة على الهاتف. افتح التطبيق واسمح بها.');
-  if (d.sms && d.senders === 0) out.push('لم تُختر جهات الرسائل بعد. افتح التطبيق واختر المحافظ والبنوك التي تصلك رسائلها.');
+  const setup = setupProblem(d);
+  const out = setup ? [setup] : [];
   if (d.waiting > 0) out.push(`${d.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
   return out;
 }

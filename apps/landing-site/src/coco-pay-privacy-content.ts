@@ -16,14 +16,14 @@ export const cocoPayPrivacyAr: Policy = {
       items: [
         { text: 'لا يقرأ التطبيق أي رسالة قبل أن يوافق التاجر داخل التطبيق ويمنح صلاحية الرسائل من الهاتف' },
         { text: 'يعرض أسماء المرسلين الموجودين في الهاتف وآخر رسالة من كل منهم على شاشة الهاتف فقط، ليختار التاجر منها المحافظ والبنوك' },
-        { text: 'بعد الاختيار يقرأ رسائل المرسلين المختارين فقط، حتى عندما يكون التطبيق مغلقًا، ويستخرج منها المبلغ وآخر 4 أرقام من رقم العملية' },
+        { text: 'بعد الاختيار يقرأ رسائل المرسلين المختارين فقط، حتى عندما يكون التطبيق مغلقًا، ويستخرج منها المبلغ وآخر 4 أرقام من رقم العملية ومن موبايل المحوّل' },
         { text: 'رسائل الرصيد والأكواد والعروض، ورسائل أي مرسل آخر، لا تُحفظ ولا تُرسل' },
       ],
     },
     {
       title: 'البيانات التي تُرسل',
       items: [
-        { label: 'بيانات التحويل:', text: 'المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة، ورمز لا يمكن استرجاع الرسالة منه يمنع تكرار التحويل' },
+        { label: 'بيانات التحويل:', text: 'المبلغ، وآخر 4 أرقام من رقم العملية ومن موبايل المحوّل، واسم المرسل، ووقت الرسالة، ورمز لا يمكن استرجاع الرسالة منه يمنع تكرار التحويل' },
         {
           label: 'بيانات الهاتف:',
           text: 'نوع الهاتف وطرازه عند الربط، وإصدار التطبيق، وحالة الصلاحيات، وعدد المرسلين المختارين، وعدد التحويلات التي تنتظر الإرسال، ليعرف المتجر أن القراءة تعمل',
@@ -82,7 +82,9 @@ export const cocoPayPrivacyEn: Policy = {
       items: [
         { text: 'The app reads no message before the merchant agrees inside the app and grants the phone’s SMS permission' },
         { text: 'It lists the senders on the phone with the last message of each, on the phone’s screen only, so the merchant can choose the wallets and banks' },
-        { text: 'After that it reads the messages of the chosen senders only, even when the app is closed, and takes the amount and the last 4 digits of the transaction number' },
+        {
+          text: 'After that it reads the messages of the chosen senders only, even when the app is closed, and takes the amount and the last 4 digits of the transaction number and of the mobile the money came from',
+        },
         { text: 'Balances, codes, offers and the messages of any other sender are never stored or sent' },
       ],
     },
@@ -91,7 +93,7 @@ export const cocoPayPrivacyEn: Policy = {
       items: [
         {
           label: 'Transfer data:',
-          text: 'the amount, the last 4 digits of the transaction number, the sender’s name, the time of the message, and a code that prevents counting a transfer twice and from which the message cannot be recovered',
+          text: 'the amount, the last 4 digits of the transaction number and of the mobile the money came from, the sender’s name, the time of the message, and a code that prevents counting a transfer twice and from which the message cannot be recovered',
         },
         {
           label: 'Phone data:',

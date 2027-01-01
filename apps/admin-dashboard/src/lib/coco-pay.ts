@@ -1,5 +1,5 @@
 import type { Integration } from '@/lib/integrations-store';
-import { deviceCanConfirm, type PayDevice } from '@/lib/api/pay-gateway-api';
+import { deviceCanConfirm, setupProblem, type PayDevice } from '@/lib/api/pay-gateway-api';
 
 /**
  * CoCo Pay is a feature, not a payment method (owner, 2026-12-26): once it is installed and a phone
@@ -13,13 +13,20 @@ export const isTransferId = (id: string) => (TRANSFER_IDS as readonly string[]).
 /** The CoCo Pay methods the store has installed. */
 export const transferApps = (apps: Integration[]) => apps.filter((a) => isTransferId(a.id) && a.installed);
 
-export const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف بتطبيق CoCo Pay واختيار جهات الرسائل فيه (الخطوات في صفحة CoCo Pay).';
-
 /** The longest transfer wait: a phone silent longer than this misses transfers. */
 const SILENT_MS = 60 * 60 * 1000;
 
-/** A phone that can confirm transfers now: it reads messages, its senders are chosen, seen within the hour. */
-export const phoneReady = (devices: PayDevice[], now = Date.now()) => devices.some((d) => deviceCanConfirm(d, now, SILENT_MS));
+/**
+ * Why no phone can confirm transfers now, or undefined when one can: it reads messages, its senders are
+ * chosen, seen within the hour. It names the step that is missing, never «link a phone» to a store that did.
+ */
+export function phoneBlock(devices: PayDevice[], now = Date.now()): string | undefined {
+  if (devices.some((d) => deviceCanConfirm(d, now, SILENT_MS))) return undefined;
+  if (devices.length === 0) return 'لم يُربط هاتف بعد. اربط هاتفًا من صفحة CoCo Pay لتتأكد التحويلات تلقائيًا.';
+  // A phone that was set up is the one that should confirm: a second one left half set up never hides its silence.
+  if (devices.some((d) => !setupProblem(d))) return 'لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay عليه وتأكد من اتصاله بالإنترنت.';
+  return setupProblem(devices.find((d) => d.sms || d.senders > 0) ?? devices[0]); // the nearest to ready
+}
 
 /** A channel the store can receive on: customers never see one without a number or an address. */
 export const hasAccount = (a: Integration) => !!a.settings.accounts?.some((x) => x.trim());
@@ -63,17 +70,8 @@ export function startSteps(channels: Integration[], devices: PayDevice[], confir
     {
       id: 'trial',
       title: 'تحويل تجريبي',
-      how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر واكتب آخر 4 أرقام من رقم العملية في صفحة الدفع. يتأكد الطلب تلقائيًا.',
+      how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر واكتب آخر 4 أرقام من الرقم الذي حوّلت منه أو من رقم العملية في صفحة الدفع. يتأكد الطلب تلقائيًا.',
       done: confirmed,
     },
   ];
-}
-
-/** What stops CoCo Pay confirming transfers now (empty when all is well). One working phone is enough. */
-export function phoneWarnings(devices: PayDevice[], now = Date.now()): string[] {
-  if (phoneReady(devices, now)) return [];
-  const live = devices.filter((d) => d.senders > 0);
-  if (live.length === 0) return ['لا يوجد هاتف مربوط اكتمل إعداده في تطبيق CoCo Pay، فلا تتأكد التحويلات تلقائيًا.'];
-  if (live.every((d) => !d.sms)) return ['صلاحية قراءة الرسائل مغلقة على الهاتف. افتح تطبيق CoCo Pay واسمح بها.'];
-  return ['لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay عليه وتأكد من اتصاله بالإنترنت.'];
 }

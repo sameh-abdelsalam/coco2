@@ -15,7 +15,7 @@ import (
 )
 
 // Wallet transfers. The CoCo Pay server (internal/cocopay) matches the last 4 digits the customer
-// wrote with the message on the merchant's phone; here its word becomes money on the order, and a
+// wrote (of the transaction number or of the mobile they paid from) with the message on the merchant's phone; here its word becomes money on the order, and a
 // transfer that does not arrive in time fails.
 
 // cleanReference is a transaction number in its one stored form, so numbers are compared as equals:
@@ -133,7 +133,7 @@ func (s *Store) TransferUnclear(ctx context.Context, tid uuid.UUID, orderID, las
 			t.State = "checking"
 		}
 		st.order.Transfer = &t
-		st.note("money", fmt.Sprintf("كتب العميل آخر أرقام العملية %s، ولم تصل رسالة تحويل بها حتى الآن", last4))
+		st.note("money", fmt.Sprintf("كتب العميل آخر الأرقام %s، ولم تصل رسالة تحويل بها حتى الآن", last4))
 		_, err = s.finishStep(st)
 		return err
 	})
@@ -167,7 +167,7 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 		missing := MoneySummary(st.order).PrepaidMissing.Format()
 		reason := fmt.Sprintf("لم يصل التحويل (%s) قبل الموعد %s", missing, waDeadline(st.order, st.loc))
 		if t.State == "checking" && t.Reference != "" {
-			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s (%s) قبل الموعد %s", t.Reference, missing, waDeadline(st.order, st.loc))
+			reason = fmt.Sprintf("لم يصل تحويل يطابق الأرقام %s (%s) قبل الموعد %s", t.Reference, missing, waDeadline(st.order, st.loc))
 		}
 		if at, err := time.Parse(time.RFC3339, t.RemindedAt); err == nil {
 			reason += "، وأُرسل تذكير " + waTime(at, st.loc)
