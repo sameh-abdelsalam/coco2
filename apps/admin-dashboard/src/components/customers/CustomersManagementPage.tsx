@@ -268,8 +268,8 @@ const CustomersList: React.FC = () => {
 
 const TABS = [
   { id: 'list', to: '/customers', label: 'العملاء', icon: UsersRound },
-  { id: 'newsletter', to: '/customers?view=newsletter', label: 'النشرة البريدية', icon: Mail },
-  { id: 'settings', to: '/customers?view=settings', label: 'الإعدادات', icon: Settings2 },
+  { id: 'newsletter', to: '/customers?view=newsletter', label: 'النشرة البريدية', icon: Mail, about: 'من اشتركوا ببريدهم من المتجر.' },
+  { id: 'settings', to: '/customers?view=settings', label: 'الإعدادات', icon: Settings2, about: 'متى يُعد العميل جيدًا أو موثوقًا أو كثير الرفض.' },
 ] as const;
 
 /** Customers as tabs (owner, 2026-12-09): the list, and every customer rule of the store. */

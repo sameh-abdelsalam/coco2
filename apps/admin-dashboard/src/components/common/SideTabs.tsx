@@ -2,6 +2,7 @@ import React, { startTransition, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { useSectionTitle } from '@/hooks/use-section-title';
 import { useActiveInSight } from '@/hooks/use-active-in-sight';
 import { STEP_MOVE } from '@/hooks/use-page-key';
 
@@ -9,6 +10,8 @@ export interface SideTab {
   id: string;
   label: string;
   hint: React.ReactNode;
+  /** One line under the header's title while the tab is open; the page's own line without it. */
+  about?: string;
   icon: LucideIcon;
 }
 
@@ -55,6 +58,8 @@ export function SideTabs({
 }) {
   const navigate = useNavigate();
   const row = useActiveInSight<HTMLElement>(active);
+  const open = tabs.find((t) => t.id === active);
+  useSectionTitle(open?.label, open?.about);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       <nav

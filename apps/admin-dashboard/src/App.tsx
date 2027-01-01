@@ -55,7 +55,7 @@ export function App() {
   const sub = useSubscription();
   const closed = sub.suspended ? 'suspended' : sub.ended ? (sub.trial ? 'trial' : 'ended') : null;
   useSetupFirst(!closed);
-  useDocumentTitle(closed ? (closed === 'suspended' ? 'المتجر موقوف' : 'الاشتراك') : currentMeta.title);
+  useDocumentTitle(closed ? (closed === 'suspended' ? 'المتجر موقوف' : 'الاشتراك') : null); // an open store: the header names it
 
   if (closed)
     return (

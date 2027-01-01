@@ -10,7 +10,7 @@ import { StoreDesignOffer } from './StoreDesignOffer';
 
 const TABS = [
   { id: 'ai', to: '/design/ai', label: 'الذكاء الاصطناعي وصفحات الهبوط', icon: Sparkles },
-  { id: 'request', to: '/design/request', label: 'تصميم مثل متجر يعجبك', icon: Copy },
+  { id: 'request', to: '/design/request', label: 'تصميم مثل متجر يعجبك', icon: Copy, about: 'اطلب تصميمًا مثل متجر يعجبك.' },
 ] as const;
 
 /**

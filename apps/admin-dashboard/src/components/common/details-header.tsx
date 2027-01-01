@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Copy } from 'lucide-react';
 import { cn } from 'cn';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useSectionTitle } from '@/hooks/use-section-title';
 import { Card } from '@/components/ui/card';
 
 /** Header buttons of a record's own page: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
@@ -38,6 +39,7 @@ export function DetailsHeader({
   children?: React.ReactNode;
 }) {
   const { copy, isCopied } = useCopyToClipboard();
+  useSectionTitle(title);
   return (
     <Card
       iconNode={media}

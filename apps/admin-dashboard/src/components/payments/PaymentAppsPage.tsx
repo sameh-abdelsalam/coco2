@@ -153,7 +153,7 @@ export const PaymentAppsPage: React.FC = () => {
 
 const SHIPPING_TABS = [
   { id: 'companies', to: '/shipping', label: 'شركات الشحن', icon: Building2 },
-  { id: 'settings', to: '/shipping?view=settings', label: 'الإعدادات', icon: Settings2 },
+  { id: 'settings', to: '/shipping?view=settings', label: 'الإعدادات', icon: Settings2, about: 'نص سياسة الشحن والاستبدال الذي يقرؤه العملاء.' },
 ] as const;
 
 /** Shipping (owner, 2026-12-10): shipping companies only, a private one or one linked by API, and their connections; store couriers are hidden. A settings tab holds the policy text (2026-12-17). */

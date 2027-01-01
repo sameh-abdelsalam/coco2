@@ -337,7 +337,7 @@ const ReturnsList: React.FC = () => {
 
 const RETURNS_TABS = [
   { id: 'list', to: '/returns', label: 'المرتجعات', icon: Undo2 },
-  { id: 'settings', to: '/returns?view=settings', label: 'الإعدادات', icon: Settings2 },
+  { id: 'settings', to: '/returns?view=settings', label: 'الإعدادات', icon: Settings2, about: 'المدة المسموح فيها بالمرتجع والاستبدال.' },
 ] as const;
 
 /** Returns, with the return window as a settings tab (owner, 2026-12-17; the owner only saves settings). */

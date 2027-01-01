@@ -20,15 +20,16 @@ import { MoneyPanel } from './MoneyPanel';
 import { CarriersReport } from './CarriersReport';
 import { ReportEmpty } from './ReportEmpty';
 import { useReportPeriod } from './report-period';
+import { useSectionTitle } from '@/hooks/use-section-title';
 
 export type HomeSubTab = 'overview' | 'reports' | 'money' | 'tracking' | 'shipping';
 
-const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
+const TABS: { id: HomeSubTab; label: string; icon: typeof Package; about?: string }[] = [
   { id: 'overview', label: 'النظرة العامة والطلبات', icon: Package },
-  { id: 'reports', label: 'التقارير', icon: BarChart3 },
-  { id: 'money', label: 'المبالغ', icon: Wallet },
-  { id: 'tracking', label: 'تتبع الإعلانات', icon: Share2 },
-  { id: 'shipping', label: 'الشحن', icon: Truck },
+  { id: 'reports', label: 'التقارير', icon: BarChart3, about: 'أرقام المبيعات والطلبات في الفترة التي تختارها.' },
+  { id: 'money', label: 'المبالغ', icon: Wallet, about: 'حركة المبالغ الداخلة والخارجة من حسابات الطلبات.' },
+  { id: 'tracking', label: 'تتبع الإعلانات', icon: Share2, about: 'الأحداث التي وصلت إلى منصات الإعلانات.' },
+  { id: 'shipping', label: 'الشحن', icon: Truck, about: 'أداء شركات الشحن والمناديب.' },
 ];
 
 /** The box that fills the place of a card while its figures load or fail. */
@@ -123,6 +124,8 @@ function ShippingTab() {
 export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab; setHomeSubTab: (tab: HomeSubTab) => void }) {
   const [settings] = useCollection(settingsStore);
   const storeName = settings[0]?.store.name;
+  const open = TABS.find((t) => t.id === homeSubTab && t.id !== 'overview');
+  useSectionTitle(open?.label, open?.about);
   return (
     <>
       <div className="flex items-center justify-between gap-3 bg-[var(--c-surface)] p-2 rounded-surface border border-[var(--c-line)] shadow-xs overflow-x-auto">

@@ -8,6 +8,8 @@ import { useColorMode } from '@/lib/color-mode';
 import { NotificationsBell } from './NotificationsBell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
+import { useDocumentTitle } from '@/hooks/use-document-title';
+import { useHeaderLines } from '@/hooks/use-section-title';
 import type { PageMeta } from '@/lib/page-metadata';
 
 /**
@@ -24,6 +26,8 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
     if (searching) field.current?.focus();
   }, [searching]);
   const { light, toggle } = useColorMode();
+  const { title, description } = useHeaderLines(meta);
+  useDocumentTitle(title);
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--c-line)] bg-[var(--c-surface)] px-3 sm:px-4">
       <div className="flex items-center gap-3 min-w-0">
@@ -42,8 +46,8 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
         <SidebarTrigger className="md:hidden size-10 -mr-1 text-[var(--c-text)] hover:text-[var(--c-brand)] hover:bg-[var(--c-brand-soft)] rounded-control" />
         <Separator orientation="vertical" className="md:hidden h-6 bg-[var(--c-line)]" />
         <div className="flex min-w-0 flex-col justify-center text-right">
-          <h1 className="truncate text-sm sm:text-base font-bold text-[var(--c-text)] leading-tight">{meta.title}</h1>
-          <p className="text-[11px] text-[var(--c-text-2)] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
+          <h1 className="truncate text-sm sm:text-base font-bold text-[var(--c-text)] leading-tight">{title}</h1>
+          <p className="text-[11px] text-[var(--c-text-2)] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{description}</p>
         </div>
       </div>
 

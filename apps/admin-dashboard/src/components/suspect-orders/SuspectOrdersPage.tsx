@@ -30,8 +30,8 @@ import { SuspectOrderRow } from './SuspectOrderRow';
 
 const TABS = [
   { id: 'orders', to: '/suspect-orders', label: 'الطلبات', icon: ShieldAlert },
-  { id: 'attempts', to: '/suspect-orders/attempts', label: 'محاولات لم تكتمل', icon: PhoneMissed },
-  { id: 'settings', to: '/suspect-orders/settings', label: 'الإعدادات', icon: Settings },
+  { id: 'attempts', to: '/suspect-orders/attempts', label: 'محاولات لم تكتمل', icon: PhoneMissed, about: 'عملاء حاولوا الطلب ولم يُقبل طلبهم.' },
+  { id: 'settings', to: '/suspect-orders/settings', label: 'الإعدادات', icon: Settings, about: 'متى يُراجع الطلب قبل تأكيده.' },
 ] as const;
 
 /** The `review` filter of GET /admin/orders. */
