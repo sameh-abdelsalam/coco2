@@ -16,10 +16,10 @@ Stages (sizes are lines of code)
 - [x] 4. Outside services: `metachannels`, `whatsapp`, `platformwa`, `ads`, `carriers`, `webhooks`, `integrations`, `events`, `notify`, `mail`.
 - [x] 5. Platform money: `billing`, `paydevices`, `paypage`, `reports`, `storeimport`, `importtemplates`, `settings`, `attention`; `cmd`.
 - [x] 6. Dashboard: `src/lib` 11,200, `src/components` 35,800, `platform-admin`; phone and computer sizes, dark and light.
-- [ ] 7. Intro site, CoCo Pay, `deploy`, `tools`, workflows.
+- [x] 7. Intro site, CoCo Pay, `deploy`, `tools`, workflows.
 - [ ] 8. Whole-platform tests on the final version: CI, E2E, attack, no-downtime, crowd, faults, 4 hours, deep checks;
       a merchant's and a buyer's whole journey on staging; the staging copy's own limit on the real server.
-- [ ] 9. Docs 01 to 18, `PROJECT_MAP.md` and `CLAUDE.md` against the code; clean branches, worktrees, server leftovers.
+- [ ] 9. Docs 01 to 18, `PROJECT_MAP.md` and `CLAUDE.md` against the code (done, PR 282 live); clean branches, worktrees, server leftovers.
 - [ ] 10. Again from what stage 8 and 9 found, until nothing is left in our hands; then what depends on the owner.
 
 ## Progress log

@@ -19,7 +19,6 @@ coco/
 │   ├── admin-dashboard/   Merchant dashboard (React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui)
 │   ├── storefront/        The platform store, one build for every merchant (React 19, Vite)
 │   ├── landing-site/      Intro site at cocoorders.com (React, Vite)
-│   ├── coco-pay/          Phone app that confirms wallet payments (Flutter, Android)
 │   └── coco-js/           coco.js: connects any website to a CoCo Orders store
 ├── services/
 │   ├── api/               Go API (coco-api) and background worker (coco-worker), migrations
@@ -47,4 +46,4 @@ The repository is `sameh-abdelsalam/coco2`, public since 2026-12-02 so CI minute
 private `sameh-abdelsalam/koko` is disconnected). `.gitignore` keeps
 out `.access/`, env files, `node_modules`, builds, `.tools/`, the generated graph (except
 `GRAPH_REPORT.md`). Everything else is in git, the font files too: Thmanyah Sans in each web app's `src/assets/fonts/`,
-the pay page's in `services/api/internal/paypage/fonts`, CoCo Pay's in `apps/coco-pay/assets/fonts`. Changes enter `main` only through pull requests (`.githooks/pre-push`).
+the small payment notes' in `services/api/internal/cocopay/fonts`. CoCo Pay (the phone app, its server and payment page) is its own public repository, `sameh-abdelsalam/coco-pay`. Changes enter `main` only through pull requests (`.githooks/pre-push`).

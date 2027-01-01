@@ -53,8 +53,8 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- The CoCo Pay app has no release signing key; it was never tried on a real phone with a real transfer. Its old tables here
-  (`incoming_transfers`, `pay_devices`) hold past data and are no longer written; dropping them needs the owner's yes.
+- The CoCo Pay app is not on Google Play yet and was never tried on a real phone with a real transfer. Its old tables here
+  (`incoming_transfers`, `pay_devices`) are empty and no longer written (2027-01-01); dropping them needs the owner's yes.
 
 ## 4. Next steps
 
@@ -73,7 +73,7 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - The puzzle check at checkout has not been tried by a person yet.
 - Should the return rate change the customer tier.
 - A daily totals table for reports of very big stores.
-- Second server (F-1136) and the Google Play release key and account (F-1016).
+- Second server (F-1136).
 - fareda's reset dump on the server (`/var/lib/postgresql/coco-before-fareda-reset-2026-12-17.dump`): delete after filming.
 - Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).
 
