@@ -141,10 +141,11 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
             <BrandLogo />
           </h1>
           <p className="text-base text-[var(--c-text)]">{step === 'code' ? 'اكتب كود التأكيد المرسل' : 'أنشئ متجرك الجديد'}</p>
-          <ol className="flex items-center justify-center gap-2 text-xs">
+          {/* On a phone the name sits under its number, so the four steps stay inside the card. */}
+          <ol className="grid grid-cols-4 sm:flex items-center justify-center gap-2 text-xs">
             {STEPS.map((s, i) => (
-              <li key={s.id} className="flex items-center gap-2" aria-current={step === s.id ? 'step' : undefined}>
-                {i > 0 && <span className="w-6 h-px bg-[var(--c-line)]" aria-hidden />}
+              <li key={s.id} className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2" aria-current={step === s.id ? 'step' : undefined}>
+                {i > 0 && <span className="hidden sm:block w-6 h-px bg-[var(--c-line)]" aria-hidden />}
                 <span
                   className={`w-6 h-6 flex items-center justify-center rounded-badge ${step === s.id ? 'bg-[var(--c-brand)] text-[var(--c-on-brand)]' : 'border border-[var(--c-line)] text-[var(--c-muted)]'}`}
                 >
