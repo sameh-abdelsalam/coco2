@@ -25,9 +25,9 @@ test('a new store is set up step by step until it can take orders', async ({ pag
   await expect(page).toHaveURL(/\/setup\/store$/);
   await expect(steps).toHaveAttribute('data-same', '');
 
-  // Cash on delivery turned on inside the step finishes it.
+  // Cash on delivery is on in every new store, so the step is done from the start.
   await page.goto('/setup/payments');
-  await page.getByRole('switch').first().click();
+  await expect(page.getByText(ar('مفعّلة دائمًا')).first()).toBeVisible({ timeout: 15_000 });
   await expect(steps.locator('[aria-current="page"]')).toContainText('تمت', { timeout: 15_000 });
 
   // Another page: the floating icon is at the bottom left of every screen, inside it, on a long page and a short one.

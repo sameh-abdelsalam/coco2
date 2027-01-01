@@ -47,7 +47,7 @@ const TransferSettings: React.FC<{ app: Integration }> = ({ app }) => {
   );
 };
 
-/** Cash on delivery: its own fee and a maximum order value. On and off is the switch on its card. */
+/** Cash on delivery: its own fee and a maximum order value. It is always on. */
 const CodSettings: React.FC<{ app: Integration }> = ({ app }) => {
   const { saved, draft, set, errors, step } = useMethodSettings(app);
   return (

@@ -77,11 +77,10 @@ function Payments() {
   const [apps] = useCollection(integrationsStore);
   const { devices } = usePayGateway();
   const transfers = transferApps(apps);
-  const cod = apps.some((a) => a.id === 'cod' && a.installed && a.enabled);
   return (
     <>
       <PaymentAppsPage />
-      {cod && <PaymentAppSettingsPage appId="cod" />}
+      <PaymentAppSettingsPage appId="cod" />
       {transfers.length > 0 && <CocoPaySettingsPage />}
       {showsMethods(transfers, devices) && transfers.map((a) => <PaymentAppSettingsPage key={a.id} appId={a.id} />)}
     </>

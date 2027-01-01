@@ -74,6 +74,10 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		writeAccountOpen(w)
 		return
 	}
+	if errors.Is(err, ErrAlwaysOn) {
+		httpx.Error(w, http.StatusConflict, "always_on", "الدفع عند الاستلام مفعّل دائمًا ولا يمكن إيقافه.", nil)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
@@ -97,6 +101,10 @@ func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, ErrOpenTransfers) {
 		httpx.Error(w, http.StatusConflict, "conflict", "عدد الطلبات التي تنتظر تحويلًا أو تأخر تحويلها: "+strconv.Itoa(open)+". أنهِ هذه الطلبات أولًا (تأكيد المبلغ أو الإلغاء)، ثم أزل CoCo Pay.", nil)
+		return
+	}
+	if errors.Is(err, ErrAlwaysOn) {
+		httpx.Error(w, http.StatusConflict, "always_on", "الدفع عند الاستلام مفعّل دائمًا ولا يمكن إيقافه.", nil)
 		return
 	}
 	if errors.Is(err, ErrNotFound) {
@@ -138,6 +146,10 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, ErrAccountOpen) {
 		writeAccountOpen(w)
+		return
+	}
+	if errors.Is(err, ErrAlwaysOn) {
+		httpx.Error(w, http.StatusConflict, "always_on", "الدفع عند الاستلام مفعّل دائمًا ولا يمكن إيقافه.", nil)
 		return
 	}
 	if errors.Is(err, ErrNotFound) {

@@ -1,6 +1,6 @@
 # 03. Database tables
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0139` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-30.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0140` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-30.
 
 ---
 
@@ -200,8 +200,9 @@ erDiagram
 - `0137_page_draft_details` (2026-12-30): `store_pages.draft_details` and `prev_details` (`slug`, `title`, `description`, `productId`): the details of a live page wait in the draft like its template, and go back with a rollback.
 - `0138_cart_dropped` (2026-12-30): `storefront_carts.dropped_at`, when the merchant deleted its abandoned cart; it is listed again only when the customer comes back to it later.
 - `0139_validate_constraints` (2026-12-30): the 50 checks and references added `NOT VALID` until `0119` now cover the old rows too.
+- `0140_cod_always_on` (2027-01-01): every store has `integrations` row `cod` installed and on; sign-up adds it to new stores.
 
-### 3.10 Table inventory (97 live tables at `0139`, plus `schema_migrations`)
+### 3.10 Table inventory (97 live tables at `0140`, plus `schema_migrations`)
 
 `0121` added `carrier_ship_attempts`. 71 tables have forced row security:
 `abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `incoming_transfers`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_devices`, `pay_links`, `product_variants`, `products`, `return_cases`, `refused_checkouts`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.

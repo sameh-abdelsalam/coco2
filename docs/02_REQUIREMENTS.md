@@ -281,7 +281,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 1.4 Payments, shipping and team
 
 - Payments and shipping are cards on one page each (`PaymentAppsPage.tsx`) over `integrationsStore`: a switch turns a
-  method on or off at once, and its page holds its settings. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
+  method on or off at once, and its page holds its settings. Cash on delivery has no switch: it is on in every store
+  from sign-up and the API refuses turning it off (owner, 2027-01-01). Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
   `order-catalog.ts`).
 - Every payment rule lives on its payment method, not in Settings (owner, 2026-12-02). Each transfer method sets on its own
   page (`PrepaySettingsFields`): what the customer pays ahead (the whole amount, a deposit, or the customer's choice), how

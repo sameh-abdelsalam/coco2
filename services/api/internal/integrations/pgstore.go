@@ -18,6 +18,11 @@ import (
 
 var ErrNotFound = errors.New("التطبيق غير موجود.")
 
+// ErrAlwaysOn refuses turning cash on delivery off or removing it (owner, 2027-01-01).
+var ErrAlwaysOn = errors.New("cash on delivery is always on")
+
+const codID = "cod"
+
 type PGStore struct {
 	pool *pgxpool.Pool
 }
@@ -105,6 +110,9 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 // InstallAs installs a method on or off: CoCo Pay stays off until its start steps are done.
 func (s *PGStore) InstallAs(ctx context.Context, tid uuid.UUID, id, kind, name string, enabled bool, settings IntegrationSettings) (Integration, error) {
 	var it Integration
+	if id == codID && !enabled {
+		return it, ErrAlwaysOn
+	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// Installing again keeps the company account (balance, amount owed) the row already holds:
 		// only a brand new install starts with an empty account (2026-12-01 review).
@@ -161,6 +169,9 @@ func (s *PGStore) InstallAs(ctx context.Context, tid uuid.UUID, id, kind, name s
 // for a transfer (a late one may be reminded with a new deadline until it ships): its pay page would
 // lose the number to send to.
 func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
+	if id == codID {
+		return 0, ErrAlwaysOn
+	}
 	open := 0
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var it Integration
@@ -218,6 +229,9 @@ func (s *PGStore) SetEnabled(ctx context.Context, tid uuid.UUID, id string, enab
 // update saves on/off and the settings; nil settings keeps the stored ones.
 func (s *PGStore) update(ctx context.Context, tid uuid.UUID, id string, enabled bool, settings *IntegrationSettings) (Integration, error) {
 	var it Integration
+	if id == codID && !enabled {
+		return it, ErrAlwaysOn
+	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err

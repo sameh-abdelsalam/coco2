@@ -29,21 +29,12 @@ test('top tabs open each part of a module and back returns', async ({ page }) =>
   await expect(page).toHaveURL(/\/ads\/settings$/);
 });
 
-// A payment method's switch saves at once (owner, 2026-12-09) and survives a reload; turned back, it
-// is as before.
-test('a payment method switch saves at once and survives a reload', async ({ page }) => {
+// Cash on delivery is always on (owner, 2027-01-01): its card says so and has no switch.
+test('cash on delivery is on by itself and cannot be turned off', async ({ page }) => {
   await ready(page);
   await page.goto('/payments');
-  const sw = page.getByRole('switch').first();
-  await expect(sw).toBeVisible({ timeout: 20_000 });
-  const before = await sw.getAttribute('aria-checked');
-  for (const want of [before === 'true' ? 'false' : 'true', before ?? 'false']) {
-    const saved = page.waitForResponse((r) => r.url().includes('/admin/integrations/') && r.request().method() !== 'GET');
-    await page.getByRole('switch').first().click();
-    expect((await saved).status()).toBeLessThan(300);
-    await page.reload();
-    await expect(page.getByRole('switch').first()).toHaveAttribute('aria-checked', want, { timeout: 20_000 });
-  }
+  await expect(page.getByText(ar('مفعّلة دائمًا')).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('switch')).toHaveCount(0);
 });
 
 // Every connection lives in «ربط القنوات» (owner, 2026-12-10); the old ads platforms address lands
