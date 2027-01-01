@@ -20,8 +20,10 @@
 - A carrier push older than the last recorded event of its shipment never moves the shipment back (`carriers/hooks.go`).
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
-- CoCo Pay phones do not use the sign-in token: each phone gets its own device key (header
-  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`. A device key opens only what the app uses (its own setup, health and receipts, the payment apps' list, sending a receipt; `auth.deviceRoute`, 2026-12-15), never orders, customers or settings. It stops on sign-out from the phone, when the owner stops it, or after 60 silent days.
+- CoCo Pay phones never reach this API: each has its own key on the CoCo Pay server (`pay.<BASE_DOMAIN>`), which opens only
+  sending its own transfers and report, and stops when the phone is removed. The server keeps its data in its own database and role;
+  its admin key (`COCO_PAY_ADMIN_KEY`) is used on 127.0.0.1 only and nginx refuses `/v1/stores` from outside. A message from it is
+  never believed by itself: the payment is read again from the server (`internal/cocopay`).
 ```mermaid
 sequenceDiagram
     participant D as Dashboard
@@ -56,7 +58,7 @@ The owner may do everything. A member has only the permissions the owner ticked;
 
 | Permission | Opens | Support | Warehouse | Accounting | Supervisor |
 | --- | --- | --- | --- | --- | --- |
-| `orders.view` | orders, their pay link, shipments, incoming transfers | yes | yes | yes | yes |
+| `orders.view` | orders, their pay link, shipments | yes | yes | yes | yes |
 | `orders.edit` | create, edit and delete an order, send a lost order again | yes | | | yes |
 | `orders.confirm` | send the confirmation message, confirm, cancel, reopen, release or refuse a suspect order | yes | | | yes |
 | `orders.fulfil` | prepare, ship, deliver, refuse, return, exchange, lost, send a lost order again | | yes | | yes |
@@ -76,7 +78,7 @@ The owner may do everything. A member has only the permissions the owner ticked;
 | `settings.manage` | payment and shipping methods, pictures, old links; saving the store settings is the owner's only | | | | |
 
 - A new member with no role starts with `orders.view`, `orders.edit`, `orders.confirm`, `orders.fulfil`, `catalog.view`, `customers.view` (`DefaultMemberPermissions`).
-- Open to every signed-in member: settings and theme (read), the counters, notifications, the list of payment and shipping methods (read), import templates, linking a CoCo Pay phone, the manager's code.
+- Open to every signed-in member: settings and theme (read), the counters, notifications, the list of payment and shipping methods (read), import templates, the CoCo Pay phones (read), the manager's code.
 - A route no rule names is closed to every member. `auth/routes_test.go` fails when an admin route is neither in a rule nor in its list of owner-only routes.
 - A manager's code is asked on top of the permission for refunds, reopening, deletes, unlinking WhatsApp and team changes (list: `04` section 2).
 - The platform admins' panel is apart: a store account opens nothing in it (section 8).

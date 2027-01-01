@@ -6,6 +6,7 @@ import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { TRANSFER_IDS, isTransferId, phoneWarnings, showsMethods, transferApps } from '@/lib/coco-pay';
 import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
 import { CocoPayIntro, CocoPayStartCard, PhonesLoading, UninstallCocoPay } from '@/components/payments/CocoPayStart';
+import { PayPageCard } from '@/components/payments/PayPageCard';
 import { TransferLateCard } from '@/components/payments/TransferLateCard';
 import { SettingsSteps } from '@/components/common/SettingsSteps';
 
@@ -28,7 +29,7 @@ export const CocoPayWarnings: React.FC = () => {
   );
 };
 
-/** CoCo Pay's page: how to install it, then linking a phone and nothing else, then what is left to run it, a late transfer on either method, and the phones. Each method's own settings are on its own page. */
+/** CoCo Pay's page: how to install it, then linking a phone and nothing else, then what is left to run it, the phones, a late transfer on either method, and the payment page's countdown. Each method's own settings are on its own page. */
 export const CocoPaySettingsPage: React.FC = () => {
   const [apps] = useCollection(integrationsStore);
   const { loaded, devices } = usePayGateway();
@@ -44,10 +45,11 @@ export const CocoPaySettingsPage: React.FC = () => {
       {/* An install cut half-way: one channel is still missing. */}
       {channels.length < TRANSFER_IDS.length && <CocoPayIntro />}
       <CocoPayStartCard channels={channels} />
-      {(linked || devices.length > 0) && <CocoPayDevicesCard />}
+      {devices.length > 0 && <CocoPayDevicesCard />}
       {linked && (
         <SettingsSteps first="late" team>
           <TransferLateCard />
+          <PayPageCard />
         </SettingsSteps>
       )}
       <UninstallCocoPay />

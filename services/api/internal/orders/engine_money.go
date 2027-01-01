@@ -17,9 +17,7 @@ import (
 
 // errTransferRefUsed is the refusal every path gives when one transfer reference would confirm a
 // second order of a store: the checks while an order is locked, and the database's unique index
-// (migration 0051) when two callers race past them. The automatic match reads it before spending a
-// receipt; a race that still reaches the insert fails the transaction, which the next pass retries
-// with the reference then visible and skipped.
+// (migration 0051) when two callers race past them.
 var errTransferRefUsed = &StepError{Message: "رقم العملية هذا مسجّل على طلب آخر."}
 
 // stepConfirmTransfer records a wallet transfer by hand (a late transfer, or one the merchant checked).
@@ -44,23 +42,17 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 			return refuse("رقم العملية هذا مسجّل من قبل.")
 		}
 	}
-	// The same transaction number must never confirm two orders (audit A19): check every order of
-	// the store and the transfers CoCo Pay read.
-	var used bool
-	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2 AND order_id <> $3::uuid)
-		OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL AND order_id <> $3::uuid)`,
-		s.tid, ref, o.ID).Scan(&used); err != nil {
+	// The same transfer must never confirm two orders (audit A19).
+	other, err := transferUsedBy(s.ctx, s.tx, s.tid, ref, lastFour(ref), amount, false, o.ID)
+	if err != nil {
 		return err
 	}
-	if used {
+	if other != "" {
 		return errTransferRefUsed
 	}
 	channel := ""
 	if o.Transfer != nil {
 		channel = o.Transfer.Channel
-	}
-	if err := clearUnmatched(s.ctx, s.tx, s.tid, ref); err != nil {
-		return err
 	}
 	s.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: ref, By: s.actor.Name})
 	done := amount >= missing
@@ -370,10 +362,6 @@ func stepRequestPrepay(s *step, in ActionInput) error {
 	if err != nil {
 		return err
 	}
-	sender := strings.TrimSpace(in.SenderPhone)
-	if sender != "" && !customers.IsEgyptMobile(sender) {
-		return refuse("اكتب الرقم الذي حوّل منه العميل صحيحًا، مثل 01012345678.")
-	}
 	if in.Arrived && cleanReference(in.Reference) == "" {
 		return refuse("اكتب رقم العملية.")
 	}
@@ -388,7 +376,6 @@ func stepRequestPrepay(s *step, in ActionInput) error {
 	}
 	o.PaymentChannel = name
 	o.Transfer = startTransfer(prepay, s.now, channel, amount)
-	o.Transfer.SenderPhone = sender
 	what := "عربون"
 	if amount == o.Total {
 		what = "دفع الطلب كاملًا مقدمًا"

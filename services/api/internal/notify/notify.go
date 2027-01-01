@@ -38,9 +38,7 @@ const (
 	KindMessage        = "message" // a customer's chat starts waiting for an answer
 	KindChannel        = "channel" // a Meta channel or message template needs the merchant
 	KindBilling        = "billing" // plan or message balance running out
-	// A transfer CoCo Pay read that paid no order (owner, 2026-12-14).
-	KindTransferUnmatched = "transfer_unmatched"
-	KindDesign            = "design" // the platform answered the store's design request
+	KindDesign         = "design"  // the platform answered the store's design request
 	// Links that stopped and money that came short (owner, 2026-12-26).
 	KindCarrierLink   = "carrier_link"  // a shipping company refused the store's keys
 	KindCarrierShort  = "carrier_short" // a company's statement pays less than it collected
@@ -53,7 +51,7 @@ const (
 // groups are the tabs of the notifications page (owner, 2026-12-26). Every kind sits in one.
 var groups = map[string][]string{
 	"orders":   {KindStoreOrder, KindOrderConfirmed, KindOrderCancelled, KindOrderDelivered, KindOrderReturned, KindOrderFailed, KindCartRecovered},
-	"money":    {KindOrderPaid, KindTransferUnmatched, KindCarrierShort},
+	"money":    {KindOrderPaid, KindCarrierShort},
 	"stock":    {KindLowStock, KindOutOfStock},
 	"messages": {KindMessage},
 	"errors":   {KindChannel, KindCarrierLink, KindPayPhone, KindDomain, KindWebhook},

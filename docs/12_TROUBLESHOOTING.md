@@ -102,7 +102,7 @@
   `platform_actions` and the journals show platform and sign-in activity).
 - Action, by kind, at once and with the owner told: store secret key: delete it in Settings >
   ربط المتجر and make a new one (the old stops at once); public key: rotate it there. AI token:
-  delete it in the AI tools card. CoCo Pay phone: revoke the device. Webhook endpoint secret:
+  delete it in the AI tools card. CoCo Pay phone: remove it on the CoCo Pay page. Webhook endpoint secret:
   delete the endpoint and add it again (a new secret is shown once). A merchant password: reset
   it (older tokens are refused). A server secret in `/etc/coco/coco.env` (`APP_SECRET`, Meta or
   EasyKash keys): rotate it at the vendor and in the settings file with the owner's yes, then

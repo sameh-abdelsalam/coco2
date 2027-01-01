@@ -168,13 +168,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   received, cancelled, shipped and delivered messages (each can be turned off). Orders at or above the
   call amount still need a call; optional auto cancel. A message that fails puts the order in
   «يحتاج إجراء» with the reason.
-- Wallet transfers (`internal/orders/transfers.go` on the API): the
-  customer's transaction number or own mobile is matched with CoCo Pay's receipts on the exact
-  amount; after the waiting time (each method's own, 30 minutes by default) the payment fails, with
-  actions (remind, switch to cash on delivery, confirm by hand, cancel). An automatic reminder can go
-  out once after the method's N minutes. The customer gives the number they transferred from, used in
-  matching (reference + amount, else sender + amount, else the order's phone + amount). Every order
-  waiting for a transfer gets a payment link (`/pay/<code>`).
+- Wallet transfers (`internal/orders/transfers.go`, `internal/cocopay`): every order waiting for a transfer
+  gets a payment link (`/pay/<code>`); the CoCo Pay server matches the exact amount and the last 4 digits of
+  the transaction number, and its word becomes one ledger line, once. After the waiting time (each method's
+  own, 30 minutes by default) the payment fails, with actions (remind, switch to cash on delivery, confirm by
+  hand, cancel). An automatic reminder can go out once after the method's N minutes. A transfer confirmed by
+  hand on one order never pays another by itself, nor the other way round (`transferUsedBy`).
 
 ### 1.2c Guided setup (owner, 2026-12-25)
 
@@ -332,8 +331,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   (`phoneReady`, dashboard only). Method cards have one height and one bottom row (owner 2026-12-10), shipping companies too, with delete.
 - CoCo Pay is a feature, not a method (owner 2026-12-26, `lib/coco-pay.ts`, `CocoPayStart.tsx`): its card sits under the
   methods with only its next step (تركيب, ربط الهاتف, then its phones). Its page `/payments/coco_pay` before linking is
-  about linking a phone only; after it: the start steps marked from the store itself (`startSteps`: phone linked, app set
-  up, number, on, a trial transfer), the phones (`CocoPayDevicesCard`: DV- numbers, last contact, stop), a late transfer (one
+  about linking a phone only (`LinkPhone`: a one-time QR code for 10 minutes, or «ربط هذا الهاتف» on the phone itself); after it:
+  the start steps marked from the store itself (`startSteps`), the phones (`CocoPayDevicesCard`: last contact, closed permission,
+  remove), the payment page's countdown (`PayPageCard`, 1 to 60 minutes, 10 by default), a late transfer (one
   choice for both methods) and «إزالة CoCo Pay» (clears both methods, keeps past transfers, refused while an order waits for
   one). An amber note shows while a method is on and no phone was seen for 60 min, a permission is closed or reading stopped
   (`phoneWarnings`). The server keeps each method as its own app; installing leaves both off.
@@ -525,7 +525,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
   carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
-  (Redis stream per store to SSE, catch-up by Last-Event-ID), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
+  (Redis stream per store to SSE, catch-up by Last-Event-ID), `cocopay` (the CoCo Pay server), `numbers`, `storekeys` (store keys,
   allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
   `uploads` (images to R2), `mail`, `config`, `db`, `ads`, `carriers`, `domains`, `mcp`, `metachannels`, `msglinks`, `newsletter`, `notify`, `oldlinks`, `platformadmin`, `platformwa`, `pricing`, `reports`, `seo`, `storeimport`, `themes`, `webhooks`, `adminnotify`, `attention`, `importtemplates`, `platform` (money in piasters, httpx, idempotency,
   objectstore, testdb).
@@ -553,7 +553,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   the chosen method's own rule (`payments[].prepay`, 2026-12-02): shown only when the method lets the
   customer choose and the order reaches its minimum; a method set to full or to deposit fixes the plan.
   After a transfer order (CoCo Pay, 2026-12-04) the checkout answer carries `payUrl` and the store
-  opens the order's pay page (`/pay/<code>`: amount, numbers, sender number, live state). The order
+  opens the order's pay page (`/pay/<code>`, section 4). The order
   page shows the amount and "ادفع الآن" to the same page (`payUrl` only when the order's phone was
   given), then "جاري مراجعة التحويل", "تم تأكيد الدفع" or "لم يصل التحويل" (polling `transferState`). Order page and
   `/track` by order number, with the phone to open the pay step (no name or address; the phone shown
@@ -565,30 +565,21 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 - `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: marketing copy in Egyptian colloquial with an English version (owner 2026-12-13: `src/i18n.tsx` `LangProvider`/`useLang`, every text `{ ar, en }`, choice kept in the browser, floating switch bottom left `LangSwitch.tsx`, policy pages show the chosen language only), a hero with the strongest features and an iPhone showing an order's WhatsApp chat (`Hero.tsx`, `HeroMockup.tsx`; the iPhone on computers only), a cost calculator under it (`Calculator.tsx`: orders a month and services against the yearly plan, published prices of 2026-12-13 kept in that file with the year shown, no competitor named, says so when CoCo Orders costs more), the same calculator as a floating window after 8 seconds on the plans or when the mouse leaves the page, once a visit until it is used, never scrolled inside (`CalculatorPopup.tsx`), the journey of an order in four steps (`Steps.tsx`), six groups of six features (`featureGroups` in `content.ts`), the header logo «كوكو أوردرز» in `ss01`, «CoCo Orders» in English (`Logo.tsx`), a dark green glass look (overrides at the end of `index.css`, floating header, no scroll bounce), section titles stretched with `kashida.ts`, smooth wheel scrolling and header links (`smooth-scroll.ts`, Lenis, the only scroller); fast by design: only fixed panels blur, the page background is its own fixed layer, policy pages load as separate files; on phones groups of cards are rows swiped sideways (`.phone-row`), so the page stays short, three plans (3 months 3,900, 6 + 1 gift 7,500, 9 + 3 gift 10,000 ج.م) and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`; the picture of a shared link is `public/share.png`; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
 - Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, CoCo Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
-## 4. CoCo Pay (`apps/coco-pay`)
+## 4. CoCo Pay (its own public project, 2027-01-01)
 
-Android app for automatic payment confirmation: signs in with a dashboard account and keeps a
-revocable device key (`internal/paydevices`, migration `0015`); an always-on service reads new SMS
-from chosen senders and SIMs and chosen apps' notifications, reads amount, transaction number and
-optionally the sender's mobile with templates marked on a real receipt, and sends them to
-`POST /admin/transfers/incoming`. Any mobile wallet's receipt (Vodafone Cash, Etisalat Cash, Orange Money) may pay a
-wallet order; InstaPay matches InstaPay by number (2026-12-15). Intro screens are in Egyptian colloquial (owner's exception).
+The app and the server live in `github.com/sameh-abdelsalam/coco-pay` (plan, guide and API there). CoCo Orders runs its own copy
+of the server (`coco-pay.service`, `https://pay.<BASE_DOMAIN>`, the commit in `deploy/coco-pay.version`) and uses the same API as
+anyone; the merchant never sees the server or a key.
 
-Trusted receipts (owner, 2026-12-04): a template reads a message only when its whole wording matches
-the sample (non-digit words, likeness >= 0.75), so balance enquiries and offers are not read; "هذه
-ليست رسالة تحويل" saves a skipped wording. Marking: sender, then its messages, then amount, the
-sender's mobile (required when the message has one; InstaPay and bank messages have none) and the
-number. Settings > قوالب الرسائل edits (marks again) or deletes. Each SMS template keeps the network
-message center of its sample; an SMS through another center is sent as `suspect` and never confirms
-an order by itself (migration `0058`, `matchTransfers`); the same receipt from the wallet app's
-notification clears it. The phone checks in every 15 minutes (each receipt and the internet coming
-back still send at once); the dashboard counts a phone connected for 20 minutes. Templates saved
-before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
-A late reminder sends the same pay link with a new deadline.
-
-Nothing is lost (2026-12-26): a message leaves the phone's queue only after it is saved in the app; each pass also reads the chosen senders' SMS that arrived while the phone had stopped the app (never older than the sign-in; without its message center it is `suspect`); the service starts again after a restart or an app update.
-
-Screens (2026-12-26): the header's search finds a transfer by amount, numbers or mobile; the bell sums up today's confirmations and what waits for the merchant. Notification access is asked for only once a notification app is chosen (a store on SMS alone is ready without it). The receiving SIM may be tied to an InstaPay address, not only a wallet number. The permissions page explains Android's restricted settings and the phone maker's auto-start. A restored setup chooses its notification apps again.
+- Its only job: read the amount and the last 4 digits from the messages of the senders the merchant chose, and match them.
+  No alert for a message that matches nothing; the one alert is a phone that stopped reading (3 hours silent). The text of a
+  message never leaves the phone.
+- `internal/cocopay` is the only code that talks to it: the store is made there by itself (store id = tenant id) when a phone
+  is linked or a payment page opens, the link `/pay/<code>` makes the payment and sends the customer to the page, and every
+  message from the server is read again from the server before the order engine writes the money.
+- The page: the amount, the numbers, a countdown from opening it, 3 tries, then «إعادة المحاولة» and the store's contacts.
+  A transfer whose message comes late still pays its order.
+- One message pays one order, ever. A phone removed from the dashboard stops at once.
 
 ## 5. Qualities the platform keeps
 

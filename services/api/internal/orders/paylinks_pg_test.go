@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/testdb"
 )
 
-// A wallet order sends its payment page on WhatsApp; the page shows the amount without the
-// customer's details, takes the transaction number, and says "paid" once the receipt matches.
+// A wallet order sends its payment page on WhatsApp, and the link asks for what the order still needs.
 func TestPaymentPage(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)
@@ -41,27 +41,24 @@ func TestPaymentPage(t *testing.T) {
 	if link, err := s.PayLinkOf(ctx, tid, o.ID); err != nil || !strings.HasSuffix(link, token) {
 		t.Fatalf("pay link for the dashboard: %q %v", link, err)
 	}
-	if _, err := s.PayInfoByToken(ctx, strings.ToLower(token)); err != nil {
+	if _, _, err := s.PayRequestOf(ctx, strings.ToLower(token)); err != nil {
 		t.Fatalf("small letters: %v", err)
 	}
-	info, err := s.PayInfoByToken(ctx, token)
-	if err != nil || info.OrderNumber != o.OrderNumber || info.Amount != 38000 || info.State != "awaiting" {
-		t.Fatalf("page before paying: %+v %v", info, err)
+	got, p, err := s.PayRequestOf(ctx, token)
+	if err != nil || got != tid || p.OrderID != o.ID || p.Reference != o.ID || p.Number != o.OrderNumber || p.Amount != 38000 || p.State != "open" || p.Channel != "instapay" || p.Since.IsZero() {
+		t.Fatalf("before paying: %+v %v", p, err)
 	}
-	if _, err := s.PayInfoByToken(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrPayLinkNotFound) {
+	if _, _, err := s.PayRequestOf(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrPayLinkNotFound) {
 		t.Fatalf("a wrong link opened a page: %v", err)
 	}
-	if err := s.SubmitPayReference(ctx, token, "IP-555", ""); err != nil {
-		t.Fatal(err)
+	// A part of it arrived: the rest is asked for as a payment of its own.
+	arrive(t, s, tid, o.ID, uuid.NewString(), "5555", 30000)
+	if _, p, _ = s.PayRequestOf(ctx, token); p.Amount != 8000 || p.Reference != o.ID+":1" || p.State != "open" {
+		t.Fatalf("after a part: %+v", p)
 	}
-	if info, _ = s.PayInfoByToken(ctx, token); info.State != "checking" || info.Reference != "IP-555" {
-		t.Fatalf("after the number: %+v", info)
-	}
-	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-555"}); err != nil {
-		t.Fatal(err)
-	}
-	if info, _ = s.PayInfoByToken(ctx, token); info.State != "paid" {
-		t.Fatalf("after the receipt: %+v", info)
+	arrive(t, s, tid, o.ID, uuid.NewString(), "6666", 8000)
+	if _, p, _ = s.PayRequestOf(ctx, token); p.State != "paid" {
+		t.Fatalf("after the rest: %+v", p)
 	}
 	if _, err := s.PayLinkOf(ctx, tid, o.ID); err == nil {
 		t.Fatal("a paid order must have no pay link to copy")

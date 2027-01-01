@@ -154,24 +154,3 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 	})
 	return t, err
 }
-
-// SubmitTransferReference records the transaction number the customer gave for their transfer;
-// matching then runs at once (the same path as the dashboard and the payment page).
-func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, number, phone, reference, senderPhone string) error {
-	// Unlike tracking, writing a transfer reference needs the order's own phone: the order
-	// number alone is guessable, and a stranger's reference could block or fake the payment.
-	if canonicalMobile(phone) == "" {
-		return ErrNotFound
-	}
-	var id string
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		v, err := s.orderByNumber(ctx, tx, tid, number, phone)
-		id = v.ID
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, canonicalMobile(senderPhone))
-	return err
-}

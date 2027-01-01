@@ -63,6 +63,8 @@ type Config struct {
 	PublicURL string
 	// PayURL is where customers open their payment page (orders.SetPayURL).
 	PayURL string
+	// The CoCo Pay server (internal/cocopay): where it listens, and its ADMIN_KEY. Empty: no payment page opens.
+	CocoPayURL, CocoPayKey string
 	// StoreHost is the host under which every store opens as <slug>.<host> (the platform's own store build); the
 	// store routes accept browser calls from it for any store without per-store setup.
 	StoreHost string
@@ -159,6 +161,8 @@ func Load() (Config, error) {
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
 		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
 		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),
+		CocoPayURL:         strings.TrimSpace(os.Getenv("COCO_PAY_URL")),
+		CocoPayKey:         strings.TrimSpace(os.Getenv("COCO_PAY_ADMIN_KEY")),
 		StoreHost:          strings.ToLower(envOr("STORE_HOST", base)),
 		DomainTarget:       strings.ToLower(envOr("DOMAIN_TARGET", "stores."+base)),
 		CertDir:            envOr("CERT_DIR", "/var/lib/coco/certs"),
@@ -189,6 +193,9 @@ func Load() (Config, error) {
 	}
 	if cfg.JWTTTL <= 0 || cfg.JWTTTL > 366*24*time.Hour {
 		bad = append(bad, "JWT_TTL must be more than 0 and at most 366 days")
+	}
+	if (cfg.CocoPayURL == "") != (cfg.CocoPayKey == "") {
+		bad = append(bad, "COCO_PAY_URL and COCO_PAY_ADMIN_KEY go together")
 	}
 	if _, _, err := net.SplitHostPort(cfg.AppAddr); err != nil {
 		bad = append(bad, "APP_ADDR must be host:port")

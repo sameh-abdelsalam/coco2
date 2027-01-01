@@ -28,7 +28,6 @@ import (
 	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
-	"coco/services/api/internal/paydevices"
 	"coco/services/api/internal/platform/idempotency"
 	"coco/services/api/internal/platform/logger"
 	"coco/services/api/internal/platform/objectstore"
@@ -396,7 +395,6 @@ func main() {
 		}},
 		{"idempotency", time.Hour, func() error { return idempotency.Cleanup(ctx, pool) }},
 		{"notifications-cleanup", time.Hour, func() error { return notify.Cleanup(ctx, pool) }},
-		{"pay-phones", time.Hour, func() error { return paydevices.TellSilent(ctx, pool) }},
 		{"refused-checkouts-cleanup", time.Hour, func() error { return orders.CleanupRefused(ctx, pool) }},
 		{"webhooks-cleanup", time.Hour, func() error { return webhooks.Cleanup(ctx, pool) }},
 		{"ads-cleanup", time.Hour, func() error { return ads.Cleanup(ctx, pool) }},

@@ -149,7 +149,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
   return (
     <div className="space-y-3">
-      <Card icon={KeyRound} title="بيانات الدخول" description="يدخل بها عضو الفريق إلى لوحة التحكم وإلى تطبيق CoCo Pay.">
+      <Card icon={KeyRound} title="بيانات الدخول" description="يدخل بها عضو الفريق إلى لوحة التحكم.">
         {member?.number && <RecordNo number={member.number} />}
         <div className="grid sm:grid-cols-3 gap-3">
           <Field label="الاسم" error={errors.name}>
@@ -224,7 +224,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
       </Card>
 
       {editId && !isOwner && (
-        <Card icon={Power} title="الحالة" description="العضو الموقوف لا يستطيع الدخول، ولا يعمل تطبيق CoCo Pay المسجل باسمه.">
+        <Card icon={Power} title="الحالة" description="العضو الموقوف لا يستطيع الدخول.">
           <Switch
             checked={form.active}
             onChange={(on) => setForm((f) => ({ ...f, active: on }))}

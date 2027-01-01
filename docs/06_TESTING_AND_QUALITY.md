@@ -40,7 +40,8 @@ accessibility fault by axe.
   order lost or doubled, stock, money, cash lines, messages, tab numbers. Meta is a stand-in; the machine has 4 CPUs, the live server 6.
 - After every deploy, `deploy.yml` job `live-check` runs `tools/live-smoke.sh`, a read-only check of the
   live site.
-- CoCo Pay: `flutter analyze`, `flutter test` and a debug APK build in `apps/coco-pay`, run by `.github/workflows/coco-pay.yml` only when the app or that workflow changes (no iOS build).
+- CoCo Pay: its app and server are tested in their own repository (analyze, tests, APK, load). Here `e2e.yml` runs the real server at the
+  commit of `deploy/coco-pay.version`: `e2e/tests/coco-pay.spec.ts` goes from linking a phone to a paid order.
 - `deep-checks.yml` (weekly, by hand, and when that file changes): the Go suites under the race
   detector, and `gosec` (high severity) on both services.
 - `attack.yml` (weekly, by hand, and when it or `tools/attack/` changes; 2026-12-20): starts a throwaway
@@ -62,4 +63,4 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 - No test coverage report. (`oxlint` runs on the three web apps, `staticcheck` on Go.)
 - `apps/coco-js` has no test or build job; CI only parses `coco.js` (`node --check`) in the infra job.
 - No Dependabot or CodeQL workflow in the repo (GitHub's own secret scanning and push protection are on); actions and `govulncheck` are
-  not pinned to a commit. An API-only change does not run the CoCo Pay workflow.
+  not pinned to a commit.

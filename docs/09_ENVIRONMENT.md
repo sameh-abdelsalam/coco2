@@ -17,7 +17,9 @@
 | `PROFILE_ADDR` | no | empty (off) | Load tests only: a local address that answers what the processor is busy with. Never set on the server |
 | `BASE_DOMAIN` | no | `cocoorders.com` | CoCo Orders' domain; the addresses below default from it |
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
-| `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |
+| `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment link |
+| `COCO_PAY_URL` | no | empty (CoCo Pay off) | The CoCo Pay server, on this machine: `http://127.0.0.1:8100` |
+| `COCO_PAY_ADMIN_KEY` | with `COCO_PAY_URL` | none | Its `ADMIN_KEY`. Its own settings are in `/etc/coco/coco-pay.env` (made by `deploy/ops/add-coco-pay.sh`) |
 | `STORE_HOST` | no | `<BASE_DOMAIN>` | Every store opens at `<slug>.<STORE_HOST>` |
 | `STORE_INDEX_FILE` | no | `/var/www/coco/web/store/index.html` | The built store page `GET /seo/page` fills with each page's head |
 | `DOMAIN_TARGET` | no | `stores.<BASE_DOMAIN>` | Host a merchant's own domain points at; kept out of the Cloudflare proxy (DNS only) |
@@ -61,7 +63,6 @@ they are missing.
 | Dashboard | `API_TARGET` | Local work only (`vite.config.ts`): the dev proxy target for `/api`, for example the live dashboard address; unset means the local API on `127.0.0.1:8080` |
 | Store | `DISABLE_HMR` | Local work only (`vite.config.ts`): `true` turns off hot reload and file watching |
 | Dashboard | `VITE_BUILD_ID` | Set by the Vite config at build time (one id per build); not set by hand |
-| CoCo Pay | `COCO_API` | `--dart-define` at build time; default `https://dashboard.cocoorders.com/api/v1`, https only |
 
 ## Server extras (`deploy/ops`)
 

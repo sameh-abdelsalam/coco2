@@ -37,7 +37,10 @@ check "old store address closed" "https://$D/store/" 404
 check "AI guide page" "https://$D/ai" 200
 check "pay page font Regular" "https://$D/pay/fonts/thmanyahsans-Regular.woff2" 200 wOF2
 check "pay page font Medium" "https://$D/pay/fonts/thmanyahsans-Medium.woff2" 200 wOF2
-check "pay page" "https://$D/pay/not-a-real-token" 200
+check "pay link that does not exist" "https://$D/pay/not-a-real-token" 404 "رابط الدفع غير صحيح"
+check "CoCo Pay server" "https://pay.$D/healthz" 200 '"ok"'
+check "phone link page" "https://pay.$D/pair" 200 "كوكو باي"
+check "CoCo Pay stores closed from outside" "https://pay.$D/v1/stores" 404
 # Protected routes must refuse without a session.
 for p in reports/overview reports/money reports/profit reports/insights orders settings customers products; do
   check "no sign-in: $p" "https://dashboard.$D/api/v1/admin/$p" 401

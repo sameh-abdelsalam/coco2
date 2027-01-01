@@ -49,7 +49,6 @@ export const NOTICE_KINDS: Record<string, { icon: typeof Bell; tone: string }> =
   message: { icon: MessageCircle, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
   channel: { icon: PlugZap, tone: 'text-rose-700 bg-rose-50' },
   billing: { icon: CalendarClock, tone: 'text-amber-700 bg-amber-50' },
-  transfer_unmatched: { icon: HandCoins, tone: 'text-amber-700 bg-amber-50' },
   design: { icon: Palette, tone: 'text-[var(--c-brand)] bg-[var(--c-brand-soft)]' },
   carrier_link: { icon: Truck, tone: 'text-rose-700 bg-rose-50' },
   carrier_short: { icon: HandCoins, tone: 'text-rose-700 bg-rose-50' },

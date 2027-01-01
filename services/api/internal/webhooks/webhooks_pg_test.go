@@ -167,7 +167,7 @@ func TestTestButton(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := chi.NewRouter()
-	r.Use(auth.RequireAuthWith(secret, nil))
+	r.Use(auth.RequireAuth(secret))
 	NewHandler(pool, nil).Routes(r)
 	for path, want := range map[string]int{id.String(): http.StatusAccepted, uuid.NewString(): http.StatusNotFound, "x'--": http.StatusNotFound} {
 		req := httptest.NewRequest(http.MethodPost, "/webhooks/"+path+"/test", nil)

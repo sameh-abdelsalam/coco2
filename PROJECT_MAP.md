@@ -14,7 +14,7 @@ migration range), the same pull request updates this file. Live work and the nex
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | with the API deploy above |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com`, Arabic and English (`src/i18n.tsx`) (`/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai` the AI design guide) | with the store |
-| `apps/coco-pay` | Flutter | Android-only app (the `ios/` folder is scaffold only) that reads wallet SMS and chosen apps' notifications and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health every 15 minutes | built by hand (`flutter build apk --release`, debug-signed until a signing key exists, install with adb) |
+| CoCo Pay (own repository `sameh-abdelsalam/coco-pay`) | Flutter, Go | The Android app that reads transfer messages, its server and the payment page at `pay.cocoorders.com` | with the API, at the commit in `deploy/coco-pay.version` (set up once by `deploy/ops/add-coco-pay.sh`) |
 | Edge (Cloudflare) | settings, not code | Proxy, firewall, rate limit and cache rules in front of the site; pictures at `images.cocoorders.com` (R2 bucket `koko-images`); `stores` and `mail` DNS only | by hand, `docs/10_SERVER_ACCESS.md` "Cloudflare in front" |
 | `apps/coco-js` | plain JS | `coco.js`: connects any website to a CoCo Orders store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` hourly backup, Friday restore test, 5-minute monitor; `staging/` builds the try-out copy at `staging.cocoorders.com`; two API copies (`coco-api`, `coco-api-b`) and two worker copies behind nginx | merge to `main` (`deploy.yml`); scripts by hand only with the owner's yes |
@@ -29,13 +29,13 @@ migration range), the same pull request updates this file. Live work and the nex
 Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
   RealIP -> RequestID -> Recoverer -> RequestLogger (id in every log line)
   /healthz, /health              database and Redis check
-  /pay/<code>                    customer payment page (internal/paypage)
+  /pay/<code>                    the order's payment link -> CoCo Pay page (internal/cocopay)
   /api/v1 (all)                  BusyGuard: 503 + Retry-After when no database connection is free (C7)
   /api/v1 public                 signup, login, logout, password reset, store lookup, ad links and
                                  feed, carrier pushes, MCP, theme spec
   /api/v1/platform/*             platform admin panel (own sign-in, internal/platformadmin)
   /api/v1/storefront/*           store key (X-Store-Key) + rate limit -> internal/storefront
-  /api/v1 signed in              "Bearer <JWT>" or "Device <key>" (CoCo Pay)
+  /api/v1 signed in              "Bearer <JWT>"
      /auth/me, /auth/refresh, /events (live stream)
      /admin/*                    subscription lock (402) -> idempotency -> manager approval -> team permission -> handler;
                                  heavy routes capped per store (fairshare, C6)
@@ -45,7 +45,7 @@ Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
 Worker (`cmd/worker/main.go`, two copies `coco-worker` and `coco-worker-b`): every job runs under
 `db.Exclusive`, so one copy runs it and the other takes over if it stops (C8). Jobs: `orders-sweep`
 (every `orders.SweepEvery`, 15 s: order timers), `ads`, `webhooks`, `wa-deliver`, `carriers`, `carts`,
-`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`, `notifications-cleanup`, `pay-phones` (silent CoCo Pay phones),
+`domains`, `tiers`, `notices` and `store-purge` (subscription), `images-sweep`, `idempotency`, `notifications-cleanup`,
 `meta-inbound`, `meta-send`, `meta-spend`, `meta-audiences`, `meta-cleanup`. Stores whose
 subscription stopped are skipped (`db.StoreOpen`). `meta-inbound`, `meta-send`, `wa-deliver`, `ads` and `webhooks` also run at once when `events.Wake` says so (Redis `coco:wake`). A stop finishes the running job (`gate.go`). With `COCO_DONE=on` it also reads CoCo Done's events.
 
@@ -56,7 +56,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 3. Product: dashboard -> `catalog` (variants, stock log) -> storefront catalog and feeds read the same rows.
 4. Storefront checkout: store key -> `storefront` prices from catalog + `pricing` -> cart -> checkout creates the order through the order engine.
 5. Order: engine steps only (confirm, prepare, ship, deliver, cancel, refuse, return, exchange, lost, reopen); each step writes order + ledger + history + stock/collections in one tenant transaction, then a live event and webhooks.
-6. Payment/refund: transfer receipt (CoCo Pay, pay page or by hand) -> `orders/transfers.go` matches once -> ledger line; refunds and collections are ledger lines too, never edits.
+6. Payment/refund: transfer (CoCo Pay or by hand) -> `orders/transfers.go` records it once -> ledger line; refunds and collections are ledger lines too, never edits.
 7. Shipping/collection: `carriers` adapters (Bosta, ShipBlu, Mylerz, Aramex, Turbo) or own couriers; pushes and the poller move shipments; COD lands in `collections`/`cod_receivables`.
 8. Return: `returns` case from an order; inspection restocks good pieces; money settles by refund, collect or carry-forward through the ledger.
 9. Abandoned cart: storefront cart -> `carts` worker sends recovery messages on the store's delays; a recovered cart becomes an order.
@@ -65,7 +65,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 12. Live events: `events.Notify` in the transaction (or `AnnounceWrites`/`Publish`) -> Redis stream `ev:{tid}` after commit -> SSE -> dashboard areas refresh without reload; the same event grows `sfv:{tid}` for the reports and, unless an order caused it, `sfc:{tid}` for the storefront cache.
 13. Platform admin: own sign-in -> `platformadmin` overview, stores (trial, plan, stop, block, delete, refund), payments, prices, design requests, action log.
 14. AI design and MCP: owner token (`coco_ai_...`, hashed) -> `mcp` 24 tools (theme, pages, assets) -> draft + preview link -> publish keeps the replaced design for rollback.
-15. CoCo Pay: phone sign-in -> device key; SMS/notification receipts -> `POST /admin/transfers/incoming` -> transfer matching; setup and health sync through `paydevices`.
+15. CoCo Pay: phone linked by QR to its own server; `/pay/<code>` -> payment there -> phone message matched by amount and last 4 -> webhook -> `cocopay` reads it again -> `orders.TransferArrived`.
 16. Workers: `cmd/worker` jobs listed above, each under `db.Exclusive`; queues are PostgreSQL outbox/due tables, not Redis.
 
 ## 3. API packages (`services/api/internal`)
@@ -102,7 +102,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `db` | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant; `WithTenantTxAgain` repeats a change that stood off with another), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); `BusyGuard` 503 + Retry-After when no connection is free (C7); `Exclusive` one worker copy per job (C8); `DueList` the stores a job has work for, `EachStore` 8 stores at once so a slow one holds nobody; `StoreState`/`StoreOpen` SQL of a store's subscription state; tests force row security on every tenant table |
 | `team` | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
 | `seo` | robots.txt and sitemap.xml per store; `page.go`: every store page's head (title, description, canonical, Open Graph, JSON-LD) written by the server into `STORE_INDEX_FILE`; `WithStore` writes the store's public key in the page (`window.cocoStore`), so `index.html` starts the first reads while the app downloads |
-| `paydevices` | CoCo Pay phone keys; each phone's setup (SIMs, senders, templates), health report and receipt status (`me.go`, `/admin/pay-devices/me/*`) |
+| `cocopay` | The only code that talks to the CoCo Pay server: payment link, its messages, linking and removing phones |
 | `events` | Live stream: `Notify` registers the event on the tx, `db.WithTenantTx` publishes after commit (Lua: XADD to the store's stream `ev:{tid}` ~2000 entries, 24 h, + PUBLISH); `Hub` subscribes only to stores connected to this server, fills a gap after a Redis reconnect, `ServeSSE` replays from `Last-Event-ID` (or `reset`), filters by permission (`permissions.go`), caps 5 per user and 20000 per server, closes a slow stream, 25 s heartbeat; `AnnounceWrites` (`announce.go`, on `/admin`) sends `<area>.changed` for every 2xx write, `Publish` for work outside a tx; `store.status` ends a store's streams; `visitors.go` `ServeGuest`: customers' pages (store, order, payment) hear only "changed" for what they show, own cap 15000 and 200 per address, a store's busy orders never walk through its visitors |
 | `settings` | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
@@ -111,7 +111,6 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `attention` | Sidebar counters: orders «يحتاج إجراء», and the "تحتاج تدخّلك" tab of every other list |
 | `mail` | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
 | `notify` | Notifications: `AddInTx` inside each event's transaction, list (50 a page, `before`) and per-member mark-read (`notification_reads`) routes by tab (`groups`: every kind in one), hourly `Cleanup`, for the bell, its page `/notifications` and the side-menu counters (`pageOf`: the link's first part) |
-| `paypage` | Customer payment page; follows its order live (`/pay/{code}/live`) |
 | `billing` | Subscription to CoCo through EasyKash: plans 3m/6m/9m with gift months and a 7-day free week (`plans.go`), pay link, HMAC-signed callback adds the plan months to `tenants.paid_until`; lock, close and purge of unpaid stores (`purge.go`, worker `store-purge`); refunds (`refund.go`); store details for the panel (`details.go`); `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |
 | `adminnotify` | Emails the platform admins on a new store, a paid subscription and a new design request; never blocks the request |

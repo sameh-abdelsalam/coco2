@@ -1,64 +1,35 @@
-import { countWords } from '@/lib/count-words';
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
 import { followAreas } from '@/lib/live-areas';
 
 /**
- * Whether the CoCo Pay app (the payment confirmation app on the merchant's phone) is connected:
- * a phone registered to the store, not revoked, and seen by the API in the last 20 minutes (the
- * app checks in every 15 minutes and on every transfer). While connected, a wallet transfer is matched automatically by the
- * transaction number or by the customer's own number and the exact amount.
+ * The phones running CoCo Pay, the app that reads the wallets' and banks' messages: linked to the store by a
+ * code, and seen by the server every 15 minutes and on every transfer. While one works, a transfer is matched by
+ * its exact amount and the last 4 digits the customer writes on the payment page.
  */
-
 export interface PayDevice {
   id: string;
-  /** DV-101 in the unified numbering. */
-  number?: string;
   name: string;
-  userName: string;
-  lastSeenAt: string | null;
-  revoked: boolean;
-  /** The phone's last report (once a minute while the app runs), `{}` before its first one. */
-  health?: PayDeviceHealth;
-  healthAt?: string | null;
-  /** When the phone last saved its setup (SIMs, senders, templates) on the server. */
-  setupAt?: string | null;
-  /** The store has a transfer that paid an order. */
-  confirmed?: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  appVersion: string;
+  /** The app may read messages. */
+  sms: boolean;
+  /** The phone does not stop the app in the background. */
+  battery: boolean;
+  /** How many senders it reads; 0 means its setup is not finished. */
+  senders: number;
+  /** Transfers read but not sent yet (no internet on the phone). */
+  waiting: number;
 }
 
-export interface PayDeviceHealth {
-  permissions?: Record<string, boolean>;
-  serviceRunning?: boolean;
-  /** Receipts read but not sent yet (no internet on the phone). */
-  waiting?: number;
-  /** Messages whose amount and number must be marked in the app. */
-  unread?: number;
-  /** Receipts the server refused. */
-  failed?: number;
-  lastReceiptAt?: string | null;
-  appVersion?: string;
-}
-
-const PERMISSION_LABELS: Record<string, string> = {
-  sms: 'قراءة الرسائل',
-  phone: 'الهاتف',
-  notifications: 'الإشعارات',
-  battery: 'العمل في الخلفية دون توفير البطارية',
-};
-
-/** What needs the merchant's attention on a phone, from its last report (empty when all is well). */
+/** What needs the merchant's attention on a phone (empty when all is well). */
 export function deviceProblems(d: PayDevice): string[] {
-  if (d.revoked) return [];
-  const h = d.health ?? {};
   const out: string[] = [];
-  // Only a phone on the new app version reports; an older one would always look unset.
-  if (d.healthAt && !d.setupAt) out.push('لم يكتمل إعداد التطبيق على هذا الهاتف (الشريحة والجهات المرسلة وأشكال الرسائل).');
-  for (const [key, label] of Object.entries(PERMISSION_LABELS)) if (h.permissions?.[key] === false) out.push(`صلاحية ${label} مغلقة على الهاتف.`);
-  if (h.serviceRunning === false) out.push('قراءة الرسائل متوقفة على الهاتف. افتح التطبيق لتعمل من جديد.');
-  if ((h.unread ?? 0) > 0) out.push(`${countWords(h.unread ?? 0, 'message')} تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
-  if ((h.waiting ?? 0) > 0) out.push(`${h.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
-  if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل لم يُقبل لنقص بياناته.`);
+  if (!d.sms) out.push('صلاحية قراءة الرسائل مغلقة على الهاتف. افتح التطبيق واسمح بها.');
+  if (d.sms && d.senders === 0) out.push('لم تُختر جهات الرسائل بعد. افتح التطبيق واختر المحافظ والبنوك التي تصلك رسائلها.');
+  if (!d.battery) out.push('توفير البطارية قد يوقف التطبيق. افتح التطبيق واسمح له بالعمل في الخلفية.');
+  if (d.waiting > 0) out.push(`${d.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
   return out;
 }
 
@@ -69,37 +40,33 @@ export interface PayGateway {
   /** The first read failed; it is tried again when the page opens or a phone reports. */
   failed?: boolean;
   devices: PayDevice[];
+  /** A transfer paid an order by itself before: the trial is done. */
+  confirmed: boolean;
 }
 
+/** The phone reports every 15 minutes; after 20 it is offline. */
 const ONLINE_MS = 20 * 60 * 1000;
+export const isDeviceOnline = (d: PayDevice, now = Date.now(), withinMs = ONLINE_MS) => now - new Date(d.lastSeenAt).getTime() < withinMs;
 
-/** A phone that can confirm a transfer now: setup finished, seen lately, no closed permission, reader running. */
-export const deviceCanConfirm = (d: PayDevice, now = Date.now(), withinMs = ONLINE_MS) =>
-  !d.revoked &&
-  !!d.setupAt &&
-  !!d.lastSeenAt &&
-  now - new Date(d.lastSeenAt).getTime() < withinMs &&
-  !Object.values(d.health?.permissions ?? {}).includes(false) &&
-  d.health?.serviceRunning !== false;
-let state: PayGateway = { connected: false, loaded: false, devices: [] };
+/** A phone that can confirm a transfer now: it may read messages, its senders are chosen, and it was seen lately. */
+export const deviceCanConfirm = (d: PayDevice, now = Date.now(), withinMs = ONLINE_MS) => d.sms && d.senders > 0 && isDeviceOnline(d, now, withinMs);
+
+let state: PayGateway = { connected: false, loaded: false, devices: [], confirmed: false };
 const listeners = new Set<() => void>();
 /** Each screen using the hook reads on its own timer: only the latest read may set the state. */
 let lastAsked = 0;
 
 /** Says who is online now: a phone silent for ONLINE_MS goes offline without any new read. */
-function settle(devices: PayDevice[]) {
-  const now = Date.now();
-  const connected = devices.some((d) => deviceCanConfirm(d, now));
-  state = { connected, loaded: true, devices };
+function settle(devices: PayDevice[], confirmed: boolean) {
+  state = { connected: devices.some((d) => deviceCanConfirm(d)), loaded: true, devices, confirmed };
   listeners.forEach((l) => l());
 }
 
-async function refresh() {
+export async function refreshPayGateway() {
   const asked = ++lastAsked;
   try {
-    const res = await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices');
-    if (asked !== lastAsked) return;
-    settle(res.data ?? []);
+    const res = await api<{ data: PayDevice[]; confirmed: boolean }>('GET', '/admin/pay-devices');
+    if (asked === lastAsked) settle(res.data, res.confirmed);
   } catch {
     // Keep the last known state; before the first read, say it failed instead of waiting for ever.
     if (state.loaded) return;
@@ -108,15 +75,20 @@ async function refresh() {
   }
 }
 
-/** The CoCo Pay connection: read again when a phone reports (live area pay-devices), aged locally each minute. */
+/**
+ * The CoCo Pay phones: read again when one changes (live area pay-devices). A phone that only reports as usual is
+ * not announced, so they are also read every 5 minutes, and aged here each minute.
+ */
 export function usePayGateway(): PayGateway {
   useEffect(() => {
-    void refresh();
-    const off = followAreas(['pay-devices'], () => void refresh());
-    const t = window.setInterval(() => state.loaded && settle(state.devices), 60_000);
+    void refreshPayGateway();
+    const off = followAreas(['pay-devices'], () => void refreshPayGateway());
+    const age = window.setInterval(() => state.loaded && settle(state.devices, state.confirmed), 60_000);
+    const read = window.setInterval(() => void refreshPayGateway(), 5 * 60_000);
     return () => {
       off();
-      window.clearInterval(t);
+      window.clearInterval(age);
+      window.clearInterval(read);
     };
   }, []);
   return useSyncExternalStore(
@@ -127,3 +99,7 @@ export function usePayGateway(): PayGateway {
     () => state,
   );
 }
+
+/** A code that links one phone, once, within 10 minutes: `link` is what the QR holds, and opens the app on the phone itself. */
+export const startPhoneLink = () => api<{ link: string; expiresAt: string }>('POST', '/admin/pay-devices/link');
+export const removePayDevice = (id: string) => api<void>('DELETE', `/admin/pay-devices/${id}`);

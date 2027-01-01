@@ -68,7 +68,7 @@ src/
 | `notify.ts` | The one notification system (shown by `ui/toaster.tsx`) |
 | `record-numbers.ts` | Opens any record from its number (OR-, CU-, ...) |
 | `carrier-billing.ts` | How a store pays a shipping company: the modes and their wording |
-| `coco-pay.ts` | CoCo Pay, the one optional payment gateway (Vodafone Cash and InstaPay through it) |
+| `coco-pay.ts` | CoCo Pay as the dashboard sees it: installed, linked, ready, its warnings |
 | `customer-tier.ts` | Labels of the customer's delivery rating and tier (the rules are on the server) |
 | `follow-saved.ts` | An open settings page follows what was saved elsewhere, field by field, and keeps its own edits |
 | `fonts-ready.ts` | Waits for the first screen's font weights before the app draws |

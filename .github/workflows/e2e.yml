@@ -37,6 +37,9 @@ jobs:
       META_SYSTEM_TOKEN: e2e-meta-token
       PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8095
       PLATFORM_WA_CODES: "on"
+      COCO_PAY_URL: http://127.0.0.1:8100
+      COCO_PAY_ADMIN_KEY: e2e-pay-key-0123456789abcdef0123456789
+      PAY_URL: http://127.0.0.1:8080/pay/
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -54,8 +57,25 @@ jobs:
           docker run -d --name mail -p 1025:1025 -p 8025:8025 axllent/mailpit
           nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/fake-graph.log" 2>&1 &
           for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
-          docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_e2e OWNER coco_app" -c "CREATE DATABASE coco_wa OWNER coco_app"
+          docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_e2e OWNER coco_app" -c "CREATE DATABASE coco_wa OWNER coco_app" -c "CREATE DATABASE coco_pay OWNER coco_app"
           docker exec pg psql -U postgres -d coco_e2e -q -c "CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+
+      # The real CoCo Pay server at the commit a release ships (deploy/coco-pay.version).
+      - id: pay
+        run: echo "ref=$(cat deploy/coco-pay.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: sameh-abdelsalam/coco-pay
+          ref: ${{ steps.pay.outputs.ref }}
+          path: coco-pay-src
+      - name: Build and start the CoCo Pay server
+        working-directory: coco-pay-src/server
+        run: |
+          go build -o "$RUNNER_TEMP/coco-pay" .
+          DATABASE_URL=postgres://coco_app:coco_app@127.0.0.1:5432/coco_pay?sslmode=disable ADMIN_KEY=$COCO_PAY_ADMIN_KEY SECRET_KEY=e2e-pay-secret-0123456789abcdef01234567 \
+            PUBLIC_URL=http://127.0.0.1:8100 ADDR=127.0.0.1:8100 nohup "$RUNNER_TEMP/coco-pay" >"$RUNNER_TEMP/coco-pay.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8100/healthz >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8100/healthz || { tail -30 "$RUNNER_TEMP/coco-pay.log"; exit 1; }
 
       - name: Build and start the API and worker (the API applies the migrations)
         working-directory: services/api

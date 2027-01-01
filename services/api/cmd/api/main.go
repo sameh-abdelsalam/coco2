@@ -29,6 +29,7 @@ import (
 	carriersall "coco/services/api/internal/carriers/all"
 	"coco/services/api/internal/carts"
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/cocopay"
 	"coco/services/api/internal/collections"
 	"coco/services/api/internal/config"
 	"coco/services/api/internal/customers"
@@ -48,8 +49,6 @@ import (
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/oldlinks"
 	"coco/services/api/internal/orders"
-	"coco/services/api/internal/paydevices"
-	"coco/services/api/internal/paypage"
 	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
@@ -145,7 +144,9 @@ func main() {
 	orderPricer := pricing.NewOrderPricer()
 	ordersStore.SetPricer(orderPricer) // dashboard orders are priced on the server (pricing phase 1)
 	quoteHandler := pricing.NewHandler(pool, orderPricer)
-	payPage := paypage.NewHandler(ordersStore, limiter)
+	// It tells this process, on this server, what happened (APP_ADDR is checked in config).
+	_, port, _ := net.SplitHostPort(cfg.AppAddr)
+	cocoPay := cocopay.NewHandler(pool, ordersStore, cocopay.NewClient(cfg.CocoPayURL, cfg.CocoPayKey, "http://127.0.0.1:"+port+apiPrefix+"/webhooks/coco-pay"), limiter)
 	ordersHandler := orders.NewHandler(ordersStore)
 	ordersHandler.Heavy = heavy
 	integrationsHandler := integrations.NewHandler(integrationsStore)
@@ -169,8 +170,6 @@ func main() {
 	}
 	managerGate := managerauth.NewGate(managerStore, apiPrefix+"/admin")
 	managerHandler := managerauth.NewHandler(managerStore)
-	payDevices := paydevices.NewStore(pool)
-	payDevicesHandler := paydevices.NewHandler(payDevices)
 	teamHandler := team.NewHandler(pool)
 	// Any store, in any language, reaches CoCo Orders with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
@@ -238,7 +237,6 @@ func main() {
 	events.Use(rdb)
 	hub := events.NewHub(rdb)
 	storefrontHandler.WithLive(hub)
-	payPage.WithLive(hub)
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp, ConfigAds: cfg.MetaConfigAds,
@@ -312,7 +310,7 @@ func main() {
 		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	payPage.PageRoute(r)                                                 // the customer's payment page, no login
+	cocoPay.PageRoute(r)                                                 // the customer's payment page, no login
 	msglinks.NewHandler(pool, cfg.StoreHost, cfg.PayURL).PublicRoutes(r) // WhatsApp template buttons: /m/<token>
 	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
 	domainsHandler.ChallengeRoute(r)
@@ -327,7 +325,7 @@ func main() {
 		// No browser or proxy keeps an answer unless its route says so (public catalog, guides).
 		r.Use(middleware.SetHeader("Cache-Control", "no-store"))
 		r.Use(db.BusyGuard(pool)) // C7: a full database answers 503 + Retry-After, never a hang
-		payPage.Routes(r)
+		cocoPay.PublicRoutes(r)   // what the CoCo Pay server tells us
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
@@ -366,8 +364,7 @@ func main() {
 		})
 
 		r.Group(func(r chi.Router) {
-			// A CoCo Pay phone signs requests with its device key instead of the 24-hour token.
-			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
+			r.Use(auth.RequireAuth(cfg.AppSecret))
 			// A sign-in older than a password change, of a stopped member or a suspended store, stops here.
 			live := r.With(auth.RequireLiveSignIn(authStore))
 			live.Get("/auth/me", authHandler.Me)
@@ -415,8 +412,8 @@ func main() {
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)
-				payDevicesHandler.Routes(r) // CoCo Pay phones: register, list, revoke (owner)
-				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
+				cocoPay.Routes(r)        // CoCo Pay phones: list, link, remove (owner)
+				uploadsHandler.Routes(r) // product and category images (catalog.manage)
 				oldlinks.NewHandler(oldLinks).Routes(r)
 				storeimport.NewHandler(limiter).Routes(r) // products of the merchant's previous store, by its link
 				metaHandler.InboxRoutes(r)                // WhatsApp, Messenger and Instagram chats (inbox.reply)

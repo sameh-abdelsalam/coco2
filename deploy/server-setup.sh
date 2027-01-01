@@ -235,7 +235,7 @@ location /m/ {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
-# The customer's payment page (internal/paypage), served by the API.
+# The customer's payment link (internal/cocopay): the API sends it on to the CoCo Pay server (deploy/ops/add-coco-pay.sh).
 location /pay/ {
     limit_req zone=coco_api burst=30 nodelay;
     proxy_pass http://coco_api;
