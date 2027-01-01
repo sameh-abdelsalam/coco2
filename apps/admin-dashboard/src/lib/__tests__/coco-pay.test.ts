@@ -47,8 +47,9 @@ describe('CoCo Pay', () => {
     expect(phoneBlock([dev({ sms: false })], now)).toMatch(/صلاحية.*واسمح بها\.$/);
     // Linked a minute ago, nothing set up: both steps at once, and never «link a phone».
     expect(phoneBlock([dev({ sms: false, senders: 0 })], now)).toMatch(/صلاحية.*ثم اختر جهات الرسائل/);
-    // A phone that is off does not hide what the one in hand needs, nor the one nearest to ready.
-    expect(phoneBlock([dev(silent), dev({ id: 'e', senders: 0 })], now)).toContain('لم تُختر جهات الرسائل');
+    // The phone that was set up went silent: a second one left half set up does not hide it.
+    expect(phoneBlock([dev({ id: 'e', sms: false, senders: 0 }), dev(silent)], now)).toContain('ساعة');
+    // None was set up: the nearest to ready speaks.
     expect(phoneBlock([dev({ sms: false, senders: 0 }), dev({ id: 'e', senders: 0 })], now)).toContain('لم تُختر جهات الرسائل');
   });
 

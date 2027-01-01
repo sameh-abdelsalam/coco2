@@ -1,5 +1,5 @@
 import type { Integration } from '@/lib/integrations-store';
-import { deviceCanConfirm, isDeviceOnline, setupProblem, type PayDevice } from '@/lib/api/pay-gateway-api';
+import { deviceCanConfirm, setupProblem, type PayDevice } from '@/lib/api/pay-gateway-api';
 
 /**
  * CoCo Pay is a feature, not a payment method (owner, 2026-12-26): once it is installed and a phone
@@ -23,10 +23,9 @@ const SILENT_MS = 60 * 60 * 1000;
 export function phoneBlock(devices: PayDevice[], now = Date.now()): string | undefined {
   if (devices.some((d) => deviceCanConfirm(d, now, SILENT_MS))) return undefined;
   if (devices.length === 0) return 'لم يُربط هاتف بعد. اربط هاتفًا من صفحة CoCo Pay لتتأكد التحويلات تلقائيًا.';
-  const live = devices.filter((d) => isDeviceOnline(d, now, SILENT_MS));
-  if (live.length === 0) return 'لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay عليه وتأكد من اتصاله بالإنترنت.';
-  // The phone nearest to ready speaks.
-  return setupProblem(live.find((d) => d.sms || d.senders > 0) ?? live[0]);
+  // A phone that was set up is the one that should confirm: a second one left half set up never hides its silence.
+  if (devices.some((d) => !setupProblem(d))) return 'لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay عليه وتأكد من اتصاله بالإنترنت.';
+  return setupProblem(devices.find((d) => d.sms || d.senders > 0) ?? devices[0]); // the nearest to ready
 }
 
 /** A channel the store can receive on: customers never see one without a number or an address. */
