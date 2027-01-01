@@ -120,6 +120,11 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		return User{}, err
 	}
 
+	// Cash on delivery is on in every store from its first day and never turned off (owner, 2027-01-01).
+	if _, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled) VALUES ('cod', $1, 'payment', 'الدفع عند الاستلام', true, true)`, tenantID); err != nil {
+		return User{}, err
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return User{}, err
 	}

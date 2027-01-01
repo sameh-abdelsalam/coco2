@@ -343,3 +343,30 @@ func TestUninstallTransferChannel(t *testing.T) {
 		}
 	}
 }
+
+// A new store has cash on delivery on, its fee can change, and nothing turns it off.
+func TestCashOnDeliveryAlwaysOn(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cod-"+suffix, "المالك", "", "cod-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewPGStore(pool)
+	if _, err := s.UpdateSettings(ctx, u.TenantID, "cod", true, IntegrationSettings{ExtraFee: 1000}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetEnabled(ctx, u.TenantID, "cod", false); !errors.Is(err, ErrAlwaysOn) {
+		t.Fatalf("turned off: %v", err)
+	}
+	if _, err := s.InstallAs(ctx, u.TenantID, "cod", "payment", "x", false, IntegrationSettings{}); !errors.Is(err, ErrAlwaysOn) {
+		t.Fatalf("installed off: %v", err)
+	}
+	if _, err := s.Uninstall(ctx, u.TenantID, "cod"); !errors.Is(err, ErrAlwaysOn) {
+		t.Fatalf("removed: %v", err)
+	}
+	if it, err := s.Get(ctx, u.TenantID, "cod"); err != nil || !it.Installed || !it.Enabled || it.Settings.ExtraFee != 1000 {
+		t.Fatalf("cash on delivery is %+v, %v", it, err)
+	}
+}

@@ -29,11 +29,11 @@ test('top tabs open each part of a module and back returns', async ({ page }) =>
   await expect(page).toHaveURL(/\/ads\/settings$/);
 });
 
-// A payment method's switch saves at once (owner, 2026-12-09) and survives a reload; turned back, it
+// A shipping company's switch saves at once (owner, 2026-12-09) and survives a reload; turned back, it
 // is as before.
-test('a payment method switch saves at once and survives a reload', async ({ page }) => {
+test('a shipping company switch saves at once and survives a reload', async ({ page }) => {
   await ready(page);
-  await page.goto('/payments');
+  await page.goto('/shipping');
   const sw = page.getByRole('switch').first();
   await expect(sw).toBeVisible({ timeout: 20_000 });
   const before = await sw.getAttribute('aria-checked');

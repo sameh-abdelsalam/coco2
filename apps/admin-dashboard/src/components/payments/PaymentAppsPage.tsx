@@ -8,6 +8,7 @@ import { NO_PHONE, hasAccount, isTransferId, phoneReady, showsMethods, transferA
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { StatusPill } from '@/components/common/StatusPill';
 import { PageTabs } from '@/components/common/PageTabs';
 import { CarrierConnectionsCard } from '@/components/shipping/CarrierConnectionsCard';
 import { PolicyTextCard } from '@/components/shipping/PolicyTextCard';
@@ -82,7 +83,8 @@ const MethodCard: React.FC<{ app: Integration; basePath: string; blocked?: strin
     >
       {/* One bottom row in every card (owner, 2026-12-10): the switch always in the same place, the settings only once it is on. */}
       <div className="flex items-center gap-2 h-9">
-        <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />
+        {/* Cash on delivery is never turned off (owner, 2027-01-01). */}
+        {app.id === 'cod' ? <StatusPill ok okText="مفعّلة دائمًا" badText="" /> : <Switch checked={on} onChange={toggle} disabled={busy} label={on ? 'مفعّلة' : 'موقوفة'} />}
         <div className="mr-auto flex gap-2">
           {(on || isTransferId(app.id)) && (
             <button
