@@ -170,7 +170,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   «يحتاج إجراء» with the reason.
 - Wallet transfers (`internal/orders/transfers.go`, `internal/cocopay`): every order waiting for a transfer
   gets a payment link (`/pay/<code>`); the CoCo Pay server matches the exact amount and the last 4 digits of
-  the transaction number, and its word becomes one ledger line, once. After the waiting time (each method's
+  the transaction number or of the mobile the money came from (from InstaPay to a wallet each side has its own
+  transaction number), and its word becomes one ledger line, once. After the waiting time (each method's
   own, 30 minutes by default) the payment fails, with actions (remind, switch to cash on delivery, confirm by
   hand, cancel). An automatic reminder can go out once after the method's N minutes. A transfer confirmed by
   hand on one order never pays another by itself, nor the other way round (`transferUsedBy`).
@@ -571,7 +572,7 @@ The app and the server live in `github.com/sameh-abdelsalam/coco-pay` (plan, gui
 of the server (`coco-pay.service`, `https://pay.<BASE_DOMAIN>`, the commit in `deploy/coco-pay.version`) and uses the same API as
 anyone; the merchant never sees the server or a key.
 
-- Its only job: read the amount and the last 4 digits from the messages of the senders the merchant chose, and match them.
+- Its only job: read the amount and the last 4 digits (transaction number and sender's mobile) from the messages of the senders the merchant chose, and match them.
   No alert for a message that matches nothing; the one alert is a phone that stopped reading (3 hours silent). The text of a
   message never leaves the phone.
 - `internal/cocopay` is the only code that talks to it: the store is made there by itself (store id = tenant id) when a phone

@@ -116,7 +116,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
         </h1>
         <p className="text-xs sm:text-sm text-(--coco-muted) mb-6">
           {pendingTransfer
-            ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
+            ? 'حوّل المبلغ المطلوب ثم اكتب آخر أرقامه في صفحة الدفع لتأكيد الطلب'
             : placed
               ? 'شكرًا لتسوقك معنا، سيتواصل المتجر معك لتأكيد الطلب'
               : 'اكتب رقم الطلب، ومعه رقم الهاتف لعرض صفحة الدفع'}

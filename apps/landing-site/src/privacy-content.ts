@@ -30,7 +30,7 @@ export const privacyAr: Policy = {
         },
         {
           label: 'تطبيق CoCo Pay:',
-          text: 'يقرأ التطبيق على هاتف التاجر رسائل SMS الواردة من المرسلين الذين يختارهم التاجر فقط (مثل رسائل المحافظ)، ويتجاهل رسائل غيرهم. ولا يرسل للمنصة نص أي رسالة، بل بيانات التحويل فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، والوقت',
+          text: 'يقرأ التطبيق على هاتف التاجر رسائل SMS الواردة من المرسلين الذين يختارهم التاجر فقط (مثل رسائل المحافظ)، ويتجاهل رسائل غيرهم. ولا يرسل للمنصة نص أي رسالة، بل بيانات التحويل فقط: المبلغ، وآخر 4 أرقام من رقم العملية ومن موبايل المحوّل، واسم المرسل، والوقت',
         },
         {
           label: 'بيانات الإعلانات:',
@@ -144,7 +144,7 @@ export const privacyEn: Policy = {
         },
         {
           label: 'CoCo Pay app:',
-          text: "on the merchant's phone, the app reads SMS messages only from the senders the merchant chooses (such as wallet messages) and ignores those of anyone else. It never sends the text of a message, only the transfer details: amount, last 4 digits of the transaction number, sender name and time",
+          text: "on the merchant's phone, the app reads SMS messages only from the senders the merchant chooses (such as wallet messages) and ignores those of anyone else. It never sends the text of a message, only the transfer details: amount, last 4 digits of the transaction number and of the mobile the money came from, sender name and time",
         },
         {
           label: 'Advertising data:',
