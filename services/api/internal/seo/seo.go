@@ -248,7 +248,7 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 
 // platformIndex lists the sitemap of every active store on its subdomain (stores on their own domain list theirs there).
 // IntroPages are the intro site's own pages (apps/landing-site App.tsx routes).
-var IntroPages = []string{"/", "/privacy", "/terms", "/refund", "/data-deletion", "/ai"}
+var IntroPages = []string{"/", "/privacy", "/coco-pay-privacy", "/terms", "/refund", "/data-deletion", "/ai"}
 
 // platformSite is the intro site's sitemap, the first entry of the platform index (/sitemap.xml?site): an index may
 // list only sitemaps, so its pages need a sitemap of their own. Same path, so nginx needs no new rule.

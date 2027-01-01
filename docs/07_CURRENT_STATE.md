@@ -9,7 +9,7 @@ Server: `10_SERVER_ACCESS.md`. History of finished work: git log.
 | Address | What it serves | Built from |
 | --- | --- | --- |
 | `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai`) | `apps/landing-site` (files under `/store/_intro/`) |
+| `https://cocoorders.com/` | Intro site (and `/privacy`, `/coco-pay-privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai`) | `apps/landing-site` (files under `/store/_intro/`) |
 | `https://<slug>.cocoorders.com/` or the store's own domain | The store, one build for every merchant | `apps/storefront` |
 | `https://cocoorders.com/pay/<code>` | The customer's payment link; sends on to the page below | `services/api/internal/cocopay` |
 | `https://pay.cocoorders.com` | CoCo Pay server: payment page and the phones' door | `github.com/sameh-abdelsalam/coco-pay`, set up by `deploy/ops/add-coco-pay.sh` |

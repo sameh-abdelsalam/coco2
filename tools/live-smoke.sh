@@ -17,7 +17,7 @@ check() { # name url expected-status [text that must be in the body]
 }
 check "API health" "https://$D/healthz" 200 '"ok"'
 check "intro page" "https://$D/" 200
-for p in privacy terms refund data-deletion; do check "$p page" "https://$D/$p" 200; done
+for p in privacy coco-pay-privacy terms refund data-deletion; do check "$p page" "https://$D/$p" 200; done
 check "share picture" "https://$D/store/_intro/share.png" 200 PNG
 check "robots.txt" "https://$D/robots.txt" 200 "Sitemap:"
 check "sitemap.xml" "https://$D/sitemap.xml" 200 "<sitemapindex"

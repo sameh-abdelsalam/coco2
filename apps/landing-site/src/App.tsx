@@ -36,6 +36,7 @@ function reloadOnce(error: unknown): Promise<never> {
 // quietly after the landing page is up, so the first load stays small and their links open at once.
 const PAGES = [
   { path: '/privacy', load: () => import('./components/PrivacyPage').then((x) => ({ default: x.PrivacyPage })) },
+  { path: '/coco-pay-privacy', load: () => import('./components/CocoPayPrivacyPage').then((x) => ({ default: x.CocoPayPrivacyPage })) },
   { path: '/terms', load: () => import('./components/TermsPage').then((x) => ({ default: x.TermsPage })) },
   { path: '/refund', load: () => import('./components/RefundPage').then((x) => ({ default: x.RefundPage })) },
   { path: '/data-deletion', load: () => import('./components/DataDeletionPage').then((x) => ({ default: x.DataDeletionPage })) },
@@ -69,6 +70,7 @@ const LandingPage = memo(function LandingPage() {
 const PAGE_TITLES: Record<string, T> = {
   '/': { ar: 'CoCo Orders | متجرك وطلباتك في مكان واحد', en: 'CoCo Orders | Your store and orders in one place' },
   '/privacy': { ar: 'سياسة الخصوصية | CoCo Orders', en: 'Privacy policy | CoCo Orders' },
+  '/coco-pay-privacy': { ar: 'سياسة خصوصية كوكو باي | CoCo Orders', en: 'CoCo Pay privacy policy | CoCo Orders' },
   '/terms': { ar: 'الشروط والأحكام | CoCo Orders', en: 'Terms and conditions | CoCo Orders' },
   '/refund': { ar: 'سياسة الاسترجاع والإلغاء | CoCo Orders', en: 'Refund and cancellation | CoCo Orders' },
   '/data-deletion': { ar: 'حذف البيانات | CoCo Orders', en: 'Data deletion | CoCo Orders' },
