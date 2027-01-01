@@ -82,7 +82,9 @@ export const cocoPayPrivacyEn: Policy = {
       items: [
         { text: 'The app reads no message before the merchant agrees inside the app and grants the phone’s SMS permission' },
         { text: 'It lists the senders on the phone with the last message of each, on the phone’s screen only, so the merchant can choose the wallets and banks' },
-        { text: 'After that it reads the messages of the chosen senders only, even when the app is closed, and takes the amount and the last 4 digits of the transaction number and of the mobile the money came from' },
+        {
+          text: 'After that it reads the messages of the chosen senders only, even when the app is closed, and takes the amount and the last 4 digits of the transaction number and of the mobile the money came from',
+        },
         { text: 'Balances, codes, offers and the messages of any other sender are never stored or sent' },
       ],
     },
