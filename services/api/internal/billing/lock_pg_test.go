@@ -145,12 +145,23 @@ func TestPurgeStores(t *testing.T) {
 		t.Fatal(err)
 	}
 	images := &memDeleter{}
-	if _, err := NewStore(pool, DefaultPrice).PurgeStores(ctx, images); err != nil {
-		t.Fatal(err)
-	}
 	count := func(tid uuid.UUID) (n int) {
 		_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM tenants WHERE id = $1`, tid).Scan(&n)
 		return n
+	}
+	// What the store keeps on the CoCo Pay server goes with it; while that server is down the store waits.
+	s := NewStore(pool, DefaultPrice)
+	s.OnDelete(func(context.Context, uuid.UUID) error { return errors.New("down") })
+	if _, err := s.PurgeStores(ctx, images); err == nil || count(trial.TenantID) != 1 || len(images.keys) != 0 {
+		t.Fatalf("deleted without CoCo Pay: %v, %d images", err, len(images.keys))
+	}
+	told := map[uuid.UUID]bool{}
+	s.OnDelete(func(_ context.Context, tid uuid.UUID) error { told[tid] = true; return nil })
+	if _, err := s.PurgeStores(ctx, images); err != nil {
+		t.Fatal(err)
+	}
+	if !told[trial.TenantID] || told[paid.TenantID] {
+		t.Fatalf("CoCo Pay told about %v", told)
 	}
 	if count(trial.TenantID) != 0 || count(paid.TenantID) != 1 {
 		t.Fatalf("trial left %d, paid left %d", count(trial.TenantID), count(paid.TenantID))

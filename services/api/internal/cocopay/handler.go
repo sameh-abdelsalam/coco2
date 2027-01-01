@@ -6,6 +6,7 @@ import (
 	"errors"
 	"html/template"
 	"log/slog"
+	"net"
 	"net/http"
 	"path"
 	"slices"
@@ -148,8 +149,9 @@ func requestFor(p orders.PayRequest) paymentInput {
 
 // hook: the message only says what to read; the payment or phone itself is read from the server.
 func (h *Handler) hook(w http.ResponseWriter, r *http.Request) {
-	if ok, _, _, err := h.limiter.Allow(r.Context(), "coco-pay-hook:"+r.RemoteAddr, 6000, time.Minute); err == nil && !ok {
-		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة.", nil)
+	// The server is on this machine; a visitor's address comes from nginx (httpx.RealIP).
+	if ip := net.ParseIP(r.RemoteAddr); ip == nil || !ip.IsLoopback() {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الصفحة غير موجودة.", nil)
 		return
 	}
 	var in struct {

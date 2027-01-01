@@ -51,7 +51,7 @@ export function LinkPhone() {
     );
   return (
     <div className="space-y-3 text-xs text-[var(--c-text-2)] leading-relaxed">
-      <p>افتح تطبيق CoCo Pay على هاتف المحفظة واضغط «تصوير الكود». يعمل الكود مرة واحدة خلال 10 دقائق.</p>
+      <p>افتح تطبيق CoCo Pay على هاتف المحفظة واضغط «مسح الكود». يعمل الكود مرة واحدة خلال 10 دقائق.</p>
       <img src={link.qr} alt="كود ربط الهاتف" width={220} height={220} className="rounded-container" />
       <p>هل تفتح لوحة التحكم من هاتف المحفظة نفسه؟</p>
       <a href={link.url} target="_blank" rel="noreferrer" className={btn}>

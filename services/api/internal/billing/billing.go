@@ -41,7 +41,12 @@ type Store struct {
 	price int // EGP, the 9-month plan
 	// onPaid is told about every payment newly marked paid (platform admin email, owner WhatsApp).
 	onPaid func(Paid)
+	// onDelete removes what a deleted store keeps outside this database (its phones and payments on the CoCo Pay server).
+	onDelete func(context.Context, uuid.UUID) error
 }
+
+// OnDelete is called inside the delete of a store: an error keeps the store, and the next purge tries again.
+func (s *Store) OnDelete(fn func(context.Context, uuid.UUID) error) { s.onDelete = fn }
 
 // Paid is a payment newly marked paid, with the store owner to tell.
 type Paid struct {

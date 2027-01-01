@@ -99,7 +99,9 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 	h.PublicRoutes(r)
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.RemoteAddr = from
+		r.ServeHTTP(w, req)
 		return w
 	}
 
@@ -126,6 +128,11 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 		t.Fatalf("asked for: %s %+v", fake.store, in)
 	}
 
+	from = "203.0.113.7"
+	if w := call("POST", "/webhooks/coco-pay", "{}"); w.Code != http.StatusNotFound {
+		t.Fatalf("a visitor reached the server's door: %d", w.Code)
+	}
+	from = "127.0.0.1"
 	hook := func(kind string) int {
 		return call("POST", "/webhooks/coco-pay", `{"type":"`+kind+`","store_id":"`+tid.String()+`","data":{"id":"`+uuid.NewString()+`","status":"paid"}}`).Code
 	}

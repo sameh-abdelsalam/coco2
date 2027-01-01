@@ -39,7 +39,8 @@ tar --ignore-failed-read -czf "$DIR/coco-config-$STAMP.tgz" -C / etc/nginx/sites
 # an encrypted rclone remote (type crypt); otherwise it is kept here and the log says so.
 if [ -f /etc/coco/coco.env ]; then
   if command -v rclone >/dev/null && rclone config show coco-offsite 2>/dev/null | grep -q "^type = crypt"; then
-    cat /etc/coco/coco.env /etc/coco/coco-pay.env 2>/dev/null | install -m 600 /dev/stdin "$DIR/coco-env-$STAMP.env" || [ ! -f /etc/coco/coco-pay.env ]
+    install -m 600 /etc/coco/coco.env "$DIR/coco-env-$STAMP.env"
+    [ ! -f /etc/coco/coco-pay.env ] || install -m 600 /etc/coco/coco-pay.env "$DIR/coco-env-pay-$STAMP.env"
   else
     echo "coco.env not copied offsite: the coco-offsite remote is not encrypted (type crypt)" >&2
   fi
@@ -64,7 +65,7 @@ if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'co
   rclone delete coco-offsite:coco-backups --use-server-modtime --min-age 30d
   echo offsite > "$DIR/LAST_OFFSITE" && date -u +%s >> "$DIR/LAST_OFFSITE"
   # The plaintext settings copy was only a vehicle to the encrypted remote.
-  rm -f "$DIR/coco-env-$STAMP.env"
+  rm -f "$DIR/coco-env-$STAMP.env" "$DIR/coco-env-pay-$STAMP.env"
   # Thinning is housekeeping: a failure here never makes a good backup look failed.
   { rclone lsf coco-offsite:coco-backups --use-server-modtime --include 'coco-*' --min-age 2d | thin | while read -r f; do
     rclone deletefile "coco-offsite:coco-backups/$f"; done; } || true

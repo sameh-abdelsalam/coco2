@@ -146,7 +146,8 @@ func main() {
 	quoteHandler := pricing.NewHandler(pool, orderPricer)
 	// It tells this process, on this server, what happened (APP_ADDR is checked in config).
 	_, port, _ := net.SplitHostPort(cfg.AppAddr)
-	cocoPay := cocopay.NewHandler(pool, ordersStore, cocopay.NewClient(cfg.CocoPayURL, cfg.CocoPayKey, "http://127.0.0.1:"+port+apiPrefix+"/webhooks/coco-pay"), limiter)
+	payClient := cocopay.NewClient(cfg.CocoPayURL, cfg.CocoPayKey, "http://127.0.0.1:"+port+apiPrefix+"/webhooks/coco-pay")
+	cocoPay := cocopay.NewHandler(pool, ordersStore, payClient, limiter)
 	ordersHandler := orders.NewHandler(ordersStore)
 	ordersHandler.Heavy = heavy
 	integrationsHandler := integrations.NewHandler(integrationsStore)
@@ -260,6 +261,7 @@ func main() {
 		events.Publish(events.Platform, "stores.changed", nil)
 	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
+	billingStore.OnDelete(payClient.DeleteStore)
 	cairo := egypt.Cairo
 	billingStore.OnPaid(func(p billing.Paid) {
 		adminMail.Notify("اشتراك مدفوع", "المتجر: "+p.Store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", p.Amount, p.Method),

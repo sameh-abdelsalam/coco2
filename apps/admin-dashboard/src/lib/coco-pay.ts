@@ -41,7 +41,7 @@ export interface StartStep {
 /** The way from installing CoCo Pay to its first confirmed transfer, measured from the store itself. */
 export function startSteps(channels: Integration[], devices: PayDevice[], confirmed: boolean): StartStep[] {
   return [
-    { id: 'phone', title: 'ربط هاتف المحفظة', how: 'ثبّت تطبيق CoCo Pay على هاتف أندرويد تصله رسائل التحويل، ثم اضغط «ربط هاتف» وصوّر الكود من التطبيق.', done: devices.length > 0 },
+    { id: 'phone', title: 'ربط هاتف المحفظة', how: 'ثبّت تطبيق CoCo Pay على هاتف أندرويد تصله رسائل التحويل، ثم اضغط «ربط هاتف» وامسح الكود من التطبيق.', done: devices.length > 0 },
     {
       id: 'app',
       title: 'إعداد التطبيق على الهاتف',

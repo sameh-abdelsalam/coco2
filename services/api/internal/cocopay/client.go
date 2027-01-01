@@ -79,6 +79,15 @@ func (c *Client) saveStore(ctx context.Context, tid uuid.UUID, name string, minu
 	return c.do(ctx, tid, http.MethodPut, "/v1/stores/"+tid.String(), map[string]any{"name": name, "webhook_url": c.hook, "minutes": minutes}, &struct{}{})
 }
 
+// DeleteStore forgets a store that left the platform: its phones, payments and transfers.
+func (c *Client) DeleteStore(ctx context.Context, tid uuid.UUID) error {
+	err := c.do(ctx, tid, http.MethodDelete, "/v1/stores/"+tid.String(), nil, &struct{}{})
+	if errors.Is(err, ErrOff) || errors.Is(err, errGone) {
+		return nil
+	}
+	return err
+}
+
 type account struct {
 	Type  string `json:"type"`
 	Value string `json:"value"`
