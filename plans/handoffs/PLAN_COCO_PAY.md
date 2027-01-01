@@ -9,7 +9,7 @@ The product plan (decisions, screens, matching, API) is `PLAN.md` in `sameh-abde
 - [x] 2. CI with the real server (`e2e/tests/coco-pay.spec.ts`), review, merge.
 - [ ] 3. Server: run `deploy/ops/add-coco-pay.sh`, release, live check, one try on a real store.
 - [ ] 4. Release of the app: the owner's Google Play account and signing key; then its link in the phone page (`/pair`).
-- [ ] 5. A real phone with a real transfer (owner). Then, with the owner's yes, drop `incoming_transfers` and `pay_devices`.
+- [ ] 5. A real phone with a real transfer (owner). The old tables go with migration `0141` (owner's yes, 2027-01-01).
 
 ## Progress log
 
