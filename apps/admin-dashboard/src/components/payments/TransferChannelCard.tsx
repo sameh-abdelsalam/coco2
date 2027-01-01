@@ -70,9 +70,7 @@ export const TransferChannelCard: React.FC<{ app: Integration; blocked?: string 
           <Switch checked={enabled} onChange={turn} label="هذه الطريقة ظاهرة للعملاء" className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]" />
           <FieldError message={errors.enabled} />
         </div>
-        {enabled && blocked && app.enabled && (
-          <StatusNote tone="waiting" text={`الطريقة مفعّلة، لكن التحويلات لا تتأكد تلقائيًا الآن. ${blocked}`} />
-        )}
+        {enabled && blocked && app.enabled && <StatusNote tone="waiting" text={`الطريقة مفعّلة، لكن التحويلات لا تتأكد تلقائيًا الآن. ${blocked}`} />}
         {app.enabled && !savedCount && (
           <StatusNote tone="waiting" text={`لا تظهر ${app.name} للعملاء عند الدفع حتى يُضاف ${isWallet ? 'رقم محفظة' : 'رقم أو عنوان'} للتحويل عليه.`} />
         )}
