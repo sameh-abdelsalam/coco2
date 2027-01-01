@@ -15,8 +15,6 @@ export interface PayDevice {
   appVersion: string;
   /** The app may read messages. */
   sms: boolean;
-  /** The phone does not stop the app in the background. */
-  battery: boolean;
   /** How many senders it reads; 0 means its setup is not finished. */
   senders: number;
   /** Transfers read but not sent yet (no internet on the phone). */
@@ -28,7 +26,6 @@ export function deviceProblems(d: PayDevice): string[] {
   const out: string[] = [];
   if (!d.sms) out.push('صلاحية قراءة الرسائل مغلقة على الهاتف. افتح التطبيق واسمح بها.');
   if (d.sms && d.senders === 0) out.push('لم تُختر جهات الرسائل بعد. افتح التطبيق واختر المحافظ والبنوك التي تصلك رسائلها.');
-  if (!d.battery) out.push('توفير البطارية قد يوقف التطبيق. افتح التطبيق واسمح له بالعمل في الخلفية.');
   if (d.waiting > 0) out.push(`${d.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
   return out;
 }

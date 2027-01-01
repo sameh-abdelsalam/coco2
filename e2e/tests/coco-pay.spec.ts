@@ -32,7 +32,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   const phone = await post('/v1/device/pair', { code, name: 'هاتف الاختبار' });
   await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة')).first()).toBeVisible();
-  await post('/v1/device/health', { app_version: '0.2.0', sms: true, battery: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
+  await post('/v1/device/health', { app_version: '0.2.0', sms: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة'))).toHaveCount(0, { timeout: 30_000 });
 
   // Two orders of 450 wait for a transfer.

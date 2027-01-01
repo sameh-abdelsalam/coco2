@@ -126,7 +126,6 @@ type device struct {
 	Health     struct {
 		AppVersion string `json:"app_version"`
 		SMS        bool   `json:"sms"`
-		Battery    bool   `json:"battery"`
 		Senders    int    `json:"senders"`
 		Waiting    int    `json:"waiting"`
 		Unclear    int    `json:"unclear"`

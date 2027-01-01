@@ -11,7 +11,6 @@ const dev = (p: Partial<PayDevice>): PayDevice => ({
   lastSeenAt: '2026-12-04T11:50:00Z',
   appVersion: '1',
   sms: true,
-  battery: true,
   senders: 2,
   waiting: 0,
   ...p,
@@ -57,7 +56,7 @@ describe('CoCo Pay', () => {
 
   it('names what each phone needs', () => {
     expect(deviceProblems(dev({}))).toEqual([]);
-    expect(deviceProblems(dev({ sms: false, battery: false, senders: 0, waiting: 3 }))).toHaveLength(3);
+    expect(deviceProblems(dev({ sms: false, senders: 0, waiting: 3 }))).toHaveLength(2);
     expect(deviceProblems(dev({ senders: 0 }))).toHaveLength(1);
   });
 });

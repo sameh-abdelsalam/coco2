@@ -3,6 +3,7 @@ package cocopay
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -161,7 +162,8 @@ func (h *Handler) hook(w http.ResponseWriter, r *http.Request) {
 			ID uuid.UUID `json:"id"`
 		} `json:"data"`
 	}
-	if err := httpx.DecodeJSON(r, &in, 64<<10); err != nil || in.Store == uuid.Nil || in.Data.ID == uuid.Nil {
+	// Not httpx.DecodeJSON: the message carries more than is read here, and may grow.
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil || in.Store == uuid.Nil || in.Data.ID == uuid.Nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
@@ -243,7 +245,6 @@ type deviceView struct {
 	LastSeenAt time.Time `json:"lastSeenAt"`
 	AppVersion string    `json:"appVersion"`
 	SMS        bool      `json:"sms"`     // may read messages
-	Battery    bool      `json:"battery"` // the system does not stop it
 	Senders    int       `json:"senders"` // how many senders it reads; none: the setup is not finished
 	Waiting    int       `json:"waiting"` // read, not sent yet
 }
@@ -264,7 +265,7 @@ func (h *Handler) devices(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]deviceView, 0, len(list))
 	for _, d := range list {
-		out = append(out, deviceView{d.ID, d.Name, d.CreatedAt, d.LastSeenAt, d.Health.AppVersion, d.Health.SMS, d.Health.Battery, d.Health.Senders, d.Health.Waiting})
+		out = append(out, deviceView{d.ID, d.Name, d.CreatedAt, d.LastSeenAt, d.Health.AppVersion, d.Health.SMS, d.Health.Senders, d.Health.Waiting})
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "confirmed": confirmed})
 }
