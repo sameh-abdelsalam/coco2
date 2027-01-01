@@ -2,9 +2,8 @@
 // CoCo Orders subscription. No competitor is named; when the subscription costs more, it says so.
 // CalculatorPopup.tsx shows the same calculator in a floating window.
 import { useId, useState } from 'react';
-import { ArrowLeft, Check, PackageCheck, Store, type LucideIcon } from 'lucide-react';
+import { Check, PackageCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
-import { LINKS } from '../content';
 import { kashida, kashidaParts } from '../kashida';
 import { useLang, type T } from '../i18n';
 
@@ -154,18 +153,12 @@ export function CalculatorQuestions({ calc }: { calc: Calc }) {
   );
 }
 
-/** The saving and the trial button. */
+/** The saving. */
 export function CalculatorResult({ calc }: { calc: Calc }) {
-  const { t } = useLang();
   return (
-    <>
-      <p aria-live="polite" className="px-3 py-2 text-center text-balance text-lg leading-snug text-[#4ADE80] bg-black/30 border border-white/10">
-        {calc.result}
-      </p>
-      <a href={LINKS.signup} className="mt-3 py-3 px-4 flex items-center justify-center gap-2 bg-brand text-white hover:bg-brand-dark transition-colors">
-        {t({ ar: 'ابدأ التجربة المجانية', en: 'Start the free trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
-      </a>
-    </>
+    <p aria-live="polite" className="px-3 py-2 text-center text-balance text-lg leading-snug text-[#4ADE80] bg-black/30 border border-white/10">
+      {calc.result}
+    </p>
   );
 }
 

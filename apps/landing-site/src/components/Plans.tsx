@@ -97,8 +97,9 @@ export function Plans() {
         </div>
 
         {/* Free trial banner (owner, 2026-12-13 redesign): a dark card, the big lime 7 on one side, the offer, its three
-            promises inline and the start button on the other, one short row (button hidden on phones). */}
-        <div className="max-w-4xl mx-auto mb-6 sm:mb-10 p-3 sm:p-4 bg-[#161616] border border-brand/40 flex items-center gap-3 sm:gap-5">
+            promises inline and the start button on the other, one short row (on a phone the button
+            takes a line of its own). The only trial button here: the plan cards have none (owner, 2027-01-01). */}
+        <div className="max-w-4xl mx-auto mb-6 sm:mb-10 p-3 sm:p-4 bg-[#161616] border border-brand/40 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-5">
           <div className="shrink-0 flex flex-col items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-brand">
             <span className="text-3xl sm:text-4xl leading-none">7</span>
             <span className="text-[11px] sm:text-xs">{t({ ar: 'أيام مجانًا', en: 'days free' })}</span>
@@ -114,7 +115,7 @@ export function Plans() {
               ))}
             </ul>
           </div>
-          <a href={LINKS.signup} className="max-sm:hidden shrink-0 inline-flex items-center gap-2 bg-brand px-5 py-3 text-sm hover:bg-brand-dark transition-colors">
+          <a href={LINKS.signup} className="max-sm:w-full shrink-0 inline-flex items-center justify-center gap-2 bg-brand px-5 py-3 text-sm hover:bg-brand-dark transition-colors">
             {t({ ar: 'ابدأ التجربة', en: 'Start the trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
           </a>
         </div>
@@ -154,7 +155,7 @@ export function Plans() {
                   <p className={`text-xs mt-2 ${pop ? 'text-white/75' : 'text-[#737373]'}`}>{t({ ar: `الإجمالي ${egp(tier.price)} ج.م`, en: `Total ${egp(tier.price)} EGP` })}</p>
                 </div>
 
-                <ul className="space-y-3 mb-7">
+                <ul className="space-y-3">
                   {perks.map(({ icon: Icon, text }) => (
                     <li key={text} className={`flex items-center gap-3 text-sm ${pop ? 'text-white' : 'text-[#333333]'}`}>
                       <span className={`w-8 h-8 shrink-0 flex items-center justify-center ${pop ? 'bg-white/15 text-white' : 'bg-brand-soft text-brand'}`}>
@@ -164,15 +165,6 @@ export function Plans() {
                     </li>
                   ))}
                 </ul>
-
-                <a
-                  href={LINKS.signup}
-                  className={`mt-auto w-full py-3.5 px-4 flex items-center justify-center gap-2 transition-colors ${
-                    pop ? 'bg-black/30 border border-white/30 text-white hover:bg-black/45' : 'bg-brand text-white hover:bg-brand-dark'
-                  }`}
-                >
-                  {t({ ar: 'ابدأ التجربة المجانية', en: 'Start the free trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
-                </a>
               </div>
             );
           })}
