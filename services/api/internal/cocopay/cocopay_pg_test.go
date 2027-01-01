@@ -97,6 +97,7 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 	r := chi.NewRouter()
 	h.PageRoute(r)
 	h.PublicRoutes(r)
+	from := "127.0.0.1"
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
