@@ -16,7 +16,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   test.setTimeout(180_000);
   const s = await readyStore();
   for (const id of ['vodafone_cash', 'instapay']) {
-    const made = await s.call('POST', `/admin/integrations/${id}/install`, { kind: 'payment', name: id, enabled: false, settings: { accounts: ['01023160657'] } });
+    const made = await s.call('POST', `/admin/integrations/${id}/install`, { kind: 'payment', name: id, settings: { accounts: ['01023160657'] } });
     expect(made.status, await made.clone().text()).toBeLessThan(300);
   }
 
