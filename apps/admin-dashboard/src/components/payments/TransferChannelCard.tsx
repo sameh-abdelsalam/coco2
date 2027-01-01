@@ -1,4 +1,3 @@
-import { NO_PHONE } from '@/lib/coco-pay';
 import { countWords } from '@/lib/count-words';
 import { waitWords } from '@/lib/wait-words';
 import React from 'react';
@@ -23,10 +22,10 @@ const only = (errors: FieldErrors, keys: string[]) => Object.fromEntries(Object.
 
 /**
  * The steps of one CoCo Pay channel (Vodafone Cash or InstaPay): numbers and on/off, what is paid
- * ahead, the waiting time, and the amounts. `canTurnOn` is false while no phone can confirm
- * transfers, so the channel cannot be shown to customers.
+ * ahead, the waiting time, and the amounts. `blocked` says why no phone can confirm transfers now,
+ * so the channel cannot be turned on; undefined when one can.
  */
-export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolean }> = ({ app, canTurnOn }) => {
+export const TransferChannelCard: React.FC<{ app: Integration; blocked?: string }> = ({ app, blocked }) => {
   const isWallet = app.id === 'vodafone_cash';
   const { saved, draft, set, errors, setErrors, step } = useMethodSettings(app);
   const { accounts, enabled, wait } = draft;
@@ -36,14 +35,14 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
   // The saved on/off stays as it is: an unrelated edit never turns a live channel off just because
   // no phone is ready right now. Turning it on from off still needs a phone.
   const turn = (on: boolean) => {
-    if (on && !canTurnOn && !app.enabled) return setErrors((e) => ({ ...e, enabled: NO_PHONE }));
+    if (on && blocked && !app.enabled) return setErrors((e) => ({ ...e, enabled: blocked }));
     setErrors(({ enabled: _, ...rest }) => rest);
     set({ enabled: on });
   };
   const checkAccounts = () => {
     const list = validateAccounts(accounts);
     const filled = accounts.filter((a) => a.trim());
-    if (enabled && !canTurnOn && !app.enabled) list.enabled = NO_PHONE;
+    if (enabled && blocked && !app.enabled) list.enabled = blocked;
     if (enabled && !filled.length) list.accounts = `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`;
     if (isWallet)
       accounts.forEach((a, i) => {
@@ -71,8 +70,8 @@ export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolea
           <Switch checked={enabled} onChange={turn} label="هذه الطريقة ظاهرة للعملاء" className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]" />
           <FieldError message={errors.enabled} />
         </div>
-        {enabled && !canTurnOn && app.enabled && (
-          <StatusNote tone="waiting" text="الطريقة مفعّلة، لكن لا يوجد هاتف جاهز لتأكيد التحويلات الآن. تبقى مفعّلة عند الحفظ ما لم تُوقف من هنا." />
+        {enabled && blocked && app.enabled && (
+          <StatusNote tone="waiting" text={`الطريقة مفعّلة، لكن التحويلات لا تتأكد تلقائيًا الآن. ${blocked}`} />
         )}
         {app.enabled && !savedCount && (
           <StatusNote tone="waiting" text={`لا تظهر ${app.name} للعملاء عند الدفع حتى يُضاف ${isWallet ? 'رقم محفظة' : 'رقم أو عنوان'} للتحويل عليه.`} />

@@ -328,7 +328,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   الاستلام, and فودافون كاش and انستا باي once CoCo Pay is installed and a phone is linked (`showsMethods`; a method already
   on stays reachable to turn off). A transfer method's page `/payments/<id>` (`TransferChannelCard`) holds its numbers,
   prepaying, transfer time and amounts; it cannot be turned on without a number and a phone that finished its setup
-  (`phoneReady`, dashboard only). Method cards have one height and one bottom row (owner 2026-12-10), shipping companies too, with delete.
+  (`phoneBlock`, dashboard only: it names the missing step; the app reports a changed setup at once). Method cards have one height and one bottom row (owner 2026-12-10), shipping companies too, with delete.
 - CoCo Pay is a feature, not a method (owner 2026-12-26, `lib/coco-pay.ts`, `CocoPayStart.tsx`): its card sits under the
   methods with only its next step (تركيب, ربط الهاتف, then its phones). Its page `/payments/coco_pay` before linking is
   about linking a phone only (`LinkPhone`: a one-time QR code for 10 minutes, or «ربط هذا الهاتف» on the phone itself); after it:
@@ -336,7 +336,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   remove), the payment page's countdown (`PayPageCard`, 1 to 60 minutes, 10 by default), a late transfer (one
   choice for both methods) and «إزالة CoCo Pay» (clears both methods, keeps past transfers, refused while an order waits for
   one). An amber note shows while a method is on and no phone was seen for 60 min, a permission is closed or reading stopped
-  (`phoneWarnings`). The server keeps each method as its own app; installing leaves both off.
+  (`phoneBlock`). The server keeps each method as its own app; installing leaves both off.
 - Waits (owner 2026-12-26): every setting that waits is a number and a unit, دقيقة / ساعة / يوم (`WaitInput`, words from
   `lib/wait-words.ts`); the no-reply alert, the automatic cancel and the confirm reminder may end a wait of days at a chosen
   hour («بعد يوم، الساعة 4 PM»; `orders/waits.go`: that hour on that calendar day, the next day when under 6 hours are left).

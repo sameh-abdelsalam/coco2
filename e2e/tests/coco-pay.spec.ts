@@ -16,7 +16,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   test.setTimeout(180_000);
   const s = await readyStore();
   for (const id of ['vodafone_cash', 'instapay']) {
-    const made = await s.call('POST', `/admin/integrations/${id}/install`, { kind: 'payment', name: id, settings: { accounts: ['01023160657'] } });
+    const made = await s.call('POST', `/admin/integrations/${id}/install`, { kind: 'payment', name: id, enabled: false, settings: { accounts: ['01023160657'] } });
     expect(made.status, await made.clone().text()).toBeLessThan(300);
   }
 
@@ -32,7 +32,22 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   const phone = await post('/v1/device/pair', { code, name: 'هاتف الاختبار' });
   await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة')).first()).toBeVisible();
-  await post('/v1/device/health', { app_version: '0.2.0', sms: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
+  // Turned on before the phone is set up: refused with what the phone needs, not with «link a phone».
+  const wallet = () => page.getByRole('switch', { name: ar('هذه الطريقة ظاهرة للعملاء') }).first();
+  await page.goto('/payments/vodafone_cash');
+  await wallet().click();
+  await expect(page.getByText(ar('ثم اختر جهات الرسائل')).first()).toBeVisible();
+  await expect(wallet()).toHaveAttribute('aria-checked', 'false');
+  // The page is open when the phone reports: it follows by itself, and the method turns on.
+  await post('/v1/device/health', { app_version: '0.2.1', sms: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
+  await expect(async () => {
+    await wallet().click();
+    await expect(wallet()).toHaveAttribute('aria-checked', 'true', { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'حفظ', exact: true }).first().click();
+  await expect.poll(async () => JSON.stringify((await (await s.call('GET', '/admin/integrations')).json()).data.find((a: { id: string }) => a.id === 'vodafone_cash')), { timeout: 15_000 }).toContain('"enabled":true');
+  await page.goto('/payments/coco_pay');
+  await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة'))).toHaveCount(0, { timeout: 30_000 });
 
   // Two orders of 450 wait for a transfer.

@@ -9,7 +9,7 @@ import { useMethodSettings } from '@/components/payments/use-method-settings';
 import { PhonesLoading } from '@/components/payments/CocoPayStart';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
-import { COCO_PAY_ID, isTransferId, phoneReady, showsMethods, transferApps } from '@/lib/coco-pay';
+import { COCO_PAY_ID, isTransferId, phoneBlock, showsMethods, transferApps } from '@/lib/coco-pay';
 import { validateAmounts } from '@/lib/payment-prepay';
 import { formatMoney } from '@/lib/money';
 import { Field, RecordNotFound, UnitInput } from '@/components/common/form';
@@ -41,7 +41,7 @@ const TransferSettings: React.FC<{ app: Integration }> = ({ app }) => {
   return (
     <div className="pb-8">
       <SettingsSteps first={`${app.id}-accounts`} team>
-        <TransferChannelCard app={app} canTurnOn={phoneReady(devices)} />
+        <TransferChannelCard app={app} blocked={phoneBlock(devices)} />
       </SettingsSteps>
     </div>
   );

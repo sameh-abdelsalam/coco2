@@ -4,7 +4,7 @@ import { AlertTriangle, Building2, Phone, Plus, Settings2, Trash2 } from 'lucide
 import { cn } from 'cn';
 import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
 import { CocoPayFeatureCard, PhonesLoading } from '@/components/payments/CocoPayStart';
-import { NO_PHONE, hasAccount, isTransferId, phoneReady, showsMethods, transferApps } from '@/lib/coco-pay';
+import { hasAccount, isTransferId, phoneBlock, showsMethods, transferApps } from '@/lib/coco-pay';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -134,7 +134,7 @@ export const PaymentAppsPage: React.FC = () => {
   const blocked = (a: Integration) => {
     if (!isTransferId(a.id)) return undefined;
     if (!hasAccount(a)) return 'اكتب رقم الاستلام في إعدادات الطريقة أولًا.';
-    return loaded && !phoneReady(devices) ? NO_PHONE : undefined;
+    return loaded ? phoneBlock(devices) : undefined;
   };
   return (
     <div className="space-y-3 pb-4">
