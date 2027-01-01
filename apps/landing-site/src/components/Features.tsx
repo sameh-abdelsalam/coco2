@@ -44,12 +44,12 @@ export function Features() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: idx * 0.04 }}
-                      className="group relative overflow-hidden flex flex-col justify-center bg-white p-5 sm:p-6 border border-[#C8C8C8] shadow-sm text-center transition-[translate,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand/60 data-[inview=true]:border-brand/60"
+                      className="group relative overflow-hidden flex flex-col justify-center bg-white p-5 sm:p-6 border border-[#C8C8C8] shadow-sm text-center bg-origin-border bg-[linear-gradient(160deg,transparent,#000_65%)] transition-[translate,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand/60 data-[inview=true]:border-brand/60"
                     >
-                      {/* Big see-through icon in the card background (owner, 2026-12-13). */}
+                      {/* Big see-through icon in the card background (owner, 2026-12-13); fainter and slightly blurred, on a mostly black card (owner, 2027-01-01). */}
                       <FeatureIcon
                         feature={feature}
-                        className="pointer-events-none absolute -bottom-6 -left-6 w-36 h-36 text-brand opacity-[0.06] transition-[scale,rotate,opacity] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-[0.14] group-hover:scale-110 group-hover:-rotate-6 group-data-[inview=true]:opacity-[0.14] group-data-[inview=true]:scale-110 group-data-[inview=true]:-rotate-6"
+                        className="pointer-events-none absolute -bottom-6 -left-6 w-36 h-36 text-brand blur-[2px] opacity-[0.04] transition-[scale,rotate,opacity] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-[0.09] group-hover:scale-110 group-hover:-rotate-6 group-data-[inview=true]:opacity-[0.09] group-data-[inview=true]:scale-110 group-data-[inview=true]:-rotate-6"
                       />
                       {/* A green line grows along the top edge on hover. */}
                       <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-brand origin-right scale-x-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-data-[inview=true]:scale-x-100" />
