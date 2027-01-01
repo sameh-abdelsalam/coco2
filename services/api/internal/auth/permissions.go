@@ -95,11 +95,6 @@ var rules = []rule{
 	openRule("GET", "/import-templates"),
 	openRule("PUT", "/import-templates"),
 	openRule("GET", "/pay-devices"),
-	openRule("POST", "/pay-devices"),
-	// The phone's own setup, health and receipts (device key only, checked in paydevices/me.go).
-	openRule("GET", "/pay-devices/me/(setup|receipts)"),
-	openRule("PUT", "/pay-devices/me/(setup|health)"),
-	openRule("DELETE", "/pay-devices/me"),
 	openRule("GET", "/manager-auth(/.*)?"),
 	openRule("POST", "/manager-auth(/.*)?"),
 	openRule("DELETE", "/manager-auth(/.*)?"),
@@ -118,9 +113,6 @@ var rules = []rule{
 	ruleOf("GET", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil", "orders.view"),
 	ruleOf("GET", "/carrier-shipments", "orders.view"),
 	ruleOf("POST", "/orders/bulk/status", "orders.confirm", "orders.fulfil"), // the step is checked in the handler (StepPermission)
-	ruleOf("POST", "/orders"+idSeg+"/transfer-reference", "money.transfers"),
-	ruleOf("GET", "/transfers/incoming", "orders.view", "money.transfers"),
-	ruleOf("POST", "/transfers/incoming", "money.transfers"),
 	ruleOf("GET", "/categories", "catalog.view", "catalog.manage", "orders.edit"),
 	ruleOf("GET", "/products", "catalog.view", "catalog.manage", "orders.edit"),
 	ruleOf("GET", "/products"+idSeg, "catalog.view", "catalog.manage", "orders.edit"),
@@ -238,11 +230,10 @@ type passwordClock interface {
 }
 
 // staleSession reports a dashboard sign-in made before the user's last password change: it no longer
-// works (owner, 2026-12-03: a new password signs out every browser). CoCo Pay phone keys are not
-// sign-ins and keep working, so payments keep being confirmed.
+// works (owner, 2026-12-03: a new password signs out every browser).
 func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) (bool, error) {
 	pc, ok := store.(passwordClock)
-	if !ok || c.DeviceID != "" {
+	if !ok {
 		return false, nil
 	}
 	uid, err := uuid.Parse(c.UserID)
@@ -335,11 +326,6 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 				return
 			}
 			ctx := context.WithValue(req.Context(), permsKey{}, perms)
-			// A CoCo Pay phone always sends what it read, whoever registered it.
-			if c.DeviceID != "" && req.Method == http.MethodPost && strings.TrimSuffix(req.URL.Path, "/") == "/api/v1/admin/transfers/incoming" {
-				next.ServeHTTP(w, req.WithContext(ctx))
-				return
-			}
 			need, listed := RequiredPermissions(req.Method, strings.TrimSuffix(req.URL.Path, "/"))
 			if !listed {
 				httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الإجراء متاح لمالك المتجر فقط.", nil)

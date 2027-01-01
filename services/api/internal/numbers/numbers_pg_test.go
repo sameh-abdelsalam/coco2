@@ -42,12 +42,8 @@ func TestNumbersAreGivenOnInsert(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		tr, err := Next(ctx, tx, tid, Transfer)
-		if err != nil {
-			return err
-		}
-		if cl != "CL-1001" || tr != "TR-1001" {
-			t.Errorf("CL %q TR %q", cl, tr)
+		if cl != "CL-1001" {
+			t.Errorf("CL %q", cl)
 		}
 		return nil
 	})

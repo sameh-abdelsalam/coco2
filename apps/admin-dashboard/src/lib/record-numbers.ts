@@ -10,7 +10,7 @@ import { latinDigits } from '@/lib/csv';
  *
  *   OR orders   CU customers   RF/RT/EX refusal, return, exchange cases   DM damaged goods
  *   CL remittances   TR transfers   SH shipping companies   PR products   CA categories
- *   DC discount codes   AC abandoned carts   EM employees   DV CoCo Pay phones
+ *   DC discount codes   AC abandoned carts   EM employees
  */
 
 export const NUMBER_KINDS: Record<string, string> = {
@@ -28,7 +28,6 @@ export const NUMBER_KINDS: Record<string, string> = {
   DC: 'كود خصم',
   AC: 'سلة متروكة',
   EM: 'موظف',
-  DV: 'هاتف CoCo Pay',
 };
 
 /** "or-10401", "OR 10401" and "#ORD-10401" all read as "OR-10401"; anything else is null. */

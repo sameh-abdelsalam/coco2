@@ -17,6 +17,7 @@ import (
 	"coco/services/api/internal/carriers"
 	carriersall "coco/services/api/internal/carriers/all"
 	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/cocopay"
 	"coco/services/api/internal/config"
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
@@ -28,7 +29,6 @@ import (
 	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
-	"coco/services/api/internal/paydevices"
 	"coco/services/api/internal/platform/idempotency"
 	"coco/services/api/internal/platform/logger"
 	"coco/services/api/internal/platform/objectstore"
@@ -337,6 +337,7 @@ func main() {
 	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.DomainTarget, cfg.CertDir, log)
 	// Subscription messages from the platform WhatsApp number (off until PLATFORM_WA_PHONE_ID is set).
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
+	billingStore.OnDelete(cocopay.NewClient(cfg.CocoPayURL, cfg.CocoPayKey, "").DeleteStore)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
 	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
@@ -396,7 +397,6 @@ func main() {
 		}},
 		{"idempotency", time.Hour, func() error { return idempotency.Cleanup(ctx, pool) }},
 		{"notifications-cleanup", time.Hour, func() error { return notify.Cleanup(ctx, pool) }},
-		{"pay-phones", time.Hour, func() error { return paydevices.TellSilent(ctx, pool) }},
 		{"refused-checkouts-cleanup", time.Hour, func() error { return orders.CleanupRefused(ctx, pool) }},
 		{"webhooks-cleanup", time.Hour, func() error { return webhooks.Cleanup(ctx, pool) }},
 		{"ads-cleanup", time.Hour, func() error { return ads.Cleanup(ctx, pool) }},

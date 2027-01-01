@@ -85,7 +85,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
   Cache; email obfuscation and browser integrity check off (they rewrite store pages and can stop Meta,
   EasyKash and CoCo Pay). Always Use HTTPS off at the edge (nginx redirects and keeps `/.well-known/`).
 - Rules: custom firewall rule "coco: machine callers" skips browser checks for `/api/v1/webhooks/`,
-  `/api/v1/carrier-hooks/`, `/api/v1/pay-devices/`, `/api/v1/mcp`; Cloudflare Free Managed Ruleset on;
+  `/api/v1/carrier-hooks/`, `/api/v1/mcp`; Cloudflare Free Managed Ruleset on;
   rate limit 30 requests / 10 s per address on `/api/v1/auth/`; cache rule: `/api/`, `/pay/`, `/m/`,
   `/healthz` never cached at the edge. Hashed assets and pictures are cached by their own headers.
 - Pictures: bucket `koko-images` answers at `https://images.cocoorders.com` (R2 custom domain, cached at the

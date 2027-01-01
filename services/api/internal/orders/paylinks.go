@@ -4,9 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,9 +17,8 @@ import (
 )
 
 // The customer's payment page (owner, 2026-11-26): each order that waits for a wallet transfer
-// gets a secret link, sent on WhatsApp with the order and the reminders. The page shows the amount,
-// the wallet numbers and the time left, takes the transaction number, and turns to "paid" once the
-// CoCo Pay app on the merchant's phone reads the receipt and the API matches it.
+// gets a secret link, sent on WhatsApp with the order and the reminders. It opens the payment page of
+// the CoCo Pay server (internal/cocopay), asked for with what the order needs at that moment.
 
 // payBaseURL is where the page is served (PAY_URL, for example https://cocoorders.com/pay/).
 var payBaseURL = ""
@@ -129,20 +129,20 @@ func sendPaymentLink(s *step) error {
 	return nil
 }
 
-// PayInfo is what the payment page shows. It never includes the customer's details.
-type PayInfo struct {
-	OrderNumber string         `json:"orderNumber"`
-	StoreName   string         `json:"storeName"`
-	Amount      money.Piasters `json:"amount"`   // still to transfer
-	Total       money.Piasters `json:"total"`    // the order total
-	Deposit     bool           `json:"deposit"`  // a partial payment, the rest on delivery
-	Channel     string         `json:"channel"`  // the payment app's name
-	Accounts    []string       `json:"accounts"` // the numbers to transfer to
-	Deadline    string         `json:"deadline,omitempty"`
-	// State: awaiting (transfer and write the number), checking (number written, waiting for the
-	// receipt), paid, failed (time passed; the store will contact), closed (no transfer needed).
-	State     string `json:"state"`
-	Reference string `json:"reference,omitempty"`
+// PayRequest is what CoCo Pay needs to take an order's money. It never includes the customer's details.
+type PayRequest struct {
+	OrderID   string
+	Reference string // one payment each: the order, and how many transfers it had before
+	Number    string
+	StoreName string
+	Phone     string // the store's, for a customer whose payment was not found
+	WhatsApp  string
+	Minutes   int // the page's countdown
+	Amount    money.Piasters
+	Channel   string
+	Accounts  []string
+	Since     time.Time
+	State     string // open, paid, or closed (no transfer is needed any more)
 }
 
 func (s *Store) payOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, token string) (string, error) {
@@ -154,28 +154,14 @@ func (s *Store) payOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, token st
 	return id, err
 }
 
-// OrderOfPayLink finds the store and order of a payment link (the page's live stream).
-func (s *Store) OrderOfPayLink(ctx context.Context, token string) (tid uuid.UUID, orderID string, err error) {
+// PayRequestOf reads what a payment link asks for now.
+func (s *Store) PayRequestOf(ctx context.Context, token string) (uuid.UUID, PayRequest, error) {
 	token = normalizeToken(token)
 	tid, ok := s.tenantOfToken(ctx, token)
 	if !ok {
-		return uuid.Nil, "", ErrPayLinkNotFound
+		return uuid.Nil, PayRequest{}, ErrPayLinkNotFound
 	}
-	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		orderID, err = s.payOrder(ctx, tx, tid, token)
-		return err
-	})
-	return tid, orderID, err
-}
-
-// PayInfoByToken reads the payment page of a link.
-func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, error) {
-	token = normalizeToken(token)
-	tid, ok := s.tenantOfToken(ctx, token)
-	if !ok {
-		return PayInfo{}, ErrPayLinkNotFound
-	}
-	var info PayInfo
+	var p PayRequest
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		id, err := s.payOrder(ctx, tx, tid, token)
 		if err != nil {
@@ -189,49 +175,43 @@ func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, erro
 		if err != nil {
 			return err
 		}
-		ms := MoneySummary(o)
-		info = PayInfo{OrderNumber: o.OrderNumber, StoreName: fs.StoreName, Amount: ms.PrepaidMissing, Total: o.Total, Deposit: o.PaymentPlan == "deposit"}
-		state := "closed"
-		if t := o.Transfer; t != nil {
-			info.Deadline, info.Reference = t.Deadline, t.Reference
-			state = t.State
-			if state == "matched" {
-				state = "paid"
+		p = PayRequest{OrderID: id, Reference: id, Number: o.OrderNumber, StoreName: fs.StoreName, Minutes: fs.WA.PayMinutes, Amount: MoneySummary(o).PrepaidMissing, State: "open"}
+		n := 0
+		for _, e := range o.Ledger {
+			if e.Kind == "transfer" {
+				n++
 			}
-			var name string
-			var accounts []byte
-			_ = tx.QueryRow(ctx, `SELECT name, COALESCE(settings->'accounts', '[]'::jsonb) FROM integrations WHERE tenant_id = $1 AND id = $2`,
-				tid, t.Channel).Scan(&name, &accounts)
-			info.Channel = name
-			_ = json.Unmarshal(accounts, &info.Accounts)
 		}
-		if o.DeliveryStatus == "cancelled_before_ship" {
-			state = "closed"
+		if n > 0 {
+			p.Reference = fmt.Sprintf("%s:%d", id, n)
 		}
-		info.State = state
-		return nil
+		switch {
+		case o.Transfer == nil || o.DeliveryStatus == "cancelled_before_ship":
+			p.State = "closed"
+			return nil
+		case p.Amount <= 0:
+			p.State = "paid"
+			return nil
+		}
+		p.Channel = o.Transfer.Channel
+		p.Since, _ = time.Parse(time.RFC3339, o.Transfer.StartedAt)
+		err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT ARRAY(SELECT jsonb_array_elements_text(settings->'accounts')) FROM integrations
+				WHERE tenant_id = $1 AND id = $2 AND jsonb_typeof(settings->'accounts') = 'array'), '{}'),
+			COALESCE((SELECT store->>'phone' FROM store_settings WHERE tenant_id = $1), ''), COALESCE((SELECT store->>'whatsapp' FROM store_settings WHERE tenant_id = $1), '')`,
+			tid, p.Channel).Scan(&p.Accounts, &p.Phone, &p.WhatsApp)
+		return err
 	})
-	return info, err
+	return tid, p, err
 }
 
-// SubmitPayReference records the transaction number the customer wrote on the page, then matches.
-func (s *Store) SubmitPayReference(ctx context.Context, token, reference, senderPhone string) error {
-	token = normalizeToken(token)
-	tid, ok := s.tenantOfToken(ctx, token)
-	if !ok {
-		return ErrPayLinkNotFound
-	}
-	var id string
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var err error
-		id, err = s.payOrder(ctx, tx, tid, token)
+// PayStore is the store's name and payment page countdown, as the CoCo Pay server should know them.
+func (s *Store) PayStore(ctx context.Context, tid uuid.UUID) (name string, minutes int, err error) {
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		fs, err := loadFlowSettings(ctx, tx, tid)
+		name, minutes = fs.StoreName, fs.WA.PayMinutes
 		return err
 	})
-	if err != nil {
-		return err
-	}
-	_, err = s.SubmitTransferReference(ctx, tid, id, reference, senderPhone)
-	return err
+	return name, minutes, err
 }
 
 // normalizeToken accepts a short code typed in small letters.

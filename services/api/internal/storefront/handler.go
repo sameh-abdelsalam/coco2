@@ -73,7 +73,6 @@ func (h *Handler) Routes(r chi.Router) {
 	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
 	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute), private).Get("/orders/{number}", h.trackOrder)
-	r.With(h.limit("track", 60, time.Minute), private).Post("/orders/{number}/transfer-reference", h.transferReference)
 }
 
 // live tells an open page that what it shows changed (events.ServeGuest): the order in the
@@ -321,23 +320,6 @@ func (h *Handler) trackOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, t)
-}
-
-func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Phone       string `json:"phone"`
-		Reference   string `json:"reference"`
-		SenderPhone string `json:"senderPhone"`
-	}
-	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
-		return
-	}
-	if err := h.svc.SubmitTransferReference(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "number"), req.Phone, req.Reference, req.SenderPhone); err != nil {
-		writeError(w, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]string{"message": "تم استلام رقم العملية، وجارٍ التحقق من التحويل."})
 }
 
 // Checkout tries in an hour. Buyers of one mobile carrier share an address (CGNAT), so the address

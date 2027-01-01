@@ -102,7 +102,7 @@
   `platform_actions` and the journals show platform and sign-in activity).
 - Action, by kind, at once and with the owner told: store secret key: delete it in Settings >
   ربط المتجر and make a new one (the old stops at once); public key: rotate it there. AI token:
-  delete it in the AI tools card. CoCo Pay phone: revoke the device. Webhook endpoint secret:
+  delete it in the AI tools card. CoCo Pay phone: remove it on the CoCo Pay page. Webhook endpoint secret:
   delete the endpoint and add it again (a new secret is shown once). A merchant password: reset
   it (older tokens are refused). A server secret in `/etc/coco/coco.env` (`APP_SECRET`, Meta or
   EasyKash keys): rotate it at the vendor and in the settings file with the owner's yes, then
@@ -124,6 +124,7 @@ place and `systemctl restart coco-api coco-worker`. Migrations are never undone 
   (rclone remote `coco-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
 - Restore, with the owner's yes: stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done`, then
   `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`,
+  and with `coco-pay` stopped too, `-d coco_pay` with `coco-pay-<stamp>.dump` (linked phones and waiting payments),
   then start them again. From R2: copy the file down with `rclone copy coco-offsite:coco-backups/<file> .` first.
 - The restored data is usable only with the same `APP_SECRET` (it opens the saved secrets); it is in
   the encrypted off-server copy of the settings file.

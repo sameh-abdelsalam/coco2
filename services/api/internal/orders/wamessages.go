@@ -37,6 +37,8 @@ type WAMessages struct {
 	// NotPaid: "cancel" cancels an order whose transfer did not arrive by its deadline; otherwise
 	// it waits under «يحتاج إجراء» with the reason.
 	NotPaid string `json:"notPaid,omitempty"`
+	// PayMinutes is the countdown of the payment page (CoCo Pay), 0 for its own 10 minutes.
+	PayMinutes int `json:"payMinutes,omitempty"`
 	// Quiet hours (store time, 0-23; From > To wraps midnight), one value for the confirm reminders
 	// and the cart messages (storefront/recovery_send.go); nil = DefaultQuiet. The request, the
 	// answers and the transfer messages go at once (their times are short).
@@ -124,6 +126,8 @@ func (m WAMessages) Validate() string {
 		return "ساعة تذكير التأكيد بين 0 و23."
 	case m.NotPaid != "" && m.NotPaid != "cancel":
 		return "اختيار غير معروف لما يحدث عند عدم الدفع."
+	case m.PayMinutes < 0 || m.PayMinutes > 60:
+		return "عدّاد صفحة الدفع من دقيقة إلى 60 دقيقة."
 	case m.Quiet != nil && (m.Quiet.From < 0 || m.Quiet.From > 23 || m.Quiet.To < 0 || m.Quiet.To > 23):
 		return "اختر ساعات الهدوء بين 0 و23."
 	}

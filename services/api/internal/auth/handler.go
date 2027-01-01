@@ -164,10 +164,6 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 // account gets no new token.
 func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	c, _ := ClaimsFromContext(r.Context())
-	if c.DeviceID != "" {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "هذا الطلب للوحة التحكم فقط.", nil)
-		return
-	}
 	tid, err1 := uuid.Parse(c.TenantID)
 	uid, err2 := uuid.Parse(c.UserID)
 	if err1 != nil || err2 != nil {

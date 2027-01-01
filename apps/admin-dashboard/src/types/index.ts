@@ -289,8 +289,6 @@ export interface TransferCheck {
   failReason?: string;
   /** ISO time the automatic WhatsApp reminder was sent (it is sent once). */
   remindedAt?: string;
-  /** The number the customer says the money came from; used in matching. */
-  senderPhone?: string;
   /** ISO time the transfer started, and the method's rules kept on it when it started. */
   startedAt?: string;
   timeoutMinutes?: number;

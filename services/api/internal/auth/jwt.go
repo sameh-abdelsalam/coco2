@@ -21,8 +21,6 @@ type Claims struct {
 	TenantID string `json:"tid"`
 	Role     string `json:"role"`
 	Name     string `json:"name"`
-	// DeviceID is set when the request came with a CoCo Pay device key instead of a sign-in token.
-	DeviceID string `json:"-"`
 	// Web marks a dashboard sign-in from a browser: only one may be open per account (owner 2026-12-11).
 	Web      bool  `json:"web,omitempty"`
 	IssuedAt int64 `json:"iat"`

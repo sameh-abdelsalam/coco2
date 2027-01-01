@@ -13,12 +13,12 @@ export const isTransferId = (id: string) => (TRANSFER_IDS as readonly string[]).
 /** The CoCo Pay methods the store has installed. */
 export const transferApps = (apps: Integration[]) => apps.filter((a) => isTransferId(a.id) && a.installed);
 
-export const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف بتطبيق CoCo Pay وإكمال إعداده (الخطوات في صفحة CoCo Pay).';
+export const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف بتطبيق CoCo Pay واختيار جهات الرسائل فيه (الخطوات في صفحة CoCo Pay).';
 
 /** The longest transfer wait: a phone silent longer than this misses transfers. */
 const SILENT_MS = 60 * 60 * 1000;
 
-/** A phone that can confirm transfers now: setup finished, seen within the hour, permissions open, reader running. */
+/** A phone that can confirm transfers now: it reads messages, its senders are chosen, seen within the hour. */
 export const phoneReady = (devices: PayDevice[], now = Date.now()) => devices.some((d) => deviceCanConfirm(d, now, SILENT_MS));
 
 /** A channel the store can receive on: customers never see one without a number or an address. */
@@ -28,7 +28,7 @@ export const hasAccount = (a: Integration) => !!a.settings.accounts?.some((x) =>
  * Whether the methods show: a phone is linked (owner, 2026-12-26: before it, everything is about
  * linking only), or a method is already on, which must stay reachable to turn off.
  */
-export const showsMethods = (channels: Integration[], devices: PayDevice[]) => devices.some((d) => !d.revoked) || channels.some((a) => a.enabled);
+export const showsMethods = (channels: Integration[], devices: PayDevice[]) => devices.length > 0 || channels.some((a) => a.enabled);
 
 export interface StartStep {
   id: 'accounts' | 'phone' | 'app' | 'on' | 'trial';
@@ -39,15 +39,14 @@ export interface StartStep {
 }
 
 /** The way from installing CoCo Pay to its first confirmed transfer, measured from the store itself. */
-export function startSteps(channels: Integration[], devices: PayDevice[]): StartStep[] {
-  const live = devices.filter((d) => !d.revoked);
+export function startSteps(channels: Integration[], devices: PayDevice[], confirmed: boolean): StartStep[] {
   return [
-    { id: 'phone', title: 'ربط هاتف المحفظة', how: 'ثبّت تطبيق CoCo Pay على الهاتف الذي تصله رسائل التحويل، ثم سجّل الدخول ببيانات حسابك هنا.', done: live.length > 0 },
+    { id: 'phone', title: 'ربط هاتف المحفظة', how: 'ثبّت تطبيق CoCo Pay على هاتف أندرويد تصله رسائل التحويل، ثم اضغط «ربط هاتف» وامسح الكود من التطبيق.', done: devices.length > 0 },
     {
       id: 'app',
       title: 'إعداد التطبيق على الهاتف',
-      how: 'من التطبيق: امنح الصلاحيات، واختر الشريحة وجهة الرسائل، ثم حدد المبلغ ورقم العملية في رسالة تحويل حقيقية.',
-      done: live.some((d) => !!d.setupAt),
+      how: 'من التطبيق: اسمح بقراءة الرسائل، ثم اختر المحافظ والبنوك التي تصلك رسائلها.',
+      done: devices.some((d) => d.sms && d.senders > 0),
     },
     {
       id: 'accounts',
@@ -64,20 +63,17 @@ export function startSteps(channels: Integration[], devices: PayDevice[]): Start
     {
       id: 'trial',
       title: 'تحويل تجريبي',
-      how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر. يتأكد الطلب تلقائيًا عند وصول الرسالة.',
-      done: live.some((d) => d.confirmed),
+      how: 'اطلب منتجًا من متجرك واختر التحويل، ثم حوّل المبلغ من رقم آخر واكتب آخر 4 أرقام من رقم العملية في صفحة الدفع. يتأكد الطلب تلقائيًا.',
+      done: confirmed,
     },
   ];
 }
 
-/** What stops CoCo Pay confirming transfers now (empty when all is well). */
+/** What stops CoCo Pay confirming transfers now (empty when all is well). One working phone is enough. */
 export function phoneWarnings(devices: PayDevice[], now = Date.now()): string[] {
-  const live = devices.filter((d) => !d.revoked && d.setupAt);
-  if (live.length === 0) return ['لا يوجد هاتف مربوط أكمل إعداد تطبيق CoCo Pay، فلا تتأكد التحويلات تلقائيًا.'];
-  const out: string[] = [];
-  if (!live.some((d) => d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < SILENT_MS))
-    out.push('لم يتصل أي هاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay على الهاتف وتأكد من اتصاله بالإنترنت.');
-  if (live.every((d) => Object.values(d.health?.permissions ?? {}).includes(false))) out.push('صلاحية مغلقة على أحد الهواتف. افتح التطبيق واسمح بها من خطوات الإعداد.');
-  if (live.every((d) => d.health?.serviceRunning === false)) out.push('قراءة الرسائل متوقفة على أحد الهواتف. افتح التطبيق لتعمل من جديد.');
-  return out;
+  if (phoneReady(devices, now)) return [];
+  const live = devices.filter((d) => d.senders > 0);
+  if (live.length === 0) return ['لا يوجد هاتف مربوط اكتمل إعداده في تطبيق CoCo Pay، فلا تتأكد التحويلات تلقائيًا.'];
+  if (live.every((d) => !d.sms)) return ['صلاحية قراءة الرسائل مغلقة على الهاتف. افتح تطبيق CoCo Pay واسمح بها.'];
+  return ['لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق CoCo Pay عليه وتأكد من اتصاله بالإنترنت.'];
 }

@@ -408,9 +408,7 @@ func TestLostPaidNeedsResolutionAndNoResendAfterRefund(t *testing.T) {
 	ctx := context.Background()
 	member := Actor{Name: "المالك", Member: true}
 	o := newWalletOrder(t, s, tid, 21000)
-	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 21000, Reference: "L-1", SenderPhone: "01098765432"}); err != nil {
-		t.Fatal(err)
-	}
+	arrive(t, s, tid, o.ID, uuid.NewString(), "1234", 21000)
 	for _, step := range []string{"process"} {
 		if _, err := s.RunAction(ctx, tid, o.ID, step, ActionInput{}, member); err != nil {
 			t.Fatal(err)

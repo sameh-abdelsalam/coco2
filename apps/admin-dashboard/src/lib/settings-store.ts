@@ -126,6 +126,8 @@ export interface WAMessages {
   paymentDiscountId?: string;
   /** 'cancel' cancels an order whose transfer did not arrive in time; otherwise it waits under «يحتاج إجراء». */
   notPaid?: '' | 'cancel';
+  /** The payment page's countdown in minutes (1 to 60); unset means 10. */
+  payMinutes?: number;
   /** The store's one quiet hours (store time): no confirm reminder and no cart message; unset = DEFAULT_QUIET. */
   quiet?: QuietHours;
 }

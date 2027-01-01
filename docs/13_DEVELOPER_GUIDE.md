@@ -189,8 +189,8 @@ The public guide for the AI model itself is `GET /api/v1/ai/llms.txt` (readable 
 ## Working on this repo
 
 One command per app. Tests run on GitHub, never on the owner's computer (owner, 2026-12-09):
-push the branch and open a draft pull request; CI (`.github/workflows/ci.yml`, `e2e.yml`,
-`coco-pay.yml`) runs the checks in `06_TESTING_AND_QUALITY.md`. The commands below are what CI
+push the branch and open a draft pull request; CI (`.github/workflows/ci.yml`, `e2e.yml`)
+runs the checks in `06_TESTING_AND_QUALITY.md`. The commands below are what CI
 runs, for a sandbox or a new developer machine.
 
 | Part | Run | Test | Build |
@@ -200,7 +200,7 @@ runs, for a sandbox or a new developer machine.
 | Dashboard (`apps/admin-dashboard`) | `npm run dev` | `npm test` | `npm run build` (panel: `npm run build:platform`) |
 | Store (`apps/storefront`) | `npm run dev` | `npm test` | `npm run build` |
 | Intro site (`apps/landing-site`) | `npm run dev` | no unit tests; `npx tsc --noEmit` | `npm run build` |
-| CoCo Pay (`apps/coco-pay`, Android) | `flutter run` | `flutter test` | `flutter build apk --release` (debug-signed) |
+| CoCo Pay | its own repository `sameh-abdelsalam/coco-pay` (`docs/guide.md` there); a release here ships the commit in `deploy/coco-pay.version` | | |
 | coco.js (`apps/coco-js`) | served with the store | `node --check apps/coco-js/coco.js` | none |
 | E2E (`e2e/`) | CI only | `npx playwright test` (needs the full stack, see `e2e.yml`) | none |
 | Docs | `node tools/docs-check.mjs` | `node tools/copy-rules.mjs` | none |

@@ -1,88 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Smartphone } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
-import { ConfirmDialog, RecordNo } from '@/components/data-table';
-import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { ConfirmDialog } from '@/components/data-table';
+import { LinkPhone } from '@/components/payments/LinkPhone';
 import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
-import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-api';
-import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
-import { formatCairoTime, cairoFormat } from '@/lib/order-dates';
+import { deviceProblems, isDeviceOnline, refreshPayGateway, removePayDevice, usePayGateway, type PayDevice } from '@/lib/api/pay-gateway-api';
+import { cairoFormat } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
-import { useRead } from '@/lib/last-seen';
 
 /**
- * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the CoCo Pay app, which
- * read the wallet's receipts and confirm transfers, with their numbers (DV-), last contact and
- * state. The owner stops a device at once (lost phone, staff change). Works on the API only.
+ * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones that read the wallets' messages, with their last
+ * contact and what each one needs. The owner links another one or removes one at once (lost phone, staff change).
  */
 export function CocoPayDevicesCard() {
-  const [stopping, setStopping] = useState<PayDevice | null>(null);
+  const { devices } = usePayGateway();
+  const [removing, setRemoving] = useState<PayDevice | null>(null);
   const isOwner = currentUser()?.role === 'owner';
-  // Read again when a phone reports or a device is added or stopped (live area pay-devices); each
-  // minute the card is drawn again so a silent phone shows offline without a read.
-  const devices = useRead('pay-devices', loadPayDevices, { areas: ['pay-devices'] });
-  const list = devices.data;
-  /** The first read failed: never shown as "no devices". */
-  const failed = !!devices.error && !devices.data;
-  const reload = devices.reload;
-  useEffect(() => {
-    if (devices.error) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: devices.error });
-  }, [devices.error]);
-  const [, setAged] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => setAged(Date.now()), 60_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  const lastReceipt = (d: PayDevice) => {
-    const at = d.health?.lastReceiptAt;
-    return at ? formatCairoTime(at, { dateStyle: 'short', timeStyle: 'short' }) : '';
-  };
-  const seen = (d: PayDevice) => (d.lastSeenAt ? cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(d.lastSeenAt)) : 'لم يتصل بعد');
+  const seen = (d: PayDevice) => cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(d.lastSeenAt));
 
   return (
-    <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
-      {list === null && failed ? (
-        <p className="text-xs text-rose-700">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
-      ) : list === null ? (
-        <div className="flex justify-center py-4">
-          <DotsSpinner />
-        </div>
-      ) : list.length === 0 ? (
-        <p className="text-xs text-[var(--c-text-2)]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق CoCo Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
-      ) : (
-        <div className="rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
-          {list.map((d) => (
+    <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل التحويل وتؤكد الدفع تلقائيًا. أزل أي هاتف فورًا إذا فُقد أو تغيّر من يستخدمه.">
+      {devices.length > 0 && (
+        <div className="mb-3 rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
+          {devices.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Smartphone size={16} className="text-[var(--c-text-2)]" />
-                <div>
-                  <span className="font-bold text-[var(--c-text)]">{d.name || 'جهاز'}</span>
-                  <RecordNo number={d.number} />
-                </div>
+                <span className="font-bold text-[var(--c-text)]">{d.name || 'هاتف'}</span>
               </div>
-              <span className="text-[var(--c-text-2)]">
-                {d.userName} - آخر اتصال: {seen(d)}
-                {lastReceipt(d) && ` - آخر تحويل: ${lastReceipt(d)}`}
-              </span>
-              {d.revoked ? (
-                <StatusPill ok={false} okText="" badText="موقوف" />
-              ) : (
-                <div className="flex items-center gap-2">
-                  <StatusPill ok={isDeviceOnline(d)} okText="متصل" badText="غير متصل" />
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => setStopping(d)}
-                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-[11px] font-bold cursor-pointer"
-                    >
-                      إيقاف
-                    </button>
-                  )}
-                </div>
-              )}
+              <span className="text-[var(--c-text-2)]">آخر اتصال: {seen(d)}</span>
+              <div className="flex items-center gap-2">
+                <StatusPill ok={isDeviceOnline(d)} okText="متصل" badText="غير متصل" />
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setRemoving(d)}
+                    className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 text-[11px] font-bold cursor-pointer"
+                  >
+                    إزالة
+                  </button>
+                )}
+              </div>
               {deviceProblems(d).length > 0 && (
                 <ul className="basis-full space-y-0.5 text-[11px] text-amber-700">
                   {deviceProblems(d).map((p) => (
@@ -94,25 +54,26 @@ export function CocoPayDevicesCard() {
           ))}
         </div>
       )}
+      <LinkPhone />
       <ConfirmDialog
-        open={stopping !== null}
+        open={removing !== null}
         destructive
-        title={`إيقاف ${stopping?.name || 'الجهاز'} ${stopping?.number ?? ''}`}
-        description="يتوقف هذا الجهاز فورًا عن قراءة الرسائل وتأكيد التحويلات، ويحتاج تسجيل الدخول من جديد ليعمل."
-        confirmLabel="إيقاف الجهاز"
+        title={`إزالة ${removing?.name || 'الهاتف'}`}
+        description="يتوقف هذا الهاتف فورًا عن تأكيد التحويلات، ويحتاج كود ربط جديدًا ليعمل من جديد."
+        confirmLabel="إزالة الهاتف"
         doneMessage={false}
         onConfirm={() => {
-          const d = stopping;
-          setStopping(null);
+          const d = removing;
+          setRemoving(null);
           if (!d) return;
-          void stopPayDevice(d.id)
+          void removePayDevice(d.id)
             .then(() => {
-              notify.success('تم إيقاف الجهاز', { description: `${d.name} ${d.number ?? ''}` });
-              return reload();
+              notify.success('تمت إزالة الهاتف', { description: d.name });
+              return refreshPayGateway();
             })
-            .catch((e) => notify.error('تعذّر إيقاف الجهاز', { description: errorMessage(e) }));
+            .catch((e) => notify.error('تعذّرت إزالة الهاتف', { description: errorMessage(e) }));
         }}
-        onCancel={() => setStopping(null)}
+        onCancel={() => setRemoving(null)}
       />
     </Card>
   );

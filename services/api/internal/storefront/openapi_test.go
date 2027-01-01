@@ -1,6 +1,7 @@
 package storefront
 
 import (
+	"bytes"
 	"os"
 	"regexp"
 	"strings"
@@ -79,6 +80,7 @@ func TestOpenAPIStorefrontRoutesExist(t *testing.T) {
 		}
 		served[strings.ToLower(m[1])+" "+path] = true
 	}
+	spec, _, _ = bytes.Cut(spec, []byte("\nwebhooks:")) // what the platform sends, not serves
 	pathRe := regexp.MustCompile(`(?m)^  (/(?:storefront|stores)/[^:]*):$`)
 	methodRe := regexp.MustCompile(`(?m)^    (get|post|patch|put|delete):$`)
 	paths := pathRe.FindAllStringSubmatchIndex(string(spec), -1)

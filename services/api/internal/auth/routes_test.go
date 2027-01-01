@@ -10,13 +10,13 @@ import (
 )
 
 // Addresses the owner alone uses: closed to members on purpose, so they have no rule.
-var ownerOnly = regexp.MustCompile(`^/(employees|settings|theme|pages|whatsapp|team|store-connection|domain|webhooks|meta|subscription|design-requests|managers|audit|pay-devices/\{id\}|carriers($|/\{id\}/(connect|statement)))`)
+var ownerOnly = regexp.MustCompile(`^/(employees|settings|theme|pages|whatsapp|team|store-connection|domain|webhooks|meta|subscription|design-requests|managers|audit|pay-devices/(link|\{id\})|carriers($|/\{id\}/(connect|statement)))`)
 
 // Packages whose addresses are outside /admin (customers, phones' pages, the platform's own panel).
-var outside = regexp.MustCompile(`^(auth|storefront|platformadmin|paypage|mcp|seo|msglinks|storekeys|domains|events)$`)
+var outside = regexp.MustCompile(`^(auth|storefront|platformadmin|mcp|seo|msglinks|storekeys|domains|events)$`)
 
 // Addresses outside /admin in a package that also has admin ones.
-var public = regexp.MustCompile(`^/(go/|webhooks/|carrier-hooks/|newsletter$)`)
+var public = regexp.MustCompile(`^/(go/|pay/|webhooks/|carrier-hooks/|newsletter$)`)
 
 // Inside the /manager-auth route group.
 var managerAuth = regexp.MustCompile(`^/(status|verify|setup)`)

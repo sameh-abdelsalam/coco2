@@ -276,16 +276,6 @@ paths:
         - { name: key, in: query, required: true, schema: { type: string } }
         - { name: since, in: query, required: false, schema: { type: string } }
       responses: { "200": { description: "text/event-stream" }, "404": { $ref: "#/components/responses/Problem" } }
-  /storefront/orders/{number}/transfer-reference:
-    post:
-      summary: The customer sends the wallet transaction number of their transfer
-      parameters:
-        - { name: number, in: path, required: true, schema: { type: string } }
-      requestBody:
-        content:
-          application/json:
-            schema: { type: object, required: [reference], properties: { phone: { type: string }, reference: { type: string }, senderPhone: { type: string } } }
-      responses: { "200": { description: Saved }, "422": { $ref: "#/components/responses/Problem" } }
 webhooks:
   order.created:
     post:

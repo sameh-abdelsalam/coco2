@@ -9,9 +9,10 @@ Server: `10_SERVER_ACCESS.md`. History of finished work: git log.
 | Address | What it serves | Built from |
 | --- | --- | --- |
 | `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai`) | `apps/landing-site` (files under `/store/_intro/`) |
+| `https://cocoorders.com/` | Intro site (and `/privacy`, `/coco-pay-privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai`) | `apps/landing-site` (files under `/store/_intro/`) |
 | `https://<slug>.cocoorders.com/` or the store's own domain | The store, one build for every merchant | `apps/storefront` |
-| `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
+| `https://cocoorders.com/pay/<code>` | The customer's payment link; sends on to the page below | `services/api/internal/cocopay` |
+| `https://pay.cocoorders.com` | CoCo Pay server: payment page and the phones' door | `github.com/sameh-abdelsalam/coco-pay`, set up by `deploy/ops/add-coco-pay.sh` |
 | `/api/v1/*` on every host | Go API (`coco-api`, `coco-api-b`), the live stream `/api/v1/events` and `/healthz` | `services/api` |
 | `staging.cocoorders.com` and its hosts | A closed copy for trying a release by hand (own database, no real messages) | `deploy/staging` |
 
@@ -20,8 +21,8 @@ come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
 `0140`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
-sessions) is parked since 2026-12-08: code kept, service stopped. The CoCo Pay Android app (`apps/coco-pay`) uses
-the same API.
+sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
+server (one copy, its own database `coco_pay`).
 
 Operations: a merge into `main` deploys after CI, then the live check runs. The database is backed up every hour,
 encrypted to R2, and a restore from that copy is tested every Friday. A monitor on the server looks every 5 minutes
@@ -52,7 +53,8 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- CoCo Pay has no release signing key; it was never tried on a real phone (`plans/handoffs/PLAN_COCO_PAY.md`).
+- The CoCo Pay app has no release signing key; it was never tried on a real phone with a real transfer. Its old tables here
+  (`incoming_transfers`, `pay_devices`) hold past data and are no longer written; dropping them needs the owner's yes.
 
 ## 4. Next steps
 

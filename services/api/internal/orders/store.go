@@ -252,22 +252,19 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if errs := req.Validate(); len(errs) > 0 {
 		return OrderView{}, &ValidationError{Fields: errs}
 	}
-	// A transaction number the request says already arrived must never confirm two orders
-	// (audit A19): check it against every order of the store and the transfers CoCo Pay read,
-	// like stepConfirmTransfer does.
+	// A transfer the request says already arrived must never confirm two orders (audit A19).
 	if req.Transfer != nil && req.Transfer.Arrived {
 		ref := cleanReference(req.Transfer.Reference)
-		var used bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2)
-			OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL)`, tid, ref).Scan(&used)
+		amount := req.Total
+		if req.PaymentPlan == "deposit" {
+			amount = min(req.DepositAmount, req.Total)
+		}
+		used, err := transferUsedBy(ctx, tx, tid, ref, lastFour(ref), amount, false, "")
 		if err != nil {
 			return OrderView{}, err
 		}
-		if used {
+		if used != "" {
 			return OrderView{}, &ValidationError{Fields: FieldErrors{"reference": "رقم العملية هذا مسجّل على طلب آخر."}}
-		}
-		if err := clearUnmatched(ctx, tx, tid, ref); err != nil {
-			return OrderView{}, err
 		}
 	}
 	now := s.now()

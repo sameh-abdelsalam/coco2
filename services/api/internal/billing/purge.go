@@ -102,8 +102,10 @@ func (s *Store) purgeStore(ctx context.Context, tid uuid.UUID, images ObjectDele
 		if _, err := tx.Exec(ctx, `DELETE FROM phone_outcomes WHERE tenant_id = $1`, tid); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM phone_blocks WHERE tenant_id = $1`, tid)
-		return err
+		if _, err = tx.Exec(ctx, `DELETE FROM phone_blocks WHERE tenant_id = $1`, tid); err != nil || s.onDelete == nil {
+			return err
+		}
+		return s.onDelete(ctx, tid)
 	}); err != nil || !deleted {
 		return false, err
 	}

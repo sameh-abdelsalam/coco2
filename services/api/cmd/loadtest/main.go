@@ -434,7 +434,7 @@ func endpoints(writes bool) []endpoint {
 		"/admin/conversations", "/admin/integrations", "/admin/pay-devices",
 		"/admin/reports/insights", "/admin/reports/profit", "/admin/returns/carried", "/admin/settings", "/admin/stock/movements",
 		"/admin/subscription", "/admin/subscription/payments", "/admin/team/members", "/admin/team/performance",
-		"/admin/transfers/incoming", "/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
+		"/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
 		eps = append(eps, endpoint{name: "page " + p, weight: 1, call: func(*store, *rand.Rand) (string, string, any) { return "GET", p, nil }})
 	}
 	if writes {
@@ -494,12 +494,6 @@ func endpoints(writes bool) []endpoint {
 			}
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
 			return code, took, msg
-		}})
-		// A transfer message from the CoCo Pay phone (same handler as the device; matched to waiting orders).
-		eps = append(eps, endpoint{name: "pay: incoming transfer", weight: 3, call: func(s *store, rng *rand.Rand) (string, string, any) {
-			return "POST", "/admin/transfers/incoming", map[string]any{"channel": "vodafone_cash", "amount": 100 + rng.IntN(900),
-				"reference": fmt.Sprintf("LT%010d", rng.Int64N(1e10)), "from": "VF-Cash", "receivedAt": time.Now().UTC().Format(time.RFC3339),
-				"senderPhone": fmt.Sprintf("010%08d", rng.IntN(100000000))}
 		}})
 		// A shipping company's status push (Bosta), with the store's derived hook secret (carriers/hooks.go).
 		appSecret := os.Getenv("APP_SECRET")

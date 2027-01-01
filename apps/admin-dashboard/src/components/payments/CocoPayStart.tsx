@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle, ListChecks, PlugZap, Smartphone, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { LinkPhone } from '@/components/payments/LinkPhone';
 import { ConfirmDialog } from '@/components/data-table';
 import { installCocoPay, uninstallCocoPay } from '@/lib/api/integrations-api';
 import { reportFailure } from '@/lib/api/records';
@@ -40,8 +41,8 @@ export function InstallCocoPayButton() {
 export const CocoPayIntro = () => (
   <Card icon={PlugZap} title="تركيب CoCo Pay" description="يؤكد التحويلات على فودافون كاش وانستا باي تلقائيًا من رسائل هاتفك.">
     <div className="space-y-3 text-xs text-[var(--c-text-2)] leading-relaxed">
-      <p>يحوّل العميل المبلغ إلى رقمك مباشرة، ويقرأ التطبيق رسالة التحويل على هاتفك، فيتأكد الطلب المطابق لها تلقائيًا. لا يمر المبلغ على المنصة.</p>
-      <p>المطلوب: هاتف أندرويد عليه شريحة المحفظة أو تطبيق انستا باي، ويبقى متصلًا بالإنترنت.</p>
+      <p>يحوّل العميل المبلغ إلى رقمك مباشرة ويكتب آخر 4 أرقام من رقم العملية، ويقرأ التطبيق رسالة التحويل على هاتفك، فيتأكد الطلب تلقائيًا. لا يمر المبلغ على المنصة.</p>
+      <p>المطلوب: هاتف أندرويد تصله رسائل SMS من المحفظة أو البنك، ويبقى متصلًا بالإنترنت.</p>
       <InstallCocoPayButton />
     </div>
   </Card>
@@ -83,10 +84,10 @@ export function CocoPayFeatureCard() {
 
 /** The steps from installing to the first confirmed transfer, each marked from the store's own state; gone once all are done. */
 export function CocoPayStartCard({ channels }: { channels: Integration[] }) {
-  const { loaded, devices } = usePayGateway();
+  const { loaded, devices, confirmed } = usePayGateway();
   if (!loaded) return null;
   const linking = !showsMethods(channels, devices);
-  const steps = startSteps(channels, devices).filter((s) => !linking || s.id === 'phone' || s.id === 'app');
+  const steps = startSteps(channels, devices, confirmed).filter((s) => !linking || s.id === 'phone' || s.id === 'app');
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
   const next = steps.find((s) => !s.done);
@@ -114,6 +115,12 @@ export function CocoPayStartCard({ channels }: { channels: Integration[] }) {
             <div>
               <p className={s === next ? 'font-bold text-[var(--c-text)]' : 'text-[var(--c-text)]'}>{s.title}</p>
               {!s.done && <p className="mt-0.5 leading-relaxed text-[var(--c-text-2)]">{s.how}</p>}
+              {/* With a phone linked, another one is linked from the phones' card. */}
+              {!s.done && s.id === 'phone' && (
+                <div className="mt-2">
+                  <LinkPhone />
+                </div>
+              )}
             </div>
           </li>
         ))}

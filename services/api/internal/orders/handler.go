@@ -35,12 +35,9 @@ func (h *Handler) Routes(r chi.Router) {
 	}
 	bulk.Post("/orders/bulk/status", h.BulkStatus)
 	bulk.Post("/orders/bulk/ship", h.BulkShip)
-	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
 	r.Post("/orders/{id}/refusal-disputed", h.DisputeRefusal) // the courier's mistake: out of the platform rating
 	r.Get("/orders/{id}/pay-link", h.PayLink)
 	r.Post("/orders/{id}/resend", h.Resend)
-	r.Get("/transfers/incoming", h.ListIncoming)
-	r.Post("/transfers/incoming", h.AddIncoming)
 }
 
 func actorName(r *http.Request) string {
@@ -236,25 +233,6 @@ func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, res)
 }
 
-// TransferReference records the transaction number the customer sent in a message (the merchant
-// types it here), then tries to match the waiting order.
-func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Reference   string `json:"reference"`
-		SenderPhone string `json:"senderPhone"`
-	}
-	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
-		return
-	}
-	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference, req.SenderPhone)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": v})
-}
-
 // DisputeRefusal marks a refused order as the courier's mistake ({disputed: true}) or takes it back.
 func (h *Handler) DisputeRefusal(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -274,31 +252,6 @@ func (h *Handler) DisputeRefusal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": v})
-}
-
-// AddIncoming saves a "money received" message from the merchant's phone and matches orders.
-func (h *Handler) AddIncoming(w http.ResponseWriter, r *http.Request) {
-	var in IncomingTransfer
-	if err := httpx.DecodeJSON(r, &in, 8<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
-		return
-	}
-	saved, err := h.store.AddIncomingTransfer(r.Context(), auth.TenantID(r), in)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	httpx.JSON(w, http.StatusCreated, map[string]any{"data": saved})
-}
-
-// ListIncoming returns the phone's transfer messages, newest first.
-func (h *Handler) ListIncoming(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.ListIncomingTransfers(r.Context(), auth.TenantID(r))
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
 }
 
 // Resend creates the new order for a lost or damaged shipment (POST /orders/{id}/resend).

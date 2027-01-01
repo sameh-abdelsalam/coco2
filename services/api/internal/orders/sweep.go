@@ -12,7 +12,7 @@ import (
 )
 
 // Sweep runs the timed order jobs, the work the dashboard's watcher did every 15 seconds while it
-// was open: match waiting transfers with the phone's messages and fail the ones past their waiting
+// was open: fail the transfers past their waiting
 // time, send automatic transfer reminders, and handle WhatsApp reply times, reminders and the
 // optional auto cancel.
 // Run by coco-worker, only for the stores listed in orders_sweep_due (migration 0082, kept by a
@@ -40,9 +40,6 @@ func (s *Store) Sweep(ctx context.Context) error {
 				return err
 			}
 			if err := s.releaseDue(ctx, tx, tid, now); err != nil {
-				return err
-			}
-			if err := s.matchTransfers(ctx, tx, tid); err != nil {
 				return err
 			}
 			if err := s.autoRemindTransfers(ctx, tx, tid, now); err != nil {

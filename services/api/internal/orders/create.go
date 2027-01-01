@@ -72,12 +72,11 @@ type CreateRequest struct {
 }
 
 // TransferInput is the transfer of a new order: the wallet used, whether the money already arrived
-// (then Reference is the transaction number), and the number it came from when known.
+// (then Reference is the transaction number).
 type TransferInput struct {
-	Channel     string `json:"channel"`
-	Arrived     bool   `json:"arrived"`
-	Reference   string `json:"reference"`
-	SenderPhone string `json:"senderPhone"`
+	Channel   string `json:"channel"`
+	Arrived   bool   `json:"arrived"`
+	Reference string `json:"reference"`
 }
 
 // FieldErrors maps a form field to its message, the same keys the create page uses.
@@ -241,7 +240,6 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, prepay PrepaySettin
 		}
 		o.Transfer = startTransfer(prepay, now, r.Transfer.Channel, required)
 		o.Transfer.State, o.Transfer.Reference = state, cleanReference(r.Transfer.Reference)
-		o.Transfer.SenderPhone = strings.TrimSpace(r.Transfer.SenderPhone)
 		if r.Transfer.Arrived {
 			o.Ledger = []MoneyEntry{{Kind: "transfer", Amount: required, Channel: r.Transfer.Channel,
 				Reference: cleanReference(r.Transfer.Reference), By: "إدخال يدوي"}}

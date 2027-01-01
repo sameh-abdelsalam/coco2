@@ -34,7 +34,7 @@ func TestRequestPrepay(t *testing.T) {
 	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "cod"}, owner); err == nil {
 		t.Fatal("cash on delivery is not a transfer method")
 	}
-	v := run(t, s, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "vodafone_cash", Arrived: true, Reference: "VF-1001", SenderPhone: "01111111111"})
+	v := run(t, s, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "vodafone_cash", Arrived: true, Reference: "VF-1001"})
 	m := v.MoneySummary
 	if v.PaymentPlan != "deposit" || v.DepositAmount != 5000 || m.Transferred != 5000 || m.DueOnDelivery != v.Total-5000 || v.Transfer.State != "matched" {
 		t.Fatalf("arrived deposit: plan %s deposit %v money %+v transfer %+v", v.PaymentPlan, v.DepositAmount, m, v.Transfer)

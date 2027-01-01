@@ -20,7 +20,7 @@ export interface StepInputs {
   cancelOrder: { reason: string; by?: StatusActor };
   markLost: { note: string } & Omit<LostRecord, 'goodsCost' | 'resendOrderId'>;
   confirmTransfer: { amount: number; reference: string };
-  requestPrepay: { amount: number; channel: string; arrived: boolean; reference?: string; senderPhone?: string };
+  requestPrepay: { amount: number; channel: string; arrived: boolean; reference?: string };
   refundCustomer: { channel: string; to: string; reference: string; fee?: number };
   recordCompensation: { amount: number; reference: string };
 }

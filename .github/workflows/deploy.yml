@@ -69,6 +69,19 @@ jobs:
           go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/coco-api" ./cmd/api
           go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/coco-worker" ./cmd/worker
 
+      # The CoCo Pay server, from its own public repository at the commit this release was tested with.
+      - id: pay
+        run: echo "ref=$(cat deploy/coco-pay.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: sameh-abdelsalam/coco-pay
+          ref: ${{ steps.pay.outputs.ref }}
+          path: coco-pay-src
+      - name: Build the CoCo Pay server
+        working-directory: coco-pay-src/server
+        env: { GOOS: linux, GOARCH: amd64, CGO_ENABLED: '0' }
+        run: go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/coco-pay" .
+
       - name: Build dashboard
         working-directory: apps/admin-dashboard
         run: |
@@ -126,8 +139,8 @@ jobs:
           RUN: gh-${{ github.run_id }}
         run: |
           ssh coco "mkdir -p /tmp/coco-deploy-$RUN"
-          for f in coco-api coco-worker dashboard.tgz platform.tgz web.tgz; do ssh coco "cat > /tmp/coco-deploy-$RUN/$f" < out/$f; done
-          (cd out && sha256sum coco-api coco-worker dashboard.tgz platform.tgz web.tgz) | ssh coco "cd /tmp/coco-deploy-$RUN && sha256sum -c --quiet -"
+          for f in coco-api coco-worker coco-pay dashboard.tgz platform.tgz web.tgz; do ssh coco "cat > /tmp/coco-deploy-$RUN/$f" < out/$f; done
+          (cd out && sha256sum coco-api coco-worker coco-pay dashboard.tgz platform.tgz web.tgz) | ssh coco "cd /tmp/coco-deploy-$RUN && sha256sum -c --quiet -"
 
       - name: Switch to the new release
         env:
@@ -164,7 +177,8 @@ jobs:
             set +e
             echo "$1"; sudo -n journalctl -u "$2" -n 40 --no-pager
             cd /opt/coco/bin
-            for b in coco-api coco-worker; do [ -f $b.old ] && mv -f $b.old $b; done
+            for b in coco-api coco-worker coco-pay; do [ -f $b.old ] && mv -f $b.old $b; done
+            has coco-pay && sudo -n systemctl restart coco-pay
             for d in $PAGES; do [ -d $W/$d.old ] && mv --exchange -T $W/$d.old $W/$d; done
             [ -n "$OLD_SHA" ] && echo "$OLD_SHA" > /opt/coco/RELEASE; [ -n "$OLD_WEB" ] && echo "$OLD_WEB" > $W/web.RELEASE
             for u in coco-api:8080 coco-api-b:8081; do has ${u%%:*} && sudo -n systemctl restart ${u%%:*} && up ${u##*:}; done
@@ -173,9 +187,9 @@ jobs:
             exit 1
           }
           PAGES= # the page folders already switched, so put_back knows what to undo
-          # API and worker; the previous binaries stay as .old.
+          # API, worker and CoCo Pay server; the previous binaries stay as .old.
           cd /opt/coco/bin
-          for b in coco-api coco-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
+          for b in coco-api coco-worker coco-pay; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
           # Platform admin panel (nginx: /etc/nginx/snippets/coco-platform.conf, outside git).
           rm -rf $W/platform.new && mkdir -p $W/platform.new && tar -C $W/platform.new -xzf $U/platform.tgz
           keep_assets $W/platform $W/platform.new
@@ -190,6 +204,8 @@ jobs:
           [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ \
             && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           keep_assets $W/web $W/web.new
+          # The CoCo Pay server first: the new API asks it (set up once by deploy/ops/add-coco-pay.sh).
+          if has coco-pay; then sudo -n systemctl restart coco-pay && up 8100 || put_back 'coco-pay did not start' coco-pay; fi
           # Restart and check health; a failed start fails the run with the service log. The second API
           # (coco-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
           sudo -n systemctl restart coco-api && up 8080 || put_back 'coco-api did not start' coco-api

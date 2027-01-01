@@ -235,7 +235,7 @@ location /m/ {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
-# The customer's payment page (internal/paypage), served by the API.
+# The customer's payment link (internal/cocopay): the API sends it on to the CoCo Pay server (deploy/ops/add-coco-pay.sh).
 location /pay/ {
     limit_req zone=coco_api burst=30 nodelay;
     proxy_pass http://coco_api;
@@ -286,6 +286,7 @@ server {
     location = /sitemap.xml { rewrite ^ /seo/sitemap.xml break; proxy_pass http://coco_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
     location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /privacy { try_files /privacy.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
+    location = /coco-pay-privacy { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /terms { try_files /terms.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /refund { try_files /refund.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /ai { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }

@@ -18,6 +18,7 @@ up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("ال
 ! systemctl -q is-enabled coco-api-b 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8081/healthz || problems+=("النسخة الثانية من الـ API لا تستجيب (coco-api-b)")
 up systemctl is-active --quiet coco-worker || problems+=("خدمة المهام متوقفة (coco-worker)")
 ! systemctl -q is-enabled coco-worker-b 2>/dev/null || up systemctl is-active --quiet coco-worker-b || problems+=("خدمة المهام الثانية متوقفة (coco-worker-b)")
+! systemctl -q is-enabled coco-pay 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8100/healthz || problems+=("خدمة كوكو باي لا تستجيب، فلا تفتح صفحة الدفع (coco-pay)")
 # coco-done is parked (2026-12-08): checked only while enabled.
 ! systemctl -q is-enabled coco-done 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (coco-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
@@ -40,7 +41,7 @@ read -r total errs < <(tail -n 5000 /var/log/nginx/access.log | awk '{n++; if($9
 # log tells it: the same error in at least 5 of the last hour's 10-minute slots (2026-12-25), so a
 # burst is not a problem and a job run every 5 minutes is seen. Not seen: jobs that run every few
 # hours. A message Meta refuses is the store's matter, shown in its own log.
-stuck=$(journalctl -u coco-api -u coco-api-b -u coco-worker -u coco-worker-b --since '1 hour ago' --no-pager -o cat 2>/dev/null |
+stuck=$(journalctl -u coco-api -u coco-api-b -u coco-worker -u coco-worker-b -u coco-pay --since '1 hour ago' --no-pager -o cat 2>/dev/null |
   grep '"level":"ERROR"' | grep -v '"msg":"whatsapp official send failed"' |
   sed -nE 's/^\{"time":"([0-9-]+T[0-9]+:[0-9]).*"msg":"([^"]*)".*/\1\t\2/p' | sort -u | cut -f2 | sort | uniq -c | awk '$1 >= 5 {sub(/^ *[0-9]+ /, ""); print}' | paste -sd, -)
 [ -z "$stuck" ] || problems+=("خطأ متكرر منذ ساعة في خدمات المنصة: $stuck")

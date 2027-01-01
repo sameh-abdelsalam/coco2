@@ -12,14 +12,9 @@ const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
 
 describe('phone numbers are normalized before checking and saving', () => {
   it('no owned form checks the raw typed number', () => {
-    for (const f of [
-      'components/customers/CreateCustomerPage.tsx',
-      'components/orders/CreateOrderPage.tsx',
-      'components/orders/use-order-payment.ts',
-      'components/orders/actions/money-forms.tsx',
-    ]) {
+    for (const f of ['components/customers/CreateCustomerPage.tsx', 'components/orders/CreateOrderPage.tsx', 'components/orders/use-order-payment.ts']) {
       const s = read(f);
-      expect(s, f).not.toMatch(/isEgyptMobile\((phone|altPhone|c\.phone|draft\.phone|senderPhone)\)/);
+      expect(s, f).not.toMatch(/isEgyptMobile\((phone|altPhone|c\.phone|draft\.phone)\)/);
       expect(s, f).toContain('isEgyptMobile(normalizePhone(');
     }
   });
