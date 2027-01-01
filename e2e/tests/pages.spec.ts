@@ -56,4 +56,14 @@ test('every dashboard page opens without an error', async ({ page }) => {
     if (moves.length > 1) errors.push(`${id}: shakes at the end of the page (scroll/height ${moves.join(', ')})`);
   }
   expect(errors).toEqual([]);
+  // The header names what is open inside the page, not only the page (owner, 2027-01-01).
+  for (const [path, title] of [
+    ['/payments/coco_pay', 'إعدادات الدفع: كوكو باي'],
+    ['/returns?view=settings', 'إدارة المرتجعات: الإعدادات'],
+    ['/settings/profile', 'الإعدادات: البيانات الشخصية'],
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('header h1'), path).toHaveText(title);
+    await expect(page).toHaveTitle(new RegExp(title));
+  }
 });

@@ -2,7 +2,8 @@
 // seconds on the plans, or on a computer when the mouse leaves the page. Once a visit, on every visit until the
 // calculator is used. It is never scrolled inside: short on phones, wide with two halves side by side on anything wider.
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+import { LINKS } from '../content';
 import { CalculatorQuestions, CalculatorResult, total, useCalculator } from './Calculator';
 import { useLang } from '../i18n';
 
@@ -109,6 +110,9 @@ export function CalculatorPopup() {
               {row(t({ ar: 'كل ده مع كوكو أوردرز', en: 'With CoCo Orders' }), total(calc.ours))}
             </dl>
             <CalculatorResult calc={calc} />
+            <a href={LINKS.signup} className="mt-3 py-3 px-4 flex items-center justify-center gap-2 bg-brand text-white hover:bg-brand-dark transition-colors">
+              {t({ ar: 'ابدأ التجربة المجانية', en: 'Start the free trial' })} <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
+            </a>
             <p className="mt-2 text-center text-xs text-[#737373] [@media(height<500px)_and_(width<540px)]:hidden">
               {t({ ar: 'أرقام تقريبية لأول سنة، من أسعار معلنة في 2026', en: 'Approximate, first year, 2026 prices' })}
             </p>

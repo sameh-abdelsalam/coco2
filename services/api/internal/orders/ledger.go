@@ -1,12 +1,6 @@
 package orders
 
-import (
-	"time"
-
-	"github.com/google/uuid"
-
-	"coco/services/api/internal/platform/money"
-)
+import "coco/services/api/internal/platform/money"
 
 var PaymentStatusLabels = map[string]string{
 	"unpaid":                "عند الاستلام",
@@ -17,17 +11,6 @@ var PaymentStatusLabels = map[string]string{
 	"collected_by_courier":  "حصّله المندوب",
 	"payment_issue":         "فشل التحويل",
 	"refunded":              "تم رد المبلغ",
-}
-
-// Labels of the money movements, same as MONEY_KIND_LABELS in the dashboard's ledger.ts.
-var MoneyKindLabels = map[string]string{
-	"transfer":      "تحويل من العميل",
-	"credit":        "رصيد من قطع مرتجعة",
-	"cod_collected": "حصّله المندوب",
-	"refund":        "رد للعميل",
-	"remittance":    "ورّدته شركة الشحن",
-	"compensation":  "تعويض من شركة الشحن",
-	"charge":        "مبلغ محصّل من العميل على مرتجع",
 }
 
 // MoneySummary computes every number the order screens need from the ledger only, same as
@@ -119,11 +102,4 @@ func DerivePaymentStatus(o FullOrder) string {
 		return "partially_paid"
 	}
 	return "unpaid"
-}
-
-// NewMoneyEntry is one ledger line with a fresh id and the current time, same as newEntry in ledger.ts.
-func NewMoneyEntry(e MoneyEntry, now time.Time) MoneyEntry {
-	e.ID = "mn_" + uuid.NewString()[:8]
-	e.At = now.UTC().Format(time.RFC3339Nano)
-	return e
 }

@@ -1,6 +1,6 @@
 # CoCo Orders project map
 
-Checked against the code on 2026-12-30 (the launch check). This is the one map of the whole project:
+Checked against the code on 2026-12-30 (the launch check), CoCo Pay's move on 2027-01-01. This is the one map of the whole project:
 read it instead of exploring the tree. When a part changes shape (a new package, folder, service or
 migration range), the same pull request updates this file. Live work and the next step are in
 `D:/koko/NOW.md`, rules in `CLAUDE.md`, the product's state in `docs/07_CURRENT_STATE.md`.
@@ -119,7 +119,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `importtemplates` | Saved column mappings for imports |
 | `platform/*` | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `metaver` (the one version and address of Meta's API), `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0140` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`).
+Migrations: `services/api/migrations/0001` to `0141` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)
@@ -194,7 +194,7 @@ goods. Still loaded whole at sign-in (`lib/api/sync.ts`): products, categories, 
 
 - Tests run on GitHub, never on the owner's computer (owner, 2026-12-09): push the branch, open a
   draft pull request, CI runs everything (path-filtered jobs in `ci.yml`, plus `e2e.yml` on every
-  pull request and `coco-pay.yml` when the app changes; detail in `docs/06`). One command per app
+  pull request; the CoCo Pay app and server are tested in their own repository; detail in `docs/06`). One command per app
   for a developer machine is in `docs/13` section "Working on this repo".
 - Docs checks, runnable anywhere: `node tools/docs-check.mjs` and `node tools/copy-rules.mjs`.
 - Deploy truth: merging into `main` deploys (`deploy.yml`, after CI, merged-pull-request commits

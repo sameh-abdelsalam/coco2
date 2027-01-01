@@ -1,6 +1,6 @@
 # 03. Database tables
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0140` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-30.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0141` in `services/api/migrations`). The migrations are the final word; change this file with every new migration. Compared column by column with a real database on 2026-12-30.
 
 ---
 
@@ -32,7 +32,6 @@ erDiagram
     ORDERS ||--o{ ORDER_ITEMS : contains
     ORDERS ||--o{ ORDER_MONEY_LEDGER : records
     ORDERS ||--o{ ORDER_HISTORY : logs
-    TENANTS ||--o{ INCOMING_TRANSFERS : receives
     TENANTS ||--o{ RETURN_CASES : manages
     RETURN_CASES ||--o{ RETURN_ITEMS : includes
     TENANTS ||--o{ DAMAGED_ITEMS : tracks
@@ -88,7 +87,6 @@ erDiagram
 - **`order_items`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE`, `variant_id UUID REFERENCES product_variants(id) ON DELETE SET NULL` (`0045`), `name TEXT NOT NULL`, `variant TEXT NOT NULL DEFAULT ''`, `quantity INT NOT NULL`, `unit_price_piasters BIGINT NOT NULL`, `unit_cost_piasters BIGINT NOT NULL DEFAULT 0` (`0057`), `image TEXT NOT NULL DEFAULT ''`, `position INT NOT NULL DEFAULT 0` (`0009`). There is no `product_id` column.
 - **`order_money_ledger`** (append-only): `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `kind TEXT NOT NULL CHECK (kind IN ('transfer', 'credit', 'cod_collected', 'refund', 'remittance', 'compensation', 'charge'))`, `amount_piasters BIGINT NOT NULL`, `fee_piasters BIGINT NOT NULL DEFAULT 0`, `channel TEXT NOT NULL DEFAULT ''`, `reference TEXT NOT NULL DEFAULT ''`, `actor_by TEXT NOT NULL DEFAULT ''`, `note TEXT NOT NULL DEFAULT ''`.
 - **`order_history`** (append-only): `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `kind TEXT NOT NULL`, `text TEXT NOT NULL`.
-- **`incoming_transfers`** (no longer written since 2027-01-01, CoCo Pay has its own database): `id UUID PK`, `tenant_id UUID NOT NULL`, `number TEXT NOT NULL DEFAULT ''` (`0020`), `channel TEXT NOT NULL`, `amount_piasters BIGINT NOT NULL`, `reference TEXT NOT NULL`, `sender TEXT NOT NULL DEFAULT ''`, `sender_phone TEXT NOT NULL DEFAULT ''` (`0016`), `suspect BOOLEAN NOT NULL DEFAULT false` (`0058`), `received_at TIMESTAMPTZ NOT NULL`, `order_id UUID REFERENCES orders(id)`, `UNIQUE (tenant_id, channel, reference)`.
 
 ### 3.6 Returns, Damaged Goods & Collections
 - **`return_cases`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `type TEXT NOT NULL CHECK (type IN ('refusal', 'return', 'exchange'))`, `order_id UUID REFERENCES orders(id)`, `order_number TEXT NOT NULL`, `customer_name TEXT NOT NULL`, `customer_phone TEXT NOT NULL`, `governorate TEXT NOT NULL`, `fault_by TEXT NOT NULL CHECK (fault_by IN ('customer', 'store'))`, `reason TEXT NOT NULL DEFAULT ''`, `number TEXT NOT NULL DEFAULT ''` (`0021`), generated `customer_phone_digits` (`0054`), `shipping_cost_piasters BIGINT NOT NULL DEFAULT 0`, `customer_share_piasters BIGINT NOT NULL DEFAULT 0`, `paid_by_customer_piasters BIGINT NOT NULL DEFAULT 0`, `surcharge_piasters BIGINT NOT NULL DEFAULT 0`, `status TEXT NOT NULL`, `money_status TEXT NOT NULL` (both checked by `0115`), `case_date TEXT NOT NULL`, `notes TEXT NOT NULL DEFAULT ''`, `return_tracking TEXT NOT NULL DEFAULT ''`, `carried_to_order TEXT NOT NULL DEFAULT ''`, `received BOOLEAN NOT NULL DEFAULT false`, `exchange_order_id UUID REFERENCES orders(id)`, `exchange_order_number TEXT NOT NULL DEFAULT ''`, `charged_carrier TEXT NOT NULL DEFAULT ''`, `charged_piasters BIGINT NOT NULL DEFAULT 0` (`0136`), `created_at TIMESTAMPTZ`.
@@ -114,7 +112,6 @@ erDiagram
 - **`whatsapp_outbox`** (`0011`, `poll JSONB` from `0014`): `id`, `tenant_id`, `order_id`, `kind`, `phone` (international digits), `text`, `poll`, `status` (queued, handed, sent, failed), `attempts`, `error`, `created_at`, `handed_at`, `data` (`0080`), `wamid` (`0122`: Meta's message id, so a later "failed" webhook finds the row and its order). Written in the order's transaction, sent by `coco-worker`: a message stays handed until Meta answers, a handed one is taken again after 2, 4 ... 60 minutes (a restart or Meta busy), and fails with a reason after 6 tries.
 - **`manager_totp`** (`0012`): `(tenant_id, user_id) PK`, `secret_enc` (AES-256-GCM), `status` (pending, active), `last_step` (one use per code), `failed_attempts`, `locked_until`, `created_at`, `activated_at`. Batch approvals from `0013`.
 - **`manager_auth_audit`** (`0012`): one line per code attempt and per link or unlink (`actor`, `action`, `entity`, `result`, `reason`, `manager`, `created_at`). Never the secret or the code.
-- **`pay_devices`** (`0015`; no longer used since 2027-01-01): CoCo Pay phones: `id`, `tenant_id`, `user_id`, `name`, `secret_hash` (the device key), `created_at`, `last_seen_at`, `revoked_at`. `0016` adds the sender's phone to incoming transfers.
 - **`pay_links`** (`0017`): `(tenant_id, order_id) PK`, `token` unique per store. **`pay_codes`** (`0019`): `code PK` (8 characters), `tenant_id` — finds the store from the short code before row-level security applies.
 - **`op_counters`** (`0020`): `(tenant_id, kind) PK`, `last`: running numbers for CL and TR. Every other record number comes from the trigger `assign_number` (`0018`, `0021`).
 - **`team_activity`** (`0022`): `id`, `tenant_id`, `user_id`, `action`, `order_id`, `at`: feeds the team performance report. `0022` also adds member permissions.
@@ -201,11 +198,12 @@ erDiagram
 - `0138_cart_dropped` (2026-12-30): `storefront_carts.dropped_at`, when the merchant deleted its abandoned cart; it is listed again only when the customer comes back to it later.
 - `0139_validate_constraints` (2026-12-30): the 50 checks and references added `NOT VALID` until `0119` now cover the old rows too.
 - `0140_cod_always_on` (2027-01-01): every store has `integrations` row `cod` installed and on; sign-up adds it to new stores.
+- `0141_drop_old_coco_pay` (2027-01-01, owner): `incoming_transfers` and `pay_devices` dropped, both empty; CoCo Pay has its own database.
 
-### 3.10 Table inventory (97 live tables at `0140`, plus `schema_migrations`)
+### 3.10 Table inventory (95 live tables at `0141`, plus `schema_migrations`)
 
-`0121` added `carrier_ship_attempts`. 71 tables have forced row security:
-`abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `incoming_transfers`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_devices`, `pay_links`, `product_variants`, `products`, `return_cases`, `refused_checkouts`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.
+`0121` added `carrier_ship_attempts`. 69 tables have forced row security:
+`abandoned_carts`, `ad_events`, `ad_links`, `ad_signal_marks`, `ad_signals`, `ad_spend`, `ad_spend_daily`, `carrier_account_entries`, `carrier_ship_attempts`, `carrier_shipments`, `categories`, `cod_receivables`, `collections`, `conversations`, `customers`, `damaged_items`, `design_requests`, `discounts`, `idempotency_keys`, `import_templates`, `integrations`, `manager_auth_audit`, `manager_totp`, `merchant_carrier_credentials`, `messages`, `meta_ad_links`, `meta_audiences`, `meta_channels`, `meta_comment_answers`, `meta_comment_post_rules`, `meta_comment_reply`, `meta_wa_order_events`, `newsletter_subscribers`, `notification_reads`, `notifications`, `op_counters`, `order_history`, `order_items`, `order_money_ledger`, `order_tab_counts`, `orders`, `pay_links`, `product_variants`, `products`, `return_cases`, `refused_checkouts`, `return_items`, `stock_movements`, `store_keys`, `store_old_links`, `store_origins`, `store_pages`, `store_settings`, `store_theme_history`, `store_theme_versions`, `store_themes`, `storefront_carts`, `subscription_payments`, `team_activity`, `tracking_events`, `uploaded_images`, `users`, `wa_contacts`, `wa_own_templates`, `wa_templates`, `webhook_deliveries`, `webhook_endpoints`, `whatsapp_links`, `whatsapp_outbox`.
 
 26 tables have no row security, each by design: platform tables with no tenant (`tenants`,
 `platform_admins`, `platform_settings`, `acme_account`, `acme_challenges`, `meta_inbound`);
@@ -215,7 +213,7 @@ lookups made before the store is known (`pay_codes`, `ad_link_codes`, `message_l
 `subscription_notices`, `tenant_devices`, `platform_bans`, `platform_actions`); and the shared
 platform ledgers `phone_outcomes` and `phone_blocks`, read only through `platform_rating`.
 Every `tenant_id` table has a tenant-leading index or primary key. Idempotency uniques include
-`idempotency_keys (tenant_id, key)`, `incoming_transfers (tenant_id, channel, reference)`, the
+`idempotency_keys (tenant_id, key)`, the
 ledger transfer reference (partial, `0051`), `notifications.ref` (partial, `0084`),
 `message_links (tenant_id, kind, ref)` and one live public store key.
 
@@ -238,7 +236,6 @@ Every table also has its key and `created_at` where rows are kept in order.
 | `meta_comment_post_rules`, `meta_inbound` | `post_id`; `body`, `received_at` |
 | `order_tab_counts` | `tenant_id`, `status_view`, `needs_action`, `waits_for_transfer`, `n`: the orders tabs' counters |
 | `orders` | `customer_delivered_orders`, `customer_refused_orders`, `customer_open_orders`: the customer's record when the order was made |
-| `pay_devices` | `setup`, `setup_at`, `health`, `health_at` |
 | `stock_movements` | `product_id`, `product_name`, `variant_id`, `variant_name` |
 | `store_pages`, `store_themes`, `wa_own_templates` | `updated_at`; `broken_at`; `updated_at` |
 | `store_theme_versions`, `store_theme_history` | `sections`, `theme_data`; the history also `slug`, `style` |

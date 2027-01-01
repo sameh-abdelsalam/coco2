@@ -45,7 +45,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     );
 
   return (
-    <SideTabs base="settings" tabs={SETTINGS_TABS} active={active.id} label="أقسام الإعدادات">
+    <SideTabs base="settings" tabs={SETTINGS_TABS.map((t) => ({ ...t, about: String(t.hint) }))} active={active.id} label="أقسام الإعدادات">
       {active.id === 'store' && <StoreTab />}
 
       {/* Saves itself through its own routes; the page's save button does not apply. */}

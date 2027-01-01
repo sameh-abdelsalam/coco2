@@ -51,9 +51,21 @@ const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').the
 const NotificationsPage = lazy(() => import('@/components/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 const HomePage = lazy(() => import('@/components/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
+import { useCollection } from '@/lib/collection';
+import { COCO_PAY_ID } from '@/lib/coco-pay';
+import { integrationsStore } from '@/lib/integrations-store';
+import { useSectionTitle } from '@/hooks/use-section-title';
 import { BUILT_PAGES, type PageMeta } from '@/lib/page-metadata';
 import type { useActivePage } from '@/hooks/use-active-page';
 import { NotBuiltPage } from './NotBuiltPage';
+
+/** The open payment or shipping method, named in the header. Not inside its page: the guided setup shows several methods under one step. */
+function MethodTitle({ id }: { id: string }) {
+  const [apps] = useCollection(integrationsStore);
+  const app = apps.find((a) => a.id === id);
+  useSectionTitle(id === COCO_PAY_ID ? 'كوكو باي' : app?.name, id === COCO_PAY_ID ? 'ربط الهاتف الذي يستقبل التحويلات، وما يلزم لتأكيد الدفع تلقائيًا.' : app?.howItWorks);
+  return null;
+}
 
 type ActivePage = ReturnType<typeof useActivePage>;
 
@@ -231,11 +243,23 @@ export function PageContent({
     case 'payments':
       return <PaymentAppsPage />;
     case 'payments/app':
-      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/payments" replace />;
+      if (!appId) return <Navigate to="/payments" replace />;
+      return (
+        <>
+          <MethodTitle id={appId} />
+          <PaymentAppSettingsPage key={appId} appId={appId} />
+        </>
+      );
     case 'shipping':
       return <ShippingAppsPage />;
     case 'shipping/app':
-      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : <Navigate to="/shipping" replace />;
+      if (!appId) return <Navigate to="/shipping" replace />;
+      return (
+        <>
+          <MethodTitle id={appId} />
+          <ShippingAppSettingsPage key={appId} appId={appId} />
+        </>
+      );
     default:
       return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
   }

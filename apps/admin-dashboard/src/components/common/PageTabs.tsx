@@ -2,6 +2,7 @@ import { startTransition } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { useSectionTitle } from '@/hooks/use-section-title';
 import { useActiveInSight } from '@/hooks/use-active-in-sight';
 
 export interface PageTab {
@@ -12,6 +13,8 @@ export interface PageTab {
   to: string;
   /** What waits in it, in red beside the name. */
   count?: number;
+  /** One line under the header's title while the tab is open; the page's own line without it. */
+  about?: string;
 }
 
 /**
@@ -21,6 +24,8 @@ export interface PageTab {
 export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; active: string; label: string }) {
   const navigate = useNavigate();
   const row = useActiveInSight<HTMLElement>(active);
+  const open = tabs.find((t) => t.id === active);
+  useSectionTitle(open?.label, open?.about);
   const go = (to: string) => startTransition(() => void navigate(to, { state: { tab: true } }));
   return (
     <nav ref={row} aria-label={label} className="flex items-end gap-1 border-b border-[var(--c-line-strong)] overflow-x-auto px-1">

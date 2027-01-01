@@ -77,7 +77,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'الأحداث المرسلة إلى منصات الإعلانات وسلامة التتبع.',
   },
   'ads/settings': {
-    title: 'إعدادات الإعلانات',
+    title: 'الإعلانات والتتبع',
     description: 'ما يُرسل إلى منصات الإعلانات، ومتى يُحتسب الشراء.',
   },
   collections: {
@@ -226,11 +226,11 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'ردود تلقائية على تعليقات فيسبوك وإنستجرام ومنشوراتهما.',
   },
   products: {
-    title: 'المنتجات والفئات',
+    title: 'المنتجات',
     description: 'المنتجات وأسعارها ومتغيراتها ومخزونها.',
   },
   categories: {
-    title: 'المنتجات والفئات',
+    title: 'الفئات',
     description: 'فئات المنتجات وظهورها في المتجر.',
   },
   customers: {

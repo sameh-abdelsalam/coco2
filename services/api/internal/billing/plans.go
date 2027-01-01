@@ -25,9 +25,6 @@ var plans = []planDef{
 	{ID: "9m", Paid: 9, Gift: 3, Default: 10000, Locks: true},
 }
 
-// TrialDays is the free week every new store starts with (owner 2026-12-10), all features open.
-const TrialDays = 7
-
 var errNoPlan = errors.New("billing: unknown plan")
 
 func planByID(id string) (planDef, bool) {

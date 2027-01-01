@@ -10,7 +10,6 @@ import { Features } from './components/Features';
 import { Plans } from './components/Plans';
 import { Faq } from './components/Faq';
 import { Contact } from './components/Contact';
-import { Cta } from './components/Cta';
 import { Footer } from './components/Footer';
 import { LangSwitch } from './components/LangSwitch';
 import { useLang, type T } from './i18n';
@@ -61,7 +60,6 @@ const LandingPage = memo(function LandingPage() {
       <Plans />
       <Faq />
       <Contact />
-      <Cta />
       <CalculatorPopup />
     </>
   );
