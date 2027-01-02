@@ -20,7 +20,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0142`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0143`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
 server (two copies, its own user and database `coco_pay`).
 
@@ -43,8 +43,8 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 
 ## 3. Known gaps
 
-- A flood of reports on stores of 200,000 orders waits its turn (`17_PRODUCTION_REVIEW.md`); the answer is a daily
-  totals table, the owner's decision first.
+- The profit and insights reports of a store with about 70,000 orders a month take 1 to 1.4 s, and a flood of them
+  waits its turn (`17_PRODUCTION_REVIEW.md`); the answer is a daily totals table, the owner's decision first.
 - A store reads its whole product list when it opens: fine for hundreds of products, slow for many thousands.
 - One server: a dead machine means a restore (`12_TROUBLESHOOTING.md` section 5).
 - An order line whose product is not in the catalog (typed or imported) holds no stock, without a warning.

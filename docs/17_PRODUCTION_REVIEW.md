@@ -122,7 +122,7 @@ Four hours (51919799821, main d2ef08a2): 300 people at once for 240 minutes, 1,4
 
 ## Launch check (owner, 2026-12-30)
 
-Plan: `plans/handoffs/PLAN_LAUNCH_CHECK.md`. Every package read line by line; what was wrong and how it is fixed.
+Every package read line by line; what was wrong and how it is fixed.
 
 Stage 1, money and orders (`orders`, `returns`, `collections`, `pricing`, `discounts`, `damaged`, `customers`, `numbers`):
 
