@@ -124,7 +124,7 @@ place and `systemctl restart coco-api coco-worker`. Migrations are never undone 
   (rclone remote `coco-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
 - Restore, with the owner's yes: stop `coco-api`, `coco-api-b`, `coco-worker`, `coco-worker-b` and `coco-done`, then
   `sudo -u postgres pg_restore --clean --if-exists -d coco /var/backups/coco/coco-db-<stamp>.dump`,
-  and with `coco-pay` stopped too, `-d coco_pay` with `coco-pay-<stamp>.dump` (linked phones and waiting payments),
+  and with `coco-pay` and `coco-pay-b` stopped too, `-d coco_pay` with `coco-pay-<stamp>.dump` (linked phones and waiting payments),
   then start them again. From R2: copy the file down with `rclone copy coco-offsite:coco-backups/<file> .` first.
 - The restored data is usable only with the same `APP_SECRET` (it opens the saved secrets); it is in
   the encrypted off-server copy of the settings file.

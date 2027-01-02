@@ -38,7 +38,7 @@ built on it: GitHub builds and uploads. Clock: Cairo.
 | Automatic updates | `unattended-upgrades` daily at 03:45 Cairo (`apt-daily-upgrade.timer.d/coco.conf`; it may restart nginx, PostgreSQL and Redis); reboots by itself at 04:15 Cairo only when an update needs it (`/etc/apt/apt.conf.d/52coco-reboot`) |
 | `coco-worker.service` | `/opt/coco/bin/coco-worker` (timers, WhatsApp outbox, transfer matching) |
 | `coco-worker-b.service` | A second copy of the worker (C8); every job runs in one copy at a time (`db.Exclusive`) |
-| `coco-pay.service` | `/opt/coco/bin/coco-pay` on 127.0.0.1:8100 (2027-01-01): payment page and phones' door at `pay.cocoorders.com`; its own database and role `coco_pay`, settings in `/etc/coco/coco-pay.env`. Set up once by `deploy/ops/add-coco-pay.sh`; a release builds it from the commit in `deploy/coco-pay.version` |
+| `coco-pay.service`, `coco-pay-b.service` | `/opt/coco/bin/coco-pay`, two copies on 127.0.0.1:8100 and :8101 (2027-01-02), nginx upstream `coco_pay`: payment page and phones' door at `pay.cocoorders.com`, and 127.0.0.1:8110 for the platform. Its own system user `coco-pay`, database and role `coco_pay`, settings in `/etc/coco/coco-pay.env` (root only, 600). A release restarts one copy at a time. Set up by `deploy/ops/add-coco-pay.sh`; a release builds it from the commit in `deploy/coco-pay.version` |
 | `coco-done.service` | `/opt/coco/bin/coco-done`, WhatsApp, internal only on 127.0.0.1:8090 with `WA_TOKEN`; sessions in the `coco` database (`whatsmeow_*`, `wa_sessions`) |
 | PostgreSQL 18 | Database `coco`, role `coco` (password, localhost only); extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-coco.conf` |
 | Redis 8 | `/etc/redis/coco.conf`: localhost only, password, 1 GB, `noeviction`, append-only |
@@ -164,9 +164,9 @@ After renaming or changing a script, install it again (the rename of 2026-12-09 
   backup is also copied off the server and copies older than 30 days are removed. Product images
   are already in Cloudflare R2.
 - `coco-restore-test.sh`, every Friday: downloads the newest copy from R2 (through `coco-offsite`),
-  restores it into a throwaway database and compares row counts with the live one; without the
+  restores it into a throwaway database and compares row counts with the live one, for `coco` then `coco_pay`; without the
   remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
-- `coco-monitor.sh`, every 5 minutes: both APIs and workers, the CoCo Pay server and the public site (each asked again after 30 seconds),
+- `coco-monitor.sh`, every 5 minutes: both APIs and workers, both CoCo Pay servers and the public site (each asked again after 30 seconds),
   PostgreSQL, Redis, free memory, processor load, database connections, Redis memory, 5xx answers, waves of suspect orders, the same error in the services' log for about an hour (2026-12-25), disk use, backup age, restore-test age and the served certificates (under 14 days). One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/coco/ops.env`, sent by the server's Postfix.
 - Off-server copy (2026-12-03, quality S03): rclone remote `coco-r2` (Cloudflare R2, the private

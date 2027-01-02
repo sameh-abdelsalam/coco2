@@ -18,7 +18,7 @@
 | `BASE_DOMAIN` | no | `cocoorders.com` | CoCo Orders' domain; the addresses below default from it |
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
 | `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment link |
-| `COCO_PAY_URL` | no | empty (CoCo Pay off) | The CoCo Pay server, on this machine: `http://127.0.0.1:8100` |
+| `COCO_PAY_URL` | no | empty (CoCo Pay off) | The CoCo Pay server, on this machine: `http://127.0.0.1:8110` (nginx, to whichever of its two copies answers) |
 | `COCO_PAY_ADMIN_KEY` | with `COCO_PAY_URL` | none | Its `ADMIN_KEY`. Its own settings are in `/etc/coco/coco-pay.env` (made by `deploy/ops/add-coco-pay.sh`) |
 | `STORE_HOST` | no | `<BASE_DOMAIN>` | Every store opens at `<slug>.<STORE_HOST>` |
 | `STORE_INDEX_FILE` | no | `/var/www/coco/web/store/index.html` | The built store page `GET /seo/page` fills with each page's head |

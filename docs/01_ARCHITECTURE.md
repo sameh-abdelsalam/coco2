@@ -10,8 +10,9 @@ flowchart LR
     Browser["Dashboard, stores, intro site"] --> CF["Cloudflare"]
     CF --> Nginx["nginx: TLS, headers, limits"]
     Phone["CoCo Pay phone"] --> CF
-    Nginx -->|"pay.cocoorders.com"| Pay["coco-pay (Go, own database)"]
-    API <-->|"payments, paid"| Pay
+    Nginx -->|"pay.cocoorders.com"| Pay["coco-pay x2 (Go, own user and database)"]
+    API -->|"payments, through nginx"| Pay
+    Pay -->|"signed message: paid"| API
     Own["Merchant's own domain"] --> Nginx
     Nginx -->|"/api/, /pay/"| API["coco-api x2 (Go, chi)"]
     Nginx -->|files| Web["Built web apps"]
