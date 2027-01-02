@@ -235,7 +235,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	texts, rated := map[string]bool{}, false
 	for _, h := range a.History {
 		texts[h.Text] = true
-		rated = rated || (strings.HasPrefix(h.Text, "تقييم العميل: عميل جديد، ") && strings.Contains(h.Text, "على المنصة") && strings.HasSuffix(h.Text, ". المطلوب: تأكيد واتساب إجباري"))
+		rated = rated || (strings.HasPrefix(h.Text, "تقييم العميل: عميل جديد، ") && strings.Contains(h.Text, "على المنصة") && strings.HasSuffix(h.Text, ". المطلوب: تأكيد الطلب إجباري"))
 	}
 	if len(a.History) != 2 || !rated || !texts["الطلب بانتظار تأكيدك بالهاتف"] {
 		t.Errorf("history: %+v", a.History)
