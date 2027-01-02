@@ -10,7 +10,7 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
-  const store: { name: string; bio?: string; announcement?: string } = storeConfig()?.store ?? { name: '' };
+  const store: { name: string; bio?: string } = storeConfig()?.store ?? { name: '' };
   return (
     <section id="hero" className="relative z-20 w-full min-h-[clamp(640px,98vh,1080px)] flex flex-col justify-between overflow-hidden pt-2 sm:pt-4">
       {/* LAYER 1: MOBILE & TABLET BACKGROUND GALLERY (< 1024px) */}
@@ -37,7 +37,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
             {/* Top Eyebrow Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-[13px] sm:text-xs font-semibold mb-3.5 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-[#d8f946]" />
-              <span>{store.announcement || 'تسوّق أونلاين'}</span>
+              <span>تسوّق أونلاين</span>
             </div>
 
             {/* Title strictly on 2 lines with a subtle gap */}
@@ -48,7 +48,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
 
             {/* Formatted description on 2 lines with space between */}
             <p className="text-neutral-200 lg:text-neutral-300 text-[13px] sm:text-[14px] md:text-[15px] leading-normal max-w-[420px] lg:max-w-[380px] mt-3.5 mb-5 font-medium">
-              <span className="block">{store.bio || store.announcement || 'تصفّح المنتجات واطلبها، ويصلك الطلب إلى باب بيتك.'}</span>
+              <span className="block">{store.bio || 'تصفّح المنتجات واطلبها، ويصلك الطلب إلى باب بيتك.'}</span>
             </p>
 
             <div className="flex items-center justify-center lg:justify-start gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">

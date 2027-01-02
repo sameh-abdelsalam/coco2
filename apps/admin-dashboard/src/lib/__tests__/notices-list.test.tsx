@@ -19,7 +19,7 @@ it('a failed load says so with a retry instead of an empty list', () => {
 
 it('one notification is marked read without opening it', async () => {
   const onChanged = vi.fn();
-  const n = { id: 7, kind: 'channel', title: 'انقطع الربط', link: '/channels', createdAt: '2026-12-26T10:00:00Z' };
+  const n = { id: 7, kind: 'channel', title: 'انقطع الربط', link: '/settings/whatsapp', createdAt: '2026-12-26T10:00:00Z' };
   render(<NoticesList list={[n]} unread={1} group="errors" onChanged={onChanged} empty="" />);
   const before = window.location.pathname;
   fireEvent.click(screen.getByRole('button', { name: /تعليم كمقروء: انقطع الربط/ }));

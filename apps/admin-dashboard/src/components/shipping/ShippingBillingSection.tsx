@@ -5,7 +5,6 @@ import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { formatMoney } from '@/lib/money';
 import { Chips, Field, FieldError, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
-import type { Section } from '@/lib/section-save';
 import { MoneyInput, useNumberText } from '@/components/shipping/ShippingPolicies';
 import { CarrierAccountPanel } from '@/components/shipping/CarrierAccountPanel';
 import { BILLING_MODES, PAY_METHODS, PAY_TIMINGS, SETTLEMENTS } from '@/lib/carrier-billing';
@@ -29,19 +28,14 @@ export function ShippingBillingSection({
   errors,
   onBilling,
   onFees,
-  was,
-  section,
 }: {
-  appId: string;
+  /** Its account is shown once the company is saved. */
+  appId?: string;
   billing: ShippingBilling;
   fees: CarrierFees;
   errors: FieldErrors;
   onBilling: (v: ShippingBilling) => void;
   onFees: (v: CarrierFees) => void;
-  /** The save row of this container; it saves the way the store pays the company and its fees only. */
-  section: Section;
-  /** What the server holds, for the closed head. */
-  was?: ShippingBilling;
 }) {
   const set = (patch: Partial<ShippingBilling>) => onBilling({ ...billing, ...patch });
   const pickup = PICKUP.find((p) => p.id === fees.pickupMode);
@@ -56,10 +50,8 @@ export function ShippingBillingSection({
       icon={Receipt}
       title="المحاسبة مع الشركة"
       description="كيف يدفع المتجر لشركة الشحن؟ وما رسومها؟"
-      value={BILLING_MODES.find((m) => m.id === (was?.mode ?? 'deduct'))?.label ?? ''}
       example="دفع العميل للمندوب 500 ج.م، وسعر الشحن عند الشركة 60 ج.م: إذا كانت الشركة تخصم الشحن من المبلغ تحوّل للمتجر 440 ج.م."
       affects="المبالغ المتوقعة في صفحة التحصيلات، وتكلفة كل طلب في التقارير."
-      section={section}
     >
       <div className="space-y-2">
         <span className="block text-xs text-[var(--c-text)]">كيف تدفع للشركة سعر الشحن؟</span>
@@ -91,7 +83,7 @@ export function ShippingBillingSection({
 
       <ModeSettings billing={billing} errors={errors} set={set} />
 
-      <CarrierAccountPanel appId={appId} draft={billing} />
+      {appId && <CarrierAccountPanel appId={appId} draft={billing} />}
 
       {/* The company's two extra fees, each in its own card with what it means (owner, 2026-12-01). */}
       <div className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-2">
@@ -102,7 +94,7 @@ export function ShippingBillingSection({
         <Chips label="هل تأخذ الشركة هذه الرسوم؟" options={PICKUP} value={fees.pickupMode} onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })} />
         {pickup?.hint && <p className="text-xs text-[var(--c-muted)]">{pickup.hint}</p>}
         <Collapse open={fees.pickupMode !== 'none'} innerClassName="pt-1">
-          <MoneyInput className="max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
+          <MoneyInput value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
         </Collapse>
       </div>
 
@@ -158,7 +150,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
           onChange={(v) => set({ settlement: v as ShippingBilling['settlement'] })}
         />
         <Collapse open={billing.settlement === 'every_days'} innerClassName="pt-1">
-          <Field label="كل كم يوم؟" error={errors.settleDays} className="max-w-[12rem]">
+          <Field label="كل كم يوم؟" error={errors.settleDays}>
             <input
               value={billing.settleDays === undefined ? '' : String(billing.settleDays)}
               onChange={(e) => set({ settleDays: integerDigits(e.target.value) === '' ? undefined : Number(integerDigits(e.target.value)) })}
@@ -194,7 +186,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
   }
   if (billing.mode === 'prepaid' || billing.mode === 'deposit')
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {billing.mode === 'deposit' && (
           <Field label="مبلغ التأمين المتفق عليه" hint="المبلغ الذي تحتفظ به الشركة دائمًا. يظهر لك ما ينقصه بعد كل خصم." error={errors.depositAmount}>
             <MoneyInput value={billing.depositAmount} onChange={(v) => set({ depositAmount: v })} label="مبلغ التأمين" />
@@ -205,5 +197,5 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
         </Field>
       </div>
     );
-  return <p className="text-xs text-[var(--c-muted)] max-w-2xl">يُضاف سعر كل شحنة إلى المبلغ المستحق للشركة، وتسجّل السداد عندما تدفع في نهاية الشهر.</p>;
+  return <p className="text-xs text-[var(--c-muted)]">يُضاف سعر كل شحنة إلى المبلغ المستحق للشركة، وتسجّل السداد عندما تدفع في نهاية الشهر.</p>;
 }

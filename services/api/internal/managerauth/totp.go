@@ -19,7 +19,7 @@ const (
 	Digits     = 6
 	Skew       = 1
 	SecretSize = 20
-	Issuer     = "coco"
+	Issuer     = "CoCo Orders" // the name the merchant sees in the app
 )
 
 var codeOpts = totp.ValidateOpts{Period: Period, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1}

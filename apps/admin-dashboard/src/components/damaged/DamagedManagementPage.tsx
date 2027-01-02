@@ -1,5 +1,6 @@
 import { canEdit } from '@/lib/permissions';
 import { todayISO } from '@/lib/order-dates';
+import { ReturnsTabs } from '@/components/returns/ReturnsTabs';
 import { Card } from '@/components/ui/card';
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
 import { DataTable, EmptyTableRow } from '@/components/data-table';
@@ -167,6 +168,7 @@ export const DamagedManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
+      <ReturnsTabs active="damaged" />
       <DataTableToolbar
         search={searchQuery}
         onSearchChange={setSearchQuery}

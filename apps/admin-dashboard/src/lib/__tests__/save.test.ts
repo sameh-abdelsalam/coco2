@@ -64,7 +64,7 @@ describe('manual saving only', () => {
       join(SRC, 'components', 'returns', 'ReturnWindowCard.tsx'),
       join(SRC, 'components', 'products', 'LowStockCard.tsx'),
       join(SRC, 'components', 'shipping', 'PolicyTextCard.tsx'),
-      join(SRC, 'components', 'payments', 'TransferLateCard.tsx'),
+      join(SRC, 'components', 'payments', 'TransferTimes.tsx'),
       join(SRC, 'components', 'abandoned-carts', 'FreeTextCard.tsx'),
       join(SRC, 'components', 'customers', 'CustomerSettings.tsx'),
       join(SRC, 'components', 'suspect-orders', 'ReviewSettings.tsx'),
@@ -87,11 +87,11 @@ describe('manual saving only', () => {
     // a settings page has containers, and each of them saves itself.
     const settingsPage = read(join(SRC, 'components', 'settings', 'SettingsPage.tsx'));
     expect(settingsPage).not.toContain('<FormActions');
-    const storeTab = read(join(SRC, 'components', 'settings', 'StoreTab.tsx'));
+    const storeTab = read(join(SRC, 'components', 'settings', 'StoreSettings.tsx'));
     expect(storeTab).not.toContain('<FormActions');
     expect(storeTab).toContain('useSettingsDraft');
     // The ads pages save the same way, through the same shared hook.
-    const adsPage = read(join(SRC, 'components', 'ads', 'AdsPage.tsx'));
+    const adsPage = read(join(SRC, 'components', 'ads', 'EventsSettings.tsx'));
     expect(adsPage).not.toContain('<FormActions');
     expect(adsPage).toContain('useSettingsDraft');
     expect(read(join(SRC, 'lib', 'settings-draft.ts'))).toContain('useSectionSaves');

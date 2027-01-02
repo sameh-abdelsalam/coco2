@@ -15,15 +15,15 @@ const post = async (path: string, body: unknown, key = '', method = 'POST') => {
 test('a transfer pays its order by itself, from linking the phone to the paid order', async ({ page, context }) => {
   test.setTimeout(180_000);
   const s = await readyStore();
-  for (const id of ['vodafone_cash', 'instapay']) {
-    const made = await s.call('POST', `/admin/integrations/${id}/install`, { kind: 'payment', name: id, enabled: false, settings: { accounts: ['01023160657'] } });
-    expect(made.status, await made.clone().text()).toBeLessThan(300);
-  }
 
   // The merchant asks for a code, and the card turns to the linked phone by itself.
   await signIn(page, s.phone);
-  await expect(page.locator('nav').first()).toBeVisible({ timeout: 20_000 });
-  await page.goto('/payments/coco_pay');
+  await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
+  await page.goto('/settings/transfers');
+  await expect(page.getByText(ar('يجب تركيب كوكو باي')).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'حفظ', exact: true })).toHaveCount(0);
+  await page.goto('/settings/coco-pay');
+  await page.getByRole('button', { name: 'تركيب', exact: true }).click();
   await page.getByRole('button', { name: 'ربط هاتف', exact: true }).first().click();
   await expect(page.getByRole('img', { name: ar('كود ربط الهاتف') })).toBeVisible({ timeout: 15_000 });
   const link = (await page.getByRole('link', { name: ar('ربط هذا الهاتف') }).getAttribute('href'))!;
@@ -32,27 +32,31 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   const phone = await post('/v1/device/pair', { code, name: 'هاتف الاختبار' });
   await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة')).first()).toBeVisible();
-  // Turned on before the phone is set up: refused with what the phone needs, not with «link a phone».
-  const wallet = () => page.getByRole('switch', { name: ar('هذه الطريقة ظاهرة للعملاء') }).first();
-  await page.goto('/payments/vodafone_cash');
-  await wallet().click();
+  // A way to transfer, then showing it before the phone is set up: refused with what the phone needs.
+  await page.goto('/settings/transfers');
+  const card = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  const saveOf = (title: string) => card(title).getByRole('button', { name: 'حفظ', exact: true });
+  await page.getByRole('textbox', { name: ar('طريقة التحويل 1') }).fill('01023160657');
+  await saveOf('طرق التحويل').click();
+  await expect(page.getByText(ar('تم حفظ إعدادات')).first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('switch', { name: ar('إظهار الدفع بالتحويل للعملاء') }).click();
+  await saveOf('الظهور في المتجر').click();
   await expect(page.getByText(ar('ثم اختر جهات الرسائل')).first()).toBeVisible();
-  await expect(wallet()).toHaveAttribute('aria-checked', 'false');
-  // The page is open when the phone reports: it follows by itself, and the method turns on.
+  // The page is open when the phone reports: it follows by itself, and the same save goes on.
   await post('/v1/device/health', { app_version: '0.2.1', sms: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
+  const shown = async () => (await (await s.call('GET', '/admin/integrations')).json()).data.find((a: { id: string }) => a.id === 'coco_pay')?.enabled;
   await expect(async () => {
-    await wallet().click();
-    await expect(wallet()).toHaveAttribute('aria-checked', 'true', { timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'حفظ', exact: true }).first().click();
-  await expect.poll(async () => JSON.stringify((await (await s.call('GET', '/admin/integrations')).json()).data.find((a: { id: string }) => a.id === 'vodafone_cash')), { timeout: 15_000 }).toContain('"enabled":true');
-  await page.goto('/payments/coco_pay');
+    const save = saveOf('الظهور في المتجر');
+    if (await save.isEnabled()) await save.click({ timeout: 1_000 });
+    await expect.poll(shown, { timeout: 2_000 }).toBe(true);
+  }).toPass({ timeout: 40_000 });
+  await page.goto('/settings/coco-pay');
   await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة'))).toHaveCount(0, { timeout: 30_000 });
 
   // Two orders of 450 wait for a transfer.
   const waiting = async () => {
-    const res = await s.call('POST', '/admin/orders', { ...order, paymentPlan: 'wallet', carrier: s.carrierId, transfer: { channel: 'vodafone_cash' } });
+    const res = await s.call('POST', '/admin/orders', { ...order, paymentPlan: 'wallet', carrier: s.carrierId, transfer: { channel: 'coco_pay' } });
     expect(res.status, await res.clone().text()).toBe(201);
     const o = (await res.json()).data;
     return { id: o.id as string, number: o.orderNumber as string, link: (await (await s.call('GET', `/admin/orders/${o.id}/pay-link`)).json()).data.link as string };
@@ -94,7 +98,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   await expect(pay.getByText(ar('تم تأكيد الدفع'))).toBeVisible();
 
   // Removed from the dashboard, the phone's key stops at once.
-  await page.goto('/payments/coco_pay');
+  await page.goto('/settings/coco-pay');
   await page.getByRole('button', { name: 'إزالة', exact: true }).first().click();
   await page.getByRole('button', { name: ar('إزالة الهاتف') }).click();
   await expect(page.getByText('هاتف الاختبار')).toHaveCount(0, { timeout: 20_000 });

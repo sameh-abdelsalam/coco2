@@ -195,7 +195,7 @@ func (s *Store) PayRequestOf(ctx context.Context, token string) (uuid.UUID, PayR
 		}
 		p.Channel = o.Transfer.Channel
 		p.Since, _ = time.Parse(time.RFC3339, o.Transfer.StartedAt)
-		err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT ARRAY(SELECT jsonb_array_elements_text(settings->'accounts')) FROM integrations
+		err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT ARRAY(SELECT a FROM jsonb_array_elements_text(settings->'accounts') a WHERE NOT COALESCE(settings->'hiddenAccounts', '[]'::jsonb) ? a) FROM integrations
 				WHERE tenant_id = $1 AND id = $2 AND jsonb_typeof(settings->'accounts') = 'array'), '{}'),
 			COALESCE((SELECT store->>'phone' FROM store_settings WHERE tenant_id = $1), ''), COALESCE((SELECT store->>'whatsapp' FROM store_settings WHERE tenant_id = $1), '')`,
 			tid, p.Channel).Scan(&p.Accounts, &p.Phone, &p.WhatsApp)

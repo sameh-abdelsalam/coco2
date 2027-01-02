@@ -119,7 +119,7 @@ Main flows, short form (detail: `docs/02`, `docs/11`, `docs/15`):
 | `importtemplates` | Saved column mappings for imports |
 | `platform/*` | `egypt` (governorates), `fairshare` (per-store concurrency cap on heavy routes, plan C6; in memory, requests wait), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `metaver` (the one version and address of Meta's API), `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call; answers at once for 5 s after Redis failed, C7; `Count`/`Clear` for the sign-in guard), `seal` (AES-256-GCM for secrets in the database, one key per purpose: carrier credentials, domain keys, manager TOTP, Meta tokens), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0141` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`).
+Migrations: `services/api/migrations/0001` to `0142` (embedded, one server migrates at a time; `0110`-`0121` are the full-review repairs: period_kind, owner PIN drop, tenant references, FK indexes, status/tier/discount CHECKs, record-number uniques; `0122` the «يحتاج إجراء» status and `whatsapp_outbox.wamid`; `0123` settings clean-up: `store_settings.style` and the unused tracking and shipping keys dropped, one quiet hours in `wa_messages.quiet`; `0142` one transfer app, `coco_pay`).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)
@@ -128,18 +128,18 @@ Record numbers come from the database trigger `assign_number`.
 | --- | --- |
 | `App.tsx`, `main.tsx` | Shell, routes, content wrapper; pages render through `components/layout/PageContent.tsx` |
 | `components/orders` | Orders list, create and edit page, order details page, action windows, money panel |
-| `components/setup`, `lib/setup.ts` | The guided setup of a new store (`/setup`): its steps, what is left, the floating button; `setup-content.tsx` shows the settings' own blocks |
-| `components/settings` | Settings tabs (store, team approval, store connection, subscription, profile, domains), store settings as steps (`common/SettingsSteps`, the shape of every settings tab); also the cards of the ads pages (`tracking/`, Meta automatic connect in Meta's pixel row: `MetaAutoConnect`) and of the confirmation page (`confirmation/`: choose a way, quick link, official Meta number, fixed message previews, Meta USD prices) |
-| `components/ads`, `components/confirmation` | Side-menu sections (owner 2026-12-06): «الإعلانات» (`/ads/events|audiences|links|performance|settings`, `AdsPage`; `/ads/platforms` lands in «ربط القنوات») and «تأكيد الطلبات التلقائي» (`/confirmation`); both save through `lib/settings-draft.ts` |
-| `components/channels` | «ربط القنوات» `/channels` (owner 2026-12-10): `ChannelsPage` (summary, WhatsApp, Facebook and Instagram, ad platforms), `MetaChannelsCards`, `use-meta-return` (Meta returns to `/messages/channels`); `common/NeedsConnection.tsx` `ConnectFirst` sends unconnected pages here |
+| `components/settings` | `SettingsPage`: every setting of the store, each page at `/settings/<tab>` in its group (`SETTINGS_TABS`); a page is `common/SettingsSteps` cards, locked by `common/NeedsConnection` with the reasons of `lib/needs.ts`; also the cards of ads (`tracking/`) and WhatsApp confirmation (`confirmation/`). `store-connection/` is kept with no screen |
+| `components/ads` | «الإعلانات والتتبع» (`/ads/events|links|performance`, `AdsPage`) and `EventsSettings` (`/settings/events`) |
+| `components/channels` | Settings pages of Meta's channels (`MetaChannelsCards`: WhatsApp, Facebook and Instagram) and the ad platforms (`PlatformsPage`); `MetaReturnPage` finishes a connect at `/messages/channels` |
 | `components/returns` | Returns list and `wizard/` (`ReturnWizardModal`), case money window |
 | `components/products` | Products list, create and edit page steps, import |
-| `components/shipping` | Shipping methods (app-store cards), carrier billing windows |
+| `components/shipping` | Shipping companies and couriers (`/settings/shipping`), one company's page, carrier billing windows |
+| `components/payments` | Cash on delivery and CoCo Pay settings: install and phones, ways to transfer, paying ahead and rewards, times |
 | `components/common` | `ModulePage` pieces, `form.tsx` (`SectionActions`, `PasswordInput`), `DateLines` (date then time on two lines), `StatusPill`, `CopyField` |
 | `components/data-table` | The smart table system: `DataTable` (a table on a computer, cards on a phone), selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
 | `components/ui` | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
 | `components/layout` | Header, sidebar, `PageContent`, `BottomBars` |
-| `components/` others | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `suspect-orders`, `messages` (customer chats, comment and post replies), `payments`, `team` |
+| `components/` others | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `landing` (landing pages), `marketing`, `suspect-orders`, `messages` (customer chats, comment and post replies), `team` |
 | `platform-admin` | The platform admin panel, its own bundle (`platform.html`, `vite.platform.config.ts`): sign-in, overview, stores and `StoreDetailsPanel`, payments, design requests, settings; its memory and stream in `use-list.ts` (`usePlatformRead`) |
 | `lib/api` | API client, sync after sign-in (`sync.ts`), one file per area |
 | `lib/last-seen.ts`, `lib/live-areas.ts` | Live cache: every read's last answer with the version of its live areas (`useLastSeen` / `useRead`, `isFresh`); the areas, their versions and the record a signal named (`announceArea`, `lastIdOf`, `followAreas`) |

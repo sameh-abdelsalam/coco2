@@ -18,7 +18,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
   const gateway = usePayGateway();
   return (
     <>
-      <Card icon={CreditCard} title="الدفع" description={existing ? 'مبالغ الطلب تُسجَّل وتتغير من صفحة الطلب فقط.' : 'طرق الدفع التي ثبّتها في إدارة الدفع.'}>
+      <Card icon={CreditCard} title="الدفع" description={existing ? 'مبالغ الطلب تُسجَّل وتتغير من صفحة الطلب فقط.' : 'طرق الدفع المفعّلة في الإعدادات.'}>
         {existing ? (
           <OrderMoneyPanel order={existing} compact />
         ) : (
@@ -70,8 +70,8 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                   </Collapse>
                   <Collapse open={!p.arrived} innerClassName="pt-1">
                     <p className="text-[11px] text-[var(--c-muted)]">
-                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {countWords(p.transferTimeoutMinutes, 'minute')} حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر
-                      «فشل التحويل» مع خطوات واضحة.
+                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {countWords(p.transferTimeoutMinutes, 'minute')} من «مواعيد التحويل» في الإعدادات. إذا لم يصل خلالها يظهر «فشل
+                      التحويل» مع خطوات واضحة.
                     </p>
                   </Collapse>
                 </>
@@ -83,7 +83,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
         )}
       </Card>
 
-      <Card icon={Truck} title="الشحن" description="شركات الشحن التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
+      <Card icon={Truck} title="الشحن" description="شركات الشحن المفعّلة في الإعدادات، بأسعارها لكل محافظة.">
         {!existing && <Chips label="مع من يُشحن الطلب؟" options={p.shipApps.map((a) => ({ id: a.id, label: a.name }))} value={p.carrier} onChange={p.setCarrier} />}
         {existing && <p className="text-xs text-[var(--c-text-2)]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
         <FieldError message={errors.carrier} />
@@ -104,7 +104,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
               : p.shippingSource.fromApp
                 ? `من أسعار ${p.shippingSource.appName} للمحافظة.`
                 : p.shippingSource.missing
-                  ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.'
+                  ? 'لا يوجد سعر لهذه المحافظة في «شركات الشحن».'
                   : ''}
             {!existing && p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[var(--c-brand)] cursor-pointer">
@@ -192,12 +192,12 @@ function PayGatewayNote() {
     <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)]' : 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center gap-2 font-bold text-[var(--c-text)]">
         <Smartphone size={15} className={connected ? 'text-[var(--c-brand)]' : 'text-amber-600'} />
-        {connected ? 'تطبيق CoCo Pay متصل' : 'تطبيق CoCo Pay غير متصل'}
+        {connected ? 'تطبيق كوكو باي متصل' : 'تطبيق كوكو باي غير متصل'}
       </div>
       <p className="text-[var(--c-text-2)]">
         {connected
           ? 'يكتب العميل آخر 4 أرقام من رقم موبايله أو من رقم العملية في صفحة الدفع، ويقرأ التطبيق رسالة الاستلام، فيتأكد الدفع تلقائيًا.'
-          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق CoCo Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
+          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق كوكو باي على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
       </p>
     </div>
   );

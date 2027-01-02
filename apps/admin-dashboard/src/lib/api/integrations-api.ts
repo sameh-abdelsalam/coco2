@@ -1,5 +1,5 @@
 import { ApiError, api, errorMessage } from '@/lib/api/client';
-import { TRANSFER_IDS } from '@/lib/coco-pay';
+import { COCO_PAY_ID } from '@/lib/coco-pay';
 import { companyApp, defaultSettingsOf, integrationsStore, isCompany, type Integration, type IntegrationSettings } from '@/lib/integrations-store';
 
 /**
@@ -71,12 +71,16 @@ async function attemptWithFields(run: () => Promise<unknown>): Promise<SaveResul
 const attempt = (run: () => Promise<unknown>): Promise<Result> => attemptWithFields(run).then((r) => r?.error);
 
 /**
- * Saves an app's on/off and settings. A shipping method that would serve a governorate another
+ * Saves an app's on/off and settings; one never used before (the couriers) is installed with them. A shipping method that would serve a governorate another
  * enabled method serves is refused, with the message under that governorate (`rate:<name>`).
  * A carrier's balance and amount owed stay as the account movements left them.
  */
 export function saveAppSettings(app: Integration, enabled: boolean, settings: IntegrationSettings): Promise<SaveResult | undefined> {
-  return attemptWithFields(() => api('PUT', `/admin/integrations/${app.id}/settings`, { enabled, settings }));
+  return attemptWithFields(() =>
+    app.installed
+      ? api('PUT', `/admin/integrations/${app.id}/settings`, { enabled, settings })
+      : api('POST', `/admin/integrations/${app.id}/install`, { kind: app.kind, name: app.name, enabled, settings }),
+  );
 }
 
 /** Adds a shipping company; returns its new id. */
@@ -95,25 +99,15 @@ export function deleteShippingCompany(app: Integration): Promise<Result> {
   return attempt(() => api('DELETE', `/admin/integrations/${app.id}`));
 }
 
-/**
- * CoCo Pay is a feature apart (owner, 2026-12-26): installed first, off until its steps are done. A
- * channel already installed is left as it is, so a press after a failure finishes the rest.
- */
+/** Installs CoCo Pay (owner, 2026-12-26): off for customers until a phone is linked and turned on. */
 export function installCocoPay(): Promise<Result> {
-  return attempt(async () => {
-    for (const id of TRANSFER_IDS) {
-      const a = integrationsStore.get(id)!;
-      if (a.installed) continue;
-      await api('POST', `/admin/integrations/${id}/install`, { kind: a.kind, name: a.name, enabled: false, settings: a.settings });
-    }
-  });
+  const app = integrationsStore.get(COCO_PAY_ID)!;
+  return attempt(() => api('POST', `/admin/integrations/${app.id}/install`, { kind: app.kind, name: app.name, enabled: false, settings: app.settings }));
 }
 
-/** Removes both channels; refused while an order waits for a transfer on either. */
+/** Removes it with its accounts and rules; refused while an order waits for a transfer. */
 export function uninstallCocoPay(): Promise<Result> {
-  return attempt(async () => {
-    for (const id of TRANSFER_IDS) if (integrationsStore.get(id)!.installed) await api('POST', `/admin/integrations/${id}/uninstall`);
-  });
+  return attempt(() => api('POST', `/admin/integrations/${COCO_PAY_ID}/uninstall`));
 }
 
 /**

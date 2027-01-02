@@ -11,7 +11,7 @@ import { cairoFormat } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 
 /**
- * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones that read the wallets' messages, with their last
+ * أجهزة CoCo Pay (owner 2026-11-26): the phones that read the wallets' messages, with their last
  * contact and what each one needs. The owner links another one or removes one at once (lost phone, staff change).
  */
 export function CocoPayDevicesCard() {
@@ -21,7 +21,7 @@ export function CocoPayDevicesCard() {
   const seen = (d: PayDevice) => cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(d.lastSeenAt));
 
   return (
-    <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل التحويل وتؤكد الدفع تلقائيًا. أزل أي هاتف فورًا إذا فُقد أو تغيّر من يستخدمه.">
+    <Card icon={Smartphone} title="أجهزة كوكو باي" description="الهواتف التي تقرأ رسائل التحويل وتؤكد الدفع تلقائيًا. أزل أي هاتف فورًا إذا فُقد أو تغيّر من يستخدمه.">
       {devices.length > 0 && (
         <div className="mb-3 rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
           {devices.map((d) => (

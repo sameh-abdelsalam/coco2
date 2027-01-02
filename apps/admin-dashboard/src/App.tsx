@@ -1,11 +1,12 @@
 import { Suspense, startTransition, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageFrame } from '@/components/layout/PageFrame';
 import { PageContent, PageLoading } from '@/components/layout/PageContent';
+import { movedTo } from '@/components/layout/moved-pages';
 import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
@@ -20,7 +21,6 @@ import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { ExportColumnsPrompt } from '@/components/common/ExportColumnsPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { SubscriptionBar, useSubscription } from '@/components/layout/SubscriptionBar';
-import { SetupButton, useSetupFirst } from '@/components/setup/SetupButton';
 import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 
 /**
@@ -42,7 +42,7 @@ export function App() {
     preloadPages();
   }, []);
 
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     // Not worth an error: the notification stays unread and the bell still has it.
     markRecordRead(pathname).catch(() => {});
@@ -54,8 +54,10 @@ export function App() {
   // Stopped by the platform, or ended unpaid: the closed-store page replaces the whole dashboard (owner 2026-12-14).
   const sub = useSubscription();
   const closed = sub.suspended ? 'suspended' : sub.ended ? (sub.trial ? 'trial' : 'ended') : null;
-  useSetupFirst(!closed);
   useDocumentTitle(closed ? (closed === 'suspended' ? 'المتجر موقوف' : 'الاشتراك') : null); // an open store: the header names it
+
+  const moved = movedTo(pathname, search);
+  if (moved && !closed) return <Navigate to={moved} replace />;
 
   if (closed)
     return (
@@ -80,7 +82,6 @@ export function App() {
             <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
           </PageFrame>
         </Suspense>
-        {activePage !== 'setup' && <SetupButton />}
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
       </SidebarInset>

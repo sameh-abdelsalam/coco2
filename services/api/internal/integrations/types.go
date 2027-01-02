@@ -2,6 +2,7 @@ package integrations
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"coco/services/api/internal/orders"
@@ -73,20 +74,37 @@ type Courier struct {
 }
 
 type IntegrationSettings struct {
-	Billing         *ShippingBilling           `json:"billing,omitempty"`
-	Fees            *CarrierFees               `json:"fees,omitempty"`
-	Policies        *ShippingPolicies          `json:"policies,omitempty"`
-	Rates           map[string]GovernorateRate `json:"rates,omitempty"`
-	Accounts        []string                   `json:"accounts,omitempty"`
-	PrepaidDiscount float64                    `json:"prepaidDiscount,omitempty"`
-	ExtraFee        money.Piasters             `json:"extraFee,omitempty"`
-	MaxOrderValue   *money.Piasters            `json:"maxOrderValue,omitempty"`
-	Couriers        []Courier                  `json:"couriers,omitempty"`
-	CompanyName     string                     `json:"companyName,omitempty"`
-	ContactPhone    string                     `json:"contactPhone,omitempty"`
+	Billing  *ShippingBilling           `json:"billing,omitempty"`
+	Fees     *CarrierFees               `json:"fees,omitempty"`
+	Policies *ShippingPolicies          `json:"policies,omitempty"`
+	Rates    map[string]GovernorateRate `json:"rates,omitempty"`
+	Accounts []string                   `json:"accounts,omitempty"`
+	// HiddenAccounts are the ones of Accounts the customer does not see now.
+	HiddenAccounts []string `json:"hiddenAccounts,omitempty"`
+	// ShownName is what the customer reads for paying by transfer; empty: the app's name.
+	ShownName     string          `json:"shownName,omitempty"`
+	ExtraFee      money.Piasters  `json:"extraFee,omitempty"`
+	MaxOrderValue *money.Piasters `json:"maxOrderValue,omitempty"`
+	Couriers      []Courier       `json:"couriers,omitempty"`
+	CompanyName   string          `json:"companyName,omitempty"`
+	ContactPhone  string          `json:"contactPhone,omitempty"`
 	// Prepay holds a transfer method's rules (what is paid ahead, deposit, waiting time, reminder).
 	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
 }
+
+// ShownAccounts are where the customer may transfer to now.
+func (s IntegrationSettings) ShownAccounts() []string {
+	var out []string
+	for _, a := range s.Accounts {
+		if t := strings.TrimSpace(a); t != "" && !slices.Contains(s.HiddenAccounts, a) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// TransferID is the one app every transfer goes through: CoCo Pay (owner, 2027-01-02).
+const TransferID = "coco_pay"
 
 type Integration struct {
 	ID        string              `json:"id"`
@@ -190,7 +208,6 @@ func ShippingQuote(app Integration, governorate string, productsTotal money.Pias
 }
 
 type PaymentTermsResult struct {
-	Discount  money.Piasters  `json:"discount"`
 	ExtraFee  money.Piasters  `json:"extraFee"`
 	OverLimit bool            `json:"overLimit"`
 	Max       *money.Piasters `json:"max,omitempty"`
@@ -198,22 +215,14 @@ type PaymentTermsResult struct {
 }
 
 func PaymentTerms(app Integration, productsTotal money.Piasters) PaymentTermsResult {
-	discount := money.Piasters(math.Round(float64(productsTotal) * (app.Settings.PrepaidDiscount / 100.0)))
 	var overLimit bool
 	if app.Settings.MaxOrderValue != nil && *app.Settings.MaxOrderValue > 0 && productsTotal > *app.Settings.MaxOrderValue {
 		overLimit = true
 	}
-	var accounts []string
-	for _, a := range app.Settings.Accounts {
-		if t := strings.TrimSpace(a); t != "" {
-			accounts = append(accounts, t)
-		}
-	}
 	return PaymentTermsResult{
-		Discount:  discount,
 		ExtraFee:  app.Settings.ExtraFee,
 		OverLimit: overLimit,
 		Max:       app.Settings.MaxOrderValue,
-		Accounts:  accounts,
+		Accounts:  app.Settings.ShownAccounts(),
 	}
 }

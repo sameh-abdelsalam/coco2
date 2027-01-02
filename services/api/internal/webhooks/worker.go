@@ -195,7 +195,7 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sen
 			return err
 		}
 		return notify.AddInTx(ctx, tx, tid, notify.KindWebhook, "موقعك المربوط لا يستقبل الإشعارات",
-			"لم يستجب العنوان "+d.url+" بعد عدة محاولات. راجع الموقع أو العنوان.", "/settings/store-connection",
+			"لم يستجب العنوان "+d.url+" بعد عدة محاولات. راجع الموقع أو العنوان.", "",
 			"webhook:"+d.endpoint.String()+":"+now.UTC().Format(time.DateOnly))
 	})
 }

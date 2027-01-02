@@ -165,7 +165,7 @@ func (s *PGStore) InstallAs(ctx context.Context, tid uuid.UUID, id, kind, name s
 
 // Uninstall turns an app off and clears its settings. A shipping method is uninstalled only when
 // everything is closed: no order being prepared or on its way, and a company account with no
-// money and no debt (owner, 2026-12-01). A transfer channel is uninstalled only when no order waits
+// money and no debt (owner, 2026-12-01). CoCo Pay is uninstalled only when no order waits
 // for a transfer (a late one may be reminded with a new deadline until it ships): its pay page would
 // lose the number to send to.
 func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
@@ -194,7 +194,7 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 				return ErrAccountOpen
 			}
 		}
-		if id == "vodafone_cash" || id == "instapay" {
+		if id == TransferID {
 			if err := tx.QueryRow(ctx,
 				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND delivery_status <> 'cancelled_before_ship' AND (transfer->>'state' IN ('awaiting', 'checking')
 				 OR (transfer->>'state' = 'failed' AND delivery_status NOT IN ('shipped', 'delivered', 'delivery_refused', 'partial_return', 'full_return', 'exchanged', 'lost')))`,

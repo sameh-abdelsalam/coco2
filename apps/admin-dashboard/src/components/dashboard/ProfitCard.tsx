@@ -54,7 +54,8 @@ export function ProfitCard({ p, periodLabel }: { p: Profit; periodLabel: string 
       {p.goodsEstimated > 0 && <StatusNote tone="info" text={`${p.goodsEstimated} من الأصناف بيعت قبل حفظ تكلفة البيع، فحُسبت بتكلفتها الحالية.`} />}
       {p.damagedPending > 0 && <StatusNote tone="info" text={`قطع تالفة بقيمة ${formatMoney(p.damagedPending)} بانتظار القرار، ولم تُحسب بعد.`} />}
       {p.refundsPending > 0 && <StatusNote tone="waiting" text={`مبالغ مستحقة للعملاء عن مرتجعات بقيمة ${formatMoney(p.refundsPending)} لم تُرد بعد، وستُخصم من الصافي عند ردها.`} />}
-      {p.adsPartial && <StatusNote tone="info" text="الإعلانات مسجلة لكل شهر، فحُسب منها نصيب أيام الفترة فقط." />}
+      {p.adsPartial && <StatusNote tone="info" text="مصروف الإعلانات المكتوب مسجل لكل شهر، فحُسب منه نصيب أيام الفترة فقط." />}
+      {p.adsNeedRate && <StatusNote tone="waiting" text="مصروف إعلانات ميتا بعملة أخرى ولم يُحسب. اكتب سعر التحويل في «منصات الإعلانات» من الإعدادات." />}
     </Card>
   );
 }

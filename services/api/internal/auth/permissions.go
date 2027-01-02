@@ -32,7 +32,7 @@ var Permissions = []Permission{
 	{"orders.edit", "الطلبات", "إنشاء الطلبات وتعديلها", "يضيف طلبًا جديدًا ويعدّل بيانات الطلب قبل شحنه."},
 	{"orders.confirm", "الطلبات", "تأكيد الطلبات وإلغاؤها", "يؤكد الطلب أو يلغيه، ويرسل رسالة التأكيد عبر واتساب."},
 	{"orders.fulfil", "الطلبات", "التجهيز والشحن والتسليم", "ينقل الطلب إلى التجهيز ثم الشحن والتسليم، ويسجل الرفض والفقد."},
-	{"money.transfers", "المبالغ", "تأكيد التحويلات يدويًا", "يؤكد تحويلًا وصل دون CoCo Pay، ويذكّر العميل بالدفع."},
+	{"money.transfers", "المبالغ", "تأكيد التحويلات يدويًا", "يؤكد تحويلًا وصل دون كوكو باي، ويذكّر العميل بالدفع."},
 	{"money.collections", "المبالغ", "التحصيل والتوريد", "يسجل ما ورّدته شركات الشحن والمناديب."},
 	{"returns.view", "المرتجعات والتالف", "عرض المرتجعات والتالف", "يرى حالات الرفض والمرتجع والاستبدال والبضاعة التالفة."},
 	{"returns.manage", "المرتجعات والتالف", "تسجيل المرتجعات واستلامها", "يسجل الحالات ويستلم القطع المرتجعة ويسجل التالف."},
@@ -45,17 +45,21 @@ var Permissions = []Permission{
 	{"ads.manage", "التسويق", "الإعلانات والتتبع", "يرى أداء الحملات وسجل الأحداث، ويسجّل صرف الإعلانات، وينشئ روابط الحملات ويحذفها."},
 	{"reports.view", "التقارير", "عرض التقارير والأرقام", "يرى أرقام الصفحة الرئيسية والتقارير: الطلبات والمبالغ ونسبة الاستلام وشركات الشحن."},
 	{"inbox.reply", "الرسائل", "الرسائل والرد عليها", "يرى رسائل واتساب وماسنجر وإنستجرام ويرد على العملاء."},
-	{"settings.manage", "الإعدادات", "الإعدادات وطرق الدفع والشحن", "يغيّر إعدادات المتجر ويثبّت طرق الدفع والشحن ويضبطها."},
+	{"settings.manage", "الإعدادات", "طرق الدفع والشحن", "يضيف طرق الدفع وشركات الشحن ويضبط أسعارها. باقي الإعدادات لمالك المتجر."},
 }
 
 // DefaultMemberPermissions is what a new team member starts with (the owner changes it).
 var DefaultMemberPermissions = []string{"orders.view", "orders.edit", "orders.confirm", "orders.fulfil", "catalog.view", "customers.view"}
 
-// ValidPermissions keeps only known keys, once each.
+// NeedOrdersView are the permissions that act on an order: useless to a member who cannot open it.
+var NeedOrdersView = []string{"orders.edit", "orders.confirm", "orders.fulfil", "money.transfers", "returns.manage"}
+
+// ValidPermissions keeps only known keys, once each, with orders.view beside whatever needs it.
 func ValidPermissions(keys []string) []string {
 	out := []string{}
+	onOrders := slices.ContainsFunc(keys, func(k string) bool { return slices.Contains(NeedOrdersView, k) })
 	for _, p := range Permissions {
-		if slices.Contains(keys, p.Key) {
+		if slices.Contains(keys, p.Key) || (onOrders && p.Key == "orders.view") {
 			out = append(out, p.Key)
 		}
 	}

@@ -7,6 +7,9 @@ import { Switch } from '@/components/ui/switch';
 import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SectionActions } from '@/components/common/form';
+import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
+import { MetaPricesCard } from './MetaPricesCard';
+import { NoMarkupBanner } from './NoMarkupBanner';
 import { TemplatesSummary } from './TemplatesSummary';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
@@ -14,8 +17,8 @@ import { useMetaPrices } from '@/lib/meta-prices';
 import { formatMoney } from '@/lib/money';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
-import type { SectionOf } from '@/lib/section-save';
-import type { WAMessages } from '@/lib/settings-store';
+import { useWhatsAppNeed } from '@/lib/needs';
+import { useSettingsDraft } from '@/lib/settings-draft';
 
 const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs font-bold cursor-pointer disabled:opacity-50';
@@ -27,12 +30,12 @@ const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'dang
   APPROVED: { tone: 'success', text: 'معتمدة من Meta' },
   PENDING: { tone: 'waiting', text: 'تنتظر موافقة Meta' },
   MISSING: { tone: 'waiting', text: 'لم تصل إلى Meta بعد' },
-  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ويمكن كتابتها بأسلوب آخر' },
+  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ولا تصل إلى العملاء' },
   PAUSED: { tone: 'danger', text: 'أوقفتها Meta بسبب تقييم العملاء' },
   '': { tone: 'waiting', text: 'تُعتمد بعد ربط الرقم' },
 };
 
-type GroupId = 'confirm' | 'payment' | 'status' | 'carts';
+export type GroupId = 'confirm' | 'payment' | 'status' | 'carts';
 
 /** One card per part of the order (owner, 2026-12-10); a message the list does not name falls in «حالة الطلب». */
 const GROUPS: { id: GroupId; icon: LucideIcon; title: string; description: string }[] = [
@@ -53,8 +56,7 @@ function sendingNow(t: WATemplate, stopped: boolean): string {
 }
 
 /** One line on Meta's review of the card's messages, so a refused one is seen without scrolling. */
-const ReviewSummary: React.FC<{ templates: WATemplate[]; connected: boolean }> = ({ templates, connected }) => {
-  if (!connected) return <StatusNote tone="waiting" text="تُرسل الرسائل إلى Meta للمراجعة بعد اختيار رقم التأكيد." />;
+const ReviewSummary: React.FC<{ templates: WATemplate[] }> = ({ templates }) => {
   const count = (...s: WATemplate['status'][]) => templates.filter((t) => s.includes(t.status)).length;
   const stopped = count('REJECTED', 'PAUSED');
   const approved = count('APPROVED');
@@ -139,20 +141,20 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
   );
 };
 
-type Props = { m: WAMessages; set: (p: Partial<WAMessages>) => void; section: SectionOf<WAMessages> };
-
 /**
- * Every message the customer gets, one card per part of the order: its text, Meta's review, and
- * on/off for the optional ones (only in «حالة الطلب», which saves them). The free-text choice of
- * the marketing messages sits on the abandoned carts settings (`FreeTextCard`).
+ * The customer's WhatsApp messages, one card per part of the order: each message's text, Meta's review,
+ * and on/off for the optional ones (only in «حالة الطلب», which saves them). Without `groups` it is the
+ * summary of them all, with Meta's prices. Nothing is sent before a number is linked, so it is faded.
  */
-export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
+export function WATemplatesCards({ groups }: { groups?: GroupId[] }) {
+  const { draft, setDraft, partOf } = useSettingsDraft();
+  const need = useWhatsAppNeed('إرسال القوالب إلى Meta للمراجعة ثم إلى العملاء');
   const [again, setAgain] = useState(0);
   const [sending, setSending] = useState('');
   const seen = useLastSeen('wa-templates', () => fetchWATemplates(), { areas: ['meta'], again, maxAge: META_AGE });
   const state = seen.data;
-  const off = new Set(m.off ?? []);
-  const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
+  const off = new Set(draft.waMessages.off ?? []);
+  const toggle = (key: string, on: boolean) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, off: on ? [...off].filter((k) => k !== key) : [...off, key] } }));
   const changed = () => setAgain((n) => n + 1);
   // Every message is sent to Meta by itself once the number is chosen; this is for one that did not arrive.
   const submit = (t: WATemplate) => {
@@ -177,26 +179,35 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
         <DotsSpinner />
       </div>
     );
+  const of = (g: GroupId) => state.templates.filter((t) => groupOf(t.key) === g);
+  if (!groups)
+    return (
+      <>
+        <NoMarkupBanner />
+        {need ? <ConnectFirst {...need} /> : <TemplatesSummary groups={GROUPS.map((g) => ({ title: g.title, list: of(g.id) })).filter((g) => g.list.length)} />}
+        <MetaPricesCard />
+      </>
+    );
   return (
     <>
-      {state.connected && (
-        <TemplatesSummary groups={GROUPS.map((g) => ({ title: g.title, list: state.templates.filter((t) => groupOf(t.key) === g.id) })).filter((g) => g.list.length)} />
-      )}
-      {GROUPS.map((g) => {
-        const list = state.templates.filter((t) => groupOf(t.key) === g.id);
+      {need && <ConnectFirst {...need} />}
+      {GROUPS.filter((g) => groups.includes(g.id)).map((g) => {
+        const list = of(g.id);
         if (!list.length) return null;
         return (
           <Card key={g.id} icon={g.icon} title={g.title} description={g.description}>
-            <ReviewSummary templates={list} connected={state.connected} />
-            <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-stretch">
-              {list.map((t) => (
-                <TemplateTile key={t.key} t={t} connected={state.connected} off={off} toggle={toggle} sending={sending} submit={submit} />
-              ))}
-            </div>
-            {g.id === 'status' && <SectionActions saveLabel="حفظ رسائل حالة الطلب" section={section('messages', ['off'])} />}
+            <NeedsConnection locked={!!need}>
+              {!need && <ReviewSummary templates={list} />}
+              <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-stretch">
+                {list.map((t) => (
+                  <TemplateTile key={t.key} t={t} connected={state.connected} off={off} toggle={toggle} sending={sending} submit={submit} />
+                ))}
+              </div>
+            </NeedsConnection>
+            {g.id === 'status' && !need && <SectionActions saveLabel="حفظ رسائل حالة الطلب" section={partOf('waMessages')('messages', ['off'])} />}
           </Card>
         );
       })}
     </>
   );
-};
+}

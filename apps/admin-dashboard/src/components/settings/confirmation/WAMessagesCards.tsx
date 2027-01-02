@@ -1,5 +1,5 @@
 import { remindedBefore, waitWords, type Wait } from '@/lib/wait-words';
-import React from 'react';
+import { useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
@@ -8,23 +8,23 @@ import { WaitInput } from '@/components/common/WaitInput';
 import { StatusNote } from '@/components/data-table/status-note';
 import { CouponSelect } from '@/components/common/CouponSelect';
 import { SettingsStep } from '@/components/common/SettingsSteps';
-import type { SectionOf } from '@/lib/section-save';
+import { useWhatsAppNeed } from '@/lib/needs';
+import { useSettingsDraft } from '@/lib/settings-draft';
 import type { WAMessages } from '@/lib/settings-store';
 
 const COUNTS = ['بدون تذكير', 'تذكير واحد', 'تذكيران'];
 
 /** Reminders of an unanswered confirmation request (the official way only; orders/reminders.go). */
-export const ConfirmReminderStep: React.FC<{
-  m: WAMessages;
-  was: WAMessages;
-  set: (p: Partial<WAMessages>) => void;
-  section: SectionOf<WAMessages>;
-  ends: Wait[];
-}> = ({ m, was, set, section, ends }) => {
-  const [error, setError] = React.useState('');
+export function ConfirmReminderStep() {
+  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const m = draft.waMessages;
+  const need = useWhatsAppNeed('تذكير العميل بالتأكيد', ['confirm_reminder', 'confirm_reminder_short', 'confirm_reminder_code', 'confirm_reminder_code_short']);
+  // What ends the wait for the customer's reply: the no-reply alert, and the automatic cancel when it is on.
+  const { replyHours, replyAt, autoCancelHours, autoCancelAt } = saved.confirmation;
+  const ends: Wait[] = [{ hours: replyHours ?? 6, at: replyAt }, ...(autoCancelHours > 0 ? [{ hours: autoCancelHours, at: autoCancelAt }] : [])];
+  const [error, setError] = useState('');
   const r = m.confirmReminder;
-  const setR = (p: Partial<WAMessages['confirmReminder']>) => set({ confirmReminder: { ...r, ...p } });
-  const now = was.confirmReminder;
+  const setR = (p: Partial<WAMessages['confirmReminder']>) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, confirmReminder: { ...r, ...p } } }));
   // The server reminds only while the order waits: not after the reply time, nor once it is cancelled.
   const reached = (nth: number) => remindedBefore({ hours: r.afterHours, at: r.at }, nth, ends);
   const note = !reached(1)
@@ -40,14 +40,14 @@ export const ConfirmReminderStep: React.FC<{
       icon={BellRing}
       title="تذكير العميل بالتأكيد"
       description="هل تُرسل رسالة تذكير للعميل الذي لم يرد؟"
-      value={now.count ? `${COUNTS[now.count]}، بعد ${waitWords(now.afterHours, 'hour', now.at)}` : COUNTS[0]}
       example={
         r.count > 0
           ? `عميل وصلته رسالة التأكيد ولم يرد: يصله تذكير بعد ${waitWords(r.afterHours, 'hour', r.at)}${r.count > 1 ? '، ثم تذكير ثانٍ بعد نفس المدة إذا بقي دون رد' : ''}.`
           : undefined
       }
-      affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في إعدادات «السلات المتروكة»."
-      section={section('reminder', ['confirmReminder'], () => {
+      affects="الطلبات التي تنتظر رد العميل. لا يُرسل التذكير في ساعات الهدوء، وهي في «رسائل السلات المتروكة»."
+      need={need}
+      section={partOf('waMessages')('reminder', ['confirmReminder'], () => {
         const bad = r.count > 0 && !(r.afterHours >= 0.5 && r.afterHours <= 48) ? 'مدة التذكير من نصف ساعة إلى يومين.' : '';
         setError(bad);
         return !bad;
@@ -83,4 +83,4 @@ export const ConfirmReminderStep: React.FC<{
       </Collapse>
     </SettingsStep>
   );
-};
+}

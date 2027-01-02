@@ -20,7 +20,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
  * email and changing the password are different requests to the server, so one button for both
  * would have saved a container the merchant did not touch.
  */
-export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (email: string) => void }> = ({ phone, onEmailChanged }) => {
+export const AccountChangeCards: React.FC<{ phone: string; hasEmail: boolean; onEmailChanged: (email: string) => void }> = ({ phone, hasEmail, onEmailChanged }) => {
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState<'email' | 'password' | null>(null);
@@ -149,8 +149,9 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
             {pw('currentPassword', 'current-password')}
           </Field>
         )}
-        {/* An account with no mobile (made before sign-in by mobile) has nowhere to get a code. */}
-        {phone && (
+        {/* The code goes to the account's email: a team member without one asks the store owner. */}
+        {!hasEmail && <p className="text-xs text-[var(--c-text-2)]">عند نسيان كلمة المرور الحالية، يغيّرها مالك المتجر من صفحة الفريق.</p>}
+        {phone && hasEmail && (
           <button
             type="button"
             onClick={() => (byCode ? setByCode(false) : void sendCode())}

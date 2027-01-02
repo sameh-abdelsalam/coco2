@@ -24,7 +24,7 @@ export function OrderCarrierPanel({ order, onAssign }: { order: FullOrder; onAss
         المسؤول عن الشحنة: {order.carrierLabel || 'لم يُسند الطلب'}.{canStep('ship') && ' لا يمكن تغييره بعد خروج الطلب للشحن أو إلغائه.'}
       </p>
     );
-  if (options.length === 0) return <p className="text-xs text-[var(--c-text-2)]">لا توجد شركة شحن مفعّلة. فعّل شركة من إدارة الشحن أولًا.</p>;
+  if (options.length === 0) return <p className="text-xs text-[var(--c-text-2)]">لا توجد شركة شحن مفعّلة. فعّل شركة من «شركات الشحن» في الإعدادات أولًا.</p>;
   return (
     <div className="space-y-2.5">
       {companies.length > 0 && <StatusChanger inline title="إسناد الشحنة إلى شركة شحن" options={companies} value={order.carrier} onChange={pick} />}

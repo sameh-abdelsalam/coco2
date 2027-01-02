@@ -1,6 +1,6 @@
 # 07. Current state
 
-Checked against the code and the server on 2026-12-25. What each part does: `02_REQUIREMENTS.md`. The whole
+Checked against the code and the server on 2027-01-02. What each part does: `02_REQUIREMENTS.md`. The whole
 project in one page: `PROJECT_MAP.md`. Rules: `CLAUDE.md`. Work in progress: `D:/koko/NOW.md` (outside git).
 Server: `10_SERVER_ACCESS.md`. History of finished work: git log.
 
@@ -20,7 +20,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0141`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0142`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
 server (one copy, its own database `coco_pay`).
 

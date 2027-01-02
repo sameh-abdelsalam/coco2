@@ -29,7 +29,8 @@ import (
 //     a link that reopens the same cart, respecting quiet hours, the weekly limit per phone and
 //     the minimum delivery rate. Carts idle for longer than SendWindow get nothing.
 
-// SendWindow is the oldest last activity a recovery message is still sent for.
+// SendWindow is the longest delay a message may have, and the oldest cart a message is sent for; a
+// message due near its end still has a day to go (the quiet hours, a pass that came late).
 const SendWindow = 3 * 24 * time.Hour
 
 // sentColumns are the abandoned_carts columns that record each message.

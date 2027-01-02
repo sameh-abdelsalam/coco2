@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -79,7 +80,7 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 		return nil
 	}
 
-	prevCol := ""
+	prevCol, prevDelay := "", time.Duration(0)
 	for i, msg := range set.Messages {
 		if i >= len(sentColumns) {
 			break
@@ -89,20 +90,21 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 		}
 		col := sentColumns[i]
 		cond := col + " IS NULL"
+		delay := time.Duration(msg.DelayMinutes) * time.Minute
 		if prevCol != "" {
-			cond += " AND " + prevCol + " IS NOT NULL"
+			// An hour apart at least (or the merchant's own shorter gap): after the quiet hours both may be due.
+			gap := min(delay-prevDelay, time.Hour)
+			cond += fmt.Sprintf(" AND %s <= $2::timestamptz + INTERVAL '%d seconds'", prevCol, int((delay - gap).Seconds()))
 		}
-		prevCol = col
+		prevCol, prevDelay = col, delay
 		// Due carts: idle past this message's delay, still unordered and untouched since they
-		// were registered (a customer who came back or just ordered gets no reminder), and within SendWindow — a cart idle exactly
-		// SendWindow is still due (the longest delay Validate allows is SendWindow itself), one
-		// idle longer gets nothing.
+		// were registered (a customer who came back or just ordered gets no reminder), and within SendWindow.
 		rows, err := tx.Query(ctx, `SELECT a.id, a.customer_name, a.phone, c.recovery_token, c.items
 			FROM abandoned_carts a JOIN storefront_carts c ON c.tenant_id = a.tenant_id AND c.id = a.cart_id
 			WHERE a.tenant_id = $1 AND a.status = 'abandoned' AND c.order_id IS NULL AND c.updated_at = a.last_activity AND `+cond+`
 			  AND a.last_activity <= $2 AND a.last_activity >= $3 AND a.value >= $4
 			ORDER BY a.last_activity FOR UPDATE OF a SKIP LOCKED`,
-			tid, now.Add(-time.Duration(msg.DelayMinutes)*time.Minute), now.Add(-SendWindow), int64(money.FromEGP(float64(set.MinCartValue))))
+			tid, now.Add(-delay), now.Add(-max(SendWindow, delay+24*time.Hour)), int64(money.FromEGP(float64(set.MinCartValue))))
 		if err != nil {
 			return err
 		}

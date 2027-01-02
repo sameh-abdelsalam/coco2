@@ -30,7 +30,7 @@ type PriceInput struct {
 	Lines       []Line
 	Carrier     *integrations.Integration // the store's shipping method (nil: none installed)
 	Payment     *integrations.Integration // nil or the cash-on-delivery app: pay on delivery
-	Plan        string                    // cod | wallet | deposit
+	Plan        string                    // cod | wallet | shipping | deposit
 	Governorate string
 	Area        string
 	Discount    *discounts.Discount       // the code the customer typed, already found by its code
@@ -41,14 +41,19 @@ type PriceInput struct {
 // FieldErrors maps a checkout field to its message.
 type FieldErrors map[string]string
 
-// Price computes the totals and checks the choices; errors are keyed by checkout field.
-func Price(in PriceInput) (Totals, FieldErrors) {
+func (in PriceInput) pricing() pricing.Input {
 	var products money.Piasters
 	for _, l := range in.Lines {
 		products += l.Variant.Price * money.Piasters(l.Quantity)
 	}
-	t, p := pricing.Price(pricing.Input{Products: products, Carrier: in.Carrier, Payment: in.Payment, Plan: in.Plan,
-		Governorate: in.Governorate, Area: in.Area, Discount: in.Discount, COD: in.COD, Today: in.Today, StoreRules: true})
+	return pricing.Input{Products: products, Carrier: in.Carrier, Payment: in.Payment, Plan: in.Plan,
+		Governorate: in.Governorate, Area: in.Area, Discount: in.Discount, COD: in.COD, Today: in.Today, StoreRules: true}
+}
+
+// Price computes the totals and checks the choices; errors are keyed by checkout field.
+func Price(in PriceInput) (Totals, FieldErrors) {
+	t, p := pricing.Price(in.pricing())
+
 	errs := FieldErrors{}
 	if p.Coupon != "" {
 		errs["coupon"] = p.Coupon

@@ -288,8 +288,7 @@ func TestOpenAccountIsKept(t *testing.T) {
 	}
 }
 
-// CoCo Pay's channels are not removed while any order waits for a transfer; once none does, both go
-// and the order that was paid stays as it is.
+// CoCo Pay is not removed while any order waits for a transfer; once none does, it goes and the order that was paid stays as it is.
 func TestUninstallTransferChannel(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -300,7 +299,7 @@ func TestUninstallTransferChannel(t *testing.T) {
 	}
 	tid := u.TenantID
 	s := NewPGStore(pool)
-	for _, id := range []string{"vodafone_cash", "instapay"} {
+	for _, id := range []string{TransferID} {
 		if _, err := s.Install(ctx, tid, id, "payment", id, IntegrationSettings{Accounts: []string{"01012345678"}}); err != nil {
 			t.Fatal(err)
 		}
@@ -309,7 +308,7 @@ func TestUninstallTransferChannel(t *testing.T) {
 		t.Helper()
 		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone, transfer)
-				VALUES ($1, 'OR-T1', '2026-12-26', 'عميل', '01012345678', jsonb_build_object('state', $2::text, 'channel', 'vodafone_cash'))
+				VALUES ($1, 'OR-T1', '2026-12-26', 'عميل', '01012345678', jsonb_build_object('state', $2::text, 'channel', 'coco_pay'))
 				ON CONFLICT (tenant_id, order_number) DO UPDATE SET transfer = EXCLUDED.transfer`, tid, state)
 			return err
 		}); err != nil {
@@ -318,7 +317,7 @@ func TestUninstallTransferChannel(t *testing.T) {
 	}
 	for _, waiting := range []string{"awaiting", "checking", "failed"} {
 		state(waiting)
-		for _, id := range []string{"vodafone_cash", "instapay"} {
+		for _, id := range []string{TransferID} {
 			if it, err := s.Get(ctx, tid, id); err != nil || !it.Installed {
 				t.Fatal(it, err)
 			}
@@ -328,7 +327,7 @@ func TestUninstallTransferChannel(t *testing.T) {
 		}
 	}
 	state("confirmed")
-	for _, id := range []string{"vodafone_cash", "instapay"} {
+	for _, id := range []string{TransferID} {
 		if _, err := s.Uninstall(ctx, tid, id); err != nil {
 			t.Fatal(err)
 		}

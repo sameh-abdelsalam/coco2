@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readStatementRows } from '@/components/shipping/statement-import';
+import { readStatementRows } from '@/components/collections/statement-import';
 
 const row = (tracking: string, amount: string, fees = '') => ({
   'رقم الشحنة': tracking,

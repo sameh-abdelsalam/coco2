@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, settingsStore, type StoreSettings } from '@/lib/setti
  * keeps the dashboard's defaults. Only the owner can save.
  */
 
-type Sections = Pick<StoreSettings, 'store' | 'tracking' | 'confirmation' | 'orderFlow' | 'waMessages' | 'setup'>;
+type Sections = Pick<StoreSettings, 'store' | 'tracking' | 'confirmation' | 'orderFlow' | 'waMessages'>;
 
 /**
  * An answered section is laid over the defaults, never over what was here: a value the merchant cleared (the logo,
@@ -23,23 +23,11 @@ export const merge = (server: Partial<Sections>) =>
     waMessages: server.waMessages
       ? { ...server.waMessages, confirmReminder: { ...DEFAULT_SETTINGS.waMessages.confirmReminder, ...server.waMessages.confirmReminder } }
       : s.waMessages,
-    setup: { ...s.setup, ...server.setup },
   }));
 
 export async function loadSettings() {
   const res = await api<{ data: Partial<Sections> }>('GET', '/admin/settings');
   merge(res.data);
-}
-
-/** Saves the guided setup's own state; returns the error message, or undefined when saved. */
-export async function saveSetup(setup: StoreSettings['setup']): Promise<string | undefined> {
-  try {
-    const res = await api<{ data: Partial<Sections> }>('PUT', '/admin/settings', { setup });
-    merge(res.data);
-    return undefined;
-  } catch (e) {
-    return errorMessage(e);
-  }
 }
 
 /** Saves the settings page; returns the error message, or undefined when saved. */

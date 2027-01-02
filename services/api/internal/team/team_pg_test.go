@@ -101,6 +101,14 @@ func TestRemovedMemberCannotBeRevived(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT active, phone FROM users WHERE id = $1`, memberID).Scan(&active, &gotPhone); err != nil || active || gotPhone != nil {
 		t.Fatalf("removed member revived: active=%v phone=%v %v", active, gotPhone, err)
 	}
+	// With no work in the period the removed member is not in the performance table either.
+	req := httptest.NewRequest(http.MethodGet, "/team/performance", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), memberID.String()) || !strings.Contains(rec.Body.String(), owner.ID.String()) {
+		t.Fatalf("performance: %d %s", rec.Code, rec.Body.String())
+	}
 }
 
 // Creating a member switched off keeps the member off; the dashboard sends active on create too.

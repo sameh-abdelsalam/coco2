@@ -34,11 +34,11 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
           <SidebarMenu className="space-y-0.5">
             {section.items.map((item) => {
               // A sub-page (orders/new, ads/links) or a page shown as its tab (categories) lights its menu item.
-              const isActive = [item.id, ...(item.also ?? [])].some((id) => id === activeId || activeId.startsWith(id + '/'));
-              const counter = pendingCounts[item.id];
+              const pages = [item.id, ...(item.also ?? [])];
+              const isActive = pages.some((id) => id === activeId || activeId.startsWith(id + '/'));
               // What waits for the merchant plus the page's unread notifications (owner, 2026-12-10).
-              const waiting = counter?.count ?? 0;
-              const unseen = notices.byPage[noticePage(item.url)] ?? 0;
+              const waiting = pages.reduce((n, id) => n + (pendingCounts[id]?.count ?? 0), 0);
+              const unseen = pages.reduce((n, id) => n + (notices.byPage[noticePage(`/${id === 'home' ? '' : id}`)] ?? 0), 0);
               const pending = waiting + unseen;
               return (
                 <SidebarMenuItem key={item.id} className="relative">
@@ -73,7 +73,8 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                         // The counter opens what waits for the merchant (orders: the «يحتاج إجراء» tab, each problem
                         // open under its order), or the notifications page. No hover window (owner, 2026-11-28).
                         setOpenMobile(false);
-                        navigate(waiting ? (counter?.to ?? item.url) : '/notifications');
+                        const first = pages.find((id) => pendingCounts[id]?.count);
+                        navigate(first ? (pendingCounts[first].to ?? item.url) : '/notifications');
                       }}
                       aria-label={`${item.title}: ${pending} تحتاج انتباهك`}
                       className="motion-micro absolute left-2 top-1/2 -translate-y-1/2 min-w-5 h-5 max-md:min-w-7 max-md:h-7 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:translate-y-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"

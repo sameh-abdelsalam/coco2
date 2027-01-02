@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -196,7 +197,8 @@ func (s *Sender) post(ctx context.Context, endpoint string, headers map[string]s
 	answer, _ := io.ReadAll(io.LimitReader(res.Body, 8<<10))
 	if res.StatusCode >= 400 {
 		msg := fmt.Sprintf("ردت المنصة بالخطأ %d: %s", res.StatusCode, strings.TrimSpace(string(answer)))
-		if res.StatusCode != http.StatusTooManyRequests && res.StatusCode < 500 {
+		// Meta answers a passing fault or its rate limit with a 400 that says so.
+		if res.StatusCode != http.StatusTooManyRequests && res.StatusCode < 500 && !metaPassing(answer) {
 			return &PermanentError{Msg: msg}
 		}
 		return fmt.Errorf("%s", msg)
@@ -205,6 +207,17 @@ func (s *Sender) post(ctx context.Context, endpoint string, headers map[string]s
 		return check(answer)
 	}
 	return nil
+}
+
+// metaPassing says whether an error answer is one Meta asks to try again.
+func metaPassing(answer []byte) bool {
+	var r struct {
+		Error struct {
+			IsTransient bool `json:"is_transient"`
+			Code        int  `json:"code"`
+		} `json:"error"`
+	}
+	return json.Unmarshal(answer, &r) == nil && (r.Error.IsTransient || slices.Contains([]int{1, 2, 4, 17, 341}, r.Error.Code))
 }
 
 // metaError reads Meta's answer; a 200 answer is always accepted.

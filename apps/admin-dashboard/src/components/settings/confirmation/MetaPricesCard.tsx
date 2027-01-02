@@ -2,12 +2,12 @@ import React from 'react';
 import { CircleDollarSign, Plus, Gift, CalendarDays, Banknote } from 'lucide-react';
 import { PRICE_HINTS, useMetaPrices } from '@/lib/meta-prices';
 import { formatMoney } from '@/lib/money';
-import { Box } from './confirmation-parts';
+import { Card } from '@/components/ui/card';
 
 const link = 'text-[var(--c-brand)] underline';
 
 /** What Meta charges per message on the official way, by message type, in pounds and dollars. */
-export const MetaPricesBox: React.FC = () => {
+export const MetaPricesCard: React.FC = () => {
   const m = useMetaPrices();
   if (!m) return null;
   const rate = m.rate.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -40,11 +40,7 @@ export const MetaPricesBox: React.FC = () => {
     });
 
   return (
-    <Box
-      title="أسعار الرسائل لدى Meta"
-      hint="السعر لكل رسالة تصل إلى عميل في مصر، ويُدفع المبلغ إلى Meta مباشرة."
-      icon={<CircleDollarSign className="w-4 h-4 text-[var(--c-brand)] shrink-0 mt-0.5" />}
-    >
+    <Card icon={CircleDollarSign} title="أسعار الرسائل لدى Meta" description="السعر لكل رسالة تصل إلى عميل في مصر، ويُدفع المبلغ إلى Meta مباشرة.">
       <div className="grid grid-cols-2 gap-2">
         {m.prices.map((p) => (
           <div key={p.category} className="rounded-container border border-[var(--c-line)] bg-[var(--c-surface)] p-2.5">
@@ -65,6 +61,6 @@ export const MetaPricesBox: React.FC = () => {
           </li>
         ))}
       </ul>
-    </Box>
+    </Card>
   );
 };

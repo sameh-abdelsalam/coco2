@@ -123,7 +123,7 @@ var Templates = []TplDef{
 var slotExamples = map[string]string{
 	"name": "أحمد", "store": "متجر نور", "order": "OR-10234", "shipping": "50 ج.م", "total": "700 ج.م",
 	"address": "12 شارع التحرير، الدقي، الجيزة", "due": "150 ج.م", "paid": "150 ج.م", "rest": "550 ج.م",
-	"deadline": "الخميس 10 ديسمبر، 8 مساءً", "carrier": "بوسطة", "tracking": "BS-558201",
+	"deadline": "الخميس 10/12، 8:05 م", "carrier": "بوسطة", "tracking": "BS-558201",
 	"discount": "خصم 10%", "code": "NOOR10", "link": "k7Qm2x",
 	ItemsSlot: "تيشيرت أبيض × 2 • بنطلون جينز × 1 • شنطة جلد × 1 و 2 منتجات أخرى",
 }

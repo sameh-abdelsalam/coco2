@@ -195,7 +195,7 @@ export async function saveImported({ product, pictures, variantPictures, oldLink
       if (!saved) throw new Error('saved product not found');
       await saveOldLinks(oldLinks.map((from) => ({ from, to: `/product/${saved.id}` })));
     } catch {
-      notes.push('تعذّر حفظ رابطه القديم، أضفه من إعدادات المتجر.');
+      notes.push('تعذّر حفظ رابطه القديم، أضفه من «النقل من متجر سابق» في الإعدادات.');
     }
   }
   return notes.length ? { note: notes.join(' ') } : undefined;

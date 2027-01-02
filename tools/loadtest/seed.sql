@@ -108,12 +108,12 @@ SELECT id, tid, 'OR-' || (10000 + o), to_char(created AT TIME ZONE 'Africa/Cairo
   1 + (o % 3 = 0)::int, 'منتج تجربة', total, 5000,
   CASE WHEN st = 'new_wallet' THEN 'online' ELSE 'cod' END,
   CASE WHEN st = 'new_wallet' THEN 'wallet' ELSE 'cod' END,
-  CASE WHEN st = 'new_wallet' THEN 'vodafone_cash' ELSE '' END,
+  CASE WHEN st = 'new_wallet' THEN 'coco_pay' ELSE '' END,
   CASE WHEN st IN ('new', 'new_wallet', 'new_attention') THEN 'new' ELSE st END,
   CASE WHEN st NOT IN ('new', 'new_wallet', 'new_attention', 'cancelled_before_ship') THEN (CASE WHEN o % 2 = 0 THEN 'auto' ELSE 'manual' END) END,
   CASE WHEN st = 'cancelled_before_ship' THEN 'manual' END,
   'store_couriers', 'مناديب المتجر',
-  CASE WHEN st = 'new_wallet' THEN jsonb_build_object('state', 'awaiting', 'channel', 'vodafone_cash') END,
+  CASE WHEN st = 'new_wallet' THEN jsonb_build_object('state', 'awaiting', 'channel', 'coco_pay') END,
   created, created,
   CASE st WHEN 'new_wallet' THEN 'new' WHEN 'new_attention' THEN 'action_needed' WHEN 'confirmed' THEN (CASE WHEN o % 2 = 0 THEN 'confirmed_auto' ELSE 'confirmed_manual' END)
           WHEN 'cancelled_before_ship' THEN 'cancelled_manual' ELSE st END,
@@ -136,7 +136,7 @@ SELECT tid, id, created + interval '2 days', 'cod_collected', total, 'store_cour
 UNION ALL
 SELECT tid, id, created + interval '2 days', 'cod_collected', total, 'store_couriers' FROM seed_o WHERE st = 'full_return'
 UNION ALL
-SELECT tid, id, created + interval '9 days', 'refund', total, 'vodafone_cash' FROM seed_o WHERE st = 'full_return';
+SELECT tid, id, created + interval '9 days', 'refund', total, 'coco_pay' FROM seed_o WHERE st = 'full_return';
 
 INSERT INTO order_history (tenant_id, order_id, at, kind, text)
 SELECT tid, id, created, 'created', 'تم إنشاء الطلب' FROM seed_o

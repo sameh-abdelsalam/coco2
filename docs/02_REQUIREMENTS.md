@@ -28,7 +28,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   text, a customer's WhatsApp confirm or cancel that could not be applied, a transfer that did not
   arrive, money owed to the customer, a lost shipment awaiting compensation. Its row is red; in its
   tab each order's status panel opens by itself with the problem and what to do (`ActionNeedNote`,
-  links in the words: Meta billing, WhatsApp Manager, «القوالب», «ربط القنوات», settings, and CoCo
+  links in the words: Meta billing, WhatsApp Manager, «قوالب رسائل واتساب», «رقم واتساب», settings, and CoCo
   Orders support's WhatsApp). A store that confirms by hand keeps «جديد» with a small tip to turn on
   automatic sending. A customer's «المطلوب قبل الشحن» and advice follow the store's rule for risky
   customers (`useTierTexts` in `lib/customer-tier.ts`, server `tierAction`).
@@ -88,21 +88,17 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 | Categories | `/categories` | `/categories/new`, `/categories/<id>/edit` |
 | Customers | `/customers`, details `/customers/<id>` | `/customers/new`, `/customers/<id>/edit` |
 | Discount codes | `/discounts` | `/discounts/new`, `/discounts/<id>/edit` |
-| Payments | `/payments` | `/payments/<app-id>` (settings) |
-| Shipping | `/shipping` | `/shipping/<app-id>` (settings) |
+| Shipping companies | `/settings/shipping` | `/shipping/new`, `/shipping/<app-id>` |
 | Abandoned carts | `/abandoned-carts` | - |
-| Guided setup | `/setup`, `/setup/<step>` | - |
-| Suspect orders | `/suspect-orders`, `/suspect-orders/attempts`, `/suspect-orders/settings` | - |
+| Suspect orders | `/suspect-orders`, `/suspect-orders/attempts` (tabs of «إدارة الطلبات») | - |
 | Returns (refusal, return, exchange) | `/returns` | floating window, no route |
-| Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
+| Damaged goods | `/damaged` (tab of «المرتجعات والتوالف») | `/damaged/new`, `/damaged/<id>/edit` |
 | Collections (cash on delivery) | `/collections` | - |
-| Store design | `/design/ai`, `/design/request` | landing pages: `/landing/new`, `/landing/<id>/edit` |
-| Order confirmation | `/confirmation`, `/confirmation/settings`, `/confirmation/templates` | - |
-| Messages | `/messages`, `/messages/auto-reply` | - |
-| Channels | `/channels` | - |
+| Store design | `/design/ai`, `/design/landing`, `/design/request` | landing pages: `/landing/new`, `/landing/<id>/edit` |
+| Messages | `/messages`, `/messages/log` | - |
 | Notifications | `/notifications` (`?tab=orders`, `money`, `stock`, `messages`, `errors`, `billing`) | - |
 | Ads | `/ads/<tab>` | - |
-| Team (إدارة الفريق, owner only) | `/team` | `/team/new`, `/team/<id>/edit` |
+| Team (owner only) | `/settings/team` | `/team/new`, `/team/<id>/edit` |
 | Settings | `/settings/<tab>` | - |
 
 ### 1.2 Orders (`src/components/orders/`; the engine is on the server, `services/api/internal/orders`; `src/lib/order-flow/` only shows and checks)
@@ -176,18 +172,10 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   hand, cancel). An automatic reminder can go out once after the method's N minutes. A transfer confirmed by
   hand on one order never pays another by itself, nor the other way round (`transferUsedBy`).
 
-### 1.2c Guided setup (owner, 2026-12-25)
+### 1.2c Side menu (owner, 2027-01-02)
 
-- `/setup` (`components/setup/`, steps and rules in `lib/setup.ts`; owner only): every setting step by step, from the most
-  to the least needed: store, products, shipping and prices, payment, WhatsApp confirmation, customers and suspect orders,
-  channels and ads, abandoned carts, design, team and protection. Each step says why it is needed and shows the same
-  blocks as the setting's own page, so nothing is kept twice.
-- Done: store (a phone or WhatsApp), products (one published), shipping (an enabled company with a price in a
-  governorate) and payment (a method the checkout offers) are read from the store itself; the others when the owner goes
-  past them. Orders need products, shipping and payment.
-- It opens instead of the home page when the dashboard opens (right after sign-up too) while something is left; a button
-  on it turns that off and on. A small floating icon at the bottom left of every other page shows how many steps are left and opens the first one, until none is; the table's bulk bar takes its place while rows are chosen.
-  Settings has a link to it always. An edit not saved keeps the step open.
+- Twelve pages: الصفحة الرئيسية، إدارة الطلبات (with the suspect orders and the refused attempts as tabs), السلات المتروكة، رسائل العملاء، المرتجعات والتوالف، المنتجات والفئات، إدارة العملاء، أكواد الخصم، تصميم المتجر، الإعلانات والتتبع، إدارة التحصيلات، الإعدادات. An item counts what waits in its tabs too.
+- Old addresses (`/payments`, `/channels`, `/confirmation`, `/team`, `/setup`, ...) open their new page (`components/layout/moved-pages.ts`).
 
 ### 1.3 Catalog, customers and discounts
 
@@ -254,7 +242,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   confirmation.
 - The tier is kept on the customer's row (`customers.tier`), refreshed by triggers and by the worker once a day
   (`customers.RefreshTiers`), so lists and filters stay fast; the page rates in full only the rows it shows.
-- Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in Customers > إعدادات العملاء (`/customers?view=settings`). The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
+- Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in `/settings/customers`. The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
 - Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034, changed in 0054, 0089 and 0129), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
   `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
@@ -265,7 +253,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   customers list, its tabs (new tabs خطر جدًا and جدد), the record, the order engine (the tier is logged
   when confirmation starts and kept in `orders.customer_tier`), the store checkout, the orders blocked
   flag and cart recovery all read it; the dashboard only draws it (`lib/customer-tier.ts`, `TierBadge`:
-  "استلم 8 من 10 • 80%"). The numbers are on the customers page, tab «الإعدادات» (`CustomerSettings`).
+  "استلم 8 من 10 • 80%"). The numbers are in `/settings/customers` (`CustomerSettings`).
 - Customers: tier tabs, contact
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
@@ -276,28 +264,23 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   in the last day (`PhoneWarnings`) but lets the merchant save.
 - Discount codes: percent or fixed, minimum products value, maximum uses, period, on/off; applied
   on the create-order page and in the store cart (checked by the server).
-- Messages «الرسائل» (`/messages`, details `docs/15`): tab «المحادثات» (permission inbox.reply) holds every chat of the store's WhatsApp, Messenger and Instagram channels, newest first, unread counts; a press opens the chat in its own window (the whole screen on a phone; owner 2026-12-26) like WhatsApp: messages by day, pictures, videos, voice messages with a player and PDF files shown, a box that grows, a picture or video (MP4) with words, a recorded voice (5 minutes), and a product's details as a ready text (name, price, what is in stock, short description, link) to edit and send; replies go inside Meta's window (WhatsApp 24 hours; Messenger and Instagram 7 days by a person), sent / delivered / read marks; «إنشاء طلب» opens a new order filled with the chat's number, name and source. Tab «الرد التلقائي» (owner): the comment auto-answer. The channels are connected in «ربط القنوات»; with none connected the owner sees a notice with a button there. A customer known only by a WhatsApp username shows by that name and is answered the same way. WhatsApp gets a voice as a voice note; on Messenger and Instagram the words follow a picture as their own message. A file Meta no longer gives, or an old chat's file synced from the app, says it cannot be shown.
+- Messages «الرسائل» (`/messages`, details `docs/15`): tab «المحادثات» (permission inbox.reply) holds every chat of the store's WhatsApp, Messenger and Instagram channels, newest first, unread counts; a press opens the chat in its own window (the whole screen on a phone; owner 2026-12-26) like WhatsApp: messages by day, pictures, videos, voice messages with a player and PDF files shown, a box that grows, a picture or video (MP4) with words, a recorded voice (5 minutes), and a product's details as a ready text (name, price, what is in stock, short description, link) to edit and send; replies go inside Meta's window (WhatsApp 24 hours; Messenger and Instagram 7 days by a person), sent / delivered / read marks; «إنشاء طلب» opens a new order filled with the chat's number, name and source. Tab «سجل رسائل واتساب» (owner): every WhatsApp message the store sent. The comment auto-answer and the channels are in the settings; with none connected the owner sees a notice with a button there. A customer known only by a WhatsApp username shows by that name and is answered the same way. WhatsApp gets a voice as a voice note; on Messenger and Instagram the words follow a picture as their own message. A file Meta no longer gives, or an old chat's file synced from the app, says it cannot be shown.
 
 ### 1.4 Payments, shipping and team
 
-- Payments and shipping are cards on one page each (`PaymentAppsPage.tsx`) over `integrationsStore`: a switch turns a
-  method on or off at once, and its page holds its settings. Cash on delivery has no switch: it is on in every store
-  from sign-up and the API refuses turning it off (owner, 2027-01-01). Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
-  `order-catalog.ts`).
-- Every payment rule lives on its payment method, not in Settings (owner, 2026-12-02). Each transfer method sets on its own
-  page (`PrepaySettingsFields`): what the customer pays ahead (the whole amount, a deposit, or the customer's choice), how
-  the deposit is worked out (shipping price, fixed amount or percent), the first-shown choice, a minimum order for the
-  deposit, the transfer waiting time (1 to 60 minutes, 30 by default), the automatic reminder (after 5 minutes by
-  default), a prepaid discount, an extra fee and a maximum order value; `PrepaySummaryCard` explains what the customer
-  sees. Cash on delivery sets only its fee and a maximum order value. The store enforces the method's mode
-  (`orders.PrepaySettings`); an order made in the dashboard may choose freely, and «تسجيل عربون» registers a deposit on a
-  cash-on-delivery order before shipping.
-- Shipping: «إضافة شركة شحن» (`AddShippingDialog`) adds any number of private shipping companies (`co_<id>`; each with its
+- Payment is cash on delivery and CoCo Pay only (owner, 2027-01-02; migration 0142 moved Vodafone Cash and InstaPay into it). Cash on delivery has no switch: it is on in every store from sign-up and the API refuses turning it off; `/settings/cod` holds its fee and a maximum order value.
+- CoCo Pay (`coco_pay`, `lib/coco-pay.ts`), four pages on one integration record (`use-method-settings.ts`, one save per card):
+  - `/settings/coco-pay`: install, link a phone (a one-time QR code for 10 minutes, or «ربط هذا الهاتف» on the phone itself), the start steps marked from the store itself (`startSteps`), the phones (last contact, closed permission, remove), uninstall (refused while an order waits for a transfer). An amber note shows while it is on and no phone can confirm (`phoneBlock`).
+  - `/settings/transfers`: up to 10 ways to transfer, each free text (a number, a handle, an https link), shown or hidden (`accounts`, `hiddenAccounts`); then showing it in the store, under the merchant's own name for it (`shownName`, «تحويل إلكتروني» when empty). It cannot be turned on without a shown way and a phone that finished its setup.
+  - `/settings/upfront`: what the customer may pay ahead: the whole order, the shipping only, or a deposit (percent or fixed), each turned on by the merchant with its own reward (a discount by percent or amount, free shipping, or both; the shipping-only choice never gives free shipping); the choice shown first, the smallest order for paying a part, the largest order, an extra fee. A new store: whole order and shipping, no reward. The server decides the amounts (`orders.PrepaySettings`, `pricing`).
+  - `/settings/transfer-times`: the transfer wait (1 to 60 minutes, 30 by default), the automatic reminder, the payment page's countdown, a late transfer.
+- An order made in the dashboard may choose freely, and «تسجيل عربون» registers a deposit on a cash-on-delivery order before shipping.
+- Shipping (`/settings/shipping`): «إضافة شركة شحن» (`/shipping/new`, one page with one save) adds any number of private shipping companies (`co_<id>`; each with its
   name, phone, delivery days, prices, policies, billing and account), and a company with an API is linked by its keys
   (`internal/carriers`: Bosta, Aramex, Mylerz, Turbo, ShipBlu; never tried with a real account yet). One method per
   governorate: the one enabled method that ships there with a price (`lib/shipping-coverage.ts`,
   `internal/integrations/coverage.go`); an overlap is refused under the governorate's row. The store, new orders, imports
-  and return suggestions use that method. Store couriers are hidden (owner, 2026-12-10).
+  and return suggestions use that method. The store's own couriers are a method too, in the settings and in an order's choice of carrier (back since 2027-01-02).
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
   order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and
@@ -325,19 +308,6 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   top-ups, payments and corrections (with a reason) go through `CarrierAccountDialog` and
   `/admin/integrations/{id}/account`. A settings save never changes the balance or the amount owed.
   The collections page lists every account that holds money or a debt (`CarrierAccountsCard`).
-- Payments (`/payments`, owner 2026-12-26): the methods, each a card with its switch and its own settings page: الدفع عند
-  الاستلام, and فودافون كاش and انستا باي once CoCo Pay is installed and a phone is linked (`showsMethods`; a method already
-  on stays reachable to turn off). A transfer method's page `/payments/<id>` (`TransferChannelCard`) holds its numbers,
-  prepaying, transfer time and amounts; it cannot be turned on without a number and a phone that finished its setup
-  (`phoneBlock`, dashboard only: it names the missing step; the app reports a changed setup at once). Method cards have one height and one bottom row (owner 2026-12-10), shipping companies too, with delete.
-- CoCo Pay is a feature, not a method (owner 2026-12-26, `lib/coco-pay.ts`, `CocoPayStart.tsx`): its card sits under the
-  methods with only its next step (تركيب, ربط الهاتف, then its phones). Its page `/payments/coco_pay` before linking is
-  about linking a phone only (`LinkPhone`: a one-time QR code for 10 minutes, or «ربط هذا الهاتف» on the phone itself); after it:
-  the start steps marked from the store itself (`startSteps`), the phones (`CocoPayDevicesCard`: last contact, closed permission,
-  remove), the payment page's countdown (`PayPageCard`, 1 to 60 minutes, 10 by default), a late transfer (one
-  choice for both methods) and «إزالة CoCo Pay» (clears both methods, keeps past transfers, refused while an order waits for
-  one). An amber note shows while a method is on and no phone was seen for 60 min, a permission is closed or reading stopped
-  (`phoneBlock`). The server keeps each method as its own app; installing leaves both off.
 - Waits (owner 2026-12-26): every setting that waits is a number and a unit, دقيقة / ساعة / يوم (`WaitInput`, words from
   `lib/wait-words.ts`); the no-reply alert, the automatic cancel and the confirm reminder may end a wait of days at a chosen
   hour («بعد يوم، الساعة 4 PM»; `orders/waits.go`: that hour on that calendar day, the next day when under 6 hours are left).
@@ -407,9 +377,21 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 ### 1.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
-Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
-- Store (`StoreSettings`), as steps: link and own domain (`CustomDomainPanel`, see below), on/off, name and line, logo (also the browser tab's icon), contact (phone, WhatsApp, email, address: shown at the end of every store page), social accounts (written with or without https://), moving announcement line, old links.
-- Settings as steps (owner 2026-12-25): each page has its own last tab «الإعدادات» with only its settings, built from `SettingsSteps` / `SettingsStep` (`components/common/SettingsSteps.tsx`): one step open at a time, `?step=<id>` opens one; the closed head says the saved value or that an edit is not saved; inside, the question, an example, what it affects, and its own save. A setting that affects two things sits with the one it affects most. Pages: products (stock alert, `lowStockAt`), returns (`returnWindowDays`, a warning only), customers (good, trusted, refusals and block, orders counted, platform rating), suspect orders (review, duplicates, waves), confirmation, abandoned carts (sending, messages, who gets them, quiet hours `waMessages.quiet` default 23 to 9 for confirm reminders and cart messages, free messages), shipping (policy text; per company: couriers or details, how it is paid, who pays, prices), payments (cash on delivery: fee, limit; CoCo Pay), ads. «الرد التلقائي» in the messages page is the comment reply. No fake settings: `tools/settings-check.mjs` fails CI when nothing on the server reads a key.
+Every setting of the store, each page at `/settings/<tab>` in its group, the most important first (owner, 2027-01-02; `SETTINGS_TABS` in `SettingsPage.tsx`; rules: `docs/14` section 4):
+
+| Group | Pages |
+| --- | --- |
+| المتجر | `store` (one card, one save: link and on/off, name and line, logo, contact, social accounts), `move` (products import, old links), `domain` (`CustomDomainPanel`, see below) |
+| الشحن والمنتجات | `shipping` (companies and couriers), `policy` (policy text, `returnWindowDays`, a warning only), `stock` (`lowStockAt`) |
+| الدفع | `cod`, `coco-pay`, `transfers`, `upfront`, `transfer-times` (1.4) |
+| الطلبات | `whatsapp` (the official number), `confirmation` (messages, reminder, no reply), `calls` (who is called; review, duplicates, waves) |
+| قوالب رسائل واتساب | `templates` (confirm and payment), `templates-status`, `templates-carts`, `templates-summary` (with Meta's prices) |
+| العملاء والتسويق | `customers` (what each tier needs, good, trusted, refusals and block, orders counted, platform rating), `carts` (sending, messages, who gets them, quiet hours `waMessages.quiet` default 23 to 9, free messages), `social`, `comments` (general rule, and a post's own on `?post=`) |
+| الإعلانات | `platforms`, `catalog`, `events`, `audiences` |
+| الفريق والحماية | `team`, `manager-approval` |
+| الحساب | `subscription`, `profile`, `device` (the dashboard's look and the print papers, kept in this browser) |
+
+Store settings are saved through `PUT /admin/settings` (owner only). What is not ready is faded with what to do first (`lib/needs.ts`): no number or no approved template for WhatsApp settings, no page for comments, no platform for events, no ad account for the catalog and the audiences, no CoCo Pay, phone or transfer way for payment.
 - Store style (owner 2026-12-07): first a gift card (`StyleGiftCard`, «مجانًا مع أي باقة», both ways), then the AI tools card (connect any AI tool to edit the store's theme,
   `internal/mcp` + `internal/themes`; per tool: edit and publish, or drafts the merchant publishes) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
   link, 1-5 uploaded screenshots and notes (`POST /admin/design-requests`, `billing/design.go`,
@@ -468,33 +450,26 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   - Certificate before the switch: a domain that answers another website gets TXT records; once they are in place the certificate is made
     and the status is `ready` («جاهز للنقل»). The store opens the moment the domain's record changes.
   - The platform address and www move (301) to the store's own domain while its record points here.
-- Store connection (`store-connection/`): public key, secret keys, allowed addresses.
+- Store connection (`store-connection/`): public key, secret keys, allowed addresses, webhooks. The API works; no screen shows it (owner, 2027-01-02).
 - Ads (side-menu section «الإعلانات» since 2026-12-06, `components/ads/AdsPage.tsx`, cards in
-  `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات,
-  أداء الإعلانات, الإعدادات; the platforms are connected in «ربط القنوات» (owner 2026-12-10, `/ads/platforms` lands there): Meta only by the
+  `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: الأحداث والتتبع, روابط الحملات,
+  أداء الإعلانات (with the ready audience files); the platforms are connected in `/settings/platforms`: Meta only by the
   automatic connect inside its row (`MetaAutoConnect`, no typed pixel); TikTok, Snapchat and Google by
   pixel id and server key (kept on the server, shown only as saved, test code, server sending on/off,
-  test event button), each row with its own save; «الإعدادات» `/ads/settings` as steps: sending from the server, when the purchase counts
+  test event button), each row with its own save; `/settings/events`: sending from the server, when the purchase counts
   (ordered, confirmed, delivered), signals of real orders (confirmed, prepaid, delivered) and each store event on/off; the real event log with health and retry,
   performance per platform and campaign on delivered orders (cost per delivered order, return on
   spend) with spend per month and campaign, campaign links with short links and click counts, and
   the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
   loads the pixels and sends the events with `coco/tracking.ts`.
-- Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
-  `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`), official way only
-  (owner 2026-12-08: CoCo Done parked), three top tabs (`PageTabs`, owner 2026-12-10):
-  «الربط» `/confirmation` (`/confirmation/official` and `/quick` open it too): an official number
-  chosen from those connected in «ربط القنوات» (or a `ConnectFirst` notice when none), whether sending works, Meta prices in US dollars (`lib/meta-prices.ts`),
-  «فصل وتغيير الطريقة». «الإعدادات» `/confirmation/settings` as steps: messages on/off and auto send, no
-  reply (reply time, auto cancel), calls (big orders, risky customers), the confirm reminder. «القوالب»
-  `/confirmation/templates` (`WATemplatesCards.tsx`, owner 2026-12-10): first «ملخص القوالب» (`TemplatesSummary.tsx`, owner 2026-12-14: totals approved / waiting / refused or paused, a table per type) and «قوالب تحتاج انتباهك» (each unapproved one with Meta's reason and what to do); then four cards, قوالب تأكيد الطلب,
-  الدفع المقدم, حالة الطلب, السلات المتروكة, each with one line on Meta's review of its messages; every
+- Order confirmation, official way only (owner 2026-12-08: CoCo Done parked; the quick link's screen is `QuickLinkPage`, shown nowhere):
+  `/settings/whatsapp` connects a number and chooses the one that sends, with the review state of its confirm message.
+  `/settings/confirmation`: messages on/off and auto send, the confirm reminder, no reply (reply time, auto cancel).
+  Templates (`WATemplatesCards.tsx`): «ملخص القوالب» (`TemplatesSummary.tsx`: totals approved / waiting / refused or paused, a table per type, each unapproved one with Meta's reason and what to do) and Meta's prices (`MetaPricesCard`); each group's card has one line on Meta's review; every
   message a same-size tile: review and reason on top, «يُرسل للعميل الآن» (base, custom or nothing yet),
-  the text as a WhatsApp bubble with its buttons (no bold stars), then outside it the green send
-  button when it did not reach Meta, then the price per message (EGP and USD). The dashboard no longer offers a custom template (owner 2026-12-10; the API routes stay).
-  «حالة الطلب» holds the on/off of the optional messages and their save; «السلات المتروكة» holds free
-  text inside 24 hours and its save. Template notices open this tab. Settings and templates ask to connect first.
-- Settings are the owner's: hidden from team members in the menu, and the page says so if opened.
+  the text as a WhatsApp bubble with its buttons, then the green send button when it did not reach Meta, then the price per message (EGP and USD).
+  «حالة الطلب» holds the on/off of the optional messages and their save. Template notices open `/settings/templates`. The API for a custom template stays, with no screen (owner 2026-12-10).
+- The settings open for every member with only what they may use: «بيانات الحساب» and «إعدادات هذا الجهاز» for all, shipping and payment with `settings.manage`, «النقل من متجر سابق» with `catalog.manage`; the rest is the owner's (`open` in `SETTINGS_TABS`).
 - Manager approval (`manager-auth/`): link an authenticator app with a QR code, linked managers,
   audit log.
 

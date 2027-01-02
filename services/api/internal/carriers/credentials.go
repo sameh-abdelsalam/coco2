@@ -102,7 +102,7 @@ func (s *Store) MarkReconnect(ctx context.Context, tid uuid.UUID, carrier, name,
 			return err
 		}
 		return notify.AddInTx(ctx, tx, tid, notify.KindCarrierLink, "توقف الربط مع "+name,
-			"رفضت الشركة بيانات الربط، فلا تُنشأ شحنات ولا تتحدث حالاتها حتى تربط الحساب من جديد.", "/shipping/"+carrier, "")
+			"رفضت الشركة بيانات الربط، فلا تُنشأ شحنات ولا تتحدث حالاتها حتى تربط الحساب من جديد.", "/settings/shipping", "")
 	})
 }
 

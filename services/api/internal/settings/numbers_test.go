@@ -21,6 +21,17 @@ func TestBadNumber(t *testing.T) {
 	if badChoice("orderFlow", []byte(`{"platformRisky": "blok"}`)) == "" || badChoice("orderFlow", []byte(`{"platformRisky": 3}`)) == "" || badChoice("orderFlow", []byte(`{"platformRisky": "block"}`)) != "" {
 		t.Error("platformRisky check")
 	}
+	for _, s := range []string{`{"bigOrders": "cal"}`, `{"riskyCustomers": 1}`, `{"whatsappEnabled": "yes"}`} {
+		if badChoice("confirmation", []byte(s)) == "" {
+			t.Errorf("%s accepted", s)
+		}
+	}
+	if m := badChoice("confirmation", []byte(`{"bigOrders": "call", "riskyCustomers": "", "autoSend": false, "numberAge": null}`)); m != "" {
+		t.Error("good choices refused:", m)
+	}
+	if badChoice("tracking", []byte(`{"purchaseAt": "never"}`)) == "" || badNumber("confirmation", []byte(`{"replyHours": 1.5}`)) == "" || badNumber("confirmation", []byte(`{"callAbove": 999.5}`)) != "" {
+		t.Error("purchaseAt, replyHours or callAbove check")
+	}
 	if badNumber("store", []byte(`{"trustedRate": "x"}`)) != "" {
 		t.Error("a section without number settings was checked")
 	}

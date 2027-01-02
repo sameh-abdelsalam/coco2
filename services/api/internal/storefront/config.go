@@ -32,7 +32,6 @@ type StoreInfo struct {
 	Slug           string            `json:"slug"`
 	Active         bool              `json:"active"`
 	Bio            string            `json:"bio,omitempty"`
-	Announcement   string            `json:"announcement,omitempty"`
 	Logo           string            `json:"logo,omitempty"`
 	Phone          string            `json:"phone,omitempty"`
 	WhatsApp       string            `json:"whatsapp,omitempty"`
@@ -46,16 +45,15 @@ type StoreInfo struct {
 // PaymentMethod is an installed, enabled payment app. Accounts are the wallet numbers or
 // InstaPay addresses the customer transfers to.
 type PaymentMethod struct {
-	ID              string          `json:"id"`
-	Name            string          `json:"name"`
-	PayOnDelivery   bool            `json:"payOnDelivery"`
-	Accounts        []string        `json:"accounts,omitempty"`
-	PrepaidDiscount float64         `json:"prepaidDiscount,omitempty"`
-	ExtraFee        money.Piasters  `json:"extraFee,omitempty"`
-	MaxOrderValue   *money.Piasters `json:"maxOrderValue,omitempty"`
-	// Prepay is what a transfer method asks ahead (its mode, deposit rule and choice), so the store
-	// shows the merchant's options; the server decides again at checkout.
-	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	PayOnDelivery bool            `json:"payOnDelivery"`
+	Accounts      []string        `json:"accounts,omitempty"`
+	ExtraFee      money.Piasters  `json:"extraFee,omitempty"`
+	MaxOrderValue *money.Piasters `json:"maxOrderValue,omitempty"`
+	// Choices are the ways to pay ahead a transfer offers: wallet, shipping, deposit. The amounts and
+	// the rewards come with the cart (pricing.Options).
+	Choices []string `json:"choices,omitempty"`
 }
 
 // ShippingInfo is the store's shipping method and where it ships.
@@ -83,19 +81,17 @@ type AreaQuote struct {
 }
 
 type rawStore struct {
-	Active              *bool             `json:"active"`
-	Name                string            `json:"name"`
-	Bio                 string            `json:"bio"`
-	AnnouncementEnabled bool              `json:"announcementEnabled"`
-	Announcement        string            `json:"announcement"`
-	ShippingPolicy      string            `json:"shippingPolicy"`
-	ReturnPolicy        string            `json:"returnPolicy"`
-	Logo                string            `json:"logo"`
-	Phone               string            `json:"phone"`
-	WhatsApp            string            `json:"whatsapp"`
-	Email               string            `json:"email"`
-	Address             string            `json:"address"`
-	Social              map[string]string `json:"social"`
+	Active         *bool             `json:"active"`
+	Name           string            `json:"name"`
+	Bio            string            `json:"bio"`
+	ShippingPolicy string            `json:"shippingPolicy"`
+	ReturnPolicy   string            `json:"returnPolicy"`
+	Logo           string            `json:"logo"`
+	Phone          string            `json:"phone"`
+	WhatsApp       string            `json:"whatsapp"`
+	Email          string            `json:"email"`
+	Address        string            `json:"address"`
+	Social         map[string]string `json:"social"`
 }
 
 // offered says whether the store may show a payment app to customers: installed and enabled, and,
@@ -109,12 +105,7 @@ func offered(a integrations.Integration) bool {
 	if a.ID == CODMethod {
 		return true
 	}
-	for _, acc := range a.Settings.Accounts {
-		if strings.TrimSpace(acc) != "" {
-			return true
-		}
-	}
-	return false
+	return len(a.Settings.ShownAccounts()) > 0
 }
 
 // paymentMethods are the payment apps the store offers, cash on delivery first.
@@ -126,14 +117,16 @@ func paymentMethods(apps []integrations.Integration) []PaymentMethod {
 		}
 		m := PaymentMethod{ID: a.ID, Name: a.Name, PayOnDelivery: a.ID == CODMethod, ExtraFee: a.Settings.ExtraFee, MaxOrderValue: a.Settings.MaxOrderValue}
 		if !m.PayOnDelivery {
-			m.PrepaidDiscount = a.Settings.PrepaidDiscount
-			p := orders.PrepayOf(a.Settings.Prepay)
-			m.Prepay = &p
-			for _, acc := range a.Settings.Accounts {
-				if t := strings.TrimSpace(acc); t != "" {
-					m.Accounts = append(m.Accounts, t)
+			if n := strings.TrimSpace(a.Settings.ShownName); n != "" {
+				m.Name = n
+			}
+			rules := orders.PrepayOf(a.Settings.Prepay)
+			for _, id := range []string{orders.PlanFull, orders.PlanShipping, orders.PlanDeposit} {
+				if rules.Option(id).On {
+					m.Choices = append(m.Choices, id)
 				}
 			}
+			m.Accounts = a.Settings.ShownAccounts()
 		}
 		out = append(out, m)
 	}
@@ -232,9 +225,6 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 	}
 	info := StoreInfo{Name: name, Slug: slug, Active: st.Active == nil || *st.Active, Bio: st.Bio, Logo: st.Logo, Phone: st.Phone,
 		WhatsApp: st.WhatsApp, Email: st.Email, Address: st.Address, ShippingPolicy: st.ShippingPolicy, ReturnPolicy: st.ReturnPolicy}
-	if st.AnnouncementEnabled {
-		info.Announcement = st.Announcement
-	}
 	if len(st.Social) > 0 {
 		info.Social = map[string]string{}
 		for k, v := range st.Social {

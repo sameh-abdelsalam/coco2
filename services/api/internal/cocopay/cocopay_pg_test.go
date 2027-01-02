@@ -79,7 +79,7 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 	tid := u.TenantID
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
-			('vodafone_cash', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
+			('coco_pay', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE store_settings SET store = store || '{"phone":"01012345678","whatsapp":"123"}' WHERE tenant_id = $1`, tid)
 		}
@@ -109,7 +109,7 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 	o, err := store.Create(ctx, tid, orders.CreateRequest{
 		CustomerName: "دينا", CustomerPhone: "01098765432", CustomerGovernorate: "القاهرة", CustomerAddress: "مدينة نصر",
 		Items: []orders.OrderItem{{Name: "حذاء", Quantity: 1, UnitPrice: 38000}}, Total: 38000, Carrier: "bosta", PaymentPlan: "wallet",
-		Transfer: &orders.TransferInput{Channel: "vodafone_cash"},
+		Transfer: &orders.TransferInput{Channel: "coco_pay"},
 	}, "المالك")
 	if err != nil {
 		t.Fatal(err)
@@ -212,7 +212,7 @@ func newOrder(t *testing.T, store *orders.Store, tid uuid.UUID) string {
 	v, err := store.Create(context.Background(), tid, orders.CreateRequest{
 		CustomerName: "منى", CustomerPhone: "01198765432", CustomerGovernorate: "القاهرة", CustomerAddress: "المعادي",
 		Items: []orders.OrderItem{{Name: "حذاء", Quantity: 1, UnitPrice: 20000}}, Total: 20000, Carrier: "bosta", PaymentPlan: "wallet",
-		Transfer: &orders.TransferInput{Channel: "vodafone_cash"},
+		Transfer: &orders.TransferInput{Channel: "coco_pay"},
 	}, "المالك")
 	if err != nil {
 		t.Fatal(err)

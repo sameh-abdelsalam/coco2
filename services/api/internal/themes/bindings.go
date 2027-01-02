@@ -32,9 +32,9 @@ type Category struct {
 type Slide struct{ Image, MobileImage, Alt, URL string }
 
 type Store struct {
-	Name, Slug, URL, Logo, Bio, Announcement, Phone, WhatsApp string
-	Email, Address, ShippingPolicy, ReturnPolicy              string
-	Social                                                    map[string]string // facebook, instagram, tiktok... -> link
+	Name, Slug, URL, Logo, Bio, Phone, WhatsApp  string
+	Email, Address, ShippingPolicy, ReturnPolicy string
+	Social                                       map[string]string // facebook, instagram, tiktok... -> link
 }
 
 // Page is everything one home page render needs.
@@ -159,7 +159,8 @@ func Bindings(p Page) map[string]any {
 		social[esc(k)] = esc(v)
 	}
 	store := map[string]any{"name": esc(p.Store.Name), "slug": esc(p.Store.Slug), "url": esc(p.Store.URL), "logo": esc(p.Store.Logo), "bio": esc(p.Store.Bio),
-		"announcement": esc(p.Store.Announcement), "phone": esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
+		"announcement": "", // gone (owner, 2027-01-02); a saved theme may still ask for it
+		"phone":        esc(p.Store.Phone), "whatsapp": esc(p.Store.WhatsApp), "currency": "ج.م",
 		"email": esc(p.Store.Email), "address": esc(p.Store.Address), "shipping_policy": esc(p.Store.ShippingPolicy), "return_policy": esc(p.Store.ReturnPolicy), "social": social}
 	store["whatsapp_url"] = ""
 	if egypt.IsMobile(egypt.SignInPhone(p.Store.WhatsApp)) { // in any form the merchant saved it

@@ -45,7 +45,7 @@ func TestPaymentPage(t *testing.T) {
 		t.Fatalf("small letters: %v", err)
 	}
 	got, p, err := s.PayRequestOf(ctx, token)
-	if err != nil || got != tid || p.OrderID != o.ID || p.Reference != o.ID || p.Number != o.OrderNumber || p.Amount != 38000 || p.State != "open" || p.Channel != "instapay" || p.Since.IsZero() {
+	if err != nil || got != tid || p.OrderID != o.ID || p.Reference != o.ID || p.Number != o.OrderNumber || p.Amount != 38000 || p.State != "open" || p.Channel != "coco_pay" || p.Since.IsZero() {
 		t.Fatalf("before paying: %+v %v", p, err)
 	}
 	if _, _, err := s.PayRequestOf(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrPayLinkNotFound) {

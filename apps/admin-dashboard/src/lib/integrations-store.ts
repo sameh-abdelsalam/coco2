@@ -86,22 +86,31 @@ export interface CarrierFees {
   collectionFixed?: number;
 }
 
+/** The ways a store customer may pay ahead: the whole order, the shipping price only, or a deposit. */
+export type PrepayPlan = 'full' | 'shipping' | 'deposit';
+
+/** One way to pay ahead: whether the customer sees it, and its reward (one discount, free shipping, or both). */
+export interface PrepayOption {
+  on: boolean;
+  discountPercent?: number;
+  discountAmount?: number;
+  /** Never on `shipping`: shipping is what it asks for. */
+  freeShipping?: boolean;
+}
+
 /**
- * A transfer method's rules (Vodafone Cash, InstaPay): what the customer pays ahead, the deposit
- * rule, the waiting time and the reminder. Amounts are in EGP (the API sends EGP). Mirrors the
- * server's `orders.PrepaySettings`.
+ * CoCo Pay's transfer rules (owner, 2027-01-02): what the customer may pay ahead and what each choice
+ * gives, the deposit, the waiting time and the reminder. Amounts are in EGP. Mirrors the server's
+ * `orders.PrepaySettings`.
  */
-export interface PrepaySettings {
-  /** full (the whole amount ahead) | deposit (a deposit ahead) | choice (the customer picks). */
-  mode: 'full' | 'deposit' | 'choice';
-  /** shipping (the shipping price) | fixed (depositValue) | percent (depositPercent of the total). */
-  depositRule: 'shipping' | 'fixed' | 'percent';
+export interface PrepaySettings extends Record<PrepayPlan, PrepayOption> {
+  depositRule: 'fixed' | 'percent';
   depositValue?: number;
   depositPercent?: number;
-  /** The option shown first in choice mode. */
-  defaultChoice?: 'full' | 'deposit';
-  /** In choice mode the deposit shows only from this order total (0: always). */
-  depositMinOrder?: number;
+  /** The choice picked first for the customer, by the server's names (`wallet` is the whole order). */
+  defaultChoice?: 'wallet' | 'shipping' | 'deposit';
+  /** Shipping only and the deposit show from this price of the products (0: always). */
+  partMinOrder?: number;
   /** How long the transfer may take before the order shows a failed transfer. */
   timeoutMinutes: number;
   /** One automatic WhatsApp reminder reminderMinutes after the transfer starts. */
@@ -109,11 +118,13 @@ export interface PrepaySettings {
   reminderMinutes: number;
 }
 
-/** A transfer method's rules when it has none saved yet (the earlier store defaults). */
+/** The rules when none are saved yet (`orders.DefaultPrepay`). */
 export const defaultPrepay = (): PrepaySettings => ({
-  mode: 'choice',
-  depositRule: 'shipping',
-  defaultChoice: 'full',
+  full: { on: true },
+  shipping: { on: true },
+  deposit: { on: false },
+  depositRule: 'percent',
+  defaultChoice: 'wallet',
   timeoutMinutes: 30,
   reminderAuto: true,
   reminderMinutes: 5,
@@ -127,15 +138,17 @@ export interface IntegrationSettings {
   policies?: ShippingPolicies;
   /** Shipping: prices per governorate name. */
   rates?: Record<string, GovernorateRate>;
-  /** Wallet or InstaPay numbers / addresses the customer pays to. */
+  /** CoCo Pay: where the customer transfers to, as the merchant wrote it (a number, a handle or a link). */
   accounts?: string[];
-  /** Discount in percent for customers who pay in advance with this method. */
-  prepaidDiscount?: number;
+  /** The ones of `accounts` the customer does not see now. */
+  hiddenAccounts?: string[];
+  /** What the customer reads for paying by transfer; empty: the app's name. */
+  shownName?: string;
   /** Extra fee added to the order for this method (EGP). */
   extraFee?: number;
   /** Orders above this value cannot use this method (EGP). */
   maxOrderValue?: number;
-  /** Transfer method (vodafone_cash, instapay): what the customer pays ahead and the transfer rules. */
+  /** CoCo Pay: what the customer pays ahead and the transfer rules. */
   prepay?: PrepaySettings;
 
   /** Own couriers: name and mobile of each courier. */
@@ -188,27 +201,13 @@ const CATALOG: Integration[] = [
     settings: {},
   },
   {
-    id: 'vodafone_cash',
+    id: 'coco_pay',
     kind: 'payment',
-    name: 'فودافون كاش',
-    summary: 'يحوّل العميل المبلغ إلى محفظتك ويكتب آخر 4 أرقام من رقم موبايله أو من رقم العملية.',
+    name: 'تحويل إلكتروني',
+    summary: 'يحوّل العميل المبلغ إلى حسابك مباشرة، ويؤكد كوكو باي وصوله.',
     howItWorks: 'يحوّل العميل المبلغ ويكتب آخر 4 أرقام من رقم موبايله أو من رقم العملية، ويتأكد الدفع تلقائيًا عندما تطابق الأرقام والمبلغ رسالة التحويل على هاتفك.',
-    mark: 'VF',
+    mark: 'تحويل',
     tile: 'bg-[var(--c-brand)] text-[var(--c-on-brand)]',
-    logo: '/icons/payments/vodafone_cash.png',
-    installed: false,
-    enabled: true,
-    settings: {},
-  },
-  {
-    id: 'instapay',
-    kind: 'payment',
-    name: 'انستا باي',
-    summary: 'يحوّل العميل المبلغ عبر انستا باي إلى عنوانك أو رقمك.',
-    howItWorks: 'يحوّل العميل المبلغ عبر انستا باي ويكتب آخر 4 أرقام من رقم موبايله أو من رقم العملية، ويتأكد الدفع تلقائيًا عندما تطابق الأرقام والمبلغ رسالة التحويل على هاتفك.',
-    mark: 'IP',
-    tile: 'bg-[#4B1E78] text-white',
-    logo: '/icons/payments/instapay.png',
     installed: false,
     enabled: true,
     settings: {},
@@ -265,6 +264,9 @@ export const integrationsStore = createCollection<Integration>(structuredClone(C
  * `co_<random>` from the API. Linked company cards were removed: a company whose API CoCo Orders
  * connects gets its own plan.
  */
+/** The store's own couriers, kept as one shipping method. */
+export const OWN_COURIERS = 'own_couriers';
+
 export const isCompany = (id: string) => id === 'private_company' || id.startsWith('co_');
 
 /** A company the catalog does not list (added by the merchant), shown with the company card look. */

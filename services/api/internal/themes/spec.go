@@ -130,7 +130,6 @@ var storeFields = []Field{
 	{Name: "url", Type: "url", Doc: "رابط المتجر."},
 	{Name: "logo", Type: "url", Doc: "الشعار."},
 	{Name: "bio", Type: "string", Doc: "نبذة."},
-	{Name: "announcement", Type: "string", Doc: "شريط الإعلان (فارغ إذا كان متوقفًا)."},
 	{Name: "phone", Type: "string", Doc: "هاتف المتجر."},
 	{Name: "whatsapp", Type: "string", Doc: "رقم واتساب المتجر كما يُعرض (01...). للرابط استخدم whatsapp_url."},
 	{Name: "whatsapp_url", Type: "url", Doc: "رابط محادثة واتساب مع المتجر جاهزًا أو فارغ. لا تبن رابط wa.me من whatsapp."},

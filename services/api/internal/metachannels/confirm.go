@@ -152,7 +152,7 @@ func (h *Handler) useForConfirmations(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "quick_linked", "ألغِ الربط السريع لواتساب أولًا، ثم استخدم الربط المعتمد.", nil)
 		return
 	case errors.Is(err, errNoWaba):
-		httpx.Error(w, http.StatusConflict, "reconnect", "أعد ربط الرقم من الرسائل > القنوات ليُستخدم في التأكيد.", nil)
+		httpx.Error(w, http.StatusConflict, "reconnect", "أعد ربط الرقم من «رقم واتساب» في الإعدادات ليُستخدم في التأكيد.", nil)
 		return
 	case err != nil:
 		httpx.Internal(w)

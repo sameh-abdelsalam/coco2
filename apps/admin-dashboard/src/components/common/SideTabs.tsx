@@ -1,15 +1,15 @@
 import React, { startTransition, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { useSectionTitle } from '@/hooks/use-section-title';
-import { useActiveInSight } from '@/hooks/use-active-in-sight';
 import { STEP_MOVE } from '@/hooks/use-page-key';
 
 export interface SideTab {
   id: string;
   label: string;
-  hint: React.ReactNode;
+  /** Its group's name, shown above the group's first tab. */
+  group?: string;
   /** One line under the header's title while the tab is open; the page's own line without it. */
   about?: string;
   icon: LucideIcon;
@@ -33,65 +33,71 @@ function Step({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A page with an inner side navigation (settings, store design, abandoned carts): the tab is in the
- * address (/<base>/<tab>), so a tab opens from a link and the back button moves between tabs. The
- * tabs and `head` stay in place on a move; only the open tab's content swaps.
+ * A page with an inner side navigation (the settings): the tab is in the address (/<base>/<tab>), so a
+ * tab opens from a link and the back button moves between tabs. Tabs come in groups, each under its
+ * name. Below 1024px the list is a page of its own (`chosen` false) and an open tab shows alone, with
+ * a button back to the list.
  */
 export function SideTabs({
   base,
   tabs,
   active,
+  chosen,
   label,
-  mayLeave,
-  head,
   children,
 }: {
   base: string;
   tabs: SideTab[];
   active: string;
+  /** The address names a tab; without one a wide screen opens the first and a narrow one shows the list. */
+  chosen: boolean;
   label: string;
-  /** Asked before another tab opens; false stays (the guided setup, with an edit not saved). */
-  mayLeave?: () => boolean;
-  /** Shown above every tab's content, and never redrawn by a move. */
-  head?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const row = useActiveInSight<HTMLElement>(active);
   const open = tabs.find((t) => t.id === active);
-  useSectionTitle(open?.label, open?.about);
+  useSectionTitle(chosen ? open?.label : undefined, open?.about);
+  const go = (to: string) => startTransition(() => void navigate(to, STEP_MOVE));
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       <nav
-        ref={row}
         aria-label={label}
-        className="lg:sticky lg:top-20 bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto"
+        className={cn(
+          'lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] overflow-y-auto bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-2 flex-col gap-1 lg:flex',
+          chosen ? 'hidden' : 'flex',
+        )}
       >
-        {tabs.map((t) => {
+        {tabs.map((t, i) => {
           const Icon = t.icon;
-          const sel = t.id === active;
+          const sel = chosen && t.id === active;
           return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => !sel && (!mayLeave || mayLeave()) && startTransition(() => void navigate(`/${base}/${t.id}`, STEP_MOVE))}
-              aria-current={sel ? 'page' : undefined}
-              className={cn(
-                'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_var(--c-brand)]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
-              )}
-            >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-text-2)]')} />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[11px] text-[var(--c-muted)] mt-0.5">{t.hint}</span>
-              </span>
-            </button>
+            <React.Fragment key={t.id}>
+              {t.group && t.group !== tabs[i - 1]?.group && <h2 className="px-3 pt-3 pb-1 text-sm font-bold text-[var(--c-brand)]">{t.group}</h2>}
+              <button
+                type="button"
+                onClick={() => !sel && go(`/${base}/${t.id}`)}
+                aria-current={sel ? 'page' : undefined}
+                className={cn(
+                  'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 lg:py-2 rounded-control text-right cursor-pointer',
+                  sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_var(--c-brand)]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
+                )}
+              >
+                <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-text-2)]')} />
+                <span className="min-w-0 text-sm font-bold">{t.label}</span>
+              </button>
+            </React.Fragment>
           );
         })}
       </nav>
-      <div className="space-y-3 min-w-0">
-        {head}
+      <div className={cn('space-y-3 min-w-0', !chosen && 'max-lg:hidden')}>
+        <button
+          type="button"
+          onClick={() => go(`/${base}`)}
+          className="lg:hidden motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs font-bold text-[var(--c-text)] hover:bg-[var(--c-brand-soft)] cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4" />
+          {label}
+        </button>
         <Step key={active}>{children}</Step>
       </div>
     </div>
