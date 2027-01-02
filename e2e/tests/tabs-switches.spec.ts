@@ -47,9 +47,8 @@ test('old addresses land on their settings page', async ({ page }) => {
 
 // On a phone the settings are a list, and each page opens alone with a way back to it.
 test('settings on a phone open one page at a time', async ({ page }) => {
+  await ready(page);
   await page.setViewportSize({ width: 375, height: 812 });
-  await signUp(page);
-  await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
   await page.goto('/settings');
   const list = page.getByRole('navigation', { name: ar('كل الإعدادات') });
   await list.getByRole('button', { name: ar('تنبيه المخزون') }).click();

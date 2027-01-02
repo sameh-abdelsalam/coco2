@@ -114,12 +114,12 @@ test('every setting changes the store when it is on, and stops when it is off', 
     await expect(page).toHaveTitle(/متجر التجربة/);
     await page.goto(`${STORE}/${s.slug}/product/${product.id}`);
     await expect(page.getByText(ar('سياسة الشحن')).first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(ar('سياسة الاسترجاع')).first()).toBeVisible();
+    await expect(page.getByText(ar('سياسة الاستبدال والاسترجاع')).first()).toBeVisible();
     await saveStore({});
     await shows('cleared', async () => (await config()).store.returnPolicy, undefined);
     await page.reload();
     await expect(page.getByRole('heading', { name: ar('حقيبة') }).first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(ar('سياسة الاسترجاع'))).toHaveCount(0);
+    await expect(page.getByText(ar('سياسة الاستبدال والاسترجاع'))).toHaveCount(0);
   });
 
   await test.step('closed: no visits and no orders; open again: the order goes through', async () => {
