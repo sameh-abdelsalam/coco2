@@ -8,6 +8,7 @@
 #   bash on-server.sh run <mix> <at once> <seconds>     mix: store, admin, all, probe
 #   bash on-server.sh life <people:time,...> [faults]   people who browse and buy; faults breaks the copy's parts meanwhile
 #   bash on-server.sh attack           the break-in tries of tools/attack/tries.sh (beside it)
+#   bash on-server.sh pay              CoCo Pay: its own tests and its load (coco-pay-tests beside it), on a database of its own
 #   bash on-server.sh stop               everything it made is removed
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -147,12 +148,26 @@ attack() {
   ATTACK_BASE=http://127.0.0.1:8290 bash "$HERE/tries.sh" "$L/out/creds"
 }
 
+pay() {
+  local pass code=0; pass=$(openssl rand -hex 24)
+  drop_pay
+  sql -qc "CREATE ROLE coco_pay_load LOGIN PASSWORD '$pass' CONNECTION LIMIT 60" -c 'CREATE DATABASE coco_pay_load OWNER coco_pay_load'
+  install -d -o root -g coco-staging -m 750 "$L-pay"; install -m 755 "$HERE/coco-pay-tests" "$L-pay/"
+  echo "TEST_DATABASE_URL=postgres://coco_pay_load:$pass@127.0.0.1:5432/coco_pay_load?sslmode=disable" > "$L-pay/env"; chmod 600 "$L-pay/env"
+  unit pay coco-staging --pipe --wait -p EnvironmentFile="$L-pay/env" "$L-pay/coco-pay-tests" -test.v || code=$?
+  unit pay coco-staging --pipe --wait -p EnvironmentFile="$L-pay/env" /usr/bin/env LOAD=on "$L-pay/coco-pay-tests" -test.run TestLoad -test.v || code=$?
+  drop_pay
+  return $code
+}
+drop_pay() { sql -qc 'DROP DATABASE IF EXISTS coco_pay_load WITH (FORCE)' -c 'DROP ROLE IF EXISTS coco_pay_load'; rm -rf "$L-pay"; }
+
 case "${1:-}" in
   start) start ;;
   run) run "${2:-store}" "${3:-100}" "${4:-60}" ;;
   life) run life "${2:-200:1m}" "${3:-}" ;;
   attack) attack ;;
+  pay) pay ;;
   tool) tool_role ;;
   stop) stop ;;
-  *) sed -n 2,13p "$0"; exit 2 ;;
+  *) sed -n 2,14p "$0"; exit 2 ;;
 esac

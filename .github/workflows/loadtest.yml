@@ -94,6 +94,17 @@ jobs:
           go build -o "$RUNNER_TEMP/coco-worker" ./cmd/worker
           go build -o "$RUNNER_TEMP/coco-loadtest" ./cmd/loadtest
 
+      # CoCo Pay's own tests as one program, for tools/loadtest/on-server.sh pay.
+      - id: pay
+        run: echo "ref=$(cat deploy/coco-pay.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: sameh-abdelsalam/coco-pay
+          ref: ${{ steps.pay.outputs.ref }}
+          path: coco-pay-src
+      - working-directory: coco-pay-src/server
+        run: CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/coco-pay-tests" .
+
       - name: Start the API (applies the migrations)
         run: |
           PORT=8096 nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/graph.log" 2>&1 &
@@ -155,6 +166,7 @@ jobs:
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/*.pprof
             ${{ runner.temp }}/coco-loadtest
+            ${{ runner.temp }}/coco-pay-tests
           retention-days: 14
 
       - name: No sequential scan of a big table
