@@ -95,3 +95,13 @@ BEGIN
     END LOOP;
     PERFORM set_config('app.current_tenant_id', '', true);
 END $$;
+
+-- Every save of these settings rated every customer of the store again (3 to 5 s for 100,000 orders):
+-- only the settings customer_rating reads do now.
+DROP TRIGGER IF EXISTS store_settings_customer_tiers ON store_settings;
+CREATE TRIGGER store_settings_customer_tiers AFTER UPDATE OF order_flow, confirmation ON store_settings
+    FOR EACH ROW WHEN (
+        (OLD.confirmation->'trustedRate', OLD.order_flow->'goodRate', OLD.order_flow->'autoBlockRefusals', OLD.order_flow->'minDeliveredForTrusted', OLD.order_flow->'criticalRefusals30d', OLD.order_flow->'rateWindowOrders', OLD.order_flow->'rateWindowMonths')
+        IS DISTINCT FROM
+        (NEW.confirmation->'trustedRate', NEW.order_flow->'goodRate', NEW.order_flow->'autoBlockRefusals', NEW.order_flow->'minDeliveredForTrusted', NEW.order_flow->'criticalRefusals30d', NEW.order_flow->'rateWindowOrders', NEW.order_flow->'rateWindowMonths'))
+    EXECUTE FUNCTION coco_settings_customer_tiers();

@@ -1,3 +1,7 @@
+DROP TRIGGER IF EXISTS store_settings_customer_tiers ON store_settings;
+CREATE TRIGGER store_settings_customer_tiers AFTER UPDATE OF order_flow, confirmation ON store_settings
+    FOR EACH ROW WHEN (OLD.order_flow IS DISTINCT FROM NEW.order_flow OR OLD.confirmation IS DISTINCT FROM NEW.confirmation)
+    EXECUTE FUNCTION coco_settings_customer_tiers();
 DROP TRIGGER IF EXISTS orders_buyer_insert ON orders;
 DROP TRIGGER IF EXISTS orders_buyer_update ON orders;
 DROP TRIGGER IF EXISTS orders_buyer_delete ON orders;
