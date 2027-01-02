@@ -356,36 +356,16 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	phone := egypt.SignInPhone(req.Phone)
-	code := egypt.NormalizePhone(req.Code)
 	if !h.allow(r, "signup-verify-ip:"+r.RemoteAddr, 30, time.Hour) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", nil)
 		return
 	}
 	ctx := r.Context()
-	codeHash := h.codeHash(phone, code)
-	p, matched, claimed, found, attempts, err := h.signups.ClaimCode(ctx, phone, codeHash, codeMaxAttempts)
-	if err != nil {
-		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+	p, codeHash, ok := h.claimCode(w, r, phone, req.Code)
+	if !ok {
 		return
 	}
-	if !found {
-		httpx.Error(w, http.StatusGone, "code_expired", "انتهت صلاحية الكود. اطلب كودًا جديدًا.", map[string]string{"code": "انتهت صلاحية الكود. اطلب كودًا جديدًا."})
-		return
-	}
-	if !matched {
-		if attempts >= codeMaxAttempts {
-			httpx.Error(w, http.StatusGone, "code_expired", "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا.", map[string]string{"code": "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا."})
-			return
-		}
-		msg := fmt.Sprintf("الكود غير صحيح. المحاولات الباقية: %d.", codeMaxAttempts-attempts)
-		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
-		return
-	}
-	if !claimed {
-		httpx.Error(w, http.StatusConflict, "code_in_use", "هذا الكود قيد الاستخدام الآن. انتظر لحظة.", map[string]string{"code": "هذا الكود قيد الاستخدام الآن. انتظر لحظة."})
-		return
-	}
-	release := func() { _ = h.signups.ReleaseCode(context.WithoutCancel(ctx), phone, codeHash) }
+	release := func() { h.releaseCode(ctx, phone, codeHash) }
 	// Banned since the code was sent (the store was blocked in between): no new store.
 	if bs, ok := h.store.(banStore); ok {
 		if banned, err := bs.Banned(ctx, p.Phone, p.Email, devicesOf(r)); err != nil {

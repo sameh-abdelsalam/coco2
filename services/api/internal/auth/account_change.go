@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -18,7 +19,8 @@ import (
 // «البيانات الشخصية» (owner, 2026-12-03: only these two; name and store data are shown only).
 // Both ask for the current password first.
 //   POST /auth/password/change  {currentPassword, newPassword}
-//   POST /auth/email/change     {currentPassword, email}
+//   POST /auth/email/change     {currentPassword, email}  sends a code to the new email
+//   POST /auth/email/confirm    {code}                     saves it (owner, 2027-01-02)
 
 // SetEmail replaces a member's account email; ErrEmailExists when another account uses it.
 func (s *PGStore) SetEmail(ctx context.Context, tenantID, userID uuid.UUID, email string) error {
@@ -36,9 +38,8 @@ type emailSetter interface {
 	SetEmail(ctx context.Context, tenantID, userID uuid.UUID, email string) error
 }
 
-// selfWithPassword returns the signed-in, active member once their current password is right,
-// or answers the request itself and returns false.
-func (h *Handler) selfWithPassword(w http.ResponseWriter, r *http.Request, current string) (User, bool) {
+// self returns the signed-in, active member, or answers the request itself and returns false.
+func (h *Handler) self(w http.ResponseWriter, r *http.Request) (User, bool) {
 	c, _ := ClaimsFromContext(r.Context())
 	tid, err1 := uuid.Parse(c.TenantID)
 	uid, err2 := uuid.Parse(c.UserID)
@@ -53,6 +54,15 @@ func (h *Handler) selfWithPassword(w http.ResponseWriter, r *http.Request, curre
 	}
 	if err != nil || !u.Active {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
+		return User{}, false
+	}
+	return u, true
+}
+
+// selfWithPassword is self once the current password is right.
+func (h *Handler) selfWithPassword(w http.ResponseWriter, r *http.Request, current string) (User, bool) {
+	u, ok := h.self(w, r)
+	if !ok {
 		return User{}, false
 	}
 	if !h.allow(r, "account-change:"+u.ID.String(), 10, time.Hour) {
@@ -112,10 +122,17 @@ type emailChangeReq struct {
 	Email           string `json:"email"`
 }
 
-// ChangeEmail saves a new account email that no other account uses.
+func emailKey(user uuid.UUID) string { return "email|" + user.String() }
+
+func emailExists(w http.ResponseWriter) {
+	msg := "هذا البريد الإلكتروني مستخدم في حساب آخر."
+	httpx.Error(w, http.StatusConflict, "email_exists", msg, map[string]string{"email": msg})
+}
+
+// ChangeEmail sends a code to the new email; the account keeps its old one until ConfirmEmail. Asking
+// again replaces the code.
 func (h *Handler) ChangeEmail(w http.ResponseWriter, r *http.Request) {
-	setter, can := h.store.(emailSetter)
-	if !can {
+	if h.signups == nil || h.accountMail == nil {
 		httpx.Error(w, http.StatusServiceUnavailable, "change_off", "تغيير البريد الإلكتروني غير متاح الآن.", nil)
 		return
 	}
@@ -139,14 +156,70 @@ func (h *Handler) ChangeEmail(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"email": msg})
 		return
 	}
-	if err := setter.SetEmail(r.Context(), u.TenantID, u.ID, email); err != nil {
-		if errors.Is(err, ErrEmailExists) {
-			msg := "هذا البريد الإلكتروني مستخدم في حساب آخر."
-			httpx.Error(w, http.StatusConflict, "email_exists", msg, map[string]string{"email": msg})
-			return
-		}
+	ctx := r.Context()
+	if taken, err := h.store.EmailTaken(ctx, email); err != nil {
+		httpx.Internal(w)
+		return
+	} else if taken {
+		emailExists(w)
+		return
+	}
+	key := emailKey(u.ID)
+	code, err := newCode()
+	if err != nil || h.signups.Put(ctx, key, PendingSignup{Email: email, CodeHash: h.codeHash(key, code)}, codeTTL) != nil {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم تغيير البريد الإلكتروني.", "email": email})
+	m, err := codeEmail(purposeEmail, email, code, int(codeTTL.Minutes()), "")
+	if err == nil {
+		err = h.accountMail.Send(ctx, m)
+	}
+	if err != nil {
+		slog.Warn("email change code not sent", "error", err)
+		_ = h.signups.Delete(context.WithoutCancel(ctx), key)
+		httpx.Error(w, http.StatusBadGateway, "code_failed", "تعذّر إرسال الكود إلى البريد الجديد. تأكد من كتابته ثم حاول مرة أخرى.", nil)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم إرسال كود التأكيد إلى البريد الجديد.", "sentTo": email, "expiresIn": int(codeTTL.Seconds())})
+}
+
+// ConfirmEmail saves the new account email once its code is right.
+func (h *Handler) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+	setter, can := h.store.(emailSetter)
+	if h.signups == nil || !can {
+		httpx.Error(w, http.StatusServiceUnavailable, "change_off", "تغيير البريد الإلكتروني غير متاح الآن.", nil)
+		return
+	}
+	var req struct {
+		Code string `json:"code"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	u, ok := h.self(w, r)
+	if !ok {
+		return
+	}
+	if !h.allow(r, "email-confirm:"+u.ID.String(), 30, time.Hour) {
+		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", nil)
+		return
+	}
+	ctx, key := r.Context(), emailKey(u.ID)
+	p, codeHash, ok := h.claimCode(w, r, key, req.Code)
+	if !ok {
+		return
+	}
+	err := setter.SetEmail(ctx, u.TenantID, u.ID, p.Email)
+	if err != nil && !errors.Is(err, ErrEmailExists) {
+		h.releaseCode(ctx, key, codeHash)
+		httpx.Internal(w)
+		return
+	}
+	_ = h.signups.DeleteCode(ctx, key, codeHash)
+	if err != nil {
+		emailExists(w) // another account took it since the code was sent
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم تغيير البريد الإلكتروني.", "email": p.Email})
 }

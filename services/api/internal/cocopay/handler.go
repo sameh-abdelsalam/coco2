@@ -218,6 +218,28 @@ func (h *Handler) phones(ctx context.Context, tid uuid.UUID) ([]device, error) {
 	return out.Data, err
 }
 
+// Block says why no phone of the store can confirm transfers now, or "" when one can: it reads messages,
+// its senders are chosen, seen within the hour. The words are the dashboard's (`phoneBlock`, lib/coco-pay.ts).
+func (h *Handler) Block(ctx context.Context, tid uuid.UUID) (string, error) {
+	list, err := h.phones(ctx, tid)
+	if err != nil {
+		return "", err
+	}
+	why := "لم يُربط هاتف بعد. اربط هاتفًا من صفحة كوكو باي لتتأكد التحويلات تلقائيًا."
+	for _, d := range list {
+		set := d.Health.SMS && d.Health.Senders > 0
+		if set && time.Since(d.LastSeenAt) < time.Hour {
+			return "", nil
+		}
+		if set {
+			why = "لم يتصل الهاتف منذ أكثر من ساعة. افتح تطبيق كوكو باي عليه وتأكد من اتصاله بالإنترنت."
+			break // a phone that was set up is the one that should confirm, whatever a second one lacks
+		}
+		why = "لم يكتمل إعداد الهاتف. افتح تطبيق كوكو باي واسمح بقراءة الرسائل واختر جهات الرسائل."
+	}
+	return why, nil
+}
+
 func (h *Handler) silent(ctx context.Context, tid, id uuid.UUID) error {
 	list, err := h.phones(ctx, tid)
 	if err != nil {

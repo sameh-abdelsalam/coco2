@@ -33,6 +33,24 @@ export async function waCode(phone: string, old = ''): Promise<string> {
   return code;
 }
 
+/** The 6-digit code in the newest email sent to this address (mailpit keeps them). */
+export async function mailCode(email: string): Promise<string> {
+  let code = '';
+  await expect
+    .poll(
+      async () => {
+        const found = await (await fetch(`${MAIL_API}/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+        if (!found.messages?.length) return false;
+        const text: string = (await (await fetch(`${MAIL_API}/message/${found.messages[0].ID}`)).json()).Text;
+        code = text.match(/\b\d{6}\b/)?.[0] ?? '';
+        return code !== '';
+      },
+      { timeout: 20_000, message: `no code sent to ${email}` },
+    )
+    .toBe(true);
+  return code;
+}
+
 /** Signs up a new store through the real screens and returns its owner's details. */
 export async function signUp(page: Page) {
   resetSignupLimit();
@@ -61,6 +79,8 @@ export function resetSignupLimit() {
   if (c) execSync(`docker exec ${c} sh -c "redis-cli --scan --pattern '*signup*' | xargs -r redis-cli del"`, { stdio: 'ignore' });
 }
 
+export const PAY = process.env.COCO_PAY_URL || 'http://127.0.0.1:8100';
+const MAIL_API = process.env.MAIL_API || 'http://127.0.0.1:8025/api/v1';
 const API = process.env.API_URL || 'http://127.0.0.1:8080/api/v1';
 
 /** A signed-up store through the API alone (no screens), with a call helper using its token. */
@@ -90,6 +110,15 @@ export async function apiStore() {
     });
   return { slug, email, phone, token, call };
 }
+
+/** One call to the CoCo Pay server, as its app makes it. */
+export const payCall = async (path: string, body: unknown, key = '', method = 'POST') => {
+  const res = await fetch(`${PAY}${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
+  expect(res.status, `${path}: ${await res.clone().text()}`).toBe(200);
+  return res.json();
+};
+/** What a phone that finished its setup reports. */
+export const READY_PHONE = { app_version: '0.2.1', sms: true, senders: 1, waiting: 0, unclear: 0 };
 
 /** A store ready to take orders, as a merchant sets it up: one shipping company that serves Cairo
  *  (50 EGP to Dokki) and the product the order names. */

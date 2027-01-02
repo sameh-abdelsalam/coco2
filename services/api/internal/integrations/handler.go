@@ -1,7 +1,9 @@
 package integrations
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,6 +17,8 @@ import (
 
 type Handler struct {
 	store *PGStore
+	// PayBlock says why the store's phones cannot confirm a transfer now ("" when one can).
+	PayBlock func(ctx context.Context, tid uuid.UUID) (string, error)
 }
 
 func NewHandler(store *PGStore) *Handler {
@@ -62,6 +66,9 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 	req.Settings.latinDigits()
 	if errs := req.Settings.Validate(); len(errs) > 0 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات التطبيق.", errs)
+		return
+	}
+	if (req.Enabled == nil || *req.Enabled) && h.payBlocked(w, r) {
 		return
 	}
 	it, err := h.store.InstallAs(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Kind, req.Name, req.Enabled == nil || *req.Enabled, req.Settings)
@@ -127,6 +134,9 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
+	if req.Enabled && h.payBlocked(w, r) {
+		return
+	}
 	var it Integration
 	var err error
 	if req.Settings == nil {
@@ -161,6 +171,34 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
+}
+
+// payBlocked refuses turning CoCo Pay on while no phone can confirm a transfer, and answers the request
+// (owner, 2027-01-02: the server too, not the dashboard alone). A store already showing it may change it
+// while its phone is away.
+func (h *Handler) payBlocked(w http.ResponseWriter, r *http.Request) bool {
+	if chi.URLParam(r, "id") != TransferID || h.PayBlock == nil {
+		return false
+	}
+	tid := tenantFrom(r)
+	it, err := h.store.Get(r.Context(), tid, TransferID)
+	if err == nil && it.Installed && it.Enabled {
+		return false
+	}
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w)
+		return true
+	}
+	why, err := h.PayBlock(r.Context(), tid)
+	if err != nil {
+		slog.Error("pay phones", "tenant", tid, "error", err)
+		httpx.Error(w, http.StatusBadGateway, "pay_unknown", "تعذّر التحقق من هاتف كوكو باي. حاول مرة أخرى.", nil)
+		return true
+	}
+	if why != "" {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", why, map[string]string{"enabled": why})
+	}
+	return why != ""
 }
 
 // Account lists the latest movements on a shipping company's account.

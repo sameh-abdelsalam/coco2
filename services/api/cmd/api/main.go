@@ -126,11 +126,13 @@ func main() {
 	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
 	// Codes by email until Meta approves the WhatsApp code template (PLATFORM_WA_CODES=on then).
+	accountMail := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
 	var codeMail auth.MailSender
 	if !cfg.PlatformWACodes {
-		codeMail = mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
+		codeMail = accountMail
 	}
 	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), platformWA, codeMail)
+	authHandler.EnableEmailChange(accountMail)
 	catalogStore := catalog.NewPGStore(pool)
 	catalogHandler := catalog.NewHandler(catalogStore)
 	catalogHandler.Heavy = heavy
@@ -152,6 +154,7 @@ func main() {
 	ordersHandler := orders.NewHandler(ordersStore)
 	ordersHandler.Heavy = heavy
 	integrationsHandler := integrations.NewHandler(integrationsStore)
+	integrationsHandler.PayBlock = cocoPay.Block // a transfer is shown to customers only once a phone can confirm it
 	collectionsStore := collections.NewPGStore(pool, ordersStore)
 	collectionsHandler := collections.NewHandler(collectionsStore)
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
@@ -374,6 +377,7 @@ func main() {
 			live.Get("/auth/profile", authHandler.GetProfile)
 			live.Post("/auth/password/change", authHandler.ChangePassword)
 			live.Post("/auth/email/change", authHandler.ChangeEmail)
+			live.Post("/auth/email/confirm", authHandler.ConfirmEmail)
 			r.Post("/auth/refresh", authHandler.Refresh) // checks the same itself
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
 			live.Get("/events", func(w http.ResponseWriter, r *http.Request) {

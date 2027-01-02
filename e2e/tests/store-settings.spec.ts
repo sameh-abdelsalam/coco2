@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ar, readyStore, STORE, toTestApi, uniquePhone } from './lib';
+import { ar, payCall, READY_PHONE, readyStore, STORE, toTestApi, uniquePhone } from './lib';
 
 const API = process.env.API_URL || 'http://127.0.0.1:8080/api/v1';
 
@@ -58,7 +58,13 @@ test('every setting changes the store when it is on, and stops when it is off', 
   });
 
   await test.step('transfer: shown, its numbers, each way to pay ahead with its reward', async () => {
-    await ok(await s.call('POST', '/admin/integrations/coco_pay/install', { kind: 'payment', name: 'CoCo Pay', settings: {} }));
+    const install = (enabled: boolean) => s.call('POST', '/admin/integrations/coco_pay/install', { kind: 'payment', name: 'CoCo Pay', enabled, settings: {} });
+    expect((await install(true)).status, 'shown with no phone: refused').toBe(422);
+    await ok(await install(false));
+    expect((await s.call('PUT', '/admin/integrations/coco_pay/settings', { enabled: true })).status, 'the switch with no phone: refused').toBe(422);
+    const { link } = await ok(await s.call('POST', '/admin/pay-devices/link'));
+    const phone = await payCall('/v1/device/pair', { code: new URL(link).hash.slice(1), name: 'هاتف الاختبار' });
+    await payCall('/v1/device/health', READY_PHONE, phone.key, 'PUT');
     const off = { on: false };
     const prepay = { full: off, shipping: off, deposit: off, depositRule: 'percent', depositPercent: 20, timeoutMinutes: 30, reminderAuto: false, reminderMinutes: 5 };
     const pay = (rules: object, more: object = {}, enabled = true) =>
