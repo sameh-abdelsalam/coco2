@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -267,25 +268,41 @@ func (s *PGStore) SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat in
 	return iat < changed.Unix(), nil
 }
 
-// PermissionsOf reads a team member's permissions (RequirePermissions).
+// PermissionsOf reads a team member's permissions.
 func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error) {
+	perms, _, err := s.SignInOf(ctx, tid, uid, math.MaxInt64, false)
+	return perms, err
+}
+
+// SignInOf reads a user's permissions and whether a sign-in issued at iat is stale: older than the last
+// password change or, for a dashboard sign-in (web), than the latest sign-in (SignedInBefore and
+// SignedInElsewhere). One read, as every signed-in request makes it.
+func (s *PGStore) SignInOf(ctx context.Context, tid, uid uuid.UUID, iat int64, web bool) ([]string, bool, error) {
 	var perms []string
 	var status string
-	var paid bool
+	var active, paid bool
+	var changed, signedIn *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT u.permissions, t.status, COALESCE(t.paid_until > NOW(), FALSE) FROM users u JOIN tenants t ON t.id = u.tenant_id
-			WHERE u.tenant_id = $1 AND u.id = $2 AND u.active`, tid, uid).Scan(&perms, &status, &paid)
+		return tx.QueryRow(ctx, `SELECT u.permissions, u.active, u.password_changed_at, u.signed_in_at, t.status, COALESCE(t.paid_until > NOW(), FALSE)
+			FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE u.tenant_id = $1 AND u.id = $2`, tid, uid).
+			Scan(&perms, &active, &changed, &signedIn, &status, &paid)
 	})
-	if err == nil && status != "active" {
-		return nil, ErrStoreSuspended
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, false, ErrMemberStopped
+	case err != nil:
+		return nil, false, err
+	// Tokens carry whole seconds: one issued in the same second is the new sign-in.
+	case changed != nil && iat < changed.Unix(), web && signedIn != nil && iat < signedIn.Unix():
+		return nil, true, nil
+	case !active:
+		return nil, false, ErrMemberStopped
+	case status != "active":
+		return nil, false, ErrStoreSuspended
+	case !paid:
+		return perms, false, ErrSubscriptionEnded // the permissions too: the lock screen still works
 	}
-	if err == nil && !paid {
-		return perms, ErrSubscriptionEnded // the permissions too: the lock screen still works
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrMemberStopped
-	}
-	return perms, err
+	return perms, false, nil
 }
 
 // SubscriptionOf reads when the store's free week or paid period ends and whether it is still in

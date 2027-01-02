@@ -51,15 +51,14 @@ func PoolSize(cpus int) int { return max(10, 4*cpus) }
 
 // WithTenantTx runs fn inside a transaction with app.current_tenant_id set for PostgreSQL RLS.
 func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, fn func(pgx.Tx) error) error {
-	tx, err := pool.Begin(ctx)
+	// The store goes with BEGIN in one trip to the database: every request of the platform makes at least
+	// one of these. A uuid's own text has nothing to escape.
+	tx, err := pool.BeginTx(ctx, pgx.TxOptions{BeginQuery: "BEGIN; SET LOCAL app.current_tenant_id = '" + tenantID.String() + "'"})
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if _, err := tx.Exec(ctx, "SELECT set_config('app.current_tenant_id', $1, true)", tenantID.String()); err != nil {
-		return err
-	}
 	t := &tenantTx{Tx: tx}
 	if err := fn(t); err != nil {
 		return err

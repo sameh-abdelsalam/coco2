@@ -222,6 +222,8 @@ type permsKey struct{}
 // PermissionStore reads a member's permissions (PGStore implements it).
 type PermissionStore interface {
 	PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error)
+	// SignInOf is everything a request needs to know of its sign-in, in one read.
+	SignInOf(ctx context.Context, tid, uid uuid.UUID, iat int64, web bool) (perms []string, stale bool, err error)
 }
 
 // passwordClock knows when a user last changed the password (PGStore.SignedInBefore).
@@ -277,12 +279,11 @@ const passwordChangedMsg = "انتهت الجلسة: تم تسجيل الدخو�
 // suspended store, and returns the member's permissions; false means the answer was written.
 func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore) ([]string, bool) {
 	c, _ := ClaimsFromContext(req.Context())
-	if refuseStale(w, req, store, c, TenantID(req)) {
-		return nil, false
-	}
 	uid, _ := uuid.Parse(c.UserID)
-	perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
+	perms, stale, err := store.SignInOf(req.Context(), TenantID(req), uid, c.IssuedAt, c.Web)
 	switch {
+	case stale:
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
 	case errors.Is(err, ErrStoreSuspended) && strings.TrimSuffix(req.URL.Path, "/") == "/api/v1/auth/me":
 		return nil, true // the dashboard reads why it is stopped and shows the stop screen
 	case errors.Is(err, ErrStoreSuspended):

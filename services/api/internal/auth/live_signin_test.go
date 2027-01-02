@@ -12,17 +12,16 @@ import (
 )
 
 type fakeLive struct {
-	err      error
-	stale    bool
-	checkErr error
+	err   error
+	stale bool
 }
 
 func (f fakeLive) PermissionsOf(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
 	return nil, f.err
 }
 
-func (f fakeLive) SignedInBefore(context.Context, uuid.UUID, uuid.UUID, int64) (bool, error) {
-	return f.stale, f.checkErr
+func (f fakeLive) SignInOf(context.Context, uuid.UUID, uuid.UUID, int64, bool) ([]string, bool, error) {
+	return nil, f.stale, f.err
 }
 
 // Routes outside /admin (profile, live events) refuse the same sign-ins /admin refuses.
@@ -39,7 +38,7 @@ func TestRequireLiveSignIn(t *testing.T) {
 	}{
 		{"live", fakeLive{}, http.StatusOK},
 		{"password changed since", fakeLive{stale: true}, http.StatusUnauthorized},
-		{"database down for a moment", fakeLive{checkErr: errors.New("db")}, http.StatusInternalServerError}, // refused, never signed out
+		{"database down for a moment", fakeLive{err: errors.New("db")}, http.StatusInternalServerError}, // refused, never signed out
 		{"member stopped", fakeLive{err: ErrMemberStopped}, http.StatusUnauthorized},
 		{"store suspended", fakeLive{err: ErrStoreSuspended}, http.StatusForbidden},
 	}
