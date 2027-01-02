@@ -332,6 +332,7 @@ func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
 // An abandoned cart becomes an order in the list with the order itself, not at the next pass.
 func TestCheckoutRecoversItsCart(t *testing.T) {
 	f := newRecoveryStore(t)
+	f.sells(t)
 	ctx := context.Background()
 	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
 	cart, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة علي"), Phone: strp("01012345678"), Governorate: strp("القاهرة")})
