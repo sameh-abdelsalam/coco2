@@ -50,3 +50,4 @@ To tidy in stage 11: `GET/POST /admin/employees` is not used by any screen.
 - 2027-01-02: plan made; stage 1 read, its fixes written.
 - 2027-01-02: stage 2 read (screens, pricing, connections, domain, store data): no money or saving fault found.
 - 2027-01-02: stages 3 to 6 read and fixed (WhatsApp, channels, ads, team, sign-in, reports, domain). Next: stage 7.
+- 2027-01-02: stage 7 written: `e2e/tests/store-settings.spec.ts` turns every store setting on and off and reads the store (shipping, cash, transfer and its rewards, pixels, name, policies, closed). Ticked when its CI run is green.
