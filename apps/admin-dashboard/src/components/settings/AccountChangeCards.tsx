@@ -174,6 +174,7 @@ export const AccountChangeCards: React.FC<{ phone: string; hasEmail: boolean; on
         )}
 
         <FormActions
+          key={sentTo} // another button, not a second press of the first
           saveLabel={sentTo ? 'تأكيد البريد الإلكتروني' : 'إرسال كود التأكيد'}
           onSave={() => void (sentTo ? finishEmail() : saveEmail())}
           cancelLabel="تراجع"
