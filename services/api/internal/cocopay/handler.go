@@ -232,7 +232,7 @@ func (h *Handler) silent(ctx context.Context, tid, id uuid.UUID) error {
 			// The last word heard names the silence: a phone that comes back and stops again tells again.
 			return notify.AddInTx(ctx, tx, tid, notify.KindPayPhone, "هاتف كوكو باي توقف عن الاتصال",
 				"لم يصل شيء من الهاتف «"+d.Name+"» منذ أكثر من 3 ساعات، فلا تُقرأ التحويلات الجديدة. افتح التطبيق وتأكد من الإنترنت.",
-				"/payments/coco_pay", "pay_phone:"+d.ID+":"+d.LastSeenAt.Format("20060102150405"))
+				"/settings/coco-pay", "pay_phone:"+d.ID+":"+d.LastSeenAt.Format("20060102150405"))
 		})
 	}
 	return nil

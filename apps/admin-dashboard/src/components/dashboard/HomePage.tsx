@@ -102,7 +102,7 @@ function ShippingTab() {
           {period.picker}
           <button
             type="button"
-            onClick={() => navigate('/shipping')}
+            onClick={() => navigate('/settings/shipping')}
             className="motion-micro motion-press bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer"
           >
             <Truck className="w-4 h-4" />

@@ -178,7 +178,7 @@ func tellProblem(ctx context.Context, tx pgx.Tx, d row, res result) error {
 	if !problem || (res.Status == d.Status && res.Message == d.Message) {
 		return nil
 	}
-	return notify.AddInTx(ctx, tx, d.TenantID, notify.KindDomain, "مشكلة في الدومين "+d.Domain, res.Message, "/settings/store?step=link",
+	return notify.AddInTx(ctx, tx, d.TenantID, notify.KindDomain, "مشكلة في الدومين "+d.Domain, res.Message, "/settings/domain",
 		"domain:"+d.Domain+":"+time.Now().UTC().Format(time.DateOnly)+":"+res.Message)
 }
 

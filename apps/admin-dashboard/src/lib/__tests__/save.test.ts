@@ -87,7 +87,7 @@ describe('manual saving only', () => {
     // a settings page has containers, and each of them saves itself.
     const settingsPage = read(join(SRC, 'components', 'settings', 'SettingsPage.tsx'));
     expect(settingsPage).not.toContain('<FormActions');
-    const storeTab = read(join(SRC, 'components', 'settings', 'StoreTab.tsx'));
+    const storeTab = read(join(SRC, 'components', 'settings', 'StoreSettings.tsx'));
     expect(storeTab).not.toContain('<FormActions');
     expect(storeTab).toContain('useSettingsDraft');
     // The ads pages save the same way, through the same shared hook.

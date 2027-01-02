@@ -110,7 +110,7 @@ function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
     const typed = cleanMoney(numberCell(r[H.shipping])) ?? NaN;
     const quote = carrier ? shippingQuote(carrier.id, governorate, productsTotal, true, area) : undefined;
     const shippingFee = Number.isFinite(typed) ? typed : quote && !quote.missing ? quote.price : NaN;
-    if (!(shippingFee >= 0)) problems.push('اكتب سعر الشحن: لا يوجد سعر لهذه المحافظة في إدارة الشحن.');
+    if (!(shippingFee >= 0)) problems.push('اكتب سعر الشحن: لا يوجد سعر لهذه المحافظة في «شركات الشحن».');
 
     if (problems.length) {
       out.push({ line, label, error: problems.join(' ') });

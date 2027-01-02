@@ -332,6 +332,6 @@ func adsReconnect(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID) {
 		if err := events.Notify(ctx, tx, tid, "meta.changed", nil); err != nil {
 			return err
 		}
-		return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط حساب الإعلانات", "رفضت Meta الدخول؛ أعد ربط الحساب من «ربط القنوات» لتعود قراءة الإعلانات ومزامنة الجماهير.", "/channels?platform=meta", "")
+		return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط حساب الإعلانات", "رفضت Meta الدخول؛ أعد ربط الحساب من «منصات الإعلانات» لتعود قراءة الإعلانات ومزامنة الجماهير.", "/settings/platforms?platform=meta", "")
 	})
 }

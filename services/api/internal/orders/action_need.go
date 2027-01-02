@@ -6,7 +6,7 @@ import (
 )
 
 // ActionLink makes some words of a line a link: Text is those words as they appear in the line,
-// To a dashboard path ("/channels") or an https address (Meta's pages).
+// To a dashboard path ("/settings/whatsapp") or an https address (Meta's pages).
 type ActionLink struct {
 	Text string `json:"text"`
 	To   string `json:"to"`
@@ -26,9 +26,9 @@ type ActionNeed struct {
 }
 
 const (
-	pathTemplates       = "/confirmation/templates"
-	pathChannels        = "/channels"
-	pathConfirmSettings = "/confirmation/settings"
+	pathTemplates       = "/settings/templates"
+	pathChannels        = "/settings/whatsapp"
+	pathConfirmSettings = "/settings/confirmation"
 	pathMessages        = "/messages"
 	metaBilling         = "https://business.facebook.com/billing_hub/accounts"
 	metaManager         = "https://business.facebook.com/wa/manage/home/"
@@ -42,8 +42,8 @@ var sendFixes = map[string]ActionNeed{
 	"phone":     {Action: "صحّح رقم العميل في الطلب، ثم أعد إرسال الرسالة."},
 	"manager":   {Action: "راجع حالة الحساب وجودة الرقم في WhatsApp Manager، أو اتصل بالعميل هاتفيًا.", Link: &ActionLink{"WhatsApp Manager", metaManager}},
 	"name":      {Action: "انتظر اعتماد اسم الرقم في WhatsApp Manager، أو اتصل بالعميل هاتفيًا.", Link: &ActionLink{"WhatsApp Manager", metaManager}},
-	"templates": {Action: "أعد إرسال القوالب للمراجعة من «القوالب»، ثم أعد إرسال الرسالة.", Link: &ActionLink{"«القوالب»", pathTemplates}},
-	"reconnect": {Action: "أعد ربط الرقم من «ربط القنوات»، ثم أعد إرسال الرسالة.", Link: &ActionLink{"«ربط القنوات»", pathChannels}},
+	"templates": {Action: "أعد إرسال القوالب للمراجعة من «قوالب رسائل واتساب» في الإعدادات، ثم أعد إرسال الرسالة.", Link: &ActionLink{"«قوالب رسائل واتساب»", pathTemplates}},
+	"reconnect": {Action: "أعد ربط الرقم من «رقم واتساب»، ثم أعد إرسال الرسالة.", Link: &ActionLink{"«رقم واتساب»", pathChannels}},
 	"support":   {Action: "اتصل بالعميل هاتفيًا، وتواصل مع دعم كوكو أوردرز.", Support: true},
 }
 
@@ -85,7 +85,7 @@ func confirmationNeed(c ConfirmationCheck) *ActionNeed {
 		n.Problem = "لم يرد العميل على رسالة التأكيد التلقائية على واتساب في المهلة."
 	case "call_needed":
 		n.Problem = "الطلب يحتاج مكالمة قبل التأكيد."
-		n.Hint, n.HintLink = "يمكن تغيير ذلك من إعدادات التأكيد.", &ActionLink{"إعدادات التأكيد", pathConfirmSettings}
+		n.Hint, n.HintLink = "يمكن تغيير ذلك من «رسائل التأكيد والتذكير».", &ActionLink{"رسائل التأكيد والتذكير", pathConfirmSettings}
 	case "change_requested":
 		n.Problem = "أرسل العميل رسالة بخصوص الطلب."
 		n.Action, n.Link = "اقرأ المحادثة ورد على العميل، ثم أكّد الطلب أو عدّله أو ألغه.", &ActionLink{"المحادثة", pathMessages}

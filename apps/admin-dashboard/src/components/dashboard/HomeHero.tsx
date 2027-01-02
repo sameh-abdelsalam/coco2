@@ -60,7 +60,7 @@ export function HomeHero({ o }: { o: Overview }) {
         )}
         <button
           type="button"
-          onClick={() => navigate('/shipping')}
+          onClick={() => navigate('/settings/shipping')}
           className="motion-micro motion-press w-full bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2"
         >
           إدارة جهات الشحن

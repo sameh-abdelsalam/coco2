@@ -12,5 +12,5 @@ const at = (path: string) =>
 it('decodes record ids and never treats new as one', () => {
   expect(at('/orders/a%20b')).toMatchObject({ activePage: 'orders/details', detailsId: 'a b' });
   expect(at('/orders/new/edit').activePage).toBe('home');
-  expect(at('/payments/new').activePage).toBe('home');
+  expect(at('/shipping/new').activePage).toBe('shipping/new');
 });

@@ -74,7 +74,7 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     return errorsOrNone(e) ?? engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined }, actor);
   };
   if (wallets.length === 0) {
-    return <p className="text-xs text-amber-700">فعّل فودافون كاش أو انستا باي من «إدارة الدفع» أولًا لتسجيل الدفع الجزئي.</p>;
+    return <p className="text-xs text-amber-700">أضف طريقة تحويل من «طرق التحويل» في الإعدادات أولًا لتسجيل الدفع الجزئي.</p>;
   }
   return (
     <div className="space-y-3 text-xs">

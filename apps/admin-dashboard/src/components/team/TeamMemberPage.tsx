@@ -94,7 +94,9 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     );
   }
   if (editId && member === null) {
-    return <RecordNotFound message={memberFailed ? 'تعذّر تحميل عضو الفريق.' : 'عضو الفريق غير موجود.'} backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
+    return (
+      <RecordNotFound message={memberFailed ? 'تعذّر تحميل عضو الفريق.' : 'عضو الفريق غير موجود.'} backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/settings/team')} />
+    );
   }
 
   const toggle = (key: string, on: boolean) => {
@@ -126,7 +128,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
           } catch (err) {
             // The member was saved; only the password was not. Say exactly that.
             notify.error('حُفظ عضو الفريق، وتعذّر تغيير كلمة المرور', { description: errorMessage(err) });
-            navigate('/team');
+            navigate('/settings/team');
             return;
           }
         }
@@ -135,7 +137,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
         const m = await createMember({ ...input, password: form.password });
         notify.success('تمت إضافة عضو للفريق', { description: `${m.name} ${m.number ?? ''}` });
       }
-      navigate('/team');
+      navigate('/settings/team');
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) {
         setErrors(err.fields);
@@ -234,7 +236,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
         </Card>
       )}
 
-      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} saving={saving} onSave={() => void save()} onCancel={() => navigate('/team')} />
+      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} saving={saving} onSave={() => void save()} onCancel={() => navigate('/settings/team')} />
     </div>
   );
 }

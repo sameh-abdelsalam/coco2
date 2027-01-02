@@ -4,9 +4,11 @@ import { Check, PackageSearch, Unlink } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
-import { chooseCatalog, fetchAdsLink, fetchCatalogLink, unlinkCatalog } from '@/lib/api/inbox-api';
+import { chooseCatalog, fetchCatalogLink, unlinkCatalog } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
+import { ConnectFirst } from '@/components/common/NeedsConnection';
 import { useLastSeen } from '@/lib/last-seen';
+import { useMetaAdsNeed } from '@/lib/needs';
 import { notify } from '@/lib/notify';
 import { OptionList, primaryBtn } from './MetaAutoConnect';
 
@@ -14,16 +16,14 @@ const NEW = 'new';
 
 /**
  * The store's products in a Meta catalog (plan K1): the merchant picks a catalog of the business or
- * a new one, and Meta reads the store's product feed every hour. Shown once an ad account is chosen.
+ * a new one, and Meta reads the store's product feed every hour. It needs a chosen ad account.
  */
 export function MetaCatalogCard() {
   const [reload, setReload] = useState(0);
   const { data, error } = useLastSeen('meta-catalog', fetchCatalogLink, { areas: ['meta'], again: reload, maxAge: META_AGE });
   const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data: link } = useLastSeen('meta-ads', fetchAdsLink, { areas: ['meta'], maxAge: META_AGE });
-
-  if (link?.status !== 'connected' || !link.adAccountId) return null;
+  const need = useMetaAdsNeed('إرسال المنتجات إلى كتالوج Meta');
 
   const chosen = choice ?? data?.catalogId ?? '';
 
@@ -43,7 +43,9 @@ export function MetaCatalogCard() {
 
   return (
     <Card icon={PackageSearch} title="كتالوج المنتجات في Meta" description="منتجات المتجر في كتالوج Meta لإعلانات الكتالوج ومتجر فيسبوك وإنستجرام.">
-      {!data && !error ? (
+      {need ? (
+        <ConnectFirst {...need} />
+      ) : !data && !error ? (
         <div className="flex justify-center py-6">
           <DotsSpinner />
         </div>

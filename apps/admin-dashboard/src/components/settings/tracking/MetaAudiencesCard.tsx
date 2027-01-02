@@ -6,9 +6,11 @@ import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
-import { fetchAdsLink, fetchAudiences, setAudience, type AudienceKind, type MetaAudience } from '@/lib/api/inbox-api';
+import { fetchAudiences, setAudience, type AudienceKind, type MetaAudience } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
+import { ConnectFirst, NeedsConnection } from '@/components/common/NeedsConnection';
 import { useLastSeen } from '@/lib/last-seen';
+import { useMetaAdsNeed } from '@/lib/needs';
 import { notify } from '@/lib/notify';
 import { formatCairoTime } from '@/lib/order-dates';
 
@@ -33,12 +35,10 @@ const COPY: Record<AudienceKind, { label: string; description: string }> = {
  * these audiences in Ads Manager.
  */
 export function MetaAudiencesCard() {
-  const { data: link } = useLastSeen('meta-ads', fetchAdsLink, { areas: ['meta'], maxAge: META_AGE });
+  const need = useMetaAdsNeed('إرسال قوائم العملاء إليه');
   const [reload, setReload] = useState(0);
   const { data: rows, error } = useLastSeen('meta-audiences', fetchAudiences, { areas: ['meta'], again: reload, maxAge: META_AGE });
   const [busy, setBusy] = useState<AudienceKind | null>(null);
-
-  if (!link?.connected || link.status !== 'connected' || !link.adAccountId) return null;
 
   const toggle = async (a: MetaAudience, enabled: boolean) => {
     setBusy(a.kind);
@@ -55,6 +55,7 @@ export function MetaAudiencesCard() {
 
   return (
     <Card icon={UsersRound} title="جماهير Meta" description="قوائم من عملاء المتجر تُرسل إلى حسابك الإعلاني وتُحدّث يوميًا، لتختارها عند إنشاء الإعلانات في مدير الإعلانات.">
+      {need && <ConnectFirst {...need} />}
       {!rows && !error ? (
         <div className="flex justify-center py-3">
           <DotsSpinner />
@@ -62,7 +63,7 @@ export function MetaAudiencesCard() {
       ) : !rows ? (
         <StatusNote tone="danger" text="تعذّر قراءة الجماهير." />
       ) : (
-        <div className="space-y-4">
+        <NeedsConnection locked={!!need}>
           {rows.map((a) => (
             <div key={a.kind} className="space-y-2">
               <Switch
@@ -86,7 +87,7 @@ export function MetaAudiencesCard() {
             </div>
           ))}
           <StatusNote tone="info" text="تُرسل أرقام الهواتف مشفّرة تشفيرًا لا يُفك، ولا تنشئ CoCo Orders أي إعلان. يتطلب الجمهور المشابه 100 عميل على الأقل." />
-        </div>
+        </NeedsConnection>
       )}
     </Card>
   );

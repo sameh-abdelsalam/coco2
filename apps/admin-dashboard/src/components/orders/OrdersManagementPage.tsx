@@ -3,6 +3,7 @@ import { can } from '@/lib/api/session';
 import { countWords } from '@/lib/count-words';
 import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
+import { OrdersTabs } from './OrdersTabs';
 import { ORDER_IMPORT } from './order-import';
 import { useNavigate } from 'react-router-dom';
 import { todayISO } from '@/lib/order-dates';
@@ -193,6 +194,7 @@ export const OrdersManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
+      <OrdersTabs active="orders" />
       <DataTableToolbar
         search={filters.search}
         onSearchChange={filters.setSearch}

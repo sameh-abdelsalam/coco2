@@ -15,12 +15,10 @@ export interface TrackingCardProps {
 /** Props every step of the ads settings tab receives. */
 export interface TrackingStepProps {
   t: Tracking;
-  /** The saved settings, for the closed head. */
+  /** The saved settings, for what depends on a saved choice. */
   was: Tracking;
   set: (p: Partial<Tracking>) => void;
   section: Section;
-  /** No ad platform is connected yet. */
-  locked: boolean;
 }
 
 /** How an order source reads in the ads center (an unknown source shows as it is). */

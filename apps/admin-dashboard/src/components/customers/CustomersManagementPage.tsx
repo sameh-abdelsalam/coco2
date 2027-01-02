@@ -5,9 +5,8 @@ import { urlSearch } from '@/lib/record-numbers';
 import { DataTable, EmptyTableRow } from '@/components/data-table';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Mail, MapPin, Plus, Settings2, Trash2, UsersRound } from 'lucide-react';
+import { Download, Mail, MapPin, Plus, Trash2, UsersRound } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
-import { CustomerSettings } from './CustomerSettings';
 import { NewsletterList } from './NewsletterList';
 import {
   ConfirmDialog,
@@ -269,18 +268,17 @@ const CustomersList: React.FC = () => {
 const TABS = [
   { id: 'list', to: '/customers', label: 'العملاء', icon: UsersRound },
   { id: 'newsletter', to: '/customers?view=newsletter', label: 'النشرة البريدية', icon: Mail, about: 'من اشتركوا ببريدهم من المتجر.' },
-  { id: 'settings', to: '/customers?view=settings', label: 'الإعدادات', icon: Settings2, about: 'متى يُعد العميل جيدًا أو موثوقًا أو كثير الرفض.' },
 ] as const;
 
 /** Customers as tabs (owner, 2026-12-09): the list, and every customer rule of the store. */
 export const CustomersManagementPage: React.FC = () => {
   const [params] = useSearchParams();
   const view = params.get('view');
-  const tab = view === 'settings' || view === 'newsletter' ? view : 'list'; // 'tab' is the list's own status filter;
+  const tab = view === 'newsletter' ? view : 'list'; // 'tab' is the list's own status filter;
   return (
     <div className="space-y-3">
       <PageTabs tabs={TABS} active={tab} label="أقسام العملاء" />
-      <div key={tab}>{tab === 'settings' ? <CustomerSettings /> : tab === 'newsletter' ? <NewsletterList /> : <CustomersList />}</div>
+      <div key={tab}>{tab === 'newsletter' ? <NewsletterList /> : <CustomersList />}</div>
     </div>
   );
 };

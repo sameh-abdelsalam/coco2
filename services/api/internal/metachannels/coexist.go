@@ -82,7 +82,7 @@ func markWabaRemoved(ctx context.Context, pool *pgxpool.Pool, waba string) error
 				return err
 			}
 			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انفصل رقم واتساب عن المنصة",
-				"فُصل الرقم من تطبيق واتساب للأعمال أو توقّف الهاتف عن الاتصال مدة طويلة؛ أعد ربطه من «ربط القنوات» لتعود الرسائل.", "/channels", "")
+				"فُصل الرقم من تطبيق واتساب للأعمال أو توقّف الهاتف عن الاتصال مدة طويلة؛ أعد ربطه من «رقم واتساب» لتعود الرسائل.", "/settings/whatsapp", "")
 		})
 		if err != nil {
 			return err

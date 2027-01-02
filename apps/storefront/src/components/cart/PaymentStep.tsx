@@ -9,8 +9,7 @@ import type { Checkout } from './use-checkout';
 const boxCls = 'p-4 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line)';
 const textBtn = 'min-h-10 text-sm font-medium text-(--coco-accent) hover:underline cursor-pointer shrink-0 disabled:opacity-50';
 
-const methodText = (m: ApiPaymentMethod) =>
-  m.payOnDelivery ? 'الدفع للمندوب عند استلام الطلب' : 'تحويل مباشر إلى المتجر قبل الشحن';
+const methodText = (m: ApiPaymentMethod) => (m.payOnDelivery ? 'الدفع للمندوب عند استلام الطلب' : 'تحويل مباشر إلى المتجر قبل الشحن');
 
 const OPTION_TITLE: Record<PayOption['id'], string> = { wallet: 'دفع الطلب كله', shipping: 'دفع مصاريف الشحن فقط', deposit: 'دفع عربون' };
 

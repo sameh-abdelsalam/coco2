@@ -10,17 +10,16 @@ import type { StoreSettings } from '@/lib/settings-store';
  * «من يدفع المصاريف» rules, which are numbers on each company's page.
  */
 export function PolicyTextCard() {
-  const { saved, draft, setDraft, partOf } = useSettingsDraft();
+  const { draft, setDraft, partOf } = useSettingsDraft();
   const s = draft.store;
   const set = (p: Partial<StoreSettings['store']>) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }));
   return (
-    <SettingsSteps first="policy">
+    <SettingsSteps>
       <SettingsStep
         id="policy"
         icon={ScrollText}
         title="نص سياسة الشحن والاستبدال"
         description="ماذا يقرأ العميل عن الشحن والاستبدال في صفحة المنتج؟"
-        value={saved.store.shippingPolicy.trim() || saved.store.returnPolicy.trim() ? 'مكتوب' : 'غير مكتوب'}
         example="«يصل الطلب خلال 2 إلى 4 أيام عمل» و«يمكن الاستبدال خلال 14 يومًا من الاستلام»."
         affects="صفحة كل منتج، إلا المنتج الذي كُتبت له سياسة خاصة. النص للقراءة فقط: من يدفع المصاريف يُحدد في إعدادات شركة الشحن."
         section={partOf('store')('policies', ['shippingPolicy', 'returnPolicy'])}

@@ -12,16 +12,16 @@ import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 afterEach(cleanup);
 beforeEach(() => (session.role = 'owner'));
 
-const page = (at = '/x', dirty = false) => {
-  const section = { dirty, saving: false, onSave: vi.fn(), onCancel: vi.fn() };
+const page = (need?: { text: string; to: string; label: string }, at = '/x') => {
+  const section = { dirty: true, saving: false, onSave: vi.fn(), onCancel: vi.fn() };
   const step = (id: string) => (
-    <SettingsStep id={id} icon={Star} title={`خطوة ${id}`} description="سؤال" value={`قيمة ${id}`} example="مثال" affects="شيء" section={section}>
-      <p>محتوى {id}</p>
+    <SettingsStep id={id} icon={Star} title={`خطوة ${id}`} description="سؤال" example="مثال" affects="شيء" section={section}>
+      <input aria-label={`خانة ${id}`} />
     </SettingsStep>
   );
   render(
     <MemoryRouter initialEntries={[at]}>
-      <SettingsSteps first="a">
+      <SettingsSteps need={need}>
         {step('a')}
         {step('b')}
       </SettingsSteps>
@@ -29,46 +29,36 @@ const page = (at = '/x', dirty = false) => {
   );
   return section;
 };
-const isOpen = (id: string) => screen.getByRole('button', { name: `خطوة ${id}` }).getAttribute('aria-expanded') === 'true';
 
-it('opens the first step, then one step at a time', () => {
-  page();
-  expect([isOpen('a'), isOpen('b')]).toEqual([true, false]);
-  fireEvent.click(screen.getByRole('button', { name: 'خطوة b' }));
-  expect([isOpen('a'), isOpen('b')]).toEqual([false, true]);
+it('shows every card open, each with its own save', () => {
+  const section = page();
+  expect(screen.getByLabelText('خانة a')).toBeTruthy();
+  const saves = screen.getAllByRole('button', { name: 'حفظ' });
+  expect(saves).toHaveLength(2);
+  fireEvent.click(saves[1]);
+  expect(section.onSave).toHaveBeenCalledOnce();
+  // The red words beside the save (owner, 2027-01-02).
+  expect(screen.getAllByText('تعديلات لم تُحفظ بعد')[0].className).toContain('text-rose-700');
 });
 
-it('brings the step just opened to its start on screen, and nothing on the first draw', () => {
-  vi.useFakeTimers();
+it('locks every card behind one notice when what they need is missing', () => {
+  page({ text: 'يجب ربط رقم واتساب أولًا للتمكن من كذا.', to: '/settings/whatsapp', label: 'ربط رقم واتساب' });
+  expect(screen.getAllByText(/يجب ربط رقم واتساب/)).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'حفظ' })).toBeNull();
+  expect(screen.getByLabelText('خانة a').closest('[inert]')).toBeTruthy();
+});
+
+it('brings the card a link asks for on screen', () => {
   const moved: string[] = [];
   Element.prototype.scrollIntoView = function () {
     moved.push(this.querySelector('h2')?.textContent ?? '');
   };
-  page();
-  vi.advanceTimersByTime(1000);
-  expect(moved).toEqual([]);
-  fireEvent.click(screen.getByRole('button', { name: 'خطوة b' }));
-  vi.advanceTimersByTime(1000);
+  page(undefined, '/x?step=b');
   expect(moved).toEqual(['خطوة b']);
-  vi.useRealTimers();
-});
-
-it('opens the step a link asks for, and says the saved value on the heads', () => {
-  page('/x?step=b');
-  expect([isOpen('a'), isOpen('b')]).toEqual([false, true]);
-  expect(screen.getByText('قيمة a')).toBeTruthy();
-});
-
-it('saves with the button of the open step, and an unsaved edit shows on a closed head only', () => {
-  const section = page('/x', true);
-  expect(screen.getByText('قيمة a')).toBeTruthy();
-  expect(screen.queryByText('قيمة b')).toBeNull();
-  fireEvent.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
-  expect(section.onSave).toHaveBeenCalledOnce();
 });
 
 it('shows a team member no settings', () => {
   session.role = 'member';
   page();
-  expect(screen.queryByText('محتوى a')).toBeNull();
+  expect(screen.queryByLabelText('خانة a')).toBeNull();
 });

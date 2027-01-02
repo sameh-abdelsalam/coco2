@@ -1,27 +1,7 @@
 import { canEdit } from '@/lib/permissions';
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  ShoppingBag,
-  ShieldAlert,
-  ShoppingCart,
-  Package,
-  Users,
-  TicketPercent,
-  CreditCard,
-  Truck,
-  Undo2,
-  PackageX,
-  HandCoins,
-  Settings,
-  UsersRound,
-  Megaphone,
-  MessagesSquare,
-  MessageSquareCheck,
-  Palette,
-  PlugZap,
-} from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, ShoppingCart, Package, Users, TicketPercent, Undo2, HandCoins, Settings, Megaphone, MessagesSquare, Palette } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
 import { NavMain, type NavSection } from '@/components/nav-main';
@@ -32,6 +12,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail, use
 /** Ends the session; the dashboard opens fresh on the sign-in screen, which confirms it. */
 const logout = () => void logOut();
 
+/** The side menu (owner, 2027-01-02): what is used every day; everything that is set once is in the settings. */
 const navSections: NavSection[] = [
   {
     label: 'الرئيسية',
@@ -40,48 +21,28 @@ const navSections: NavSection[] = [
   {
     label: 'المبيعات',
     items: [
-      { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag },
+      { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag, also: ['suspect-orders'] },
       { id: 'abandoned-carts', title: 'السلات المتروكة', url: '/abandoned-carts', icon: ShoppingCart },
-      { id: 'suspect-orders', title: 'الطلبات المشكوك فيها', url: '/suspect-orders', icon: ShieldAlert },
-      { id: 'confirmation', title: 'تأكيد الطلبات', url: '/confirmation', icon: MessageSquareCheck },
       { id: 'messages', title: 'رسائل العملاء', url: '/messages', icon: MessagesSquare },
-      { id: 'returns', title: 'إدارة المرتجعات', url: '/returns', icon: Undo2 },
-      { id: 'damaged', title: 'إدارة التوالف', url: '/damaged', icon: PackageX },
+      { id: 'returns', title: 'المرتجعات والتوالف', url: '/returns', icon: Undo2, also: ['damaged'] },
     ],
   },
   {
-    label: 'الكتالوج',
-    items: [{ id: 'products', title: 'المنتجات والفئات', url: '/products', icon: Package, also: ['categories'] }],
-  },
-  {
-    label: 'العملاء والتسويق',
+    label: 'المتجر',
     items: [
+      { id: 'products', title: 'المنتجات والفئات', url: '/products', icon: Package, also: ['categories'] },
       { id: 'customers', title: 'إدارة العملاء', url: '/customers', icon: Users },
       { id: 'discounts', title: 'أكواد الخصم', url: '/discounts', icon: TicketPercent },
+      { id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette, also: ['landing'] },
+      { id: 'ads', title: 'الإعلانات والتتبع', url: '/ads/performance', icon: Megaphone },
     ],
   },
   {
-    label: 'واجهة المتجر',
-    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette, also: ['landing'] }],
-  },
-  {
-    label: 'الإعلانات',
-    items: [{ id: 'ads', title: 'الإعلانات والتتبع', url: '/ads/performance', icon: Megaphone }],
-  },
-  {
-    label: 'الدفع والشحن',
+    label: 'الإدارة',
     items: [
-      { id: 'payments', title: 'إدارة الدفع', url: '/payments', icon: CreditCard },
-      { id: 'shipping', title: 'إدارة الشحن', url: '/shipping', icon: Truck },
       { id: 'collections', title: 'إدارة التحصيلات', url: '/collections', icon: HandCoins },
-    ],
-  },
-  {
-    label: 'الإعدادات',
-    items: [
-      { id: 'channels', title: 'ربط القنوات', url: '/channels', icon: PlugZap },
-      { id: 'team', title: 'إدارة الفريق', url: '/team', icon: UsersRound },
-      { id: 'settings', title: 'الإعدادات', url: '/settings', icon: Settings },
+      // Adding a company or a member opens from the settings, so it keeps the settings lit.
+      { id: 'settings', title: 'الإعدادات', url: '/settings', icon: Settings, also: ['shipping', 'team'] },
     ],
   },
 ];
@@ -93,7 +54,7 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 /**
  * Pages a team member sees: only those they have a permission for (owner, 2026-11-26). The team
- * page is the owner's. The API refuses the rest anyway; hiding them keeps the menu clear.
+ * pages are the owner's. The API refuses the rest anyway; hiding them keeps the menu clear.
  */
 const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   orders: ['orders.view'],
@@ -106,21 +67,15 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   categories: ['catalog.view', 'catalog.manage'],
   customers: ['customers.view', 'customers.manage'],
   discounts: ['discounts.manage'],
-  payments: ['settings.manage'],
   shipping: ['settings.manage'],
   collections: ['money.collections'],
   team: 'owner',
-  // Connecting WhatsApp, pages and ad platforms is the owner's (the API refuses others).
-  channels: 'owner',
-  // Only the owner can save settings (the API refuses others), so team members do not see the page.
-  settings: 'owner',
-  setup: 'owner',
+  // The settings open for every member: each of its pages asks for its own permission (SettingsPage).
   // Ads save the store's tracking settings, which only the owner may save.
   ads: 'owner',
   // The store design saves the theme, which only the owner may save.
   design: 'owner',
   landing: 'owner',
-  confirmation: 'owner',
 };
 
 /** Whether the signed-in member may open a page; the sidebar and the page itself both use it. */

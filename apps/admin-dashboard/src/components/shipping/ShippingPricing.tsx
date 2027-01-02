@@ -7,7 +7,6 @@ import { Switch } from '@/components/ui/switch';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 import { PRICE_FIELDS, ShippingRatesTable } from './ShippingRatesTable';
-import type { Section } from '@/lib/section-save';
 
 export type Rates = Record<string, GovernorateRate>;
 
@@ -48,11 +47,7 @@ export const ShippingPricingSection: React.FC<{
   /** Governorates another enabled method serves, and save errors keyed `rate:<governorate>`. */
   takenBy?: Record<string, string>;
   errors?: Record<string, string>;
-  /** The save row of this container; it saves the prices only. */
-  section: Section;
-  /** What the server holds, for the closed head. */
-  was: Rates;
-}> = ({ rates, was, onChange, copySources, takenBy, errors, section }) => {
+}> = ({ rates, onChange, copySources, takenBy, errors }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -90,7 +85,6 @@ export const ShippingPricingSection: React.FC<{
     setTimeout(() => setAppliedNote(''), 2500);
   };
 
-  const served = Object.values(was).filter((r) => r.ships && r.price != null).length;
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
@@ -99,10 +93,8 @@ export const ShippingPricingSection: React.FC<{
       icon={MapPin}
       title="أسعار الشحن حسب المحافظة"
       description="كم يدفع العميل للشحن إلى كل محافظة؟ وكم يكلّف المتجر؟"
-      value={served ? `تشحن إلى ${served} محافظة` : 'لا توجد أسعار بعد'}
       example="إذا كان سعر القاهرة 60 ج.م وتكلفتها 45 ج.م: يدفع العميل 60 ج.م، وتأخذ شركة الشحن 45 ج.م. ويمكن كتابة سعر مختلف لمنطقة معينة."
       affects="الشحن الظاهر للعميل في المتجر. المحافظة بدون سعر لا يستطيع العميل الطلب إليها."
-      section={section}
     >
       {copySources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -184,7 +176,7 @@ export const ShippingPricingSection: React.FC<{
 
       {/* Governorates: a table with a prices accordion and an areas accordion per row */}
       <div className="space-y-2">
-        <div className="relative max-w-md">
+        <div className="relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--c-muted)]" />
           <input
             value={query}

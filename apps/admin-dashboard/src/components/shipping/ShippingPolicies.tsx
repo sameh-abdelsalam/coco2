@@ -6,7 +6,6 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
 import { decimalDigits } from '@/components/common/form';
 import { SettingsStep } from '@/components/common/SettingsSteps';
-import type { Section } from '@/lib/section-save';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 import { formatMoney } from '@/lib/money';
 
@@ -114,7 +113,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
           ))}
         </div>
         <Collapse open={!!(value.rule === 'customer_fixed')} innerClassName="pt-2">
-          <MoneyInput className="max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
+          <MoneyInput value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
         </Collapse>
       </Collapse>
     </div>
@@ -125,9 +124,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 export const ShippingPoliciesSection: React.FC<{
   value: Policies;
   onChange: (v: Policies) => void;
-  /** What the server holds, for the closed head. */ was: Policies;
-  section: Section;
-}> = ({ value, onChange, was, section }) => {
+}> = ({ value, onChange }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
     <SettingsStep
@@ -135,10 +132,8 @@ export const ShippingPoliciesSection: React.FC<{
       icon={Scale}
       title="الشحن المجاني ومن يدفع المصاريف"
       description="من يتحمل الشحن عند رفض الاستلام أو المرتجع أو الاستبدال؟"
-      value={was.freeShippingFrom ? `شحن مجاني من ${formatMoney(was.freeShippingFrom)}` : was.freeShippingFrom === 0 ? 'الشحن مجاني دائمًا' : 'بدون شحن مجاني'}
       example="إذا كان الشحن المجاني يبدأ من 1000 ج.م: سلة بقيمة 1200 ج.م شحنها مجاني، وسلة بقيمة 800 ج.م يدفع العميل سعر شحنها."
       affects="إجمالي الطلب في المتجر، وحساب المرتجع والاستبدال ورفض الاستلام للطلبات المشحونة مع هذه الشركة."
-      section={section}
     >
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
@@ -150,12 +145,7 @@ export const ShippingPoliciesSection: React.FC<{
             description="الشحن مجاني للعميل إذا بلغت قيمة المنتجات المبلغ الذي تكتبه، في المتجر الإلكتروني."
           />
           <Collapse open={value.freeShippingFrom !== undefined} innerClassName="pt-2.5">
-            <MoneyInput
-              className="max-w-[12rem]"
-              value={value.freeShippingFrom || undefined}
-              onChange={(v) => set({ freeShippingFrom: v ?? 0 })}
-              label="الشحن مجاني إذا بلغ الطلب"
-            />
+            <MoneyInput value={value.freeShippingFrom || undefined} onChange={(v) => set({ freeShippingFrom: v ?? 0 })} label="الشحن مجاني إذا بلغ الطلب" />
           </Collapse>
         </div>
       </div>

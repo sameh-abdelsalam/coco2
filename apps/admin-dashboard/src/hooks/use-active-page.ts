@@ -6,14 +6,14 @@ import { PAGE_METADATA } from '@/lib/page-metadata';
 const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team|landing)\/(?!new\/edit\/?$)([^/]+)\/edit\/?$/;
 /** A record's own page: /orders/<id>, /products/<id>, /customers/<id> (not "new"). */
 const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
-/** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */
-const APP_ROUTE = /^\/(payments|shipping)\/(?!new\/?$)([^/]+)\/?$/;
-/** Pages with tabs in the address: /settings/<tab>, /setup/<step>, /design/<tab>, /abandoned-carts/<tab>, /suspect-orders/<tab>. */
-const TAB_ROUTE = /^\/(settings|setup|design|abandoned-carts|suspect-orders)(?:\/([^/]+))?\/?$/;
+/** A shipping company's page: /shipping/<app-id>. */
+const APP_ROUTE = /^\/(shipping)\/(?!new\/?$)([^/]+)\/?$/;
+/** Pages with tabs in the address: /settings/<tab>, /design/<tab>, /abandoned-carts/<tab>, /suspect-orders/<tab>. */
+const TAB_ROUTE = /^\/(settings|design|abandoned-carts|suspect-orders)(?:\/([^/]+))?\/?$/;
 
 /**
  * Reads the current URL into a page id (a PAGE_METADATA key such as "orders", "orders/new",
- * "orders/edit", "payments/app" or "settings") plus the ids the page needs.
+ * "orders/edit", "shipping/app" or "settings") plus the ids the page needs.
  * Unknown paths fall back to "home".
  */
 const decode = (v: string | undefined) => {
@@ -53,7 +53,7 @@ export function useActivePage() {
     editId: decode(editMatch?.[2]),
     /** Record id on a details page (order, product, customer). */
     detailsId: decode(detailsMatch?.[2]),
-    /** App id on a payment or shipping app settings page. */
+    /** App id on a shipping company's page. */
     appId: decode(appMatch?.[2]),
     /** Side tab on a tabbed page (settings, design, abandoned carts). */
     tab: decode(tabMatch?.[2]),

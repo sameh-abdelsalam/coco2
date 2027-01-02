@@ -171,7 +171,7 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
   if (rows.length === 0) return <p className="text-[11px] text-[var(--c-muted)]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
     <div className="space-y-1.5">
-      <span className="block text-[11px] text-[var(--c-text-2)]">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+      <span className="block text-[11px] text-[var(--c-text-2)]">الرسوم المتوقعة حسب إعدادات الشركة في صفحتها</span>
       <DetailsTable
         headers={['الرسم', 'سببه', 'المبلغ']}
         rows={rows.map((r) => [
@@ -180,7 +180,7 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
           <span className="font-bold whitespace-nowrap">{formatMoney(r.value)}</span>,
         ])}
       />
-      {!deducts && <p className="text-[10px] text-[var(--c-muted)]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في إدارة الشحن).</p>}
+      {!deducts && <p className="text-[10px] text-[var(--c-muted)]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في صفحتها).</p>}
     </div>
   );
 }

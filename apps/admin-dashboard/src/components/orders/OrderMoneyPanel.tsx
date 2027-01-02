@@ -86,7 +86,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
             return (
               <StatusNote
                 tone="danger"
-                text={`فشل التحويل: انتهت مهلة التحويل في ${formatCairoTime(t.deadline)} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة تُحدَّد من إعدادات طريقة الدفع في إدارة الدفع.`}
+                text={`فشل التحويل: انتهت مهلة التحويل في ${formatCairoTime(t.deadline)} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة من «مواعيد التحويل» في الإعدادات.`}
               />
             );
           if (t.state === 'checking')

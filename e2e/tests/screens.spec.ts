@@ -7,7 +7,11 @@ import { ar, openCart, order, readyStore, STORE } from './lib';
 // Every page on a phone, a tablet and a computer: nothing wider than the screen, and no serious
 // accessibility fault (axe: names of buttons and fields, roles, keyboard reach, contrast).
 const META = readFileSync(fileURLToPath(new URL('../../apps/admin-dashboard/src/lib/page-metadata.ts', import.meta.url)), 'utf8');
-const PAGES = [...META.matchAll(/^ {2}'?([a-z0-9/-]+)'?: \{/gm)].map((m) => m[1]).filter((id) => !/\/(edit|details|app)$/.test(id));
+const TABS = readFileSync(fileURLToPath(new URL('../../apps/admin-dashboard/src/components/settings/SettingsPage.tsx', import.meta.url)), 'utf8');
+const PAGES = [...META.matchAll(/^ {2}'?([a-z0-9/-]+)'?: \{/gm)]
+  .map((m) => m[1])
+  .filter((id) => !/\/(edit|details|app)$/.test(id))
+  .concat([...TABS.matchAll(/\{ id: '([a-z-]+)', group:/g)].map((m) => `settings/${m[1]}`));
 const SIZES = [
   { name: 'phone', width: 375, height: 812 },
   { name: 'tablet', width: 768, height: 1024 },
@@ -112,8 +116,6 @@ test('the dashboard works from a phone', async ({ page }) => {
   await page.locator('input[type="password"]').fill('Strong-pass-123');
   await page.getByRole('button', { name: ar('تسجيل الدخول') }).click();
 
-  await expect(page).toHaveURL(/\/setup\//, { timeout: 20_000 }); // a new store opens on its setup
-
   // The menu closes by itself once a page is chosen from it, the open page too.
   const menu = page.getByRole('dialog', { name: ar('القائمة الجانبية') });
   const choose = async (name: string) => {
@@ -172,7 +174,6 @@ test('the dashboard works from a phone', async ({ page }) => {
   };
   await hold(card);
   await expect(page.getByRole('toolbar', { name: ar('إجراءات الجدول') })).toBeVisible();
-  await expect(page.getByRole('button', { name: ar('إكمال تجهيز المتجر') })).toBeHidden(); // it gives its place
   await expect(page.getByRole('button', { name: ar('إغلاق الشريط') })).toBeInViewport();
   await page.getByRole('button', { name: ar('إغلاق الشريط') }).click();
   await card.getByRole('button', { name: ar('معاينة الطلب') }).click();

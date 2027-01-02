@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useRead } from '@/lib/last-seen';
-import { FileUp, Link2, Truck, Unlink } from 'lucide-react';
-import { ImportDialog } from '@/components/common/ImportDialog';
-import { statementImportSpec } from './statement-import';
+import { useCarriers, type Carrier } from './use-carriers';
+import { Link2, PlugZap, Unlink } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Field, inputCls, type FieldErrors } from '@/components/common/form';
 import { Chips } from '@/components/common/form';
@@ -11,21 +9,6 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusPill } from '@/components/common/StatusPill';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
-
-interface CarrierField {
-  key: string;
-  label: string;
-  secret: boolean;
-  help?: string;
-}
-interface Carrier {
-  id: string;
-  name: string;
-  capabilities: { cancel: boolean; cancelNote?: string; webhooks: boolean; labels: boolean; credentialField: CarrierField[] | null };
-  /** Whether the company has a separate test account (Aramex, Mylerz). */
-  testEnv: boolean;
-  connections: { environment: 'test' | 'prod'; status: 'ok' | 'reconnect_required' }[];
-}
 
 const ENVS = [
   { id: 'prod', label: 'التشغيل' },
@@ -44,19 +27,8 @@ export function CarrierConnectionsCard() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string; environment: string } | null>(null);
-  // The company whose statement is being imported; kept while the window closes so it never changes.
-  const [statementFor, setStatementFor] = useState<{ id: string; name: string; open: boolean } | null>(null);
 
-  // Carrier links change only from this dashboard, except a link the company itself ends: read again after a while.
-  // A member without access sees no card (an empty list); any other failure is said, never shown as "no companies".
-  const seen = useRead(
-    'carriers',
-    () =>
-      api<{ data: Carrier[] }>('GET', '/admin/carriers')
-        .then((r) => r.data ?? [])
-        .catch((e) => (e instanceof ApiError && e.status === 403 ? [] : Promise.reject(e))),
-    { areas: ['carriers'], maxAge: 5 * 60_000 },
-  );
+  const seen = useCarriers();
   const list = seen.data;
   const reload = seen.reload;
   useEffect(() => {
@@ -95,7 +67,7 @@ export function CarrierConnectionsCard() {
   };
 
   return (
-    <Card icon={Truck} title="شركات الشحن المربوطة بحسابك" description="اربط حسابك لدى شركة الشحن، فتُنشأ الشحنات وتُطبع البوالص وتتحدث الحالات تلقائيًا.">
+    <Card icon={PlugZap} title="ربط حسابات شركات الشحن" description="اربط حسابك لدى شركة الشحن، فتُنشأ الشحنات وتُطبع البوالص وتتحدث الحالات تلقائيًا.">
       <div className="space-y-2">
         {list.map((c) => {
           const conn = c.connections.find((x) => x.environment === 'prod') ?? c.connections[0];
@@ -104,17 +76,6 @@ export function CarrierConnectionsCard() {
               <div className="flex items-center gap-3">
                 <span className="flex-1 text-sm text-[var(--c-text)]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
-                {conn && (
-                  <button
-                    type="button"
-                    onClick={() => setStatementFor({ id: c.id, name: c.name, open: true })}
-                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[var(--c-surface)] border border-[var(--c-line-strong)] text-[var(--c-text)] cursor-pointer"
-                    title="كشف الشركة كما هو: Excel أو CSV أو رابط Google Sheets"
-                  >
-                    <FileUp className="w-3.5 h-3.5" />
-                    استيراد كشف التحصيل
-                  </button>
-                )}
                 {conn?.status === 'reconnect_required' && (
                   <button
                     type="button"
@@ -160,18 +121,20 @@ export function CarrierConnectionsCard() {
                 <div className="motion-enter space-y-3">
                   {c.testEnv && <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => (setValues({}), setErrors({}), setEnv(v as 'prod' | 'test'))} />}
                   {c.testEnv && env === 'test' && <p className="text-xs text-[var(--c-muted)]">حساب التجربة لفحص الربط فقط، ولا تُنشأ منه شحنات للطلبات.</p>}
-                  {(c.capabilities.credentialField ?? []).map((f) => (
-                    <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]} className="max-w-md">
-                      <input
-                        type={f.secret ? 'password' : 'text'}
-                        dir="ltr"
-                        autoComplete="off"
-                        value={values[f.key] ?? ''}
-                        onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                        className={inputCls}
-                      />
-                    </Field>
-                  ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(c.capabilities.credentialField ?? []).map((f) => (
+                      <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]}>
+                        <input
+                          type={f.secret ? 'password' : 'text'}
+                          dir="ltr"
+                          autoComplete="off"
+                          value={values[f.key] ?? ''}
+                          onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                          className={inputCls}
+                        />
+                      </Field>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     disabled={busy}
@@ -205,9 +168,6 @@ export function CarrierConnectionsCard() {
         }}
         onCancel={() => setRemoving(null)}
       />
-      {statementFor && (
-        <ImportDialog spec={statementImportSpec(statementFor.id, statementFor.name)} open={statementFor.open} onClose={() => setStatementFor({ ...statementFor, open: false })} />
-      )}
     </Card>
   );
 }

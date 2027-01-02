@@ -280,7 +280,7 @@ export interface TransferCheck {
   /** awaiting: not sent yet; checking: the customer wrote the transaction number; matched; failed. */
   state: 'awaiting' | 'checking' | 'matched' | 'failed';
   amount: number;
-  /** Payment app id (vodafone_cash, instapay). */
+  /** Payment app id (coco_pay). */
   channel: string;
   /** ISO time after which an unpaid transfer fails. */
   deadline: string;

@@ -6,10 +6,13 @@ import { ar, signUp } from './lib';
 // Every page the dashboard declares in PAGE_METADATA (read from the source, so a new page is
 // covered by itself), opened by a fresh store: no page may throw or log an error.
 const META = readFileSync(fileURLToPath(new URL('../../apps/admin-dashboard/src/lib/page-metadata.ts', import.meta.url)), 'utf8');
+// Each settings page too.
+const TABS = readFileSync(fileURLToPath(new URL('../../apps/admin-dashboard/src/components/settings/SettingsPage.tsx', import.meta.url)), 'utf8');
 const PAGES = [...META.matchAll(/^ {2}'?([a-z0-9/-]+)'?: \{/gm)]
   .map((m) => m[1])
   // Record pages need a record id (edit, details, one app): they are opened by the module tests.
-  .filter((id) => !/\/(edit|details|app)$/.test(id));
+  .filter((id) => !/\/(edit|details|app)$/.test(id))
+  .concat([...TABS.matchAll(/\{ id: '([a-z-]+)', group:/g)].map((m) => `settings/${m[1]}`));
 
 test('every dashboard page opens without an error', async ({ page }) => {
   test.setTimeout(PAGES.length * 10_000 + 60_000);
@@ -58,9 +61,9 @@ test('every dashboard page opens without an error', async ({ page }) => {
   expect(errors).toEqual([]);
   // The header names what is open inside the page, not only the page (owner, 2027-01-01).
   for (const [path, title] of [
-    ['/payments/coco_pay', 'إعدادات الدفع: كوكو باي'],
-    ['/returns?view=settings', 'إدارة المرتجعات: الإعدادات'],
-    ['/settings/profile', 'الإعدادات: البيانات الشخصية'],
+    ['/settings/coco-pay', 'الإعدادات: تطبيق كوكو باي والهواتف'],
+    ['/damaged', 'المرتجعات والتوالف'],
+    ['/settings/profile', 'الإعدادات: بيانات الحساب'],
   ]) {
     await page.goto(path);
     await expect(page.locator('header h1'), path).toHaveText(title);

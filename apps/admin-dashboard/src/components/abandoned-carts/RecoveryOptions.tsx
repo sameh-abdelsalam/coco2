@@ -11,7 +11,7 @@ export const RecoveryOptions: React.FC<{
   errors: FieldErrors;
 }> = ({ draft, set, errors }) => (
   <>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="أقل قيمة للسلة" hint="اكتب 0 للإرسال لكل السلات." error={errors.minCartValue}>
         <UnitInput integer unit="ج.م" value={String(draft.minCartValue)} onChange={(v) => set({ minCartValue: Number(v) || 0 })} />
       </Field>
@@ -28,7 +28,7 @@ export const RecoveryOptions: React.FC<{
         className="p-3 rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)]"
       />
       <Collapse open={draft.skipLowRate} innerClassName="pt-3">
-        <Field label="أقل نسبة استلام" error={errors.minDeliveryRate} className="max-w-sm">
+        <Field label="أقل نسبة استلام" error={errors.minDeliveryRate}>
           <UnitInput integer unit="%" value={String(draft.minDeliveryRate)} onChange={(v) => set({ minDeliveryRate: Number(v) || 0 })} />
         </Field>
       </Collapse>

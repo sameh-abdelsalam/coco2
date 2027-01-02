@@ -45,7 +45,7 @@ const Records = ({ title, records }: { title: string; records: DnsRecord[] }) =>
 );
 
 /**
- * The store's own domain inside Settings > إعدادات المتجر (custom domains, 2026-11-28): the merchant
+ * The store's own domain inside Settings > الدومين الخاص (custom domains, 2026-11-28): the merchant
  * writes the domain, adds the DNS record shown, and the platform does the rest by itself (DNS
  * check, free certificate, renewal). Saved through its own route, not the page's save button.
  */
@@ -76,18 +76,18 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
 
   const bare = isBareDomain(value.trim());
   const save = async () => {
-    if (!value.trim()) return setError('اكتب النطاق.');
+    if (!value.trim()) return setError('اكتب الدومين.');
     setSaving(true);
     const res = await saveStoreDomain(value, bare && withWww);
     setSaving(false);
     if (res.error) {
       setError(res.error);
-      return void notify.error('تعذّر حفظ النطاق', { description: res.error });
+      return void notify.error('تعذّر حفظ الدومين', { description: res.error });
     }
     setError('');
     setDomain(res.data!);
     setValue(res.data!.domain);
-    notify.success('تم حفظ النطاق', { description: 'أضف سجل DNS الموضح، وسيُفعَّل النطاق تلقائيًا.' });
+    notify.success('تم حفظ الدومين', { description: 'أضف سجل DNS الموضح، وسيُفعَّل الدومين تلقائيًا.' });
   };
 
   // Saving the same domain again asks the server to check its records now.
@@ -106,8 +106,8 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
   return (
     <div className="space-y-3">
       <Field
-        label="النطاق"
-        hint="اكتب النطاق دون https، مثل shop.example.com أو example.com. بعد الحفظ يظهر سجل DNS الذي تضيفه عند مزوّد النطاق، ثم تُصدر شهادة الأمان تلقائيًا، وتنتقل روابط المتجر القديمة إلى النطاق بتحويل دائم (301)."
+        label="الدومين"
+        hint="اكتب الدومين دون https، مثل shop.example.com أو example.com. بعد الحفظ يظهر سجل DNS الذي تضيفه عند مزوّد الدومين، ثم تُصدر شهادة الأمان تلقائيًا، وتنتقل روابط المتجر القديمة إلى الدومين بتحويل دائم (301)."
       >
         <div className="flex flex-col sm:flex-row gap-2">
           <input
@@ -116,8 +116,10 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             disabled={saving}
             dir="ltr"
             placeholder="shop.example.com"
-            className={cn(inputCls, 'text-right font-mono max-w-md')}
+            className={cn(inputCls, 'text-right font-mono')}
           />
+          {/* Small and beside the address (owner, 2027-01-02). */}
+          {bare && <Switch disabled={saving} checked={withWww} onChange={setWithWww} label="مع www" className="shrink-0" />}
           <button
             type="button"
             onClick={() => void save()}
@@ -125,12 +127,11 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             className="motion-micro motion-press px-5 py-2 rounded-control bg-[var(--c-brand)] text-[var(--c-on-brand)] text-sm hover:bg-[var(--c-brand-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
             {saving && <DotsSpinner />}
-            {domain ? 'حفظ النطاق' : 'ربط النطاق'}
+            {domain ? 'حفظ الدومين' : 'ربط الدومين'}
           </button>
         </div>
         <FieldError message={error} />
       </Field>
-      {bare && <Switch disabled={saving} checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
 
       {domain && status && StatusIcon && (
         <div className="motion-enter rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] p-3 space-y-3 text-xs">
@@ -148,7 +149,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           {domain.status === 'active' ? (
             <p className="text-[var(--c-text-2)]">
               متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط
-              المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
+              المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على الدومين الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
             </p>
           ) : (
             <>
@@ -157,19 +158,19 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 <>
                   <Records title="الخطوة 1: أضف سجل التحقق، وموقعك الحالي يظل يعمل كما هو" records={domain.verify} />
                   <p className="text-[var(--c-text-2)] leading-relaxed">
-                    الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل النطاق إلى متجرك. إذا كان موقعك يبيع الآن فلا تغيّر سجل النطاق قبلها.
+                    الخطوة 2: بعد أن تصبح الحالة «جاهز للنقل» يظهر هنا السجل الذي ينقل الدومين إلى متجرك. إذا كان موقعك يبيع الآن فلا تغيّر سجل الدومين قبلها.
                   </p>
-                  <Records title="النطاق جديد ولا يعمل عليه موقع؟ أضف هذا السجل مباشرة دون الخطوة 1" records={domain.dns} />
+                  <Records title="الدومين جديد ولا يعمل عليه موقع؟ أضف هذا السجل مباشرة دون الخطوة 1" records={domain.dns} />
                 </>
               ) : (
                 <Records
-                  title={domain.status === 'ready' ? 'الخطوة 2: غيّر سجل النطاق إلى هذا السجل لينتقل العملاء إلى متجرك' : 'أضف هذا السجل في لوحة النطاق لدى شركة النطاق'}
+                  title={domain.status === 'ready' ? 'الخطوة 2: غيّر سجل الدومين إلى هذا السجل لينتقل العملاء إلى متجرك' : 'أضف هذا السجل في لوحة الدومين لدى شركة الدومين'}
                   records={domain.dns}
                 />
               )}
               {domain.status === 'ready' && (
                 <p className="text-[var(--c-text-2)] leading-relaxed">
-                  أضف روابط موقعك السابق في «الروابط القديمة» قبل النقل، واترك موقعك السابق يعمل يومين بعده، فقد يصل إليه بعض العملاء حتى ينتشر التغيير.
+                  أضف روابط موقعك السابق في «النقل من متجر سابق» قبل النقل، واترك موقعك السابق يعمل يومين بعده، فقد يصل إليه بعض العملاء حتى ينتشر التغيير.
                 </p>
               )}
               <button
@@ -182,8 +183,8 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 افحص الآن
               </button>
               <p className="text-[11px] text-[var(--c-muted)]">
-                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق،
-                ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
+                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل الدومين،
+                ثم تنتقل روابطه القديمة إلى الدومين بتحويل دائم يحفظ ترتيب المتجر في جوجل.
               </p>
             </>
           )}
@@ -193,7 +194,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-300 bg-[var(--c-surface)] text-rose-700 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            فصل النطاق
+            فصل الدومين
           </button>
         </div>
       )}
@@ -201,17 +202,17 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
       <ConfirmDialog
         open={confirmRemove}
         destructive
-        title="فصل النطاق عن المتجر"
+        title="فصل الدومين عن المتجر"
         description={<>لن يفتح المتجر على {domain?.domain} بعد الآن، ويعود رابط المتجر الأساسي ليفتح المتجر مباشرة دون تحويل.</>}
-        confirmLabel="فصل النطاق"
+        confirmLabel="فصل الدومين"
         onConfirm={async () => {
           // Closed first, so a second click while the server answers cannot send it twice.
           setConfirmRemove(false);
           const failed = await removeStoreDomain();
-          if (failed) return void notify.error('تعذّر فصل النطاق', { description: failed });
+          if (failed) return void notify.error('تعذّر فصل الدومين', { description: failed });
           setDomain(null);
           setValue('');
-          notify.success('تم فصل النطاق عن المتجر');
+          notify.success('تم فصل الدومين عن المتجر');
         }}
         onCancel={() => setConfirmRemove(false)}
       />
