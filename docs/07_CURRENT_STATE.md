@@ -43,13 +43,13 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 
 ## 3. Known gaps
 
-- The profit and insights reports of a store with about 70,000 orders a month take 1 to 1.4 s, and a flood of them
-  waits its turn (`17_PRODUCTION_REVIEW.md`); the answer is a daily totals table, the owner's decision first.
+- The profit and insights reports of a store with about 70,000 orders a month take 0.6 to 0.9 s, and a flood of them
+  waits its turn (`17_PRODUCTION_REVIEW.md`).
 - One server: a dead machine means a restore (`12_TROUBLESHOOTING.md` section 5).
 - An order line whose product is not in the catalog (typed or imported) holds no stock, without a warning.
 - Importing products was tried on staging with filled Excel files (2026-12-26: right, wrong and foreign files) and the
   link way read 26 real stores; never with a merchant's own filled file.
-- Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
+- Never tried with the real other side: comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
 - The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0). Tried for real on store fareda (2027-01-01): a 5-pound Vodafone Cash transfer confirmed its order by itself, and the WhatsApp confirmation, pay link and received messages arrived from the store's number. InstaPay not tried yet.
