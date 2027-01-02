@@ -215,16 +215,16 @@ const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) 
             })}
           </div>
 
-          <StoreSearch className="hidden lg:block w-56" />
+          <StoreSearch className="hidden lg:block w-56 min-w-0" />
 
           {/* Right CTA Button: Cart & Fast Payment Page */}
-          <div className="hidden md:flex items-center">
+          <div className="hidden md:flex items-center shrink-0">
             <button
               id="btn-connect-wallet"
               onClick={onOpenCart}
-              className="px-5 sm:px-6 py-2 rounded-xl border border-[#d8f946]/50 bg-[#d8f946]/10 hover:bg-[#d8f946] text-[#d8f946] hover:text-black text-xs md:text-[13px] font-bold tracking-wide active:scale-95 transition-all cursor-pointer shadow-lg flex items-center gap-2"
+              className="whitespace-nowrap px-5 sm:px-6 py-2 rounded-xl border border-[#d8f946]/50 bg-[#d8f946]/10 hover:bg-[#d8f946] text-[#d8f946] hover:text-black text-xs md:text-[13px] font-bold tracking-wide active:scale-95 transition-all cursor-pointer shadow-lg flex items-center gap-2"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-4 h-4 shrink-0" />
               <span>السلة والطلب السريع</span>
             </button>
           </div>
