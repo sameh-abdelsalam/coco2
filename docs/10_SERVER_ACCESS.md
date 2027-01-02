@@ -215,6 +215,7 @@ Settings that `server-setup.sh` alone would not explain, and how to undo each. T
 | `snapd`, `multipathd`, `open-iscsi`, `fwupd`, `motd-news.timer` off | nothing uses them | `systemctl enable --now <name>` |
 | Script lock on the dashboard and the panel | only our own scripts run there | remove `script-src` from the two policies |
 | Monitor also mails on a repeating error in the log | errors were only in the log | git history of `deploy/ops` |
+| PostgreSQL's own `ALTER SYSTEM` values cleared (2027-01-02) | values of November hid `conf.d/10-coco.conf`, which is the one place for them | copy in `/root/postgresql.auto.conf.20270102` |
 | Staging site | see "Staging copy" | remove the `coco-staging` site |
 
 Known and left: rclone 1.60's first upload try gets 501 (the second passes); the deploy key's user may run everything
