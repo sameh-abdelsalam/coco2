@@ -7,7 +7,6 @@ export interface WebsiteStoreSettings {
   brandName: string;
   brandTagline: string;
   logo: string;
-  announcement: string;
   brandPhone: string;
   whatsapp: string;
   email: string;
@@ -23,7 +22,6 @@ export function getLiveStoreSettings(): WebsiteStoreSettings {
     brandName: s?.name || '',
     brandTagline: s?.bio || '',
     logo: s?.logo || '',
-    announcement: s?.announcement || '',
     brandPhone: s?.phone || '',
     whatsapp: s?.whatsapp || '',
     email: s?.email || '',

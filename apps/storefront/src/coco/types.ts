@@ -8,7 +8,6 @@ export interface ApiStoreInfo {
   slug: string;
   active: boolean;
   bio?: string;
-  announcement?: string;
   logo?: string;
   phone?: string;
   whatsapp?: string;

@@ -32,7 +32,6 @@ type StoreInfo struct {
 	Slug           string            `json:"slug"`
 	Active         bool              `json:"active"`
 	Bio            string            `json:"bio,omitempty"`
-	Announcement   string            `json:"announcement,omitempty"`
 	Logo           string            `json:"logo,omitempty"`
 	Phone          string            `json:"phone,omitempty"`
 	WhatsApp       string            `json:"whatsapp,omitempty"`
@@ -82,19 +81,17 @@ type AreaQuote struct {
 }
 
 type rawStore struct {
-	Active              *bool             `json:"active"`
-	Name                string            `json:"name"`
-	Bio                 string            `json:"bio"`
-	AnnouncementEnabled bool              `json:"announcementEnabled"`
-	Announcement        string            `json:"announcement"`
-	ShippingPolicy      string            `json:"shippingPolicy"`
-	ReturnPolicy        string            `json:"returnPolicy"`
-	Logo                string            `json:"logo"`
-	Phone               string            `json:"phone"`
-	WhatsApp            string            `json:"whatsapp"`
-	Email               string            `json:"email"`
-	Address             string            `json:"address"`
-	Social              map[string]string `json:"social"`
+	Active         *bool             `json:"active"`
+	Name           string            `json:"name"`
+	Bio            string            `json:"bio"`
+	ShippingPolicy string            `json:"shippingPolicy"`
+	ReturnPolicy   string            `json:"returnPolicy"`
+	Logo           string            `json:"logo"`
+	Phone          string            `json:"phone"`
+	WhatsApp       string            `json:"whatsapp"`
+	Email          string            `json:"email"`
+	Address        string            `json:"address"`
+	Social         map[string]string `json:"social"`
 }
 
 // offered says whether the store may show a payment app to customers: installed and enabled, and,
@@ -228,9 +225,6 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 	}
 	info := StoreInfo{Name: name, Slug: slug, Active: st.Active == nil || *st.Active, Bio: st.Bio, Logo: st.Logo, Phone: st.Phone,
 		WhatsApp: st.WhatsApp, Email: st.Email, Address: st.Address, ShippingPolicy: st.ShippingPolicy, ReturnPolicy: st.ReturnPolicy}
-	if st.AnnouncementEnabled {
-		info.Announcement = st.Announcement
-	}
 	if len(st.Social) > 0 {
 		info.Social = map[string]string{}
 		for k, v := range st.Social {

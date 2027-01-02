@@ -51,9 +51,6 @@ export interface StoreSettings {
     link: string;
     /** Short "about the store" text. */
     bio: string;
-    announcementEnabled: boolean;
-    /** Text of the announcement bar at the top of the store. */
-    announcement: string;
     /** Store-wide policies shown on every product page unless the product has its own. */
     shippingPolicy: string;
     returnPolicy: string;
@@ -175,8 +172,6 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     name: '',
     link: '',
     bio: '',
-    announcementEnabled: false,
-    announcement: '',
     shippingPolicy: '',
     returnPolicy: '',
     phone: '',

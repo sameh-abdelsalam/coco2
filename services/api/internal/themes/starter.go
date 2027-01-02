@@ -13,8 +13,7 @@ var Starter = Design{
 {{ content_for_footer }}
 </div>`,
 
-		"header": `{% if store.announcement != "" %}<div class="announce">{{ store.announcement }}</div>{% endif %}
-<header class="header">
+		"header": `<header class="header">
   <div class="container header__row">
     <a class="brand" href="{{ links.home }}">{% if store.logo != "" %}<img class="brand__logo" src="{{ store.logo }}" alt="{{ store.name }}">{% else %}<span class="brand__name">{{ store.name }}</span>{% endif %}</a>
     <div class="header__search" data-coco-search data-placeholder="ابحث عن منتج"></div>
@@ -189,7 +188,6 @@ a{color:inherit;text-decoration:none}
 .container{width:min(1200px,100% - 2*var(--space)*2);margin-inline:auto}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .muted{color:var(--muted)}
-.announce{background:var(--text);color:var(--bg);text-align:center;padding:calc(var(--space)*1) var(--space);font-size:14px}
 .header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
 .header__row{display:flex;align-items:center;gap:calc(var(--space)*2);padding-block:calc(var(--space)*1.5)}
 .brand__logo{height:40px;width:auto}

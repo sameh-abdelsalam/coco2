@@ -9,7 +9,6 @@ export function storeLines(): string[] {
   const cfg = storeConfig();
   const lines: string[] = [];
   if (cfg?.store.name) lines.push(cfg.store.name);
-  if (cfg?.store.announcement) lines.push(cfg.store.announcement);
   for (const c of apiCategories().slice(0, 6)) lines.push(`تسوّق ${c.name}`);
   const pays = (cfg?.payments ?? []).map((p) => p.name);
   if (pays.length) lines.push(`طرق الدفع: ${pays.join('، ')}`);
