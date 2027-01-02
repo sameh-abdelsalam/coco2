@@ -114,7 +114,8 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, ids []string) error {
 	if len(valid) == 0 {
 		return nil
 	}
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	// Again: a checkout of the same cart locks the two rows the other way round.
+	return db.WithTenantTxAgain(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `WITH gone AS (DELETE FROM abandoned_carts WHERE tenant_id = $1 AND id = ANY($2) RETURNING cart_id)
 			UPDATE storefront_carts SET dropped_at = NOW() WHERE tenant_id = $1 AND id IN (SELECT cart_id FROM gone)`, tid, valid)
 		return err
