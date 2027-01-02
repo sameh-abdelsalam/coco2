@@ -35,6 +35,8 @@ export interface PermissionCatalog {
   data: Permission[];
   roles: TeamRole[];
   defaults: string[];
+  /** The permissions that act on an order, so they come with orders.view. */
+  needOrdersView: string[];
 }
 
 export interface MemberPerformance {

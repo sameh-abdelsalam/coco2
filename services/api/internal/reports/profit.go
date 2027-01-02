@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/ads"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/money"
 )
@@ -26,7 +27,7 @@ import (
 //   - Damaged: pieces written off from the warehouse only. Damaged returns stay in Goods (not
 //     subtracted as "came back"), and pieces lost or damaged in shipping are Goods of a "lost"
 //     order, so counting their damaged records too would take them twice.
-//   - Ads: the month's ad spend, the share of the period's days in each month.
+//   - Ads: the period's ad spend, as Meta says it or typed by the merchant (ads.SpendBetween).
 type Profit struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -52,6 +53,7 @@ type Profit struct {
 	DamagedPending       money.Piasters `json:"damagedPending"`       // damaged pieces still waiting for a decision
 	RefundsPending       money.Piasters `json:"refundsPending"`       // owed to customers for returns, not paid back yet, so still in Received
 	AdsPartial           bool           `json:"adsPartial"`           // the period covers part of a month
+	AdsNeedRate          bool           `json:"adsNeedRate"`          // Meta's spend is in another currency with no rate set, so not in Ads
 
 	Products  []ProductProfit  `json:"products"`
 	Days      []DayProfit      `json:"days"`
@@ -118,10 +120,16 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 			tid, from, to).Scan(&out.Damaged, &out.DamagedPending); err != nil {
 			return err
 		}
-		if err := s.ads(ctx, tx, tid, start, end, &out); err != nil {
+		spends, partial, err := ads.SpendBetween(ctx, tx, tid, start, end, time.Now())
+		if err != nil {
 			return err
 		}
-		return s.breakdown(ctx, tx, tid, start, end, &out)
+		out.AdsPartial = partial
+		for _, x := range spends {
+			out.Ads += x.Amount
+			out.AdsNeedRate = out.AdsNeedRate || x.NeedsRate
+		}
+		return s.breakdown(ctx, tx, tid, start, end, spends, &out)
 	})
 	if err != nil {
 		return out, err
@@ -177,55 +185,6 @@ func (s *Store) goods(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end 
 		out.Products = append(out.Products, p)
 	}
 	return rows.Err()
-}
-
-// ads takes each month's ad spend in the share of its days that fall in the period.
-func (s *Store) ads(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	first, last := start.In(s.loc), end.Add(-time.Second).In(s.loc)
-	rows, err := tx.Query(ctx, `SELECT month, SUM(amount)::bigint FROM ad_spend WHERE tenant_id = $1 AND month >= $2 AND month <= $3 GROUP BY month`,
-		tid, first.Format("2006-01"), last.Format("2006-01"))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var month string
-		var amount money.Piasters
-		if err := rows.Scan(&month, &amount); err != nil {
-			return err
-		}
-		share, partial := monthShare(month, start, end, s.loc)
-		out.Ads += money.Piasters(int64(amount) * int64(share.days) / int64(share.of))
-		out.AdsPartial = out.AdsPartial || partial
-	}
-	return rows.Err()
-}
-
-type daysShare struct{ days, of int }
-
-// monthShare is how many of a month's days ("2006-01") fall in [start, end).
-func monthShare(month string, start, end time.Time, loc *time.Location) (daysShare, bool) {
-	m, err := time.ParseInLocation("2006-01", month, loc)
-	if err != nil {
-		return daysShare{0, 1}, false
-	}
-	next := m.AddDate(0, 1, 0)
-	of := int(next.Sub(m).Hours()/24 + 0.5)
-	from, to := m, next
-	if start.After(from) {
-		from = start
-	}
-	if end.Before(to) {
-		to = end
-	}
-	if !to.After(from) {
-		return daysShare{0, of}, false
-	}
-	days := int(to.Sub(from).Hours()/24 + 0.5)
-	if days > of {
-		days = of
-	}
-	return daysShare{days, of}, days < of
 }
 
 // Never kept: the ad spend in it changes without growing the store's version (events.offStore).

@@ -191,6 +191,7 @@ export interface Profit {
   damagedPending: number;
   refundsPending: number;
   adsPartial: boolean;
+  adsNeedRate: boolean;
   products: ProductProfit[];
   days: DayProfit[];
   campaigns: CampaignProfit[];

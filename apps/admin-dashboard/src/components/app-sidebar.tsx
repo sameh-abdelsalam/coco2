@@ -71,8 +71,7 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   collections: ['money.collections'],
   team: 'owner',
   // The settings open for every member: each of its pages asks for its own permission (SettingsPage).
-  // Ads save the store's tracking settings, which only the owner may save.
-  ads: 'owner',
+  ads: ['ads.manage'],
   // The store design saves the theme, which only the owner may save.
   design: 'owner',
   landing: 'owner',

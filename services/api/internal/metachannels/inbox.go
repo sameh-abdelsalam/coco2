@@ -238,7 +238,7 @@ func answerQueued(w http.ResponseWriter, msg Message, err error) {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "المحادثة غير موجودة.", nil)
 	case errors.Is(err, errReconnect):
-		httpx.Error(w, http.StatusConflict, "needs_reconnect", "انتهى ربط هذه القناة. أعد ربطها من تبويب القنوات ثم أرسل الرد.", nil)
+		httpx.Error(w, http.StatusConflict, "needs_reconnect", "انتهى ربط هذه القناة. أعد ربطها من الإعدادات ثم أرسل الرد.", nil)
 	case errors.Is(err, errClosed):
 		httpx.Error(w, http.StatusConflict, "window_closed", "انتهت مدة الرد على آخر رسالة من العميل، ولا يمكن الرد حتى يرسل رسالة جديدة.", nil)
 	case err != nil:

@@ -115,5 +115,5 @@ func (h *Handler) del(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم فصل النطاق عن المتجر"})
+	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم فصل الدومين عن المتجر"})
 }

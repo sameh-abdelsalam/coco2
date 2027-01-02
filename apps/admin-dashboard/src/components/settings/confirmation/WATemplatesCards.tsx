@@ -30,7 +30,7 @@ const REVIEW: Record<WATemplate['status'], { tone: 'success' | 'waiting' | 'dang
   APPROVED: { tone: 'success', text: 'معتمدة من Meta' },
   PENDING: { tone: 'waiting', text: 'تنتظر موافقة Meta' },
   MISSING: { tone: 'waiting', text: 'لم تصل إلى Meta بعد' },
-  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ويمكن كتابتها بأسلوب آخر' },
+  REJECTED: { tone: 'danger', text: 'رفضتها Meta، ولا تصل إلى العملاء' },
   PAUSED: { tone: 'danger', text: 'أوقفتها Meta بسبب تقييم العملاء' },
   '': { tone: 'waiting', text: 'تُعتمد بعد ربط الرقم' },
 };

@@ -54,7 +54,7 @@ export const ProfileSettings: React.FC = () => {
           </dl>
         )}
       </Card>
-      {p && <AccountChangeCards phone={p.phone} onEmailChanged={seen.reload} />}
+      {p && <AccountChangeCards phone={p.phone} hasEmail={!!p.email} onEmailChanged={seen.reload} />}
     </>
   );
 };

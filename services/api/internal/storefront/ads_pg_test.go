@@ -60,6 +60,9 @@ func TestAdTracking(t *testing.T) {
 	var metaBodies []map[string]any
 	platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(r.URL.Path, "google") {
+			return // the purchase; the cart went to Google from the browser alone
+		}
 		if strings.Contains(r.URL.Path, "tiktok") {
 			_, _ = w.Write([]byte(`{"code":40001,"message":"invalid access token"}`))
 			return
@@ -74,12 +77,12 @@ func TestAdTracking(t *testing.T) {
 	defer platform.Close()
 
 	tracking := `{"meta":{"enabled":true,"id":"111","serverEvents":true,"token":"T"},"tiktok":{"enabled":true,"id":"222","serverEvents":true,"token":"BAD"},
-		"serverSide":true,"purchaseAt":"ordered","confirmedOrders":true}`
+		"google":{"enabled":true,"id":"G-1","serverEvents":true,"token":"S"},"serverSide":true,"purchaseAt":"ordered","confirmedOrders":true}`
 	if _, err := set.Save(ctx, tid, settings.Settings{Tracking: json.RawMessage(tracking)}); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := svc.Config(ctx, tid)
-	if err != nil || len(cfg.Tracking.Pixels) != 2 || cfg.Tracking.Pixels[0].ID != "111" {
+	if err != nil || len(cfg.Tracking.Pixels) != 3 || cfg.Tracking.Pixels[0].ID != "111" {
 		t.Fatalf("public tracking: %+v %v", cfg.Tracking, err)
 	}
 
@@ -110,6 +113,7 @@ func TestAdTracking(t *testing.T) {
 
 	sender := ads.NewSender()
 	sender.MetaURL, sender.TikTokURL = platform.URL+"/meta", platform.URL+"/tiktok"
+	sender.GoogleURL = platform.URL + "/google"
 	w := ads.NewWorker(pool, sender)
 	for i := 0; i < 2; i++ { // the second run must not send anything twice
 		if err := w.RunOnce(ctx); err != nil {
@@ -140,7 +144,7 @@ func TestAdTracking(t *testing.T) {
 
 	store := ads.NewStore(pool)
 	log, health, err := store.Log(ctx, tid, "", 50)
-	if err != nil || health.Sent != 2 || health.Failed != 2 {
+	if err != nil || health.Sent != 3 || health.Failed != 2 {
 		t.Fatalf("log health %+v (%d entries): %v", health, len(log), err)
 	}
 	for _, e := range log {

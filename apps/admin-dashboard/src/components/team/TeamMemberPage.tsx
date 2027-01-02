@@ -101,7 +101,13 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
   const toggle = (key: string, on: boolean) => {
     permissionsTouched.current = true;
-    setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
+    const onOrders = catalog?.needOrdersView ?? [];
+    setForm((f) => ({
+      ...f,
+      permissions: on
+        ? [...new Set([...f.permissions, key, ...(onOrders.includes(key) ? ['orders.view'] : [])])]
+        : f.permissions.filter((p) => p !== key && !(key === 'orders.view' && onOrders.includes(p))),
+    }));
   };
 
   const save = async () => {

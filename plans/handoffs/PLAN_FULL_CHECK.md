@@ -11,10 +11,10 @@ the test machine or staging; nothing deleted for good without the owner's yes. W
 ## Stages
 - [x] 1. Store, orders, customers, carts, suspect orders, stock, returns settings.
 - [x] 2. Shipping companies, accounts, prices; payment: cash, CoCo Pay, upfront rewards.
-- [ ] 3. WhatsApp: linking, templates, every message, send errors, log.
-- [ ] 4. Channels, comments, inbox, ads tracking, audiences, catalog, links, weekly report.
-- [ ] 5. Team, permissions, manager approval, sign-in, account change, email codes.
-- [ ] 6. Reports: every number against its query.
+- [x] 3. WhatsApp: linking, templates, every message, send errors, log.
+- [x] 4. Channels, comments, inbox, ads tracking, audiences, catalog, links, weekly report.
+- [x] 5. Team, permissions, manager approval, sign-in, account change, email codes.
+- [x] 6. Reports: every number against its query.
 - [ ] 7. Store against every setting turned on and off (e2e): design, policies, contact, payment options, shipping, tracking, closed store.
 - [ ] 8. PR 288: CI, `/code-review`, `/ponytail-review`, merge, live check. Then coco-pay PR 5 and PR 287, live check.
 - [ ] 9. Whole-platform runs on the final version: e2e, attack, crowd, faults, load (the limit in numbers), no downtime, deep checks.
@@ -33,6 +33,20 @@ the test machine or staging; nothing deleted for good without the owner's yes. W
 | `ads/send.go` | A passing Meta fault answered as 400 lost the event for good. Now tried again. |
 | dashboard, `integrations/handler.go` | The pay app's name was in English inside Arabic sentences. |
 
+| `ads/spend.go` (new), `reports/profit*.go`, `ads/report.go` | The net profit left out what Meta says was spent, so it was too high; the campaigns table counted a whole month's typed spend for any period. One count now serves both. |
+| `ads/signals.go` | An order delivered more than 7 days after it was placed never sent its purchase or delivery to the ad platforms. Now 45 days. |
+| `storefront/events.go` | Google Analytics counted a visit or a cart twice (browser and server). The server now sends Google the purchase and order states only. |
+| `app-sidebar.tsx`, `AdsPage.tsx` | The permission «الإعلانات والتتبع» opened nothing in the dashboard. |
+| `auth/permissions.go` | A member could confirm or ship orders without being able to see them. `orders.view` comes with those permissions. |
+| `team/team.go` | A stopped or narrowed member's open page went on receiving live events. A removed member with no work stayed in the performance table. |
+| `carts/carts.go` | A member with «السلات المتروكة» could change the recovery messages through the API. Owner only now, as the other settings. |
+| `AccountChangeCards.tsx` | A member with no email was told a code was on its way, and none could come. |
+| `managerauth/totp.go` | The authenticator app showed the name `coco`. Now `CoCo Orders`. |
+| texts | Messages pointed to old page names; «نطاق» and «دومين» were mixed. |
+
+To tidy in stage 11: `GET/POST /admin/employees` is not used by any screen.
+
 ## Progress log
 - 2027-01-02: plan made; stage 1 read, its fixes written.
 - 2027-01-02: stage 2 read (screens, pricing, connections, domain, store data): no money or saving fault found.
+- 2027-01-02: stages 3 to 6 read and fixed (WhatsApp, channels, ads, team, sign-in, reports, domain). Next: stage 7.

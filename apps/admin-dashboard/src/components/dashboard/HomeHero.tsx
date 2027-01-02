@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/BrandIcons';
 import type { Overview } from '@/lib/api/reports-api';
+import { can } from '@/lib/api/session';
 import { formatMoney } from '@/lib/money';
 import { Stat } from '@/components/common/ModulePage';
 import { ReportTable } from './ReportTable';
@@ -58,14 +59,16 @@ export function HomeHero({ o }: { o: Overview }) {
         ) : (
           <ReportTable headers={['الجهة', 'الشحنات', 'وصل', 'رفض']} rows={top.map((c) => [c.label, c.shipments, c.delivered, c.refused])} />
         )}
-        <button
-          type="button"
-          onClick={() => navigate('/settings/shipping')}
-          className="motion-micro motion-press w-full bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2"
-        >
-          إدارة جهات الشحن
-          <ArrowUpRight className="w-4 h-4" />
-        </button>
+        {can('settings.manage') && (
+          <button
+            type="button"
+            onClick={() => navigate('/settings/shipping')}
+            className="motion-micro motion-press w-full bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2"
+          >
+            إدارة جهات الشحن
+            <ArrowUpRight className="w-4 h-4" />
+          </button>
+        )}
       </Card>
     </div>
   );

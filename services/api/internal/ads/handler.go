@@ -147,7 +147,7 @@ var monthRe = regexp.MustCompile(`^20\d\d-(0[1-9]|1[0-2])$`)
 func (h *Handler) listSpend(w http.ResponseWriter, r *http.Request) {
 	month := r.URL.Query().Get("month")
 	if !monthRe.MatchString(month) {
-		month = time.Now().UTC().Format("2006-01")
+		month = cairoToday().Format("2006-01")
 	}
 	list, err := h.store.ListSpend(r.Context(), auth.TenantID(r), month)
 	if err != nil {

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, Link2, Megaphone } from 'lucide-react';
+import { Activity, BarChart3, Link2 } from 'lucide-react';
 import type { Tracking } from '@/components/settings/tracking/tracking-config';
 import { PageTabs } from '@/components/common/PageTabs';
 import { useSettingsDraft } from '@/lib/settings-draft';
-import { currentUser } from '@/lib/api/session';
+import { can } from '@/lib/api/session';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 import { Card } from '@/components/ui/card';
 import { TrackingHealthCard } from '@/components/settings/tracking/TrackingHealthCard';
@@ -40,14 +40,6 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const t = draft.tracking;
   const set = (p: Partial<Tracking>) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }));
 
-  // Saving tracking settings is the owner's (the API refuses others), as it was in Settings.
-  if (currentUser()?.role !== 'owner')
-    return (
-      <Card icon={Megaphone} title="الإعلانات" description="تقارير الإعلانات وربط المنصات والتتبع.">
-        <p className="text-xs text-[var(--c-text-2)]">الإعلانات متاحة لمالك المتجر فقط.</p>
-      </Card>
-    );
-
   const openRecentEvents = () => requestAnimationFrame(() => document.getElementById('recent-tracking-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
   return (
@@ -60,7 +52,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
             <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
             <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
             <AdReturnsCard reloadKey={spentAt} />
-            <AudiencesCard />
+            {can('customers.view') && <AudiencesCard />}
             <OrderSourcesCard />
             <WeeklyReportCard />
           </>

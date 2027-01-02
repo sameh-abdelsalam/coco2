@@ -10,7 +10,6 @@ import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
 import { useWhatsAppNeed } from '@/lib/needs';
-import { currentUser } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
 import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api';
 import { errorMessage } from '@/lib/api/client';
@@ -91,7 +90,7 @@ export const RecoveryMessagesCard: React.FC = () => {
   return (
     <div className="space-y-3">
       {loadFailed && <StatusNote tone="danger" text="تعذّر تحميل إعدادات رسائل الاسترجاع، فهي مقفولة حتى تُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى." />}
-      <SettingsSteps team need={need}>
+      <SettingsSteps need={need}>
         <SettingsStep
           id="sending"
           icon={Send}
@@ -148,13 +147,8 @@ export const RecoveryMessagesCard: React.FC = () => {
           <RecoveryOptions draft={draft} set={set} errors={errors} />
         </SettingsStep>
 
-        {/* Only the owner saves the store settings these two belong to. */}
-        {currentUser()?.role === 'owner' && (
-          <>
-            <QuietHoursCard />
-            <FreeTextCard />
-          </>
-        )}
+        <QuietHoursCard />
+        <FreeTextCard />
       </SettingsSteps>
     </div>
   );

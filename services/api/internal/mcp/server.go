@@ -328,7 +328,7 @@ func writeUnauthorized(w http.ResponseWriter) {
 	w.Header().Set("WWW-Authenticate", `Bearer realm="coco"`)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
-	_, _ = io.WriteString(w, `{"error":"اربط الأداة من الإعدادات > ستايل المتجر وانسخ رمز الربط."}`)
+	_, _ = io.WriteString(w, `{"error":"اربط الأداة من الإعدادات > تصميم المتجر وانسخ رمز الربط."}`)
 }
 
 func asJSON(v any) string {

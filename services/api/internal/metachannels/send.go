@@ -262,7 +262,7 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
 	reason := "تعذّر إرسال الرسالة."
 	if tokenRevoked(cause) {
-		reason = "انتهى ربط القناة، أعد ربطها من صفحة الرسائل، تبويب القنوات."
+		reason = "انتهى ربط القناة، أعد ربطها من الإعدادات."
 	}
 	var se *sendError
 	if errors.As(cause, &se) && se.reason != "" && !se.retry { // a passing error says «tried again», no longer true

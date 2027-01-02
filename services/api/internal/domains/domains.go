@@ -45,10 +45,10 @@ type Record struct {
 }
 
 var (
-	ErrInvalid  = errors.New("اكتب نطاقًا صحيحًا مثل shop.example.com، بدون https:// وبدون مسار.")
-	ErrPlatform = errors.New("هذا النطاق تابع لمنصة CoCo Orders، اكتب نطاقك الخاص.")
-	ErrTaken    = errors.New("هذا النطاق مربوط بمتجر آخر.")
-	ErrNotFound = errors.New("لا يوجد نطاق مربوط بالمتجر.")
+	ErrInvalid  = errors.New("اكتب دومينًا صحيحًا مثل shop.example.com، بدون https:// وبدون مسار.")
+	ErrPlatform = errors.New("هذا الدومين تابع لمنصة CoCo Orders، اكتب دومينك الخاص.")
+	ErrTaken    = errors.New("هذا الدومين مربوط بمتجر آخر.")
+	ErrNotFound = errors.New("لا يوجد دومين مربوط بالمتجر.")
 )
 
 var labelRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
