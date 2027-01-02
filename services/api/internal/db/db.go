@@ -29,7 +29,8 @@ func OpenPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	}
 	// A stuck query or a transaction left open never holds a connection and its locks for ever (C3):
 	// the database ends them. Generous, as the nightly tier refresh of a big store runs tens of seconds.
-	for k, v := range map[string]string{"statement_timeout": "60s", "idle_in_transaction_session_timeout": "60s", "lock_timeout": "15s"} {
+	// No jit: compiling a report's query takes longer than it saves on reads of one store.
+	for k, v := range map[string]string{"statement_timeout": "60s", "idle_in_transaction_session_timeout": "60s", "lock_timeout": "15s", "jit": "off"} {
 		if _, set := cfg.ConnConfig.RuntimeParams[k]; !set {
 			cfg.ConnConfig.RuntimeParams[k] = v
 		}
