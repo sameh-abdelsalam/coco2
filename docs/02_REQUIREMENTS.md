@@ -362,7 +362,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   decision, written off, repaired, returned to supplier, compensated.
 - Collections: money held by carriers and couriers, remittance window (`RemitDialog`) with fees and
   short amounts, per-row actions, carrier accounts card (balances and invoices).
-- Abandoned carts (complete, 2026-11-28): summary for a period, status tabs, columns for the step
+- Abandoned carts (complete, 2026-11-28): a cart becomes an order inside the order's own
+  save, and open pages hear it at once (2027-01-02); summary for a period, status tabs, columns for the step
   the customer reached, ad source and campaign, follow-up score (0-100: delivery rate, value, step;
   the abandoned tab is sorted by it) and messages sent, items accordion with the recovered order and
   amount, WhatsApp chat link, and a "why customers leave" card (step, products, source, governorate,
