@@ -98,7 +98,7 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
 	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %s بعد وصولها", waitText(s.settings.ReplyHours, s.settings.ReplyAt)),
-		func(c *ConfirmationCheck) { c.Channel, c.SentAt, c.Reminders = "whatsapp", sentAt, 0 })
+		func(c *ConfirmationCheck) { c.Channel, c.SentAt, c.Reminders, c.RemindedAt = "whatsapp", sentAt, 0, "" })
 	return nil
 }
 

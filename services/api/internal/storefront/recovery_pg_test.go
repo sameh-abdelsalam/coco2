@@ -356,8 +356,29 @@ func TestStoppedCodeSendsPlainReminder(t *testing.T) {
 	}
 }
 
-// A message set to exactly the longest delay the settings allow (3 days) is still sent: a cart
-// idle exactly SendWindow is due; one idle a minute longer has left the window.
+// Two messages due at once (the quiet hours just ended) never go together: the second waits an hour.
+func TestDueMessagesGoApart(t *testing.T) {
+	f := newRecoveryStore(t)
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	if _, err := f.svc.CreateCart(context.Background(), f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")}); err != nil {
+		t.Fatal(err)
+	}
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30},{"enabled":true,"delayMinutes":240}],"weeklyLimit":0}`)
+	start := time.Now()
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, start.Add(-10*time.Hour))
+	for _, c := range []struct {
+		after time.Duration
+		want  int
+	}{{0, 1}, {time.Minute, 1}, {59 * time.Minute, 1}, {61 * time.Minute, 2}} {
+		f.sweep(start.Add(c.after))
+		if n := f.messages(); n != c.want {
+			t.Fatalf("after %s: %d messages, want %d", c.after, n, c.want)
+		}
+	}
+}
+
+// A message set to the longest delay the settings allow (3 days) is sent at the first pass after it,
+// and for a day more; an older cart gets nothing.
 func TestSendWindowBoundary(t *testing.T) {
 	f := newRecoveryStore(t)
 	ctx := context.Background()
@@ -374,8 +395,8 @@ func TestSendWindowBoundary(t *testing.T) {
 		"weeklyLimit":0}`)
 	// Postgres keeps microseconds: the boundary must be exact for both carts.
 	start := time.Now().Truncate(time.Microsecond)
-	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow), atEdge.ID)
-	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow-time.Minute), pastEdge.ID)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow-time.Minute), atEdge.ID)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow-24*time.Hour-time.Minute), pastEdge.ID)
 
 	f.sweep(start)
 	sent := func(cartID string) int {
@@ -383,9 +404,9 @@ func TestSendWindowBoundary(t *testing.T) {
 			WHERE a.tenant_id = $1 AND c.id = $2 AND a.first_sent_at IS NOT NULL`, cartID)
 	}
 	if n := sent(atEdge.ID); n != 1 {
-		t.Fatal("a cart idle exactly SendWindow did not get the 3-day message")
+		t.Fatal("a cart idle a little over 3 days did not get the 3-day message")
 	}
 	if n := sent(pastEdge.ID); n != 0 {
-		t.Fatal("a cart idle longer than SendWindow got a message")
+		t.Fatal("a cart idle over 4 days got a message")
 	}
 }

@@ -5,6 +5,7 @@
 package settings
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -129,8 +130,8 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	for section, raw := range map[string]json.RawMessage{"confirmation": in.Confirmation, "orderFlow": in.OrderFlow} {
-		if msg := badNumber(section, raw) + badChoice(section, raw); msg != "" {
+	for section, raw := range map[string]json.RawMessage{"confirmation": in.Confirmation, "orderFlow": in.OrderFlow, "tracking": in.Tracking} {
+		if msg := cmp.Or(badNumber(section, raw), badChoice(section, raw)); msg != "" {
 			httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, nil)
 			return
 		}

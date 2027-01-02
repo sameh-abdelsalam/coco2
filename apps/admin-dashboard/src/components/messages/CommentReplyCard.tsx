@@ -102,7 +102,9 @@ export function CommentReplyCard() {
               example="كلمة «السعر» محفوظة، وكتب أحدهم «السعر كام؟»: يصله الرد أسفل تعليقه ورسالة خاصة بالتفاصيل."
               affects="التعليقات الجديدة على كل المنشورات، إلا منشورًا له رد خاص من «الرد حسب المنشور»."
             />
-            <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+            {!need && (
+              <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+            )}
           </NeedsConnection>
         </div>
       )}

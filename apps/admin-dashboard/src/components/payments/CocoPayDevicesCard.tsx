@@ -21,7 +21,7 @@ export function CocoPayDevicesCard() {
   const seen = (d: PayDevice) => cairoFormat({ timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(d.lastSeenAt));
 
   return (
-    <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل التحويل وتؤكد الدفع تلقائيًا. أزل أي هاتف فورًا إذا فُقد أو تغيّر من يستخدمه.">
+    <Card icon={Smartphone} title="أجهزة كوكو باي" description="الهواتف التي تقرأ رسائل التحويل وتؤكد الدفع تلقائيًا. أزل أي هاتف فورًا إذا فُقد أو تغيّر من يستخدمه.">
       {devices.length > 0 && (
         <div className="mb-3 rounded-container border border-[var(--c-line)] divide-y divide-[var(--c-line)] text-xs">
           {devices.map((d) => (

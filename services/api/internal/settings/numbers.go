@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 )
 
 // numberRange is a setting the database turns into a number (customer_rating, the stock alert,
@@ -17,6 +18,9 @@ type numberRange struct {
 var numberSettings = map[string]map[string]numberRange{
 	"confirmation": {
 		"trustedRate":     {0, 100, "نسبة الثقة"},
+		"replyHours":      {1, 720, "مهلة رد العميل بالساعات"},
+		"autoCancelHours": {0, 720, "مهلة الإلغاء التلقائي بالساعات"},
+		"callAbove":       {0, 1000000, "قيمة الطلب الكبير"},
 		"sendResultHours": {0, 720, "مهلة نتيجة إرسال الرسالة"},
 		"replyAt":         {0, 23, "ساعة التنبيه بعدم الرد"},
 		"autoCancelAt":    {0, 23, "ساعة الإلغاء التلقائي"},
@@ -29,6 +33,7 @@ var numberSettings = map[string]map[string]numberRange{
 		"rateWindowOrders":       {1, 1000, "عدد الطلبات المحسوبة"},
 		"rateWindowMonths":       {1, 120, "مدة الطلبات المحسوبة"},
 		"lowStockAt":             {0, 1000000, "تنبيه المخزون"},
+		"returnWindowDays":       {0, 3650, "مدة المرتجع"},
 		"reviewHours":            {1, 72, "مدة المراجعة"},
 	},
 }
@@ -50,32 +55,52 @@ func badNumber(section string, raw json.RawMessage) string {
 			continue
 		}
 		var n float64
-		if json.Unmarshal(v, &n) != nil || math.IsNaN(n) || n < rg.min || n > rg.max || n != math.Trunc(n) && key != "sendResultHours" {
+		if json.Unmarshal(v, &n) != nil || math.IsNaN(n) || n < rg.min || n > rg.max || n != math.Trunc(n) && key != "sendResultHours" && key != "callAbove" {
 			return fmt.Sprintf("«%s» يجب أن يكون رقمًا من %g إلى %g.", rg.label, rg.min, rg.max)
 		}
 	}
 	return ""
 }
 
-// badChoice refuses an unknown orderFlow.platformRisky (customers.RateWithPlatform reads it), so a
-// typo never saves as a rule that silently only warns.
+// choices are the settings with a fixed list of answers: a typo never saves as a rule that silently
+// does something else, and a value of another type would fail every order step that reads it.
+var choices = map[string]map[string][]string{
+	"confirmation": {"bigOrders": callRules, "riskyCustomers": callRules, "numberAge": {"old", "new"}},
+	"orderFlow":    {"platformRisky": {"warn", "critical", "block"}},
+	"tracking":     {"purchaseAt": {"ordered", "confirmed", "delivered"}},
+}
+
+var callRules = []string{"whatsapp_call", "call", "whatsapp"}
+
+// switches are the on/off settings the order steps and the ads read.
+var switches = map[string][]string{
+	"confirmation": {"whatsappEnabled", "autoSend"},
+	"orderFlow":    {"reviewOn", "reviewDuplicates", "reviewFlood"},
+	"tracking":     {"serverSide", "confirmedOrders", "onlinePaidOrders", "deliveredOrders"},
+}
+
+// badChoice returns the message for the first choice or switch with a value it cannot have, or "".
 func badChoice(section string, raw json.RawMessage) string {
-	if section != "orderFlow" || len(raw) == 0 || string(raw) == "null" {
+	if len(raw) == 0 || string(raw) == "null" {
 		return ""
 	}
-	var f struct {
-		PlatformRisky *string `json:"platformRisky"`
+	var fields map[string]any
+	if json.Unmarshal(raw, &fields) != nil {
+		return "بيانات الإعدادات غير صالحة."
 	}
-	if json.Unmarshal(raw, &f) != nil {
-		// A non-string value (a number, an object) is a wrong rule, not a missing one.
-		return "قاعدة العميل الخطر على المنصة غير صالحة."
+	for key, allowed := range choices[section] {
+		if v := fields[key]; v != nil && v != "" {
+			if s, ok := v.(string); !ok || !slices.Contains(allowed, s) {
+				return "اختيار غير معروف في الإعدادات (" + key + ")."
+			}
+		}
 	}
-	if f.PlatformRisky == nil {
-		return ""
+	for _, key := range switches[section] {
+		if v := fields[key]; v != nil {
+			if _, ok := v.(bool); !ok {
+				return "اختيار غير معروف في الإعدادات (" + key + ")."
+			}
+		}
 	}
-	switch *f.PlatformRisky {
-	case "", "warn", "critical", "block":
-		return ""
-	}
-	return "قاعدة العميل الخطر على المنصة غير صالحة."
+	return ""
 }

@@ -192,12 +192,12 @@ function PayGatewayNote() {
     <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[var(--c-brand)]/40 bg-[var(--c-brand-soft)]' : 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center gap-2 font-bold text-[var(--c-text)]">
         <Smartphone size={15} className={connected ? 'text-[var(--c-brand)]' : 'text-amber-600'} />
-        {connected ? 'تطبيق CoCo Pay متصل' : 'تطبيق CoCo Pay غير متصل'}
+        {connected ? 'تطبيق كوكو باي متصل' : 'تطبيق كوكو باي غير متصل'}
       </div>
       <p className="text-[var(--c-text-2)]">
         {connected
           ? 'يكتب العميل آخر 4 أرقام من رقم موبايله أو من رقم العملية في صفحة الدفع، ويقرأ التطبيق رسالة الاستلام، فيتأكد الدفع تلقائيًا.'
-          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق CoCo Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
+          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق كوكو باي على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
       </p>
     </div>
   );

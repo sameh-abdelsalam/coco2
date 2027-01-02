@@ -213,6 +213,37 @@ func TestWaitsEndAtTheChosenHour(t *testing.T) {
 	}
 }
 
+// Both reminders are due when the quiet hours end: one goes, and the second its own wait after it.
+func TestSecondReminderWaitsAfterTheFirst(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	addProduct(t, s, tid, "قلم", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 48}`)
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE store_settings SET wa_messages = '{"confirmReminder":{"count":2,"afterHours":2,"showDeadline":true},"quiet":{"enabled":false,"from":23,"to":9}}' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	newCodOrder(t, s, tid, "قلم", 1)
+	markOutboxSent(t, pool, tid)
+	late := time.Now().Add(10 * time.Hour)
+	for _, c := range []struct {
+		at   time.Time
+		want int
+	}{{late, 1}, {late.Add(time.Minute), 1}, {late.Add(119 * time.Minute), 1}, {late.Add(121 * time.Minute), 2}, {late.Add(9 * time.Hour), 2}} {
+		s.now = func() time.Time { return c.at }
+		if err := s.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if n := outboxCount(t, s, tid, "confirm_reminder"); n != c.want {
+			t.Fatalf("%s after: %d reminders, want %d", c.at.Sub(late), n, c.want)
+		}
+	}
+}
+
 // A cancelled order that is reopened starts its confirmation over: the message goes out again, it
 // shows "قيد التأكيد", the old send time no longer cancels it, and the customer's answer works.
 func TestReopenStartsConfirmationAgain(t *testing.T) {

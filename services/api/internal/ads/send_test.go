@@ -2,6 +2,7 @@ package ads
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -33,5 +34,26 @@ func TestSendKeepsTheTokenOutOfURLsAndErrors(t *testing.T) {
 	err := s.Send(context.Background(), "google", Pixel{ID: "G-1", Token: "SECRET"}, ev)
 	if err == nil || strings.Contains(err.Error(), "SECRET") {
 		t.Fatalf("google error must hide the secret: %v", err)
+	}
+}
+
+// Meta's passing faults come as a 400 and are tried again; a real refusal is not.
+func TestMetaPassingFaultsAreRetried(t *testing.T) {
+	for answer, permanent := range map[string]bool{
+		`{"error":{"code":190}}`:                    true,
+		`{"error":{"code":4}}`:                      false,
+		`{"error":{"code":99,"is_transient":true}}`: false,
+		`not json`: true,
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(answer))
+		}))
+		err := (&Sender{Client: srv.Client(), MetaURL: srv.URL}).Send(context.Background(), "meta", Pixel{ID: "px"}, Event{Name: Purchase})
+		srv.Close()
+		var perm *PermanentError
+		if err == nil || errors.As(err, &perm) != permanent {
+			t.Errorf("%s: %v", answer, err)
+		}
 	}
 }

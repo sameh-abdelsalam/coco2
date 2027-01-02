@@ -18,7 +18,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
 
   // The merchant asks for a code, and the card turns to the linked phone by itself.
   await signIn(page, s.phone);
-  await expect(page.locator('nav').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
   await page.goto('/settings/transfers');
   await expect(page.getByText(ar('يجب تركيب كوكو باي')).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'حفظ', exact: true })).toHaveCount(0);

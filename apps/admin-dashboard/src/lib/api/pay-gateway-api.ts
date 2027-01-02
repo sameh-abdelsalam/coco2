@@ -23,8 +23,8 @@ export interface PayDevice {
 
 /** What is left of a phone's setup, every step of it, or undefined once it can read transfers. */
 export function setupProblem(d: PayDevice): string | undefined {
-  if (!d.sms) return `صلاحية قراءة الرسائل مغلقة على الهاتف. افتح تطبيق CoCo Pay واسمح بها${d.senders ? '' : '، ثم اختر جهات الرسائل'}.`;
-  if (!d.senders) return 'لم تُختر جهات الرسائل بعد. افتح تطبيق CoCo Pay واختر المحافظ والبنوك التي تصلك رسائلها.';
+  if (!d.sms) return `صلاحية قراءة الرسائل مغلقة على الهاتف. افتح تطبيق كوكو باي واسمح بها${d.senders ? '' : '، ثم اختر جهات الرسائل'}.`;
+  if (!d.senders) return 'لم تُختر جهات الرسائل بعد. افتح تطبيق كوكو باي واختر المحافظ والبنوك التي تصلك رسائلها.';
   return undefined;
 }
 
