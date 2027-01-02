@@ -50,7 +50,7 @@ type Campaign struct {
 func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Time) ([]Campaign, error) {
 	out := []Campaign{}
 	end := to.AddDate(0, 0, 1)
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(source, ''), 'direct'), COALESCE(NULLIF(attribution->>'campaign', ''), ''),
 				COUNT(*),
 			COUNT(*) FILTER (WHERE delivery_status IN ('confirmed','processing','shipped','delivered','partial_return','full_return','exchanged')),

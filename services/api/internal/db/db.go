@@ -73,6 +73,18 @@ func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, f
 	return nil
 }
 
+// WithTenantReport is WithTenantTx for reads that sum a whole period. PostgreSQL keeps one plan of a
+// repeated query for every store, guessed for a small one; on a store of 200,000 orders that plan took
+// 3.3 s and its own plan 0.11 s (real server, 2027-01-02). Here each query is planned for its store.
+func WithTenantReport(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, fn func(pgx.Tx) error) error {
+	return WithTenantTx(ctx, pool, tenantID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SET LOCAL plan_cache_mode = force_custom_plan`); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
 // WithTenantTxAgain is WithTenantTx for a change that locks several rows (stock, numbers, customers):
 // when the database ends it because it and another change waited for each other (nothing was saved),
 // it runs again, unseen by the user. fn may run more than once, so it starts from its own copies.

@@ -106,7 +106,7 @@ func (s *Store) Insights(ctx context.Context, tid uuid.UUID, start, end time.Tim
 	out := Insights{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"),
 		Payments: []PaymentRow{}, Governorates: []GovernorateRow{}, Discounts: []DiscountRow{},
 		Returns: ReturnsReport{Reasons: []CountRow{}, Products: []CountRow{}}, Customers: CustomersReport{Top: []CustomerRow{}}}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		for _, step := range []func(context.Context, pgx.Tx, uuid.UUID, time.Time, time.Time, *Insights) error{
 			s.payments, s.governorates, s.returns, s.customers, s.discounts,
 		} {

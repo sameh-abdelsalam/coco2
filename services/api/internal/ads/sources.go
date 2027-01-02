@@ -31,7 +31,7 @@ type Source struct {
 func (s *Store) Sources(ctx context.Context, tid uuid.UUID, from, to time.Time) ([]Source, error) {
 	out := []Source{}
 	end := to.AddDate(0, 0, 1)
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `WITH refunds AS (
 				SELECT order_id, SUM(amount_piasters) AS refunded FROM order_money_ledger
 				WHERE tenant_id = $1 AND kind = 'refund' GROUP BY order_id
