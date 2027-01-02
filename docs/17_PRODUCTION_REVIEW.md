@@ -250,8 +250,28 @@ Store visitors and orders of `loadtest.yml` (100 requests at once; the database,
 | Store orders (cart and checkout) a second, each run | 32, 32, 33, 59 | 30, 33, 45, 58 |
 
 - What it means: the number of requests is the same within the noise (a first pair of runs, 790 and 901, was the machine, not the change). The slowest answers of the store were shorter in most runs.
-- The limit in numbers: 610 to 1,180 store requests and 30 to 58 finished orders a second on that shared machine. The live server (6 CPUs, no load tool on it) was not measured under load.
+- The limit in numbers: 610 to 1,180 store requests and 30 to 58 finished orders a second on that shared machine. The live server itself: next section.
 - What changed: the store goes to the database with `BEGIN` (one trip less for each transaction, `db.WithTenantTx`); the sign-in is read once, not three times (`auth.SignInOf`); the API cleans its memory a quarter as often, up to 1 GB; no query compiling (`jit`).
 - Tried and dropped: building the API from a profile (run 53248204391, no gain).
 - Already in place, so nothing to add: the built files stay at Cloudflare and in the browser for a year, HTTP/3, store answers kept in memory and answered by ETag, connection pool by processor count.
 - Where the time goes: the database, not the API (the API used under a third of one processor with the dashboard's mix). The heaviest reads are the order list, its search and the reports of stores with 200,000 orders; 33 of 107 report requests were told to come back. The answer for the reports stays a daily totals table.
+
+## On the real server (owner, 2027-01-02)
+
+Release e29c735a on a separate copy on the live server (6 CPUs, 11.9 GB), `tools/loadtest/on-server.sh`: two APIs, two workers, its own database (1000 stores, 5 of them with 200,000 orders, 1,298,500 orders), Redis and nginx; the load tool shares the machine. The live API answered within 28 ms all the time.
+
+| Raw requests at once | A second | p50 / p95 ms | Note |
+|---|---|---|---|
+| Store, 100 | 1228 | 38 / 366 | no server error; 59 orders a second |
+| Store, 300 | 1297 | 62 / 897 | no server error; 67 orders a second, checkout p50 2.6 s |
+| Store, 800 | 1227 | 94 / 2784 | checkout p50 10.7 s, 272 of 1195 told to come back |
+| Dashboard and store, 100 | 204 | 89 / 2606 | 10 of 126 overview reports told to come back |
+| Dashboard and store, 300 | 240 | 806 / 4608 | 25 reports told to come back |
+
+- One merchant alone, store of 200,000 orders: every page under 0.31 s, reports 0.56 to 1.75 s.
+- People (`life`): 200, 1000, 3000, then 200 again. At 3000: 901 steps a second, p50 59 ms, p95 537 ms, about 20 orders a second; no error on anyone's screen, all 15 accounts right (3456 orders). Placing an order reached 8.2 s at p95 and 23.7 s at most.
+- Faults with 300 people: an API, both APIs, both workers, every database connection, the database away 30 s, Redis killed and standing still, Meta silent. Back by itself in 0.8 s at most, no error outside a fault, all 15 accounts right (1319 orders). PostgreSQL itself is the live one, so its own crash was tried on GitHub only.
+- Break-in tries (`tools/attack/tries.sh`): all refused. The ZAP scan runs on GitHub only.
+- CoCo Pay (one process): 6000 whole payments, 98 a second, 785 requests a second, p95 at most 0.32 s, none paid twice or by the wrong transfer. The limit is the lock of one store: the test puts half the payments in one store, and a store confirms one payment at a time on purpose.
+- The limit is the processors of the database (4.4 of 6 with the dashboard's mix), not the API (0.5).
+- Found and fixed: a refused database connection answered 500 with no reason in the log (`db/trace.go`); the daily tiers pass stopped at a deadlock with an order of the same store (`customers/tiers.go`).
