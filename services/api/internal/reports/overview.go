@@ -22,18 +22,6 @@ import (
 // Statuses of a finished order the customer received (returns and exchanges included).
 const receivedSQL = `('delivered', 'partial_return', 'full_return', 'exchanged')`
 
-// keptSalesSQL gives each received order of the period what the customer kept (owner, 2026-12-14):
-// its total less the price of the pieces sent back on a return or exchange (an exchange's new piece
-// is the sale of its own order). A full return keeps nothing, so it adds nothing to the sales.
-const keptSalesSQL = `WITH o AS (SELECT id, created_at, total_piasters, delivery_status FROM orders
-		WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND delivery_status IN ` + receivedSQL + `),
-	r AS (SELECT rc.order_id, SUM(ri.quantity * ri.unit_price_piasters) AS value
-		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
-		WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o))
-		GROUP BY rc.order_id),
-	k AS (SELECT o.id, o.created_at, CASE WHEN o.delivery_status = 'full_return' THEN 0 ELSE GREATEST(o.total_piasters - COALESCE(r.value, 0), 0) END AS kept FROM o LEFT JOIN r ON r.order_id = o.id)
-	`
-
 // Overview is the store's figures for a period (orders created in it).
 type Overview struct {
 	From string `json:"from"`
@@ -258,7 +246,8 @@ func (s *Store) heldByHolder(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map
 
 func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
 	// Each order of the period is read once: counted, and when received, what the customer kept
-	// (as keptSalesSQL: its total less what came back, nothing on a full return).
+	// (owner, 2026-12-14): its total less the price of the pieces sent back on a return or exchange (an
+	// exchange's new piece is the sale of its own order), nothing on a full return.
 	rows, err := tx.Query(ctx, `WITH o AS (SELECT id, created_at, total_piasters, delivery_status,
 			delivery_status IN `+receivedSQL+` AS got FROM orders
 			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted),

@@ -20,7 +20,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0143`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0144`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
 server (two copies, its own user and database `coco_pay`).
 
@@ -52,14 +52,14 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 - Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0) and was never tried with a real transfer.
+- The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0). Tried for real on store fareda (2027-01-01): a 5-pound Vodafone Cash transfer confirmed its order by itself, and the WhatsApp confirmation, pay link and received messages arrived from the store's number. InstaPay not tried yet.
 
 ## 4. Next steps
 
 The one list. Long work may open a plan (`plans/handoffs/`); its open items come back here when it ends.
 
 **Waiting on others**
-- Meta App Review, WhatsApp first: the reviewer uses store fareda (owner 2026-12-20; the owner sets its temporary password), its WABA payment method added 2026-12-20; left: 3 videos, usage text in `docs/16`, find why fareda's 10/12 confirmation failed; then submit. The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
+- Meta App Review, WhatsApp first: the reviewer uses store fareda (owner 2026-12-20; the owner sets its temporary password), its WABA payment method added 2026-12-20; left: 3 videos, usage text in `docs/16`; then submit (its confirmation works: sent and answered 2027-01-01). The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
 - Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
 - Meta support case (id in `.access/IDS.md`).
@@ -70,7 +70,6 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 **Waiting on the owner's decision**
 - The puzzle check at checkout has not been tried by a person yet.
 - Should the return rate change the customer tier.
-- A daily totals table for reports of very big stores.
 - Second server (F-1136).
 - fareda's reset dump on the server (`/var/lib/postgresql/coco-before-fareda-reset-2026-12-17.dump`): delete after filming.
 - Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).

@@ -72,10 +72,6 @@ type ProductProfit struct {
 	MissingCost bool           `json:"missingCost"`
 }
 
-// Orders created in the period, by the store.
-const periodOrdersSQL = `SELECT id, delivery_status, shipping_cost_piasters, shipping_billing FROM orders
-	WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted`
-
 // Statuses whose goods left the store for good (received ones; lost ones are gone too).
 const keptSQL = `('delivered', 'partial_return', 'full_return', 'exchanged', 'lost')`
 
@@ -86,32 +82,6 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 	out := Profit{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"), Products: []ProductProfit{},
 		Days: []DayProfit{}, Campaigns: []CampaignProfit{}, Carriers: []CarrierProfit{}}
 	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		// Money in and fees, one ledger pass.
-		if err := tx.QueryRow(ctx, `WITH o AS (`+periodOrdersSQL+`),
-			l AS (SELECT l.order_id,
-				COALESCE(SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END)
-					FILTER (WHERE l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund')), 0) AS received,
-				COALESCE(SUM(l.amount_piasters) FILTER (WHERE l.kind = 'charge'), 0) AS charges,
-				COALESCE(SUM(l.fee_piasters), 0) AS fees
-				FROM order_money_ledger l JOIN o ON o.id = l.order_id WHERE l.tenant_id = $1 GROUP BY l.order_id)
-			SELECT COALESCE(SUM(l.received), 0)::bigint, COALESCE(SUM(l.charges), 0)::bigint,
-				COALESCE(SUM(CASE WHEN o.shipping_billing = 'deduct' THEN GREATEST(l.fees - COALESCE(o.shipping_cost_piasters, 0), 0) ELSE l.fees END), 0)::bigint
-			FROM l JOIN o ON o.id = l.order_id`, tid, start, end).Scan(&out.Received, &out.ReturnCharges, &out.Fees); err != nil {
-			return err
-		}
-		// Shipping, outbound and return trips.
-		if err := tx.QueryRow(ctx, `WITH o AS (`+periodOrdersSQL+`)
-			SELECT COALESCE(SUM(shipping_cost_piasters) FILTER (WHERE delivery_status IN `+shippedSQL+`), 0)::bigint,
-				COUNT(*) FILTER (WHERE delivery_status IN `+shippedSQL+` AND shipping_cost_piasters IS NULL),
-				(SELECT COALESCE(SUM(rc.shipping_cost_piasters), 0)::bigint FROM return_cases rc JOIN o ON o.id = rc.order_id WHERE rc.tenant_id = $1),
-				(SELECT COALESCE(SUM(GREATEST(rc.paid_by_customer_piasters - rc.customer_share_piasters - rc.surcharge_piasters, 0)), 0)::bigint
-					FROM return_cases rc JOIN o ON o.id = rc.order_id WHERE rc.tenant_id = $1 AND rc.money_status = 'refund_pending')
-			FROM o`, tid, start, end).Scan(&out.Shipping, &out.ShipmentsWithoutCost, &out.ReturnShipping, &out.RefundsPending); err != nil {
-			return err
-		}
-		if err := s.goods(ctx, tx, tid, start, end, &out); err != nil {
-			return err
-		}
 		from, to := start.In(s.loc).Format("2006-01-02"), end.In(s.loc).Format("2006-01-02")
 		if err := tx.QueryRow(ctx, `SELECT
 			COALESCE(SUM(quantity * unit_cost_piasters) FILTER (WHERE status = 'written_off'), 0)::bigint,
@@ -138,53 +108,6 @@ func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time)
 	out.Costs = out.Goods + out.Shipping + out.ReturnShipping + out.Fees + out.Damaged + out.Ads
 	out.Net = out.Income - out.Costs
 	return out, nil
-}
-
-// goods counts the cost of what the customers kept, and each product's margin.
-func (s *Store) goods(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
-	rows, err := tx.Query(ctx, `WITH o AS (`+periodOrdersSQL+`),
-		sold AS (SELECT i.order_id, i.name, i.variant, SUM(i.quantity) AS quantity,
-			SUM(i.quantity * i.unit_price_piasters) AS value,
-			SUM(i.quantity * COALESCE(i.unit_cost_piasters, v.cost_price_piasters)) AS cost_value,
-			BOOL_OR(COALESCE(i.unit_cost_piasters, v.cost_price_piasters) IS NULL) AS no_cost,
-			BOOL_OR(i.unit_cost_piasters IS NULL AND v.cost_price_piasters IS NOT NULL) AS today
-			FROM order_items i
-			LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
-			-- ANY(ARRAY(...)): the period's orders looked up by index, never every item of the store (load test 2026-12-09).
-			-- Duplicate lines of one piece are summed first, or a returned piece is subtracted
-			-- once per line and the kept quantity (and goods cost) falls too far.
-			WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN `+keptSQL+`))
-			GROUP BY i.order_id, i.name, i.variant),
-		back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
-			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
-			WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good'
-			GROUP BY 1, 2, 3),
-		line AS (SELECT s.name, s.no_cost, s.today,
-			GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept,
-			ROUND(s.value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))::bigint AS sales,
-			ROUND(COALESCE(s.cost_value, 0) * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))::bigint AS cost
-			FROM sold s LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant)
-		SELECT name, SUM(kept)::int, SUM(sales)::bigint, COALESCE(SUM(cost), 0)::bigint,
-			COUNT(*) FILTER (WHERE kept > 0 AND no_cost), COUNT(*) FILTER (WHERE kept > 0 AND today)
-		FROM line GROUP BY name HAVING SUM(kept) > 0 ORDER BY 3 DESC`, tid, start, end)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var p ProductProfit
-		var missing, estimated int
-		if err := rows.Scan(&p.Name, &p.Quantity, &p.Sales, &p.Cost, &missing, &estimated); err != nil {
-			return err
-		}
-		p.MissingCost = missing > 0
-		p.Margin = p.Sales - p.Cost
-		out.Goods += p.Cost
-		out.LinesWithoutCost += missing
-		out.GoodsEstimated += estimated
-		out.Products = append(out.Products, p)
-	}
-	return rows.Err()
 }
 
 // Never kept: the ad spend in it changes without growing the store's version (events.offStore).
