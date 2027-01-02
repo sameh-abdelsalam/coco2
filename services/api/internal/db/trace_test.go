@@ -26,6 +26,11 @@ func TestFailedQueriesSayWhy(t *testing.T) {
 	if got := end(&pgconn.PgError{Code: "22P02", Message: `invalid input: "01000000000"`}); got == "" || strings.Contains(got, "0100") {
 		t.Fatalf("a typed value reached the log: %s", got)
 	}
+	out.Reset()
+	tr.TraceConnectEnd(context.Background(), pgx.TraceConnectEndData{Err: &pgconn.PgError{Code: "53300", Message: "too many connections"}})
+	if got := out.String(); !strings.Contains(got, "too many connections") {
+		t.Fatalf("a refused connection was not explained: %s", got)
+	}
 	for _, err := range []error{nil, context.Canceled, &pgconn.PgError{Code: "23505"}} {
 		if got := end(err); got != "" {
 			t.Fatalf("%v should stay quiet: %s", err, got)

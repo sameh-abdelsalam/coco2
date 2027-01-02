@@ -43,12 +43,14 @@ func RefreshTiers(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		if ctx.Err() != nil {
 			return changed, errors.Join(firstErr, ctx.Err())
 		}
-		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-			var n int
-			err := tx.QueryRow(ctx, `SELECT coco_refresh_store_tiers($1)`, tid).Scan(&n)
-			changed += n
-			return err
+		var n int
+		// Again: it locks many customers, and orders of the same customers come in meanwhile.
+		err := db.WithTenantTxAgain(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT coco_refresh_store_tiers($1)`, tid).Scan(&n)
 		})
+		if err == nil {
+			changed += n
+		}
 		if err != nil && firstErr == nil {
 			firstErr = err // one store's failure never leaves every later store stale
 		}

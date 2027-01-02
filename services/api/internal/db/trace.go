@@ -21,6 +21,24 @@ func (failedQueries) TraceQueryStart(ctx context.Context, _ *pgx.Conn, d pgx.Tra
 	return context.WithValue(ctx, sqlKey{}, d.SQL)
 }
 
+func (failedQueries) TraceConnectStart(ctx context.Context, _ pgx.TraceConnectStartData) context.Context {
+	return ctx
+}
+
+// TraceConnectEnd: a connection the database refused (its limit reached, the server starting) reaches no
+// statement, so it is told here (load test on the server, 2027-01-02: 4,187 answers of 500 with no reason).
+func (t failedQueries) TraceConnectEnd(ctx context.Context, d pgx.TraceConnectEndData) {
+	if d.Err == nil || errors.Is(d.Err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
+		return
+	}
+	code, message := "", "no answer from the database" // pgx's own text holds the address and the user
+	var pg *pgconn.PgError
+	if errors.As(d.Err, &pg) {
+		code, message = pg.Code, pg.Message
+	}
+	t.log.Error("database_connect_failed", "request_id", middleware.GetReqID(ctx), "code", code, "error", message)
+}
+
 func (t failedQueries) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, d pgx.TraceQueryEndData) {
 	if d.Err == nil || errors.Is(d.Err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 		return // done, or the visitor left
