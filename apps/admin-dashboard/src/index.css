@@ -210,6 +210,8 @@ h6 {
 }
 
 @theme inline {
+  /* `lg`, the computer layout, from 900px: a phone asking for the desktop site is 980px wide (owner, 2027-01-02). */
+  --breakpoint-lg: 56.25rem;
   /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
