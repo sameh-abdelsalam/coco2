@@ -22,7 +22,7 @@ come from `BASE_DOMAIN`.
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
 `0141`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
-server (one copy, its own database `coco_pay`).
+server (two copies, its own user and database `coco_pay`).
 
 Operations: a merge into `main` deploys after CI, then the live check runs. The database is backed up every hour,
 encrypted to R2, and a restore from that copy is tested every Friday. A monitor on the server looks every 5 minutes

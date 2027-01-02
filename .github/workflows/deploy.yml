@@ -178,7 +178,7 @@ jobs:
             echo "$1"; sudo -n journalctl -u "$2" -n 40 --no-pager
             cd /opt/coco/bin
             for b in coco-api coco-worker coco-pay; do [ -f $b.old ] && mv -f $b.old $b; done
-            has coco-pay && sudo -n systemctl restart coco-pay
+            for u in coco-pay:8100 coco-pay-b:8101; do has ${u%%:*} && sudo -n systemctl restart ${u%%:*} && up ${u##*:}; done
             for d in $PAGES; do [ -d $W/$d.old ] && mv --exchange -T $W/$d.old $W/$d; done
             [ -n "$OLD_SHA" ] && echo "$OLD_SHA" > /opt/coco/RELEASE; [ -n "$OLD_WEB" ] && echo "$OLD_WEB" > $W/web.RELEASE
             for u in coco-api:8080 coco-api-b:8081; do has ${u%%:*} && sudo -n systemctl restart ${u%%:*} && up ${u##*:}; done
@@ -205,7 +205,11 @@ jobs:
             && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           keep_assets $W/web $W/web.new
           # The CoCo Pay server first: the new API asks it (set up once by deploy/ops/add-coco-pay.sh).
-          if has coco-pay; then sudo -n systemctl restart coco-pay && up 8100 || put_back 'coco-pay did not start' coco-pay; fi
+          # One copy at a time: the other keeps the payment page open.
+          for u in coco-pay:8100 coco-pay-b:8101; do
+            has ${u%%:*} || continue
+            sudo -n systemctl restart ${u%%:*} && up ${u##*:} || put_back "${u%%:*} did not start" ${u%%:*}
+          done
           # Restart and check health; a failed start fails the run with the service log. The second API
           # (coco-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
           sudo -n systemctl restart coco-api && up 8080 || put_back 'coco-api did not start' coco-api
