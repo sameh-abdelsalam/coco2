@@ -1,6 +1,6 @@
 import { Eye, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { Field, FieldError, addRowBtnCls, inputCls } from '@/components/common/form';
+import { Field, FieldError, addRowBtnCls, inputCls, type FieldErrors } from '@/components/common/form';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { StatusNote } from '@/components/data-table/status-note';
 import { useMethodSettings } from '@/components/payments/use-method-settings';
@@ -83,7 +83,7 @@ function TransferAccounts({ app }: { app: Integration }) {
         description="هل يظهر الدفع بالتحويل للعميل عند إتمام الطلب؟ وبأي اسم؟"
         example="إذا كان الاسم «تحويل إلكتروني» يختاره العميل عند إتمام الطلب، ثم تفتح له صفحة الدفع."
         affects="صفحة إتمام الطلب في المتجر."
-        section={step('shown', ['enabled', 'shownName'], () => {
+        section={step('shown', ['enabled', 'shownName'], (): FieldErrors => {
           if (!draft.enabled || app.enabled) return {};
           if (blocked) return { enabled: blocked };
           return shown ? {} : { enabled: 'أضف طريقة تحويل ظاهرة واحدة على الأقل واحفظها أولًا.' };
