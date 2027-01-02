@@ -240,17 +240,17 @@ encrypted copies (to 2026-12-02) in the owner's Google Drive are unused; deletin
 
 ## More from the same server (2027-01-02, plan stage 9b)
 
-Same `loadtest.yml` (100 requests at once, one 4-CPU GitHub machine shared by the database, the API and the load tool). Before: run 53245636750. After: run 53245722693.
+Store visitors and orders of `loadtest.yml` (100 requests at once; the database, the API and the load tool share one 4-CPU GitHub machine). GitHub gives slow and fast machines, so one run proves nothing: four runs of each version were started together.
 
-| | Before | After |
+| | Before (5a48fc23) | After (e29c735a) |
 |---|---|---|
-| Store visitors and orders, requests a second | 790 | 901 |
-| The same, p50 / p95 ms | 52 / 463 | 44 / 413 |
-| Store order (cart and checkout), a second | 39 | 44 |
-| Dashboard: orders first page, p50 / p95 ms | 366 / 983 | 227 / 692 |
-| Dashboard: products list, p50 / p95 ms | 596 / 1448 | 415 / 1151 |
+| Requests a second, each run | 634, 643, 672, 1169 | 613, 684, 940, 1181 |
+| p95 ms, each run | 314, 533, 636, 655 | 295, 338, 459, 487 |
+| Store orders (cart and checkout) a second, each run | 32, 32, 33, 59 | 30, 33, 45, 58 |
 
+- What it means: the number of requests is the same within the noise (a first pair of runs, 790 and 901, was the machine, not the change). The slowest answers of the store were shorter in most runs.
+- The limit in numbers: 610 to 1,180 store requests and 30 to 58 finished orders a second on that shared machine. The live server (6 CPUs, no load tool on it) was not measured under load.
 - What changed: the store goes to the database with `BEGIN` (one trip less for each transaction, `db.WithTenantTx`); the sign-in is read once, not three times (`auth.SignInOf`); the API cleans its memory a quarter as often, up to 1 GB; no query compiling (`jit`).
-- Tried and dropped: building the API from a profile (run 53248204391: 885 a second, no gain).
+- Tried and dropped: building the API from a profile (run 53248204391, no gain).
 - Already in place, so nothing to add: the built files stay at Cloudflare and in the browser for a year, HTTP/3, store answers kept in memory and answered by ETag, connection pool by processor count.
-- Left: reports of stores with 200,000 orders still wait for each other under a flood (59 of 166 told to come back). The answer stays a daily totals table.
+- Where the time goes: the database, not the API (the API used under a third of one processor with the dashboard's mix). The heaviest reads are the order list, its search and the reports of stores with 200,000 orders; 33 of 107 report requests were told to come back. The answer for the reports stays a daily totals table.
