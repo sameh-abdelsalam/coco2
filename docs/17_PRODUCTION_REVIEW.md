@@ -1,7 +1,8 @@
 # 17. Production reviews and load numbers
 
 What was measured and what the reviews found, newest numbers in the last section. The first part ran on the server
-against a separate database; since 2026-12-13 load tests run on GitHub only (`loadtest.yml`).
+against a separate database; from 2026-12-13 to 2027-01-01 load tests ran on GitHub only; since 2027-01-02 they run on the real server, on a separate
+copy (`tools/loadtest/on-server.sh`).
 
 ## First stress test (2026-12-09)
 

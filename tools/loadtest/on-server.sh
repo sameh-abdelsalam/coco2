@@ -7,6 +7,7 @@
 #   bash on-server.sh start              copies, database, fake stores (some minutes)
 #   bash on-server.sh run <mix> <at once> <seconds>     mix: store, admin, all, probe
 #   bash on-server.sh life <people:time,...> [faults]   people who browse and buy; faults breaks the copy's parts meanwhile
+#   bash on-server.sh attack           the break-in tries of tools/attack/tries.sh (beside it)
 #   bash on-server.sh stop               everything it made is removed
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -139,11 +140,19 @@ run() {
   sql -d coco_load -f - <<<"$(sed 's/FROM pg_stat_statements/FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())/' "$HERE/top.sql")"
 }
 
+attack() {
+  unit run coco-staging -p EnvironmentFile="$L/env" -p StandardOutput=append:"$L/out/attack.txt" -p StandardError=append:"$L/out/attack.txt" \
+    "$L/coco-loadtest" -base http://127.0.0.1:8290/api/v1 -db "$(cat "$L/tool")" -keys 1 -creds "$L/out/creds"
+  while systemctl -q is-active coco-load-run; do sleep 0.5; done
+  ATTACK_BASE=http://127.0.0.1:8290 bash "$HERE/tries.sh" "$L/out/creds"
+}
+
 case "${1:-}" in
   start) start ;;
   run) run "${2:-store}" "${3:-100}" "${4:-60}" ;;
   life) run life "${2:-200:1m}" "${3:-}" ;;
+  attack) attack ;;
   tool) tool_role ;;
   stop) stop ;;
-  *) sed -n 2,12p "$0"; exit 2 ;;
+  *) sed -n 2,13p "$0"; exit 2 ;;
 esac
