@@ -19,3 +19,9 @@ DROP INDEX IF EXISTS idx_ledger_tenant_at;
 
 -- "Did CoCo Pay confirm a transfer by itself yet?" (the phones page) read every transfer of the store.
 CREATE INDEX IF NOT EXISTS idx_ledger_auto ON order_money_ledger (tenant_id) WHERE kind = 'transfer' AND actor_by = 'auto';
+
+-- An index answers alone only for rows a vacuum has seen. PostgreSQL waits for a fifth of the table to
+-- change, which on these means the newest orders, the ones the reports read, are never covered.
+ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02);
+ALTER TABLE order_items SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02);
+ALTER TABLE order_money_ledger SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02);

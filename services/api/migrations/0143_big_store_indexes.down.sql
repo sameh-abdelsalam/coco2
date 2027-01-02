@@ -1,3 +1,6 @@
+ALTER TABLE order_money_ledger RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_insert_scale_factor);
+ALTER TABLE order_items RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_insert_scale_factor);
+ALTER TABLE orders RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_insert_scale_factor);
 DROP INDEX IF EXISTS idx_ledger_auto;
 CREATE INDEX IF NOT EXISTS idx_ledger_tenant_at ON order_money_ledger (tenant_id, at);
 DROP INDEX IF EXISTS idx_ledger_period;
