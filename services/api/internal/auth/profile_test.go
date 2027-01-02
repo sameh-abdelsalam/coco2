@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -101,6 +102,10 @@ func TestChangePasswordAndEmail(t *testing.T) {
 	r := chi.NewRouter()
 	r.With(RequireAuth(secret)).Post("/auth/password/change", h.ChangePassword)
 	r.With(RequireAuth(secret)).Post("/auth/email/change", h.ChangeEmail)
+	r.With(RequireAuth(secret)).Post("/auth/email/confirm", h.ConfirmEmail)
+	box := &memMail{}
+	h.EnableSignup(newMemSignupStore(), &memSender{}, nil) // the codes of sign-up go on WhatsApp; this one never does
+	h.EnableEmailChange(box)
 	tok, _ := SignJWT(secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role}, time.Hour, time.Now())
 	post := func(path, body string) (int, map[string]any) {
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
@@ -139,8 +144,25 @@ func TestChangePasswordAndEmail(t *testing.T) {
 	if c, out := post("/auth/email/change", `{"currentPassword":"old-pass-1","email":"c@x.com"}`); c != 422 || !field(out, "currentPassword") {
 		t.Fatalf("old password = %d %v", c, out)
 	}
-	if c, _ := post("/auth/email/change", `{"currentPassword":"new-pass-1","email":" C@x.com "}`); c != 200 {
-		t.Fatalf("email change = %d", c)
+	if c, _ := post("/auth/email/change", `{"currentPassword":"new-pass-1","email":" C@x.com "}`); c != 200 || len(box.sent) != 1 || box.sent[0].To != "c@x.com" {
+		t.Fatalf("email change = %d, sent %+v", c, box.sent)
+	}
+	if _, ok := mem.users["c@x.com"]; ok {
+		t.Fatal("the email was saved before its code")
+	}
+	code := regexp.MustCompile(`\b\d{6}\b`).FindString(box.sent[0].Text)
+	wrong := "000000"
+	if code == wrong {
+		wrong = "111111"
+	}
+	if c, out := post("/auth/email/confirm", `{"code":"`+wrong+`"}`); c != 422 || !field(out, "code") {
+		t.Fatalf("wrong code = %d %v", c, out)
+	}
+	if c, out := post("/auth/email/confirm", `{"code":"`+code+`"}`); c != 200 || out["email"] != "c@x.com" {
+		t.Fatalf("confirm = %d %v", c, out)
+	}
+	if c, _ := post("/auth/email/confirm", `{"code":"`+code+`"}`); c != 410 {
+		t.Fatalf("the same code again = %d", c)
 	}
 	if _, ok := mem.users["c@x.com"]; !ok {
 		t.Fatal("email not saved")

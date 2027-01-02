@@ -98,7 +98,7 @@ describe('price labels', () => {
 describe('the early read of index.html', () => {
   it('asks for the first products exactly as the app does, or they are read twice', async () => {
     const { default: html } = await import('../../index.html?raw');
-    const { PAGE_SIZE } = await import('../coco/store-data');
-    expect(html).toContain(`'/products?limit=${PAGE_SIZE}&page=1'`);
+    const { CATEGORIES_READ, PRODUCTS_READ } = await import('../coco/store-data');
+    expect(html).toContain(`'${CATEGORIES_READ}', '${PRODUCTS_READ}'`);
   });
 });

@@ -82,6 +82,25 @@ func TestStoredTierFollowsTheRating(t *testing.T) {
 	if tier, rated := stored(); tier != "critical" || tier != rated {
 		t.Fatalf("after the automatic block was turned off: stored %s rated %s", tier, rated)
 	}
+	// A setting the rating never reads leaves the customers alone.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE customers SET tier = 'good' WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE store_settings SET confirmation = COALESCE(confirmation, '{}'::jsonb) || '{"whatsappEnabled": true}' WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+		var tier string
+		if err := tx.QueryRow(ctx, `SELECT tier FROM customers WHERE tenant_id = $1`, tid).Scan(&tier); err != nil {
+			return err
+		}
+		if tier != "good" {
+			t.Errorf("an unrelated setting rated the store's customers again: %s", tier)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	// Blocked by hand, and the tab and counter see it at once.
 	c.Blocked, c.BlockedReason = true, "رفض متكرر"
 	if _, err := cs.Update(ctx, tid, c.ID, c); err != nil {

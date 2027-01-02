@@ -187,11 +187,27 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 		}
 		return n
 	}
+	block := func(want bool, what string) {
+		t.Helper()
+		if why, err := h.Block(ctx, tid); err != nil || (why != "") != want {
+			t.Errorf("%s: %q %v", what, why, err)
+		}
+	}
+	fake.phones = nil
+	block(true, "no phone")
 	fake.phones = []map[string]any{{"id": phone, "name": "سامسونج", "last_seen_at": time.Now()}}
+	block(true, "a phone with its setup not finished")
+	fake.phones[0]["health"] = map[string]any{"sms": true, "senders": 2}
+	block(false, "a ready phone")
 	if n := silent(); n != 0 {
 		t.Fatalf("a phone that is back: %d", n)
 	}
 	fake.phones[0]["last_seen_at"] = time.Now().Add(-4 * time.Hour)
+	block(true, "a silent phone")
+	only := fake.phones
+	fake.phones = append(only[:1:1], map[string]any{"id": uuid.New(), "last_seen_at": time.Now(), "health": map[string]any{"sms": true, "senders": 1}})
+	block(false, "a ready phone after a silent one")
+	fake.phones = only
 	for range 2 {
 		if n := silent(); n != 1 {
 			t.Fatalf("silent notices: %d, want 1", n)

@@ -58,9 +58,14 @@ type Handler struct {
 	signups SignupStore
 	sender  CodeSender
 	mailer  MailSender
+	// accountMail sends the code that proves a new account email: always by email, whatever the codes go by.
+	accountMail MailSender
 	// onNewStore is told about every store created by sign-up (platform admin email).
 	onNewStore func(storeName, slug, ownerName, phone string)
 }
+
+// EnableEmailChange sets what sends the code to a new account email (with EnableSignup, which keeps the code).
+func (h *Handler) EnableEmailChange(m MailSender) { h.accountMail = m }
 
 // OnNewStore sets what runs after a sign-up creates a store.
 func (h *Handler) OnNewStore(fn func(storeName, slug, ownerName, phone string)) { h.onNewStore = fn }

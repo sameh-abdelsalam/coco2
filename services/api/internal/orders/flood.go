@@ -61,12 +61,15 @@ func inFlood(s *step, tx pgx.Tx) (bool, error) {
 	return got.is, err
 }
 
-// wave reads the store's last ten minutes of orders from new numbers.
+// wave reads the store's last ten minutes of orders from new numbers. Each cart looks up its own order
+// (OFFSET 0 keeps it so): the planner took the store's orders first and read all the carts again for
+// each, 0.9 s of every order in a rush (2027-01-02).
 func wave(s *step, tx pgx.Tx) (waveAnswer, error) {
 	var n, devices, places, fast int
 	if err := tx.QueryRow(s.ctx, `SELECT COUNT(*), COUNT(DISTINCT CASE WHEN c.client_ip = '' THEN c.id::text ELSE c.client_ip || ' ' || c.user_agent END), COUNT(DISTINCT o.customer_address),
 			COUNT(*) FILTER (WHERE c.timed AND o.created_at - c.created_at < $2::interval)
-		FROM storefront_carts c JOIN orders o ON o.tenant_id = $1 AND o.id = c.order_id
+		FROM storefront_carts c CROSS JOIN LATERAL (SELECT customer_address, customer_delivered_orders, created_at FROM orders
+			WHERE tenant_id = $1 AND id = c.order_id OFFSET 0) o
 		WHERE c.tenant_id = $1 AND c.order_id IS NOT NULL AND c.updated_at > NOW() - INTERVAL '10 minutes'
 			AND COALESCE(o.customer_delivered_orders, 0) = 0`, s.tid, floodPace).Scan(&n, &devices, &places, &fast); err != nil {
 		return waveAnswer{}, err

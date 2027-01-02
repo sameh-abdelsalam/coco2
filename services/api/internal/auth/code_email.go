@@ -29,6 +29,13 @@ var (
 		Lead:    "هذا الكود لإعادة تعيين كلمة المرور لحسابك في CoCo Orders. اكتبه في صفحة استعادة كلمة المرور المفتوحة.",
 		Ignore:  "إذا لم يُطلب تغيير كلمة المرور، يمكن تجاهل هذه الرسالة، وتبقى كلمة المرور كما هي.",
 	}
+	// purposeEmail: the code that proves a new account email before it is saved (account_change.go).
+	purposeEmail = codePurpose{
+		Subject: "كود تأكيد البريد الإلكتروني الجديد في CoCo Orders",
+		Title:   "تأكيد البريد الإلكتروني الجديد",
+		Lead:    "هذا الكود لاستخدام هذا البريد الإلكتروني في حسابك على CoCo Orders. اكتبه في صفحة بيانات الحساب المفتوحة.",
+		Ignore:  "إذا لم يُطلب هذا التغيير، يمكن تجاهل هذه الرسالة، ولن يُستخدم هذا البريد في أي حساب.",
+	}
 	// purposePlatform: the code that sets a platform admin's password (internal/platformadmin).
 	purposePlatform = codePurpose{
 		Subject: "كود تعيين كلمة المرور للوحة إدارة CoCo Orders",

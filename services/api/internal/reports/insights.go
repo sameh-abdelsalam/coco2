@@ -122,8 +122,8 @@ func (s *Store) Insights(ctx context.Context, tid uuid.UUID, start, end time.Tim
 // receivedJoin adds rcv.got, each order of the period's money in (the same rule as Overview and
 // Profit), summed once for the period instead of once per order (load test 2026-12-08: 1.9 s each).
 const receivedJoin = ` LEFT JOIN (SELECT l.order_id, SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END) AS got
-	FROM order_money_ledger l JOIN orders lo ON lo.id = l.order_id AND lo.tenant_id = $1 AND lo.created_at >= $2 AND lo.created_at < $3
-	WHERE l.tenant_id = $1 AND l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund') GROUP BY l.order_id) rcv ON rcv.order_id = o.id`
+	FROM order_money_ledger l
+	WHERE l.tenant_id = $1 AND l.order_id = ANY(ARRAY(SELECT id FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3)) AND l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund') GROUP BY l.order_id) rcv ON rcv.order_id = o.id`
 
 func (s *Store) payments(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
 	rows, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(o.payment_plan, ''), o.payment_method, ''), COUNT(*),
@@ -210,20 +210,17 @@ func countRows(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]Count
 
 func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
 	c := &out.Customers
-	// A buyer is a phone; returning when the same phone ordered before the period. Both sides are
-	// read once and joined by the one phone form (load test 2026-12-20: a lookup per buyer passed
-	// 60 s on a store of 200,000 orders).
-	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
-			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted AND customer_phone_digits <> ''),
-		p AS (SELECT DISTINCT `+canonicalPhoneDigits("customer_phone_digits")+` AS d FROM orders
-			WHERE tenant_id = $1 AND created_at < $2 AND NOT uncounted AND customer_phone_digits <> '')
-		SELECT COUNT(*), COUNT(p.d) FROM b LEFT JOIN p ON p.d = b.d`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
+	// A buyer is a phone. New when its first order (store_buyers, kept by a trigger) is in the period:
+	// reading every earlier order instead grew with the store's whole life.
+	if err := tx.QueryRow(ctx, `SELECT (SELECT COUNT(DISTINCT buyer_phone) FROM orders
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted AND buyer_phone <> ''),
+		(SELECT COUNT(*) FROM store_buyers WHERE tenant_id = $1 AND first_at >= $2 AND first_at < $3)`, tid, start, end).Scan(&c.Buyers, &c.New); err != nil {
 		return err
 	}
-	c.New = c.Buyers - c.Returning
+	c.Returning = c.Buyers - c.New
 	// The names of the ten only: the name is not in the period's index, so reading it for every order doubled the time.
-	rows, err := tx.Query(ctx, `WITH top AS (SELECT MAX(o.id::text)::uuid AS id, `+canonicalPhoneDigits("o.customer_phone_digits")+` AS phone, COUNT(*) AS n, COALESCE(SUM(rcv.got), 0)::bigint AS got
-		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted AND o.customer_phone_digits <> ''
+	rows, err := tx.Query(ctx, `WITH top AS (SELECT MAX(o.id::text)::uuid AS id, o.buyer_phone AS phone, COUNT(*) AS n, COALESCE(SUM(rcv.got), 0)::bigint AS got
+		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted AND o.buyer_phone <> ''
 		GROUP BY 2 ORDER BY got DESC, n DESC LIMIT 10)
 		SELECT o.customer_name, top.phone, top.n, top.got FROM top JOIN orders o ON o.tenant_id = $1 AND o.id = top.id ORDER BY top.got DESC, top.n DESC`, tid, start, end)
 	if err != nil {
@@ -242,11 +239,16 @@ func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 
 func (s *Store) discounts(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
 	// Sales: what the customers kept of the code's received orders, the same as Overview.
-	rows, err := tx.Query(ctx, keptSalesSQL+`SELECT UPPER(TRIM(a.discount_code)), COUNT(*), COALESCE(SUM(a.code_discount_piasters), 0)::bigint,
-		COALESCE(SUM(k.kept), 0)::bigint
-		FROM orders a LEFT JOIN k ON k.id = a.id
-		WHERE a.tenant_id = $1 AND a.created_at >= $2 AND a.created_at < $3 AND NOT a.uncounted AND COALESCE(TRIM(a.discount_code), '') <> ''
-		GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
+	rows, err := tx.Query(ctx, `WITH o AS (SELECT id, UPPER(TRIM(discount_code)) AS code, COALESCE(code_discount_piasters, 0) AS discount, total_piasters,
+			delivery_status IN `+receivedSQL+` AND delivery_status <> 'full_return' AS kept FROM orders
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted AND COALESCE(TRIM(discount_code), '') <> ''),
+		r AS (SELECT rc.order_id, SUM(ri.quantity * ri.unit_price_piasters) AS value
+			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
+			WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND rc.order_id = ANY(ARRAY(SELECT id FROM o WHERE kept))
+			GROUP BY rc.order_id)
+		SELECT o.code, COUNT(*), SUM(o.discount)::bigint,
+			COALESCE(SUM(GREATEST(o.total_piasters - COALESCE(r.value, 0), 0)) FILTER (WHERE o.kept), 0)::bigint
+		FROM o LEFT JOIN r ON r.order_id = o.id GROUP BY 1 ORDER BY 2 DESC`, tid, start, end)
 	if err != nil {
 		return err
 	}
@@ -280,13 +282,4 @@ func (h *Handler) insights(w http.ResponseWriter, r *http.Request) {
 	h.answer(w, r, "insights", true, func(ctx context.Context, tid uuid.UUID, start, end time.Time) (any, error) {
 		return h.store.Insights(ctx, tid, start, end)
 	})
-}
-
-// canonicalPhoneDigits is a stored phone's digits in the local 01 form, so one customer who
-// ordered once as +20... and once as 01... is one buyer in the report.
-func canonicalPhoneDigits(col string) string {
-	return `(CASE WHEN ` + col + ` LIKE '0020%' AND length(` + col + `) = 14 THEN '0' || substr(` + col + `, 5)
-		WHEN ` + col + ` LIKE '20%' AND length(` + col + `) = 12 THEN '0' || substr(` + col + `, 3)
-		WHEN length(` + col + `) = 10 AND ` + col + ` ~ '^1[0125][0-9]{8}$' THEN '0' || ` + col + `
-		ELSE ` + col + ` END)`
 }

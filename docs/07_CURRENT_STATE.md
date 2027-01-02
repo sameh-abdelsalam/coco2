@@ -20,7 +20,7 @@ Domain: `cocoorders.com` only, DNS and proxy on Cloudflare (`stores`, `mail`, MX
 come from `BASE_DOMAIN`.
 
 Also on the server: `coco-worker` and `coco-worker-b` (each job runs in one of them), PostgreSQL 18 (migrations to
-`0143`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
+`0144`), Redis 8, Postfix with DKIM for the platform's emails. Pictures are in Cloudflare R2. `coco-done` (WhatsApp
 sessions) is parked since 2026-12-08: code kept, service stopped. `coco-pay` is the CoCo Pay
 server (two copies, its own user and database `coco_pay`).
 
@@ -43,24 +43,23 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 
 ## 3. Known gaps
 
-- The profit and insights reports of a store with about 70,000 orders a month take 1 to 1.4 s, and a flood of them
-  waits its turn (`17_PRODUCTION_REVIEW.md`); the answer is a daily totals table, the owner's decision first.
-- A store reads its whole product list when it opens: fine for hundreds of products, slow for many thousands.
+- The profit and insights reports of a store with about 70,000 orders a month take 0.6 to 0.9 s, and a flood of them
+  waits its turn (`17_PRODUCTION_REVIEW.md`).
 - One server: a dead machine means a restore (`12_TROUBLESHOOTING.md` section 5).
 - An order line whose product is not in the catalog (typed or imported) holds no stock, without a warning.
 - Importing products was tried on staging with filled Excel files (2026-12-26: right, wrong and foreign files) and the
   link way read 26 real stores; never with a merchant's own filled file.
-- Never tried with the real other side: Meta messages with a merchant's own number, comment replies, ad platforms
+- Never tried with the real other side: comment replies, ad platforms
   with a merchant's keys, linked shipping companies, EasyKash with a real card, a real domain moved with its
   website. The code is tested against stand-ins.
-- The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0) and was never tried with a real transfer.
+- The CoCo Pay app is on Google Play's closed test only (2027-01-01, 0.2.0). Tried for real on store fareda (2027-01-01): a 5-pound Vodafone Cash transfer confirmed its order by itself, and the WhatsApp confirmation, pay link and received messages arrived from the store's number. InstaPay not tried yet.
 
 ## 4. Next steps
 
 The one list. Long work may open a plan (`plans/handoffs/`); its open items come back here when it ends.
 
 **Waiting on others**
-- Meta App Review, WhatsApp first: the reviewer uses store fareda (owner 2026-12-20; the owner sets its temporary password), its WABA payment method added 2026-12-20; left: 3 videos, usage text in `docs/16`, find why fareda's 10/12 confirmation failed; then submit. The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
+- Meta App Review, WhatsApp first: the reviewer uses store fareda (owner 2026-12-20; the owner sets its temporary password), its WABA payment method added 2026-12-20; left: 3 videos, usage text in `docs/16`; then submit (its confirmation works: sent and answered 2027-01-01). The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
 - Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
 - Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
 - Meta support case (id in `.access/IDS.md`).
@@ -71,7 +70,6 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 **Waiting on the owner's decision**
 - The puzzle check at checkout has not been tried by a person yet.
 - Should the return rate change the customer tier.
-- A daily totals table for reports of very big stores.
 - Second server (F-1136).
 - fareda's reset dump on the server (`/var/lib/postgresql/coco-before-fareda-reset-2026-12-17.dump`): delete after filming.
 - Single points of failure and what closing them costs (`10_SERVER_ACCESS.md`).
@@ -107,7 +105,6 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Tracking health (Dataset Quality API); report per ad set, product and governorate with profit after shipping and returns; `net_revenue` on Purchase and ConfirmedOrder for cash on delivery; campaign checks; loss alert (no changes to campaigns); advice from delivered profit; Advantage+ catalog ads and catalog product cards in chats.
 
 **Store and design**
-- The store reads products page by page (F-916).
 - Sold count on the product page.
 - Importing a bought theme bundle (its images to R2 first).
 - Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).

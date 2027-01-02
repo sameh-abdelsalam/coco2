@@ -293,4 +293,18 @@ One merchant alone, store of 200,000 orders (69,413 of them in the month read):
 - Crowd: store 100 at once 1123 a second, p50 40 ms, p95 398 ms. Dashboard and store 100: 201 a second, p50 66 ms; 5 of 295 heavy reports told to come back.
 - 3000 people for 80 s: 1214 orders, no error, accounts right, placing an order p50 154 ms, p95 981 ms, at most 1.5 s (8.2 s and 23.7 s before).
 - Tried with no gain, so not added: JIT off, more `work_mem`, a trigram index for the search (the row rules of a store keep PostgreSQL from using it).
-- Left: reports of a store with about 70,000 orders a month take 1 to 1.4 s, kept for a minute. The next step for them is a daily totals table.
+- Left then: the reports of a store with about 70,000 orders a month, 1 to 1.4 s (next section).
+
+### Reports and orders again (2027-01-02, same copy, programs of PR 294)
+
+| What, store of 200,000 orders | Before ms | After ms | What was changed |
+|---|---|---|---|
+| Profit report | 1117 | 552 to 618 | one pass over the month's orders in place of four, `0144_report_speed` |
+| Insights report | 1380 | 700 to 889 | new and returning buyers from `store_buyers`, kept by triggers |
+| Saving the order or confirmation settings | 1884 | 109 | customers are rated again only when a rating setting changed |
+| The wave check of each order in a rush | 214 (900 under load) | 3 | each cart reads its own order (`orders/flood.go`) |
+
+- Same figures before and after: profit totals, 34 breakdown rows, 6,308 products, and buyers and new buyers in 24 periods of the 8 biggest stores.
+- Store 100 at once, confirmations sent: 675 to 818 requests a second before the wave check's fix, 997 and 1010 after; placing an order p50 651 to 666 ms, p95 1.04 to 1.07 s. `0144` itself costs orders nothing (measured twice with and twice without).
+- 3000 people for 80 s: 1205 orders, no error, all 15 accounts right.
+- So no daily totals table is needed now.

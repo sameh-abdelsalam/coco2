@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
 import { coco, CocoError } from '../coco/client';
 import { withPagePreview } from '../coco/preview';
+import { readProduct } from '../coco/product-reads';
 import { useStoreVersion } from '../coco/store-data';
 import { useThemeActions } from '../coco/theme-actions';
 import { applyLandingSeo } from '../coco/seo';
@@ -40,7 +41,12 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
 
   useEffect(() => {
     let alive = true;
-    coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
+    const read = async () => {
+      const p = await coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`));
+      await readProduct(p.productId).catch(() => false); // named in the page's search data
+      return p;
+    };
+    read().then(
       (p) => alive && setPage(p),
       // Only a real 404 is «not found»: a network blip on the customer's phone offers a retry
       // instead of telling them the merchant's page does not exist.

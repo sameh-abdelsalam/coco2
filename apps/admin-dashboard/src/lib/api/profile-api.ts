@@ -14,8 +14,9 @@ export interface Profile {
 
 export const fetchProfile = () => api<Profile>('GET', '/auth/profile');
 
-/** The account email (contact and invoices); the current password is checked on the server. */
-export const changeEmail = (currentPassword: string, email: string) => api<{ message: string; email: string }>('POST', '/auth/email/change', { currentPassword, email });
+/** A new account email (contact and invoices), with the current password: a 6-digit code goes to it, and the code saves it. */
+export const changeEmail = (currentPassword: string, email: string) => api<{ message: string; sentTo: string }>('POST', '/auth/email/change', { currentPassword, email });
+export const confirmEmail = (code: string) => api<{ message: string; email: string }>('POST', '/auth/email/confirm', { code });
 
 /** A new password with the current one. */
 export const changePassword = (currentPassword: string, newPassword: string) => api<{ message: string }>('POST', '/auth/password/change', { currentPassword, newPassword });

@@ -1,5 +1,5 @@
-// Loads the store's settings, categories and published products once at start-up, so every page
-// reads them synchronously. The app renders only after loadStoreData() resolves.
+// Loads the store's settings, categories and newest products once at start-up, so every page
+// reads them synchronously; the rest of a big catalog is read as it is opened (product-reads.ts). The app renders only after loadStoreData() resolves.
 
 import { useSyncExternalStore } from 'react';
 import { coco } from './client';
@@ -10,29 +10,36 @@ let config: ApiStoreConfig | null = null;
 let categories: ApiCategory[] = [];
 let products: ApiProduct[] = [];
 
-export const PAGE_SIZE = 500; // index.html reads the first page early with the same number
+let total = 0;
 
-// The first page tells how many there are; the other pages are read two at a time, so a big
-// catalog (10,000 products = 20 pages) never fires them all at a phone at once, and each page has
-// enough of a slow line to arrive before its time limit (client.ts).
-async function loadAllProducts(): Promise<ApiProduct[]> {
-  const page = (n: number) => coco.get<ApiProductPage>(`/products?limit=${PAGE_SIZE}&page=${n}`);
-  const first = await page(1);
-  const pages = Math.ceil(first.total / first.limit);
-  if (pages <= 1) return first.data;
-  const rest: ApiProductPage[] = [];
-  for (let start = 2; start <= pages; start += 2) {
-    const batch = Array.from({ length: Math.min(2, pages - start + 1) }, (_, i) => page(start + i));
-    rest.push(...(await Promise.all(batch)));
-  }
-  return [first.data, ...rest.map((r) => r.data)].flat();
-}
+/** A store up to this many products is read whole when it opens; a bigger one asks the server for the rest as it is opened. */
+const PAGE_SIZE = 100;
+// index.html reads these two early, with the same addresses.
+export const PRODUCTS_READ = `/products?limit=${PAGE_SIZE}&page=1`;
+export const CATEGORIES_READ = '/categories?products=4'; // the home shows the newest four of each
 
 export async function loadStoreData(): Promise<void> {
-  const [cfg, cats, prods] = await Promise.all([coco.get<ApiStoreConfig>('/config'), coco.get<{ data: ApiCategory[] }>('/categories'), loadAllProducts()]);
+  const [cfg, cats, prods] = await Promise.all([coco.get<ApiStoreConfig>('/config'), coco.get<{ data: ApiCategory[] }>(CATEGORIES_READ), coco.get<ApiProductPage>(PRODUCTS_READ)]);
   config = cfg;
   categories = cats.data;
-  products = prods;
+  total = prods.total;
+  products = prods.data;
+  learnProducts(categories.flatMap((c) => c.products ?? []));
+}
+
+const learners = new Set<() => void>();
+const onLearn = (l: () => void) => {
+  learners.add(l);
+  return () => learners.delete(l);
+};
+
+/** Keeps products read after the first page, so their pages open at once. */
+export function learnProducts(list: ApiProduct[]) {
+  const have = new Set(products.map((p) => p.id));
+  const fresh = list.filter((p) => !have.has(p.id));
+  if (!fresh.length) return;
+  products = [...products, ...fresh];
+  learners.forEach((l) => l());
 }
 
 let version = 0;
@@ -77,4 +84,8 @@ export function followStoreData(onRead: () => void): () => void {
 
 export const storeConfig = () => config;
 export const apiCategories = () => categories;
+/** The products read so far, the newest first page before the others: all of them only when allProductsRead. */
 export const apiProducts = () => products;
+export const useApiProducts = () => useSyncExternalStore(onLearn, apiProducts);
+export const productsTotal = () => total;
+export const allProductsRead = () => total <= PAGE_SIZE;

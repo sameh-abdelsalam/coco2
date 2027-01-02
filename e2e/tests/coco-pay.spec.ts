@@ -1,17 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { ar, order, readyStore, signIn } from './lib';
+import { ar, order, PAY, payCall, READY_PHONE, readyStore, signIn } from './lib';
 
 // The whole way of a transfer, with the real CoCo Pay server (deploy/coco-pay.version): the merchant links a phone
 // from the dashboard, the customer opens the payment link and writes the last 4 digits, the phone sends what it read,
 // and the order is paid. The phone is played by the same calls the app makes.
-const PAY = process.env.COCO_PAY_URL || 'http://127.0.0.1:8100';
-
-const post = async (path: string, body: unknown, key = '', method = 'POST') => {
-  const res = await fetch(`${PAY}${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
-  expect(res.status, `${path}: ${await res.clone().text()}`).toBe(200);
-  return res.json();
-};
-
 test('a transfer pays its order by itself, from linking the phone to the paid order', async ({ page, context }) => {
   test.setTimeout(180_000);
   const s = await readyStore();
@@ -28,8 +20,8 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   await expect(page.getByRole('img', { name: ar('كود ربط الهاتف') })).toBeVisible({ timeout: 15_000 });
   const link = (await page.getByRole('link', { name: ar('ربط هذا الهاتف') }).getAttribute('href'))!;
   const code = new URL(link).hash.slice(1);
-  expect((await post('/v1/device/pair/check', { code })).store).toContain(s.slug);
-  const phone = await post('/v1/device/pair', { code, name: 'هاتف الاختبار' });
+  expect((await payCall('/v1/device/pair/check', { code })).store).toContain(s.slug);
+  const phone = await payCall('/v1/device/pair', { code, name: 'هاتف الاختبار' });
   await expect(page.getByText('هاتف الاختبار').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ar('صلاحية قراءة الرسائل مغلقة')).first()).toBeVisible();
   // A way to transfer, then showing it before the phone is set up: refused with what the phone needs.
@@ -43,7 +35,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   await saveOf('الظهور في المتجر').click();
   await expect(page.getByText(ar('ثم اختر جهات الرسائل')).first()).toBeVisible();
   // The page is open when the phone reports: it follows by itself, and the same save goes on.
-  await post('/v1/device/health', { app_version: '0.2.1', sms: true, senders: 1, waiting: 0, unclear: 0 }, phone.key, 'PUT');
+  await payCall('/v1/device/health', READY_PHONE, phone.key, 'PUT');
   const shown = async () => (await (await s.call('GET', '/admin/integrations')).json()).data.find((a: { id: string }) => a.id === 'coco_pay')?.enabled;
   await expect(async () => {
     const save = saveOf('الظهور في المتجر');
@@ -74,7 +66,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   await pay.locator('#last4').fill('4821');
   await pay.locator('#send').click();
   const message = { id: `e2e-${Date.now()}-0001`, amount: 45000, last4: ['4821'], sender: 'VF-Cash', received_at: new Date().toISOString() };
-  await post('/v1/device/transfers', message, phone.key);
+  await payCall('/v1/device/transfers', message, phone.key);
   await expect(pay.locator('#done')).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await read(first.id)).paymentStatus, { timeout: 30_000 }).toBe('paid');
   const paid = await read(first.id);
@@ -82,7 +74,7 @@ test('a transfer pays its order by itself, from linking the phone to the paid or
   expect(paid.transfer.reference).toBe('4821');
 
   // The same message again, and the same digits on the other order, pay nothing more.
-  await post('/v1/device/transfers', message, phone.key);
+  await payCall('/v1/device/transfers', message, phone.key);
   const other = await context.newPage();
   await other.goto(second.link);
   await other.locator('#last4').fill('4821');

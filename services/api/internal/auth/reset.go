@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -125,30 +124,11 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	key := resetKey(phone)
 	expired := "انتهت صلاحية الكود. اطلب كودًا جديدًا."
-	codeHash := h.codeHash(key, egypt.NormalizePhone(req.Code))
-	_, matched, claimed, found, attempts, err := h.signups.ClaimCode(ctx, key, codeHash, codeMaxAttempts)
-	if err != nil {
-		httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+	_, codeHash, ok := h.claimCode(w, r, key, req.Code)
+	if !ok {
 		return
 	}
-	if !found {
-		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
-		return
-	}
-	if !matched {
-		if attempts >= codeMaxAttempts {
-			httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
-			return
-		}
-		msg := fmt.Sprintf("الكود غير صحيح. المحاولات الباقية: %d.", codeMaxAttempts-attempts)
-		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
-		return
-	}
-	if !claimed {
-		httpx.Error(w, http.StatusConflict, "code_in_use", "هذا الكود قيد الاستخدام الآن. انتظر لحظة.", map[string]string{"code": "هذا الكود قيد الاستخدام الآن. انتظر لحظة."})
-		return
-	}
-	release := func() { _ = h.signups.ReleaseCode(context.WithoutCancel(ctx), key, codeHash) }
+	release := func() { h.releaseCode(ctx, key, codeHash) }
 	u, err := h.store.FindUserByPhone(ctx, phone)
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {

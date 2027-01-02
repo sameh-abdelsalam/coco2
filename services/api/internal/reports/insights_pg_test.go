@@ -126,4 +126,24 @@ func TestInsights(t *testing.T) {
 	if st := got.Stock; st.Pieces != 12 || st.CostValue != 200000 || st.PriceValue != 360000 || st.Out != 1 || st.Low != 1 || st.WithoutCost != 1 {
 		t.Fatalf("stock: %+v", st)
 	}
+
+	// Each buyer's first order follows its orders: counted again when one leaves the count, moves to
+	// another number or is deleted.
+	for _, step := range []struct {
+		do              string
+		buyers, newOnes int
+	}{
+		{`UPDATE orders SET review = '{"state":"fake"}' WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '60 days'`, 2, 2},
+		{`UPDATE orders SET review = NULL WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '60 days'`, 2, 1},
+		{`UPDATE orders SET customer_phone = '01033333333' WHERE tenant_id = $1 AND delivery_status = 'delivery_refused'`, 3, 2},
+		{`UPDATE orders SET customer_phone = '1022222222' WHERE tenant_id = $1 AND delivery_status = 'delivery_refused'`, 2, 1},
+		{`DELETE FROM orders WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '60 days'`, 2, 2},
+	} {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error { _, err := tx.Exec(ctx, step.do, tid); return err }); err != nil {
+			t.Fatal(err)
+		}
+		if got, err = s.Insights(ctx, tid, start, end); err != nil || got.Customers.Buyers != step.buyers || got.Customers.New != step.newOnes {
+			t.Fatalf("%s: %+v %v", step.do, got.Customers, err)
+		}
+	}
 }

@@ -32,7 +32,7 @@ import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScrol
 import { appPath, routePath } from './coco/paths';
 import { storePageTitle, type StoreView } from './coco/page-title';
 import { applyPageSeo } from './coco/seo';
-import { followStoreData, useStoreVersion } from './coco/store-data';
+import { followStoreData, useApiProducts, useStoreVersion } from './coco/store-data';
 import { refreshCart } from './services/cartService';
 
 type ViewMode = StoreView;
@@ -51,6 +51,7 @@ export default function App() {
 
   // The merchant's changes show by themselves, on whatever page is open.
   const storeVersion = useStoreVersion();
+  const known = useApiProducts(); // a product read for its page names the tab
   useEffect(() => followStoreData(refreshCart), []);
 
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
@@ -174,7 +175,7 @@ export default function App() {
     document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId, currentOrderId ?? undefined);
     // Description, canonical address, link preview and structured data for search engines.
     applyPageSeo(viewMode, selectedProductId, selectedCategoryId, window.location.origin + appPath('/'));
-  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, viewMode === 'landing' ? 0 : storeVersion]);
+  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId, viewMode === 'landing' ? 0 : storeVersion, viewMode === 'product_details' && known]);
 
   // Instant scroll to top on view changes (ONLY for non-home page transitions)
   useEffect(() => {

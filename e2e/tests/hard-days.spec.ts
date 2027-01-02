@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ar, dbValue, openCart, readyStore, signIn, signUp, STORE, toTestApi, unique, waCode } from './lib';
+import { ar, dbValue, mailCode, openCart, readyStore, signIn, signUp, STORE, toTestApi, unique, waCode } from './lib';
 
 // What goes wrong on a real day: a forgotten password, a new email, a file of orders, a connection
 // that drops while saving, and a buyer who left the cart and comes back from another phone.
@@ -27,13 +27,13 @@ test('a forgotten password is replaced with a code, and the old one stops workin
   await inside(page);
 });
 
-test('the account email changes only with the right password', async ({ page }) => {
+test('the account email changes only with the right password and the code sent to it', async ({ page }) => {
   const owner = await signUp(page);
   await inside(page);
   await page.goto('/settings/profile');
   const email = `${unique('new-')}@e2e.test`;
-  const card = page.locator('section').filter({ has: page.getByRole('button', { name: ar('حفظ البريد الإلكتروني') }) }).last();
-  const save = card.getByRole('button', { name: ar('حفظ البريد الإلكتروني') });
+  const card = page.locator('section').filter({ has: page.getByRole('heading', { name: ar('تغيير البريد الإلكتروني') }) }).last();
+  const save = card.getByRole('button', { name: ar('إرسال كود التأكيد') });
   await card.locator('input[type="email"]').fill(email);
   await card.locator('input[type="password"]').fill('not-the-password');
   const refused = page.waitForResponse((r) => r.url().includes('/auth/email/change'));
@@ -43,6 +43,11 @@ test('the account email changes only with the right password', async ({ page }) 
   await card.locator('input[type="password"]').fill(owner.password);
   await page.waitForTimeout(700); // the save button takes a press within 0.6 s of another as one
   await save.click();
+  const code = card.locator('input[inputmode="numeric"]');
+  await code.fill(await mailCode(email));
+  expect(dbValue(`SELECT count(*) FROM users WHERE email = '${email}'`)).toBe('0');
+  await card.getByRole('button', { name: ar('تأكيد البريد الإلكتروني') }).click();
+  await expect(code).toHaveCount(0);
   await expect(page.getByText(email).first()).toBeVisible();
   await expect.poll(() => dbValue(`SELECT count(*) FROM users WHERE email = '${email}'`)).toBe('1');
 });
@@ -92,16 +97,18 @@ test('with no connection the save is refused, what was typed stays, and it saves
   await inside(page);
   await page.goto('/settings/profile');
   const email = `${unique('back-')}@e2e.test`;
-  const card = page.locator('section').filter({ has: page.getByRole('button', { name: ar('حفظ البريد الإلكتروني') }) }).last();
+  const card = page.locator('section').filter({ has: page.getByRole('heading', { name: ar('تغيير البريد الإلكتروني') }) }).last();
   await card.locator('input[type="email"]').fill(email);
   await card.locator('input[type="password"]').fill(owner.password);
   await page.context().setOffline(true);
-  await card.getByRole('button', { name: ar('حفظ البريد الإلكتروني') }).click();
+  await card.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
   await expect(page.getByText(ar('تعذّر الاتصال بالخادم')).first()).toBeVisible();
   await expect(card.locator('input[type="email"]')).toHaveValue(email);
   await page.context().setOffline(false);
   await page.waitForTimeout(700); // the save button takes a press within 0.6 s of another as one
-  await card.getByRole('button', { name: ar('حفظ البريد الإلكتروني') }).click();
+  await card.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
+  await card.locator('input[inputmode="numeric"]').fill(await mailCode(email));
+  await card.getByRole('button', { name: ar('تأكيد البريد الإلكتروني') }).click();
   await expect.poll(() => dbValue(`SELECT count(*) FROM users WHERE email = '${email}'`)).toBe('1');
 });
 

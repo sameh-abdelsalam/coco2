@@ -585,7 +585,7 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		if s.orders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
 			return nil, err
 		}
-		if s.newOrders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new' AND transfer IS NULL LIMIT $2`, s.id, sample); err != nil {
+		if s.newOrders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new' AND transfer IS NULL AND confirmation->>'state' IS DISTINCT FROM 'waiting_reply' LIMIT $2`, s.id, sample); err != nil {
 			return nil, err
 		}
 		if s.phones, err = column(ctx, pool, `SELECT phone FROM customers WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {

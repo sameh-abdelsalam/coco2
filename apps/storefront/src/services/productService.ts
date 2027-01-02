@@ -100,7 +100,7 @@ export function mapProduct(p: ApiProduct): WebsiteProduct {
 let mapped: WebsiteProduct[] | null = null;
 let mappedFrom: ApiProduct[] | null = null;
 
-/** Published products, newest first (as the API returns them). */
+/** The products read so far, newest first (as the API returns them); more come with product-reads.ts. */
 export function getLiveWebsiteProducts(): WebsiteProduct[] {
   const source = apiProducts();
   if (mapped === null || mappedFrom !== source) {
@@ -114,14 +114,6 @@ export function getLiveWebsiteProducts(): WebsiteProduct[] {
 export function getLiveWebsiteProductById(id: string): WebsiteProduct | undefined {
   if (!id) return undefined;
   return getLiveWebsiteProducts().find((p) => p.id === id || p.number === id);
-}
-
-/** Other products, from the same category first. */
-export function getRelatedProducts(product: WebsiteProduct, limit: number): WebsiteProduct[] {
-  const others = getLiveWebsiteProducts().filter((p) => p.id !== product.id);
-  const same = others.filter((p) => p.category === product.category);
-  const rest = others.filter((p) => p.category !== product.category);
-  return [...same, ...rest].slice(0, limit);
 }
 
 /** Main variant names in their saved order. */

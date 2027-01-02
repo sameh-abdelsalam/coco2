@@ -1,7 +1,9 @@
 package reports
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,67 +47,89 @@ type CarrierProfit struct {
 	Income         money.Piasters `json:"income"`
 }
 
-// perOrderSQL gives each order of the period its money in and its own costs, by the same rules as
-// Profit, so the days, campaigns and carriers add up to the period's figures.
-const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping_cost_piasters, shipping_billing,
-		COALESCE(NULLIF(carrier_label, ''), carrier, '') AS carrier, COALESCE(source, '') AS platform,
-		COALESCE(attribution->>'campaign', '') AS campaign
+// profitSQL gives each order of the period its money in and its own costs once, then sums them for the
+// period, each day, campaign and carrier, and the pieces sold for each product, so they all add up.
+// The same orders were read four times before (1.1 s for 69,000 orders, docs/17).
+const profitSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping_cost_piasters, shipping_billing,
+		COALESCE(NULLIF(carrier_label, ''), carrier, '') AS carrier, COALESCE(source, '') AS platform, campaign
 		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND NOT uncounted),
-	l AS (SELECT l.order_id,
-		COALESCE(SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END)
-			FILTER (WHERE l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund', 'charge')), 0) AS income,
-		COALESCE(SUM(l.fee_piasters), 0) AS fees
-		FROM order_money_ledger l JOIN o ON o.id = l.order_id WHERE l.tenant_id = $1 GROUP BY l.order_id),
+	-- ANY(ARRAY(...)) here and below: the period's orders looked up by index, never every row of the store.
+	l AS (SELECT order_id,
+		COALESCE(SUM(CASE WHEN kind = 'refund' THEN -amount_piasters ELSE amount_piasters END)
+			FILTER (WHERE kind IN ('transfer', 'cod_collected', 'compensation', 'refund')), 0) AS received,
+		COALESCE(SUM(amount_piasters) FILTER (WHERE kind = 'charge'), 0) AS charges,
+		COALESCE(SUM(fee_piasters), 0) AS fees
+		FROM order_money_ledger WHERE tenant_id = $1 AND order_id = ANY(ARRAY(SELECT id FROM o)) GROUP BY order_id),
 	back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
 		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
 		WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good' GROUP BY 1, 2, 3),
+	-- Duplicate lines of one piece are summed first, or a returned piece is subtracted once per line
+	-- and the kept quantity (and goods cost) falls too far.
 	sold AS (SELECT i.order_id, i.name, i.variant, SUM(i.quantity) AS quantity,
-		SUM(i.quantity * COALESCE(i.unit_cost_piasters, v.cost_price_piasters, 0)) AS cost_value
+		SUM(i.quantity * i.unit_price_piasters) AS value,
+		SUM(i.quantity * COALESCE(i.unit_cost_piasters, v.cost_price_piasters, 0)) AS cost_value,
+		BOOL_OR(COALESCE(i.unit_cost_piasters, v.cost_price_piasters) IS NULL) AS no_cost,
+		BOOL_OR(i.unit_cost_piasters IS NULL AND v.cost_price_piasters IS NOT NULL) AS today
 		FROM order_items i
 		LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
 		WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN ` + keptSQL + `))
 		GROUP BY i.order_id, i.name, i.variant),
-	g AS (SELECT s.order_id, SUM(ROUND(s.cost_value * GREATEST(s.quantity - COALESCE(b.quantity, 0), 0)::numeric / NULLIF(s.quantity, 0))) AS goods
-		FROM sold s
-		LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant
-		GROUP BY s.order_id),
-	r AS (SELECT rc.order_id, SUM(rc.shipping_cost_piasters) AS trips FROM return_cases rc
-		WHERE rc.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) GROUP BY rc.order_id),
-	po AS (SELECT o.*, COALESCE(l.income, 0) AS income,
-		CASE WHEN o.delivery_status IN ` + shippedSQL + ` THEN COALESCE(o.shipping_cost_piasters, 0) ELSE 0 END AS ship,
-		COALESCE(r.trips, 0) AS trips,
-		CASE WHEN o.shipping_billing = 'deduct' THEN GREATEST(COALESCE(l.fees, 0) - COALESCE(o.shipping_cost_piasters, 0), 0) ELSE COALESCE(l.fees, 0) END AS fees,
-		COALESCE(g.goods, 0) AS goods
+	line AS (SELECT order_id, name, no_cost, today, kept, ROUND(value * kept::numeric / NULLIF(quantity, 0)) AS sales,
+		ROUND(cost_value * kept::numeric / NULLIF(quantity, 0)) AS cost
+		FROM (SELECT s.*, GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept
+			FROM sold s LEFT JOIN back b ON b.order_id = s.order_id AND b.name = s.name AND b.variant = s.variant) x),
+	g AS (SELECT order_id, SUM(cost) AS goods FROM line GROUP BY order_id),
+	r AS (SELECT order_id, SUM(shipping_cost_piasters) AS trips,
+		SUM(GREATEST(paid_by_customer_piasters - customer_share_piasters - surcharge_piasters, 0)) FILTER (WHERE money_status = 'refund_pending') AS refunds
+		FROM return_cases WHERE tenant_id = $1 AND order_id = ANY(ARRAY(SELECT id FROM o)) GROUP BY order_id),
+	po AS (SELECT to_char(o.created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, o.platform, o.campaign,
+		CASE WHEN o.delivery_status IN ` + shippedSQL + ` THEN o.carrier ELSE '' END AS shipper,
+		(o.delivery_status = 'delivery_refused') AS refused,
+		(o.delivery_status IN ` + shippedSQL + ` AND o.shipping_cost_piasters IS NULL) AS no_ship_cost,
+		l.received, l.charges, g.goods, r.trips, r.refunds,
+		CASE WHEN o.delivery_status IN ` + shippedSQL + ` THEN o.shipping_cost_piasters END AS ship,
+		CASE WHEN o.shipping_billing = 'deduct' THEN GREATEST(l.fees - COALESCE(o.shipping_cost_piasters, 0), 0) ELSE l.fees END AS fees
 		FROM o LEFT JOIN l ON l.order_id = o.id LEFT JOIN g ON g.order_id = o.id LEFT JOIN r ON r.order_id = o.id)
-	`
+	SELECT GROUPING(day, platform, shipper), COALESCE(day, ''), COALESCE(platform, ''), COALESCE(campaign, ''), COALESCE(shipper, ''),
+		COUNT(*), COUNT(*) FILTER (WHERE refused), COUNT(*) FILTER (WHERE no_ship_cost),
+		COALESCE(SUM(received), 0)::bigint, COALESCE(SUM(charges), 0)::bigint, COALESCE(SUM(goods), 0)::bigint,
+		COALESCE(SUM(ship), 0)::bigint, COALESCE(SUM(trips), 0)::bigint, COALESCE(SUM(fees), 0)::bigint, COALESCE(SUM(refunds), 0)::bigint
+		FROM po GROUP BY GROUPING SETS ((), (day), (platform, campaign), (shipper))
+	UNION ALL SELECT 8, '', '', name, '', SUM(kept)::int, COUNT(*) FILTER (WHERE kept > 0 AND no_cost), COUNT(*) FILTER (WHERE kept > 0 AND today),
+		COALESCE(SUM(sales), 0)::bigint, 0, COALESCE(SUM(cost), 0)::bigint, 0, 0, 0, 0
+		FROM line GROUP BY name HAVING SUM(kept) > 0
+	ORDER BY 6 DESC`
 
-// breakdown reads the days, campaigns and carriers in one pass over the period's orders (three
-// passes took two thirds of the report, load test 2026-12-25).
+// breakdown fills the period's totals, products, days, campaigns and carriers.
 func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, spends []ads.CampaignSpend, out *Profit) error {
-	const byDay, byCampaign, byCarrier = 3, 5, 6 // GROUPING: a bit is 0 for the column grouped by
-	rows, err := tx.Query(ctx, perOrderSQL+`SELECT GROUPING(day, platform, shipper), COALESCE(day, ''), COALESCE(platform, ''), COALESCE(campaign, ''), COALESCE(shipper, ''),
-		COUNT(*), COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'), SUM(income)::bigint, SUM(goods + ship + trips + fees)::bigint,
-		SUM(ship)::bigint, SUM(trips)::bigint
-		FROM (SELECT po.*, to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day,
-			CASE WHEN delivery_status IN `+shippedSQL+` THEN carrier ELSE '' END AS shipper FROM po) p
-		GROUP BY GROUPING SETS ((day), (platform, campaign), (shipper)) ORDER BY 6 DESC`, tid, start, end)
+	const byDay, byCampaign, byCarrier, whole, product = 3, 5, 6, 7, 8 // GROUPING: a bit is 0 for the column grouped by
+	rows, err := tx.Query(ctx, profitSQL, tid, start, end)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	days := map[string]DayProfit{}
 	for rows.Next() {
-		var set, orders, refused int
-		var day, platform, campaign, carrier string
-		var income, costs, ship, trips money.Piasters
-		if err := rows.Scan(&set, &day, &platform, &campaign, &carrier, &orders, &refused, &income, &costs, &ship, &trips); err != nil {
+		var set, orders, refused, noCost int
+		var day, platform, name, carrier string
+		var received, charges, goods, ship, trips, fees, refunds money.Piasters
+		if err := rows.Scan(&set, &day, &platform, &name, &carrier, &orders, &refused, &noCost, &received, &charges, &goods, &ship, &trips, &fees, &refunds); err != nil {
 			return err
 		}
+		income, costs := received+charges, goods+ship+trips+fees
 		switch {
+		case set == whole:
+			out.Received, out.ReturnCharges, out.Goods, out.Shipping, out.ReturnShipping, out.Fees = received, charges, goods, ship, trips, fees
+			out.ShipmentsWithoutCost, out.RefundsPending = noCost, refunds
+		case set == product:
+			missing, estimated := refused, noCost
+			out.LinesWithoutCost += missing
+			out.GoodsEstimated += estimated
+			out.Products = append(out.Products, ProductProfit{Name: name, Quantity: orders, Sales: received, Cost: goods, Margin: received - goods, MissingCost: missing > 0})
 		case set == byDay:
 			days[day] = DayProfit{Date: day, Orders: orders, Income: income, Costs: costs, Net: income - costs}
 		case set == byCampaign:
-			out.Campaigns = append(out.Campaigns, CampaignProfit{Platform: platform, Campaign: campaign, Orders: orders, Income: income, Costs: costs})
+			out.Campaigns = append(out.Campaigns, CampaignProfit{Platform: platform, Campaign: name, Orders: orders, Income: income, Costs: costs})
 		case set == byCarrier && carrier != "":
 			out.Carriers = append(out.Carriers, CarrierProfit{Label: carrier, Shipments: orders, Refused: refused, Shipping: ship, ReturnShipping: trips, Income: income})
 		}
@@ -113,6 +137,7 @@ func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	slices.SortStableFunc(out.Products, func(a, b ProductProfit) int { return cmp.Compare(b.Sales, a.Sales) })
 	// Every day of the period, so the chart has no gaps.
 	for t := start.In(s.loc); t.Before(end); t = t.AddDate(0, 0, 1) {
 		key := t.Format("2006-01-02")

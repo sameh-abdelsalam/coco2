@@ -68,6 +68,9 @@ export interface ApiCategory {
   slug: string;
   description?: string;
   image?: string;
+  /** Its published products, and the newest of them. */
+  count: number;
+  products?: ApiProduct[];
 }
 
 export interface ApiVariant {

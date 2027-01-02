@@ -34,7 +34,7 @@ func (fakePages) Product(_ context.Context, _ uuid.UUID, ref string) (storefront
 		StorePage: &catalog.ProductStorePage{SeoDescription: "وصف الفستان"}}, nil
 }
 
-func (fakePages) Categories(context.Context, uuid.UUID) ([]storefront.Category, error) {
+func (fakePages) Categories(context.Context, uuid.UUID, int) ([]storefront.Category, error) {
 	return []storefront.Category{{ID: "c1", Name: "فساتين", Slug: "dresses"}}, nil
 }
 

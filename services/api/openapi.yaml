@@ -155,15 +155,19 @@ paths:
   /storefront/categories:
     get:
       summary: Published categories
-      responses: { "200": { description: "{data: [{id, name, slug, description, image}]}" } }
+      parameters:
+        - { name: products, in: query, schema: { type: integer, default: 0, maximum: 12 }, description: How many of its newest products come with each category }
+      responses: { "200": { description: "{data: [{id, name, slug, description, image, count, products}]}" } }
   /storefront/products:
     get:
       summary: Published products, page by page
       parameters:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
-        - { name: limit, in: query, schema: { type: integer, default: 24, maximum: 100 } }
+        - { name: limit, in: query, schema: { type: integer, default: 24, maximum: 500 } }
         - { name: category, in: query, schema: { type: string } }
-        - { name: q, in: query, schema: { type: string }, description: Search words }
+        - { name: q, in: query, schema: { type: string }, description: "Search words, all of them, in any order" }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
         - { name: sort, in: query, schema: { type: string } }
       responses: { "200": { description: "{data, page, limit, total}" } }
   /storefront/products/{ref}:

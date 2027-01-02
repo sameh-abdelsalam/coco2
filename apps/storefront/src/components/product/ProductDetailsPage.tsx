@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { LimeSectionDivider } from '../LimeSectionDivider';
 import { NotFoundPage } from '../NotFoundPage';
-import { getLiveWebsiteProductById, getRelatedProducts, WebsiteProduct } from '../../services/productService';
+import { getLiveWebsiteProducts, WebsiteProduct } from '../../services/productService';
+import { useProduct, useProductList } from '../../coco/product-reads';
 import { getLiveStoreSettings } from '../../services/settingsService';
 import { forceScrollToTop } from '../../utils/useSmoothScroll';
 import { track } from '../../coco/tracking';
@@ -19,7 +20,13 @@ interface ProductDetailsPageProps {
 }
 
 export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ productId, onBack, onSelectProduct, onOpenWallet }) => {
-  const product = getLiveWebsiteProductById(productId);
+  const product = useProduct(productId);
+  if (product === undefined)
+    return (
+      <div dir="rtl" role="status" className="min-h-[50vh] flex items-center justify-center text-sm text-neutral-400">
+        جاري تحميل المنتج...
+      </div>
+    );
   if (!product) return <NotFoundPage onGoHome={onBack} />;
   // The key remounts the whole view per product, so every choice (variant, image, quantity,
   // carousel position) starts from its initial state instead of carrying the last product's.
@@ -35,7 +42,13 @@ interface ProductViewProps {
 const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onOpenCheckout }) => {
   const choice = useVariantChoice(product);
   const brandName = getLiveStoreSettings().brandName;
-  const related = React.useMemo(() => getRelatedProducts(product, 10), [product]);
+  // Other products, from the same category first.
+  const same = useProductList({ category: product.category }, 11).items;
+  const ids = same.map((p) => p.id).join();
+  const related = React.useMemo(
+    () => [...new Map([...same, ...getLiveWebsiteProducts()].map((p) => [p.id, p])).values()].filter((p) => p.id !== product.id).slice(0, 10),
+    [product, ids], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   useEffect(() => {
     forceScrollToTop();
