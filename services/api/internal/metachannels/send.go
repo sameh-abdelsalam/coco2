@@ -169,7 +169,11 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 			if err := events.Notify(ctx, tx, tid, "meta.changed", nil); err != nil {
 				return err
 			}
-			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد ربط القناة من «ربط القنوات» لتعود الرسائل.", "/channels", "")
+			page, link := "فيسبوك وإنستجرام", "/settings/social"
+			if o.kind == "whatsapp" {
+				page, link = "رقم واتساب", "/settings/whatsapp"
+			}
+			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد الربط من الإعدادات، صفحة «"+page+"»، لتعود الرسائل.", link, "")
 		})
 	}
 	if err != nil {

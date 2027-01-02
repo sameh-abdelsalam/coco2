@@ -29,7 +29,6 @@ type Settings struct {
 	Confirmation json.RawMessage `json:"confirmation"`
 	OrderFlow    json.RawMessage `json:"orderFlow"`
 	WAMessages   json.RawMessage `json:"waMessages"` // the WhatsApp messages' choices (orders.WAMessages)
-	Setup        json.RawMessage `json:"setup"`      // the guided setup of a new store (setup)
 }
 
 // Store reads and writes a store's settings row.
@@ -39,10 +38,10 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
 // Get returns the store's settings; a store that saved none gets empty sections.
 func (s *Store) Get(ctx context.Context, tid uuid.UUID) (Settings, error) {
-	out := Settings{Store: json.RawMessage("{}"), Tracking: json.RawMessage("{}"), Confirmation: json.RawMessage("{}"), OrderFlow: json.RawMessage("{}"), WAMessages: json.RawMessage("{}"), Setup: json.RawMessage("{}")}
+	out := Settings{Store: json.RawMessage("{}"), Tracking: json.RawMessage("{}"), Confirmation: json.RawMessage("{}"), OrderFlow: json.RawMessage("{}"), WAMessages: json.RawMessage("{}")}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT store, tracking, confirmation, order_flow, wa_messages, setup FROM store_settings WHERE tenant_id = $1`, tid).
-			Scan(&out.Store, &out.Tracking, &out.Confirmation, &out.OrderFlow, &out.WAMessages, &out.Setup)
+		err := tx.QueryRow(ctx, `SELECT store, tracking, confirmation, order_flow, wa_messages FROM store_settings WHERE tenant_id = $1`, tid).
+			Scan(&out.Store, &out.Tracking, &out.Confirmation, &out.OrderFlow, &out.WAMessages)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -88,10 +87,9 @@ func (s *Store) save(ctx context.Context, tid uuid.UUID, in Settings, mergeSecre
 				confirmation = COALESCE($4::jsonb, confirmation),
 				order_flow = COALESCE($5::jsonb, order_flow),
 				wa_messages = COALESCE($6::jsonb, wa_messages),
-				setup = COALESCE($7::jsonb, setup),
 				updated_at = NOW()
 			WHERE tenant_id = $1`,
-			tid, section(json.RawMessage(egypt.LatinDigits(string(in.Store)))), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages), section(in.Setup))
+			tid, section(json.RawMessage(egypt.LatinDigits(string(in.Store)))), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow), section(in.WAMessages))
 		return err
 	})
 	if err != nil {
@@ -125,7 +123,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
-	for _, raw := range []json.RawMessage{in.Store, in.Tracking, in.Confirmation, in.OrderFlow, in.WAMessages, in.Setup} {
+	for _, raw := range []json.RawMessage{in.Store, in.Tracking, in.Confirmation, in.OrderFlow, in.WAMessages} {
 		if len(raw) > 0 && string(raw) != "null" && raw[0] != '{' {
 			httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 			return
@@ -147,14 +145,6 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, nil)
 			return
 		}
-	}
-	if len(in.Setup) > 0 && string(in.Setup) != "null" {
-		clean, ok := cleanSetup(in.Setup)
-		if !ok {
-			httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
-			return
-		}
-		in.Setup = clean
 	}
 	s, err := h.store.SaveDashboard(r.Context(), auth.TenantID(r), in)
 	if err != nil {

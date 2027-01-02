@@ -20,11 +20,12 @@ Drawing: `D:/CoCo-Pay-Play/settings-mockup` (`arrange.mjs` places the cards, `da
 - Fields fill the card, neighbours line up, the unit inside the box.
 
 ## Stages
-- [ ] 1. Server money: options, rewards, `coco_pay` merge, migration 0142, store checkout, tests.
-- [ ] 2. Settings page: groups, pages, payment pages on the new rules, WhatsApp locks.
-- [ ] 3. Moves: shipping, channels, team, confirmation, customers, carts, ads, products settings into it; old links redirect.
-- [ ] 4. Menu: 12 items, suspect and damaged tabs, store design tabs; setup, floating button removed.
+- [x] 1. Server money: options, rewards, `coco_pay` merge, migration 0142, store checkout, tests.
+- [x] 2. Settings page: groups, pages, payment pages on the new rules, WhatsApp locks.
+- [x] 3. Moves: shipping, channels, team, confirmation, customers, carts, ads, products settings into it; old links redirect.
+- [x] 4. Menu: 12 items, suspect and damaged tabs, store design tabs; setup, floating button removed.
 - [ ] 5. Docs, `settings-check`, `/code-review`, `/ponytail-review`, CI green, merge, live check.
 
 ## Progress log
 - 2027-01-02: stage 1 started; server rules written (`orders/prepay.go`, `pricing/price.go`).
+- 2027-01-02: stages 1 to 4 pushed (a5c8734f), docs written, old setup code removed from the API (its column kept). Left: CI, reviews, merge, live check.

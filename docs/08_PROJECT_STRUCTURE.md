@@ -23,9 +23,9 @@ src/
     common/                Shared building blocks for pages (forms, list-page pieces, small widgets)
     <module>/              One folder per module (orders, products, categories, ...)
     ads/                   The «الإعلانات» section pages (AdsPage)
-    confirmation/          The «تأكيد الطلبات التلقائي» page (ConfirmationPage)
+    settings/confirmation/ The WhatsApp confirmation, calls and templates pages
     settings/tracking/     The ads cards, one file per card
-    channels/              «ربط القنوات» (`/channels`): WhatsApp, Facebook, Instagram, ad platforms
+    channels/              The WhatsApp, social and ad platform settings pages, and the return from Meta
     messages/              Customer chats, comment and post replies (the inbox)
     dashboard/             The home page and its report cards
   platform-admin/          The platform admin panel, its own bundle (`platform.html`)
@@ -35,7 +35,7 @@ src/
 
 | File | What it is for |
 | --- | --- |
-| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `detailsId`, `appId`, `tab` |
+| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `shipping/app`, `settings`) plus `editId`, `detailsId`, `appId`, `tab` |
 | `use-presence.ts` | Keeps a non-Radix dialog mounted while it fades out, and keeps its last content |
 | `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
 | `use-document-title.ts` | Names the browser tab after the page shown |
@@ -83,7 +83,7 @@ src/
 | `color-mode.ts` | Dark/light look choice, saved per browser |
 | `notices.ts` | Notifications: one tab's list, unread counts per page and per tab |
 | `attention.ts` | «تحتاج تدخّلك» reasons shown under list rows |
-| `settings-draft.ts` | The settings draft the ads and confirmation pages save through |
+| `settings-draft.ts` | The settings draft every store settings page saves through |
 | `no-autofill.ts`, `observe-size.ts`, `unexpected-error.ts`, `site.ts` | No browser autofill in the dashboard; size watching; the red unexpected-error rule; site addresses |
 | `print/`, `sheets/` | Printing (waybills, courier sheet, subscription invoice); Excel and CSV reading and writing |
 
@@ -131,7 +131,7 @@ the merchant: `src/lib/attention.ts`.
 | `SearchSelect.tsx`, `CouponSelect.tsx`, `HourSelect.tsx`, `FloatingList.tsx` | The searchable pickers (never a native select); discount codes and hours are lists, never typed |
 | `DateLines.tsx`, `details-header.tsx`, `tier-badge.tsx` | Date then time on two lines; a record page head; the customer tier badge |
 | `PageTabs.tsx`, `NoticesList.tsx`, `SideTabs.tsx` | Page tabs; the list of the notifications page (`components/notifications/`); side tabs |
-| `NeedsConnection.tsx`, `ExportColumnsPrompt.tsx`, `PrintPaperPrompt.tsx` | `ConnectFirst` to «ربط القنوات»; export column choice; paper choice for printing |
+| `NeedsConnection.tsx`, `ExportColumnsPrompt.tsx`, `PrintPaperPrompt.tsx` | The faded lock of a setting that is not ready and its notice (reasons in `lib/needs.ts`); export column choice; paper choice for printing |
 
 ### 1.5 `components/ui/`
 
@@ -210,21 +210,18 @@ Products, categories, discounts, returns and collections are split the same way:
 (one row and its accordions), and `<module>-list-config.ts` (page size, labels, `matches<Module>`, CSV
 columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
 
-Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation; each tab has its own file
-(`StoreSettings.tsx`, `SubscriptionSettings.tsx`, `ProfileSettings.tsx`, ...). The store's design is `StoreDesignPage.tsx`. Ads and order
-confirmation are pages of their own: `components/ads/AdsPage.tsx` composes the ads cards per page,
-and `components/confirmation/ConfirmationPage.tsx` renders `ConfirmationSettings.tsx` (cards in
-`settings/confirmation/`: `LinkNumberCard`, `OfficialConfirmCard`,
-`MetaPricesBox`, `ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared
-`confirmation-parts`, `confirm-ways`). Both use the settings draft and one save per container from
-`lib/settings-draft.ts`. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
+Settings live in `components/settings/`. `SettingsPage.tsx` holds the list of pages in their groups
+(`SETTINGS_TABS`); a page's cards live with their module (`payments/`, `shipping/`, `customers/`, `abandoned-carts/`, `messages/`,
+`channels/`, `team/`) or here (`StoreSettings`, `DomainPage`, `MovePage`, `DeviceSettings`, `confirmation/`, `tracking/`). The store's design is
+`StoreDesignPage.tsx`; `components/ads/AdsPage.tsx` composes the ads reports. Store settings use the draft and one save per container from
+`lib/settings-draft.ts`; CoCo Pay and cash on delivery from `payments/use-method-settings.ts`. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
 fields, event switches, `trackingIssues`), `ShortLinks.tsx` (short links and clicks); the API calls
 are in `lib/api/ads-api.ts` (event log, test, retry, performance, spend, links, feed URL).
 
 Printing is in `src/lib/print/`: `paper.ts` (paper sizes, remembered per device), `frame.ts`
 (print through a hidden frame), `waybill.ts` (JsBarcode Code 128 and QR), `courier-sheet.ts` and
 `subscription-invoice.ts`; the
-paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every settings tab is `SettingsSteps` with one `SettingsStep` a question (`components/common/SettingsSteps.tsx`).
+paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every settings page is `SettingsSteps` with one `SettingsStep` a question (`components/common/SettingsSteps.tsx`).
 
 Rules that keep it this way:
 - One job per file. When a file grows past a few hundred lines, split it by responsibility.
@@ -271,6 +268,6 @@ Example: a "suppliers" module.
    `docs/02_REQUIREMENTS.md` in the same pull request.
 
 A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
-A page of method cards (like payments and shipping) follows `components/payments/PaymentAppsPage.tsx`, its data in
+A page of method cards follows `components/shipping/ShippingCompanies.tsx`, its data in
 `integrations-store.ts`.
 
