@@ -36,7 +36,7 @@ export function ProductCategoryStep({ form, error }: { form: ProductForm; error?
           );
         })}
       </div>
-      <Field label="أو اكتب تصنيفًا جديدًا" className="max-w-sm">
+      <Field label={categories.length ? 'أو اكتب تصنيفًا جديدًا' : 'اكتب تصنيفًا جديدًا'} className="max-w-sm">
         <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="مثل: ملابس رياضية" className={inputCls} />
       </Field>
       <FieldError message={error} />

@@ -72,6 +72,12 @@ func TestNewSignInEndsTheOlder(t *testing.T) {
 	if err := s.MarkSignedIn(ctx, u.TenantID, u.ID, time.Now()); err != nil {
 		t.Fatal(err)
 	}
+	if _, old, err := s.SignInOf(ctx, u.TenantID, u.ID, first.Unix(), true); err != nil || !old {
+		t.Fatalf("a request of the earlier sign-in: %v %v", old, err)
+	}
+	if _, old, _ := s.SignInOf(ctx, u.TenantID, u.ID, first.Unix(), false); old {
+		t.Fatal("only dashboard sign-ins end with a new one")
+	}
 	if old, err := s.SignedInElsewhere(ctx, u.TenantID, u.ID, first.Unix()); err != nil || !old {
 		t.Fatalf("first device after the second sign-in: %v %v", old, err)
 	}

@@ -56,11 +56,16 @@ func newTenant(t *testing.T, f *fixture) (uuid.UUID, auth.User, auth.User) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	emp, err := as.CreateEmployee(ctx, owner.TenantID, "موظف "+suffix, "emp-"+suffix+"@example.com", "hash")
-	if err != nil {
+	return owner.TenantID, owner, newMember(t, f, owner.TenantID, "موظف "+suffix)
+}
+
+func newMember(t *testing.T, f *fixture, tid uuid.UUID, name string) auth.User {
+	t.Helper()
+	u := auth.User{TenantID: tid, Name: name, Role: "employee", Active: true}
+	if err := f.store.pool.QueryRow(context.Background(), `INSERT INTO users (tenant_id, name, password_hash, role) VALUES ($1, $2, 'hash', 'employee') RETURNING id`, tid, name).Scan(&u.ID); err != nil {
 		t.Fatal(err)
 	}
-	return owner.TenantID, owner, emp
+	return u
 }
 
 // link connects a manager's authenticator and returns its secret.
@@ -208,11 +213,7 @@ func TestLockAfterFiveWrongCodes(t *testing.T) {
 func TestTwoManagers(t *testing.T) {
 	f := newFixture(t)
 	secretA := f.link(t, f.tid, f.owner)
-	ctx := context.Background()
-	second, err := auth.NewPGStore(f.store.pool).CreateEmployee(ctx, f.tid, "مدير ثان", "m2-"+uuid.NewString()[:8]+"@example.com", "hash")
-	if err != nil {
-		t.Fatal(err)
-	}
+	second := newMember(t, f, f.tid, "مدير ثان")
 	secretB := f.link(t, f.tid, second)
 	if d := f.approve(t, f.tid, codeAt(t, secretB, f.now)); !d.Accepted() || d.Manager.UserID != second.ID {
 		t.Fatalf("second manager's code: %+v", d)

@@ -8,6 +8,7 @@ import (
 	"net/http/pprof" // #nosec G108 -- it only adds itself to the default mux, which nothing here serves (PROFILE_ADDR below)
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"syscall"
@@ -422,8 +423,6 @@ func main() {
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))
-					r.Get("/employees", authHandler.ListEmployees)
-					r.Post("/employees", authHandler.CreateEmployee)
 					settingsHandler.SaveRoute(r)                    // the store's rules are the owner's
 					themesHandler.DraftRoutes(r)                    // drafts: preview link, publish, discard, rollback
 					themesHandler.PageRoutes(r)                     // landing pages
@@ -442,6 +441,10 @@ func main() {
 			})
 		})
 	})
+
+	// The server has more free memory than processor: clean memory a quarter as often, until 1 GB is used.
+	debug.SetGCPercent(400)
+	debug.SetMemoryLimit(1 << 30)
 
 	if addr := os.Getenv("PROFILE_ADDR"); addr != "" { // the load tests ask what the processor is busy with
 		go func() {

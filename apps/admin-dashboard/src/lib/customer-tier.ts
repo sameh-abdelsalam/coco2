@@ -36,9 +36,9 @@ export const TIER_LABELS: Record<CustomerTier, string> = {
 
 /** What each tier needs before shipping (the label of the order's next step). */
 export const TIER_ACTIONS: Record<CustomerTier, string> = {
-  new: 'تأكيد واتساب إجباري',
+  new: 'تأكيد الطلب إجباري',
   trusted: 'تأكيد تلقائي',
-  good: 'تأكيد واتساب',
+  good: 'تأكيد الطلب',
   risky: 'تأكيد واتساب + مكالمة',
   critical: 'مكالمة + دفع جزئي قبل الشحن',
   blocked: 'الرقم محظور',
@@ -46,9 +46,9 @@ export const TIER_ACTIONS: Record<CustomerTier, string> = {
 
 /** The same in one full sentence for the order page. */
 export const TIER_ADVICE: Record<CustomerTier, string> = {
-  new: 'يلزم تأكيد الطلب عبر واتساب قبل الشحن، ولا يُؤكد تلقائيًا لأنه أول طلب لهذا العميل.',
+  new: 'يلزم تأكيد العميل للطلب قبل الشحن، ولا يُؤكد تلقائيًا لأنه أول طلب لهذا العميل.',
   trusted: 'يُؤكد الطلب تلقائيًا لأن العميل يستلم طلباته، إلا إذا كان إجمالي الطلب غير طبيعي فيلزم الاتصال به.',
-  good: 'يكفي تأكيد الطلب عبر واتساب قبل الشحن لأن نسبة استلامه جيدة.',
+  good: 'يكفي تأكيد العميل للطلب قبل الشحن لأن نسبة استلامه جيدة.',
   risky: 'يلزم تأكيد واتساب ثم مكالمة هاتفية قبل الشحن لأن العميل رفض طلبًا أو أكثر.',
   critical: 'يلزم الاتصال بالعميل وتسجيل الدفع الجزئي قبل تجهيز الطلب لأنه يرفض أغلب طلباته أو رفض أكثر من طلب مؤخرًا.',
   blocked: 'لا يقبل المتجر طلبات جديدة من هذا الرقم لأنه محظور.',

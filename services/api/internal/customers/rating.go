@@ -42,9 +42,9 @@ var TierLabels = map[string]string{
 
 // TierActions are what each tier needs before shipping.
 var TierActions = map[string]string{
-	TierNew:      "تأكيد واتساب إجباري",
+	TierNew:      "تأكيد الطلب إجباري",
 	TierTrusted:  "تأكيد تلقائي",
-	TierGood:     "تأكيد واتساب",
+	TierGood:     "تأكيد الطلب",
 	TierRisky:    "تأكيد واتساب + مكالمة",
 	TierCritical: "مكالمة + عربون قبل الشحن",
 	TierBlocked:  "الرقم محظور",

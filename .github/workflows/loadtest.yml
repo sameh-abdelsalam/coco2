@@ -63,6 +63,7 @@ jobs:
       META_SYSTEM_TOKEN: load-test-system-token
       APP_ENV: production
       APP_ADDR: 127.0.0.1:8095
+      PROFILE_ADDR: 127.0.0.1:8097
       BASE_DOMAIN: coco-load.test
       DATABASE_URL: postgres://coco_app:coco_app@127.0.0.1:5432/coco_load?sslmode=disable
       REDIS_URL: redis://127.0.0.1:6379/0
@@ -119,7 +120,10 @@ jobs:
         run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -probe | tee "$RUNNER_TEMP/probe.txt"'
 
       - name: Dashboard and store traffic together
-        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s | tee "$RUNNER_TEMP/load.txt"'
+        run: |
+          (sleep 10; curl -fs -o "$RUNNER_TEMP/api.pprof" "http://127.0.0.1:8097/?seconds=40"; go tool pprof -top -nodecount=45 "$RUNNER_TEMP/coco-api" "$RUNNER_TEMP/api.pprof" > "$RUNNER_TEMP/busy.txt" 2>&1) &
+          "$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s | tee "$RUNNER_TEMP/load.txt"
+          wait
 
       - name: Store visitors only
         run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix store | tee "$RUNNER_TEMP/store.txt"'
@@ -149,6 +153,7 @@ jobs:
           path: |
             ${{ runner.temp }}/*.txt
             ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.pprof
           retention-days: 14
 
       - name: No sequential scan of a big table

@@ -23,7 +23,7 @@ func TestRequiredPermissions(t *testing.T) {
 		{"POST", "/api/v1/admin/returns/r1/receive", []string{"returns.manage"}, true},
 		{"GET", "/api/v1/admin/settings", []string{}, true},
 		{"GET", "/api/v1/admin/orders/o1/pay-link", []string{"orders.view"}, true},
-		{"GET", "/api/v1/admin/employees", nil, false},
+		{"GET", "/api/v1/admin/team/members", nil, false},
 		{"PUT", "/api/v1/admin/ads/spend", []string{"ads.manage"}, true},
 		{"POST", "/api/v1/admin/some-new-route", nil, false},
 	}
