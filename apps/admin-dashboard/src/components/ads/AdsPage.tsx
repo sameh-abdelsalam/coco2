@@ -6,7 +6,6 @@ import { PageTabs } from '@/components/common/PageTabs';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { can } from '@/lib/api/session';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
-import { Card } from '@/components/ui/card';
 import { TrackingHealthCard } from '@/components/settings/tracking/TrackingHealthCard';
 import { AdReturnsCard } from '@/components/settings/tracking/AdReturnsCard';
 import { AudiencesCard } from '@/components/settings/tracking/AudiencesCard';
