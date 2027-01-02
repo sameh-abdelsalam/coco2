@@ -12,7 +12,8 @@
 #   bash on-server.sh stop               everything it made is removed
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-L=/var/lib/coco-load; U="api api-b worker worker-b redis standins nginx"
+L=/var/lib/coco-load; BIN=${BIN:-/opt/coco/bin} # BIN: programs not live yet, from the files of a loadtest.yml run
+ U="api api-b worker worker-b redis standins nginx"
 sql() { (cd /; sudo -u postgres psql -v ON_ERROR_STOP=1 "$@"); }
 # The live services weigh more, so they are served first when the processors are full.
 unit() { local n=$1 user=$2; shift 2; systemd-run -q --collect --unit="coco-load-$n" --slice=coco-load.slice -p User="$user" \
@@ -31,7 +32,7 @@ start() {
   [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -ge 30 ] || { echo "less than 30 GB free"; exit 1; }
   stop
   install -d -o coco-staging -g coco-staging -m 755 "$L" "$L"/{out,pictures,certs,redis}
-  install -m 755 /opt/coco/bin/coco-api /opt/coco/bin/coco-worker "$HERE/coco-loadtest" "$L/"
+  install -m 755 "$BIN/coco-api" "$BIN/coco-worker" "$HERE/coco-loadtest" "$L/"
   sed -e 's#/var/lib/coco-staging#/var/lib/coco-load#; s/8196/8296/; s/8197/8297/; s/1025/1125/' \
     -e 's#^\( *\)mid = f"wamid.*#\1if row.get("to"): open("/var/lib/coco-load/out/sent.txt", "a").write(f"{row[\x27to\x27]} {row.get(\x27template\x27, {}).get(\x27name\x27)}\\n")\n&#' "$HERE/standins.py" > "$L/standins.py"
   local pass; pass=$(openssl rand -hex 24)

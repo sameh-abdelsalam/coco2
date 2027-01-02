@@ -165,6 +165,8 @@ jobs:
             ${{ runner.temp }}/*.txt
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/*.pprof
+            ${{ runner.temp }}/coco-api
+            ${{ runner.temp }}/coco-worker
             ${{ runner.temp }}/coco-loadtest
             ${{ runner.temp }}/coco-pay-tests
           retention-days: 14

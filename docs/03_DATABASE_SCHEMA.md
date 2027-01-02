@@ -200,6 +200,7 @@ erDiagram
 - `0140_cod_always_on` (2027-01-01): every store has `integrations` row `cod` installed and on; sign-up adds it to new stores.
 - `0141_drop_old_coco_pay` (2027-01-01, owner): `incoming_transfers` and `pay_devices` dropped, both empty; CoCo Pay has its own database.
 - `0142_one_transfer_app` (2027-01-02, owner): every store's `vodafone_cash` and `instapay` rows in `integrations` become one `coco_pay` (accounts joined, the prepay rules as three choices with rewards), the orders' and carts' channel follows.
+- `0143_orders_tab_page` (2027-01-02): index `idx_orders_tab_page` (tenant, tab, newest first, id, with `waits_for_transfer`) replaces `idx_orders_tenant_view`: a far page of a store with 200,000 orders reads in 15 ms, not 320.
 
 ### 3.10 Table inventory (95 live tables at `0142`, plus `schema_migrations`)
 
