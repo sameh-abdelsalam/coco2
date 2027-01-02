@@ -212,8 +212,8 @@ h6 {
 @theme inline {
   /* `lg`, the computer layout, from 900px: a phone asking for the desktop site is 980px wide (owner, 2027-01-02). */
   --breakpoint-lg: 56.25rem;
-  /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
-  --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
+  /* A card's border sets it apart; its shadow is barely there, so it sits on the page (owner, 2027-01-02). */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge / -bar */
   --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs */
