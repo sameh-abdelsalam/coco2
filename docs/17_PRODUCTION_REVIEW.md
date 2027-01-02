@@ -237,3 +237,20 @@ Stage 9, documents and the database's own rules:
 
 Known, left: an address the intro site does not have gets nginx's plain 404. The old `coco-gdrive` rclone remote and 8 old
 encrypted copies (to 2026-12-02) in the owner's Google Drive are unused; deleting them waits for the owner.
+
+## More from the same server (2027-01-02, plan stage 9b)
+
+Same `loadtest.yml` (100 requests at once, one 4-CPU GitHub machine shared by the database, the API and the load tool). Before: run 53245636750. After: run 53245722693.
+
+| | Before | After |
+|---|---|---|
+| Store visitors and orders, requests a second | 790 | 901 |
+| The same, p50 / p95 ms | 52 / 463 | 44 / 413 |
+| Store order (cart and checkout), a second | 39 | 44 |
+| Dashboard: orders first page, p50 / p95 ms | 366 / 983 | 227 / 692 |
+| Dashboard: products list, p50 / p95 ms | 596 / 1448 | 415 / 1151 |
+
+- What changed: the store goes to the database with `BEGIN` (one trip less for each transaction, `db.WithTenantTx`); the sign-in is read once, not three times (`auth.SignInOf`); the API cleans its memory a quarter as often, up to 1 GB; no query compiling (`jit`).
+- Tried and dropped: building the API from a profile (run 53248204391: 885 a second, no gain).
+- Already in place, so nothing to add: the built files stay at Cloudflare and in the browser for a year, HTTP/3, store answers kept in memory and answered by ETag, connection pool by processor count.
+- Left: reports of stores with 200,000 orders still wait for each other under a flood (59 of 166 told to come back). The answer stays a daily totals table.
