@@ -204,6 +204,10 @@ func TestOrderPaidThroughTheServer(t *testing.T) {
 	}
 	fake.phones[0]["last_seen_at"] = time.Now().Add(-4 * time.Hour)
 	block(true, "a silent phone")
+	only := fake.phones
+	fake.phones = append(only[:1:1], map[string]any{"id": uuid.New(), "last_seen_at": time.Now(), "health": map[string]any{"sms": true, "senders": 1}})
+	block(false, "a ready phone after a silent one")
+	fake.phones = only
 	for range 2 {
 		if n := silent(); n != 1 {
 			t.Fatalf("silent notices: %d, want 1", n)
