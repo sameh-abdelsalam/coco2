@@ -117,25 +117,6 @@ func (s *memAuthStore) FindUserByID(_ context.Context, tenantID, userID uuid.UUI
 	return User{}, ErrNotFound
 }
 
-func (s *memAuthStore) CreateEmployee(_ context.Context, tenantID uuid.UUID, name, phone, passwordHash string) (User, error) {
-	if _, ok := s.users[phone]; ok {
-		return User{}, ErrPhoneExists
-	}
-	u := User{ID: uuid.New(), TenantID: tenantID, Name: name, Phone: phone, PasswordHash: passwordHash, Role: "employee", Active: true}
-	s.users[phone] = u
-	return u, nil
-}
-
-func (s *memAuthStore) ListEmployees(_ context.Context, tenantID uuid.UUID) ([]User, error) {
-	var out []User
-	for _, u := range s.users {
-		if u.TenantID == tenantID {
-			out = append(out, u)
-		}
-	}
-	return out, nil
-}
-
 func TestAuthHandlersAndRBAC(t *testing.T) {
 	store := newMemAuthStore()
 	secret := "0123456789abcdef0123456789abcdef"
@@ -151,10 +132,6 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 		r.Use(RequireAuth(secret))
 		r.Get("/api/v1/auth/me", h.Me)
 		r.Post("/api/v1/auth/refresh", h.Refresh)
-		r.Group(func(r chi.Router) {
-			r.Use(RequireRole("owner"))
-			r.Post("/api/v1/admin/employees", h.CreateEmployee)
-		})
 	})
 
 	doReq := func(method, path, token string, body any) *httptest.ResponseRecorder {
@@ -199,18 +176,12 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other", "name": "x", "phone": "01012345678", "email": "x@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {
 		t.Fatalf("second signup = %d", res.Code)
 	}
-	var regResp struct {
-		Token string `json:"token"`
+	// 2. A team member of the store
+	hash, err := HashSecret("secret1234")
+	if err != nil {
+		t.Fatal(err)
 	}
-	_ = json.Unmarshal(res.Body.Bytes(), &regResp)
-	ownerToken := regResp.Token
-
-	// 2. Owner creates a team member
-	if res := doReq("POST", "/api/v1/admin/employees", ownerToken, map[string]string{
-		"name": "سارة", "phone": "01111111111", "password": "secret1234",
-	}); res.Code != http.StatusCreated {
-		t.Fatalf("create employee = %d", res.Code)
-	}
+	store.users["01111111111"] = User{ID: uuid.New(), TenantID: store.users["01012345678"].TenantID, Name: "سارة", Phone: "01111111111", PasswordHash: hash, Role: "employee", Active: true}
 
 	// 3. Employee logs in
 	loginRes := doReq("POST", "/api/v1/auth/login", "", map[string]string{"phone": "01111111111", "password": "secret1234"})
@@ -223,14 +194,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	_ = json.Unmarshal(loginRes.Body.Bytes(), &empResp)
 	empToken := empResp.Token
 
-	// 4. Employee cannot create employees (403)
-	if res := doReq("POST", "/api/v1/admin/employees", empToken, map[string]string{
-		"name": "x", "phone": "01222222222", "password": "secret1234",
-	}); res.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 for employee, got %d", res.Code)
-	}
-
-	// 5. A signed-in user gets a fresh token that works; no token, no refresh.
+	// 4. A signed-in user gets a fresh token that works; no token, no refresh.
 	ref := doReq("POST", "/api/v1/auth/refresh", empToken, nil)
 	var refResp struct {
 		Token string `json:"token"`

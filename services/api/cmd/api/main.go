@@ -423,8 +423,6 @@ func main() {
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))
-					r.Get("/employees", authHandler.ListEmployees)
-					r.Post("/employees", authHandler.CreateEmployee)
 					settingsHandler.SaveRoute(r)                    // the store's rules are the owner's
 					themesHandler.DraftRoutes(r)                    // drafts: preview link, publish, discard, rollback
 					themesHandler.PageRoutes(r)                     // landing pages
