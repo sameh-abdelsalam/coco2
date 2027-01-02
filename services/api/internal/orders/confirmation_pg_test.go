@@ -368,14 +368,14 @@ func TestReplyConfirmDoesNotWaiveDeposit(t *testing.T) {
 	ctx := context.Background()
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
-			('vodafone_cash', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
+			('coco_pay', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"]}')`, tid)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
 	o := newCodOrder(t, s, tid, "قميص", 1)
 	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay",
-		ActionInput{Amount: 50, Channel: "vodafone_cash"}, Actor{Name: "المالك", Member: true}); err != nil {
+		ActionInput{Amount: 50, Channel: "coco_pay"}, Actor{Name: "المالك", Member: true}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, "أكدوا بسرعة"); err != nil {

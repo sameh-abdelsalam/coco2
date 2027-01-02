@@ -129,12 +129,12 @@ func requestFor(p orders.PayRequest) paymentInput {
 	if !p.Since.IsZero() {
 		in.Since = &p.Since
 	}
-	kind := "wallet"
-	if p.Channel == "instapay" {
-		kind = "instapay"
-	}
 	for _, a := range p.Accounts {
 		if a = strings.TrimSpace(a); a != "" && len(in.Accounts) < 10 {
+			kind := "wallet"
+			if !customers.IsEgyptMobile(a) { // a handle or a link
+				kind = "instapay"
+			}
 			in.Accounts = append(in.Accounts, account{kind, a})
 		}
 	}

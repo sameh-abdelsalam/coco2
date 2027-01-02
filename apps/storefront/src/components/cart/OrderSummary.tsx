@@ -19,7 +19,7 @@ export const OrderSummary: React.FC<{ cart: Cart }> = ({ cart }) => {
       <Row label="سعر المنتجات" value={formatEGP(t.products)} />
       <Row label={`الشحن${cart.governorate ? ` إلى ${cart.governorate}` : ''}`} value={shipping} />
       {t.codeDiscount > 0 && <Row label={`كود الخصم ${cart.coupon}`} value={`-${formatEGP(t.codeDiscount)}`} accent />}
-      {t.prepaidDiscount > 0 && <Row label="خصم الدفع المسبق" value={`-${formatEGP(t.prepaidDiscount)}`} accent />}
+      {t.prepaidDiscount > 0 && <Row label="خصم الدفع المقدم" value={`-${formatEGP(t.prepaidDiscount)}`} accent />}
       {t.codFee > 0 && <Row label="رسوم الدفع عند الاستلام" value={formatEGP(t.codFee)} />}
       {t.extraFee > 0 && <Row label="رسوم وسيلة الدفع" value={formatEGP(t.extraFee)} />}
       <div className="flex justify-between gap-3 pt-2.5 border-t border-(--coco-line) text-lg font-bold text-(--coco-text)">

@@ -7,7 +7,7 @@ import { CocoError } from '../../coco/client';
 import { storageKey } from '../../coco/paths';
 import { useStepHistory } from '../../coco/step-history';
 import { storeConfig } from '../../coco/store-data';
-import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
+import type { PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
@@ -19,16 +19,6 @@ export type Step = 1 | 2 | 3;
 
 /** Server field keys that belong to the delivery step. */
 const DELIVERY_FIELDS = ['name', 'phone', 'altPhone', 'governorate', 'area', 'address'];
-
-/** The plan a method starts the customer on (the server enforces the method's mode again). */
-const planForMethod = (m: ApiPaymentMethod | undefined, current: PaymentPlan): PaymentPlan => {
-  if (!m || m.payOnDelivery) return 'cod';
-  const pre = m.prepay;
-  if (!pre || pre.mode === 'full') return 'wallet';
-  if (pre.mode === 'deposit') return 'deposit';
-  if (current === 'wallet' || current === 'deposit') return current;
-  return pre.defaultChoice === 'deposit' ? 'deposit' : 'wallet';
-};
 
 /** The typed address stays for this tab, so a reload or a call in the middle never empties it. */
 const ADDRESS_KEY = storageKey('coco_address');
@@ -54,13 +44,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const payments = config?.payments || [];
   const governorates = config?.shipping.governorates || [];
 
-  // The plan must agree with the payment the page starts on: a transfer method paired with a
-  // 'cod' plan would be priced by the server as a full transfer while no choice looks selected.
   const firstPayment = cart?.payment || payments[0]?.id || 'cod';
-  const firstPlan = planForMethod(
-    payments.find((p) => p.id === firstPayment),
-    (cart?.plan as PaymentPlan) || 'cod',
-  );
 
   const [step, setStep] = useStepHistory<Step>(`coco-step-${form}`, initialStep);
   const [fullName, setFullName] = useState(cart?.customerName || '');
@@ -69,7 +53,9 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const [governorate, setGovernorateState] = useState(cart?.governorate || '');
   const [area, setAreaState] = useState(cart?.area || '');
   const [payment, setPaymentState] = useState(firstPayment);
-  const [plan, setPlanState] = useState<PaymentPlan>(firstPlan);
+  // What the customer picked and the server has not answered yet; else the plan the server gave the order
+  // (the merchant's first choice, or the one that fits), so the page never shows a way it was not priced on.
+  const [picked, setPicked] = useState<PaymentPlan | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -97,16 +83,14 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const paymentMethod = payments.find((p) => p.id === payment);
   const governorateAreas = governorates.find((g) => g.name === governorate)?.areas || [];
 
-  // The deposit / full choice shows only for a transfer method that lets the customer choose, and
-  // only once the order reaches the method's minimum (owner, 2026-12-02: each method's own rule).
-  const prepay = paymentMethod && !paymentMethod.payOnDelivery ? paymentMethod.prepay : undefined;
-  const orderTotal = cart?.totals.total ?? 0;
-  const depositEnabled = !!prepay && prepay.mode === 'choice' && orderTotal >= (prepay.depositMinOrder ?? 0);
+  const isCod = !paymentMethod || paymentMethod.payOnDelivery;
+  const payOptions = isCod ? [] : cart?.payOptions || [];
+  const plan: PaymentPlan = isCod ? 'cod' : picked || cart?.totals.choice || 'wallet';
 
   // Keep the cart's payment in step with the page's default choice.
   useEffect(() => {
     if (cart && !cart.payment && payment) {
-      patchCart({ payment, plan }).catch(() => undefined);
+      patchCart({ payment }).catch(() => undefined);
     }
     // Only when a cart first appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,27 +153,19 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   };
 
   const choosePayment = (id: string) => {
-    const method = payments.find((p) => p.id === id);
-    const nextPlan = planForMethod(method, plan);
-    const prev = { payment, plan };
+    const prev = payment;
     setPaymentState(id);
-    setPlanState(nextPlan);
+    setPicked(null);
+    // No plan yet: the server starts the customer on the merchant's first choice.
     run(
-      () => patchCart({ payment: id, plan: nextPlan }),
-      () => {
-        setPaymentState(prev.payment);
-        setPlanState(prev.plan);
-      },
+      () => patchCart({ payment: id, plan: '' }),
+      () => setPaymentState(prev),
     );
   };
 
   const choosePlan = (next: PaymentPlan) => {
-    const prev = plan;
-    setPlanState(next);
-    run(
-      () => patchCart({ plan: next }),
-      () => setPlanState(prev),
-    );
+    setPicked(next);
+    run(() => patchCart({ plan: next })).finally(() => setPicked(null));
   };
 
   const applyCoupon = (code: string) => run(() => patchCart({ coupon: code.trim() }));
@@ -314,7 +290,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     payment,
     paymentMethod,
     choosePayment,
-    depositEnabled,
+    payOptions,
     plan,
     choosePlan,
     applyCoupon,

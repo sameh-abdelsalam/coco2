@@ -252,7 +252,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 
 	wallet := req
 	wallet.PaymentPlan = "wallet"
-	wallet.Transfer = &TransferInput{Channel: "vodafone_cash"}
+	wallet.Transfer = &TransferInput{Channel: "coco_pay"}
 	w, err := s.Create(ctx, tid, wallet, "المالك")
 	if err != nil {
 		t.Fatalf("create wallet: %v", err)
@@ -450,7 +450,7 @@ func TestLedgerRefusesSecondTransferReference(t *testing.T) {
 
 	// The same number on another order is refused by the index, with the checked path's message.
 	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		if err := appendLedger(ctx, tx, tid, b.ID, []MoneyEntry{{Kind: "transfer", Amount: 50000, Channel: "instapay", Reference: "IP-DUP"}}, now); !errors.Is(err, errTransferRefUsed) {
+		if err := appendLedger(ctx, tx, tid, b.ID, []MoneyEntry{{Kind: "transfer", Amount: 50000, Channel: "coco_pay", Reference: "IP-DUP"}}, now); !errors.Is(err, errTransferRefUsed) {
 			return fmt.Errorf("want the used-reference refusal, got %v", err)
 		}
 		return errTransferRefUsed // the transaction is aborted; rolling back is the only end

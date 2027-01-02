@@ -46,16 +46,15 @@ type StoreInfo struct {
 // PaymentMethod is an installed, enabled payment app. Accounts are the wallet numbers or
 // InstaPay addresses the customer transfers to.
 type PaymentMethod struct {
-	ID              string          `json:"id"`
-	Name            string          `json:"name"`
-	PayOnDelivery   bool            `json:"payOnDelivery"`
-	Accounts        []string        `json:"accounts,omitempty"`
-	PrepaidDiscount float64         `json:"prepaidDiscount,omitempty"`
-	ExtraFee        money.Piasters  `json:"extraFee,omitempty"`
-	MaxOrderValue   *money.Piasters `json:"maxOrderValue,omitempty"`
-	// Prepay is what a transfer method asks ahead (its mode, deposit rule and choice), so the store
-	// shows the merchant's options; the server decides again at checkout.
-	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	PayOnDelivery bool            `json:"payOnDelivery"`
+	Accounts      []string        `json:"accounts,omitempty"`
+	ExtraFee      money.Piasters  `json:"extraFee,omitempty"`
+	MaxOrderValue *money.Piasters `json:"maxOrderValue,omitempty"`
+	// Choices are the ways to pay ahead a transfer offers: wallet, shipping, deposit. The amounts and
+	// the rewards come with the cart (pricing.Options).
+	Choices []string `json:"choices,omitempty"`
 }
 
 // ShippingInfo is the store's shipping method and where it ships.
@@ -109,12 +108,7 @@ func offered(a integrations.Integration) bool {
 	if a.ID == CODMethod {
 		return true
 	}
-	for _, acc := range a.Settings.Accounts {
-		if strings.TrimSpace(acc) != "" {
-			return true
-		}
-	}
-	return false
+	return len(a.Settings.ShownAccounts()) > 0
 }
 
 // paymentMethods are the payment apps the store offers, cash on delivery first.
@@ -126,14 +120,16 @@ func paymentMethods(apps []integrations.Integration) []PaymentMethod {
 		}
 		m := PaymentMethod{ID: a.ID, Name: a.Name, PayOnDelivery: a.ID == CODMethod, ExtraFee: a.Settings.ExtraFee, MaxOrderValue: a.Settings.MaxOrderValue}
 		if !m.PayOnDelivery {
-			m.PrepaidDiscount = a.Settings.PrepaidDiscount
-			p := orders.PrepayOf(a.Settings.Prepay)
-			m.Prepay = &p
-			for _, acc := range a.Settings.Accounts {
-				if t := strings.TrimSpace(acc); t != "" {
-					m.Accounts = append(m.Accounts, t)
+			if n := strings.TrimSpace(a.Settings.ShownName); n != "" {
+				m.Name = n
+			}
+			rules := orders.PrepayOf(a.Settings.Prepay)
+			for _, id := range []string{orders.PlanFull, orders.PlanShipping, orders.PlanDeposit} {
+				if rules.Option(id).On {
+					m.Choices = append(m.Choices, id)
 				}
 			}
+			m.Accounts = a.Settings.ShownAccounts()
 		}
 		out = append(out, m)
 	}

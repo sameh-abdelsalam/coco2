@@ -15,6 +15,7 @@ import (
 	"coco/services/api/internal/discounts"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/pricing"
 )
 
 // CartItem is what a store sends for a line: which product, which variant, how many.
@@ -40,16 +41,18 @@ type CartLine struct {
 // Cart is the cart as the store shows it. Problems explain anything that would stop the order
 // (a sold-out product, a wrong code, a governorate without shipping), keyed by checkout field.
 type Cart struct {
-	ID          string      `json:"id"`
-	Items       []CartLine  `json:"items"`
-	Governorate string      `json:"governorate"`
-	Area        string      `json:"area"`
-	Payment     string      `json:"payment"`
-	Plan        string      `json:"plan"`
-	Coupon      string      `json:"coupon"`
-	Totals      Totals      `json:"totals"`
-	Problems    FieldErrors `json:"problems"`
-	OrderNumber string      `json:"orderNumber,omitempty"`
+	ID          string     `json:"id"`
+	Items       []CartLine `json:"items"`
+	Governorate string     `json:"governorate"`
+	Area        string     `json:"area"`
+	Payment     string     `json:"payment"`
+	Plan        string     `json:"plan"`
+	Coupon      string     `json:"coupon"`
+	Totals      Totals     `json:"totals"`
+	// PayOptions: the ways to pay ahead this cart gets with its payment method, priced.
+	PayOptions  []pricing.PayOption `json:"payOptions,omitempty"`
+	Problems    FieldErrors         `json:"problems"`
+	OrderNumber string              `json:"orderNumber,omitempty"`
 	// The customer's details typed so far, so a reopened cart fills the checkout form again.
 	CustomerName  string `json:"customerName,omitempty"`
 	CustomerPhone string `json:"customerPhone,omitempty"`
@@ -242,7 +245,7 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 		problems[k] = v
 	}
 	cart := Cart{ID: c.ID.String(), Items: view, Governorate: c.Governorate, Area: c.Area, Payment: c.Payment, Plan: c.Plan,
-		Coupon: c.Coupon, Totals: totals, Problems: problems, OrderNumber: c.OrderNumber,
+		Coupon: c.Coupon, Totals: totals, PayOptions: pricing.Options(in.pricing()), Problems: problems, OrderNumber: c.OrderNumber,
 		CustomerName: c.Name, CustomerPhone: c.Phone, Step: c.Step}
 	return cart, lines, carrier, payment, nil
 }

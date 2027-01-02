@@ -194,7 +194,8 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 	t, problems := Price(in)
 	q.Totals = t
 	if in.Payment != nil {
-		q.DepositSuggested = orders.PrepayOf(in.Payment.Settings.Prepay).Deposit(t.Total, t.Shipping)
+		rules := orders.PrepayOf(in.Payment.Settings.Prepay)
+		q.DepositSuggested = rules.PayNow(rules.DashboardPart(), t.Total, t.Shipping)
 	}
 	if problems.Coupon != "" {
 		q.Errors["coupon"] = problems.Coupon

@@ -39,7 +39,7 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := apps.Install(ctx, tid, "vodafone-cash", "payment", "فودافون كاش", integrations.IntegrationSettings{
-		PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}}); err != nil {
+		ExtraFee: 500, Accounts: []string{"01012345678"}, Prepay: &orders.PrepaySettings{Full: orders.PrepayOption{On: true, DiscountPercent: 10}, Shipping: orders.PrepayOption{On: true}}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{

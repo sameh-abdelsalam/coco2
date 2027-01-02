@@ -19,29 +19,15 @@ export interface ApiStoreInfo {
   returnPolicy?: string;
 }
 
-/** A transfer method's advance-payment rules (what the customer pays ahead); amounts in EGP. */
-export interface ApiPrepay {
-  mode: 'full' | 'deposit' | 'choice';
-  depositRule: 'shipping' | 'fixed' | 'percent';
-  depositValue?: number;
-  depositPercent?: number;
-  defaultChoice?: 'full' | 'deposit';
-  depositMinOrder?: number;
-  timeoutMinutes: number;
-  reminderAuto: boolean;
-  reminderMinutes: number;
-}
-
 export interface ApiPaymentMethod {
   id: string;
   name: string;
   payOnDelivery: boolean;
   accounts?: string[];
-  prepaidDiscount?: number;
   extraFee?: number;
   maxOrderValue?: number;
-  /** Transfer methods only: what the customer pays ahead (full, deposit or their choice). */
-  prepay?: ApiPrepay;
+  /** Transfer methods only: the ways to pay ahead it offers; the cart prices them (payOptions). */
+  choices?: PrepayChoice[];
 }
 
 export interface ApiAreaQuote {
@@ -136,7 +122,7 @@ export interface CartPatch {
   governorate?: string;
   area?: string;
   payment?: string;
-  plan?: PaymentPlan;
+  plan?: PaymentPlan | '';
   coupon?: string;
   customerName?: string;
   customerPhone?: string;
@@ -167,8 +153,18 @@ export interface Attribution {
   referrer?: string;
 }
 
-/** cod: everything on delivery; wallet: full transfer; deposit: part now, the rest on delivery. */
-export type PaymentPlan = 'cod' | 'wallet' | 'deposit';
+/** wallet: the whole order; shipping: its shipping price; deposit: a part of it. The rest on delivery. */
+export type PrepayChoice = 'wallet' | 'shipping' | 'deposit';
+export type PaymentPlan = 'cod' | PrepayChoice;
+
+/** One way to pay ahead, priced for this cart by the server. */
+export interface PayOption {
+  id: PrepayChoice;
+  payNow: number;
+  payOnDelivery: number;
+  discount?: number;
+  freeShipping?: boolean;
+}
 
 export interface CartLine {
   productId: string;
@@ -193,6 +189,8 @@ export interface CartTotals {
   total: number;
   payNow: number;
   payOnDelivery: number;
+  /** The way to pay ahead the server gave the order. */
+  choice?: PrepayChoice;
 }
 
 export interface Cart {
@@ -204,6 +202,7 @@ export interface Cart {
   plan: string;
   coupon: string;
   totals: CartTotals;
+  payOptions?: PayOption[];
   /** Field key (products, coupon, governorate, payment, plan) to an Arabic message. */
   problems: Record<string, string>;
   orderNumber?: string;

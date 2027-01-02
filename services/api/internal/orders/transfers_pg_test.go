@@ -22,7 +22,7 @@ func newWalletOrder(t *testing.T, s *Store, tid uuid.UUID, total int64) OrderVie
 	}
 	req.Items[0].UnitPrice = moneyOf(total)
 	req.Total = moneyOf(total)
-	req.Transfer = &TransferInput{Channel: "instapay"}
+	req.Transfer = &TransferInput{Channel: "coco_pay"}
 	v, err := s.Create(context.Background(), tid, req, "المالك")
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +64,7 @@ func TestLateAutoReminderStartsNewWaitingTime(t *testing.T) {
 	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 100000}`)
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
-			('instapay', $1, 'payment', 'انستا باي', true, true, '{"accounts":["01023160657"],"prepay":{"mode":"full","timeoutMinutes":10,"reminderAuto":true,"reminderMinutes":60}}')`, tid)
+			('coco_pay', $1, 'payment', 'انستا باي', true, true, '{"accounts":["01023160657"],"prepay":{"full":{"on":true},"timeoutMinutes":10,"reminderAuto":true,"reminderMinutes":60}}')`, tid)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestReminderAtDeadlineRestartsInSamePass(t *testing.T) {
 	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 100000}`)
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
-			('instapay', $1, 'payment', 'انستا باي', true, true, '{"accounts":["01023160657"],"prepay":{"mode":"full","timeoutMinutes":10,"reminderAuto":true,"reminderMinutes":10}}')`, tid)
+			('coco_pay', $1, 'payment', 'انستا باي', true, true, '{"accounts":["01023160657"],"prepay":{"full":{"on":true},"timeoutMinutes":10,"reminderAuto":true,"reminderMinutes":10}}')`, tid)
 		return err
 	}); err != nil {
 		t.Fatal(err)
