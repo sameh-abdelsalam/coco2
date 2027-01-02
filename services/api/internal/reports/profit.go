@@ -85,7 +85,7 @@ const shippedSQL = `('shipped', 'delivered', 'delivery_refused', 'partial_return
 func (s *Store) Profit(ctx context.Context, tid uuid.UUID, start, end time.Time) (Profit, error) {
 	out := Profit{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"), Products: []ProductProfit{},
 		Days: []DayProfit{}, Campaigns: []CampaignProfit{}, Carriers: []CarrierProfit{}}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// Money in and fees, one ledger pass.
 		if err := tx.QueryRow(ctx, `WITH o AS (`+periodOrdersSQL+`),
 			l AS (SELECT l.order_id,

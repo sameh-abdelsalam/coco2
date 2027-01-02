@@ -3,12 +3,12 @@
 # Usage: tries.sh <creds file: line 1 owner token, line 2 secret store key>. Needs the `pg` container.
 # Each try prints PASS or FAIL; the script fails if any try fails.
 set -u
-B=http://127.0.0.1:8095/api/v1
+B=${ATTACK_BASE:-http://127.0.0.1:8095}/api/v1 # on the server: tools/loadtest/on-server.sh attack
 TOKEN=$(sed -n 1p "$1")
 KEY=$(sed -n 2p "$1")
 case "$B" in http://127.0.0.1:*) ;; *) echo "local only" >&2; exit 2 ;; esac
 TID=$(echo "$KEY" | sed -E 's/^sk_live_([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})_.*/\1-\2-\3-\4-\5/')
-sql() { docker exec pg psql -U postgres -d coco_load -tAc "$1"; }
+sql() { if [ -n "${ATTACK_BASE:-}" ]; then (cd /; sudo -u postgres psql -d coco_load -tAc "$1"); else docker exec pg psql -U postgres -d coco_load -tAc "$1"; fi; }
 fails=0
 
 # expect <name> <allowed codes, space separated> <curl args...>
@@ -66,6 +66,6 @@ codes=$(for i in $(seq 1 40); do curl -s -o /dev/null -w '%{http_code}\n' -m 10 
 if [[ "$codes" == *429* ]]; then echo "PASS 40 wrong logins are slowed down: $codes"; else echo "FAIL 40 wrong logins never slowed: $codes"; fails=$((fails + 1)); fi
 
 echo "== still healthy"
-expect "health after all tries" "200" "http://127.0.0.1:8095/healthz"
+expect "health after all tries" "200" "${B%/api/v1}/healthz"
 echo "fails=$fails"
 [ "$fails" -eq 0 ]

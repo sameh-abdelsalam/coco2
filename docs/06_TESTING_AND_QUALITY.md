@@ -29,6 +29,9 @@ accessibility fault by axe.
 
 - `no-downtime.yml`: steady requests, saves and a live stream while two APIs and nginx restart; any failed request fails it.
 - `uptime.yml`: every 15 minutes, the live site from outside; mails the owner on a failure.
+- On the real server (owner, 2027-01-02): `tools/loadtest/on-server.sh` on a separate copy there: `run` (raw requests), `life`
+  (people, with or without faults), `attack` (break-in tries). Its numbers are the ones that count; the GitHub runs below
+  only tell whether a change broke something, and `loadtest.yml` builds the test program it needs.
 - `loadtest.yml` (run on demand): many stores with big and small catalogs and order counts, requests in
   flight at once, every query slower than a set time logged with its plan (`cmd/loadtest`).
 - `real-life.yml` (by hand; crowd and faults also when the test changes; owner, 2026-12-26: tests like the real thing):

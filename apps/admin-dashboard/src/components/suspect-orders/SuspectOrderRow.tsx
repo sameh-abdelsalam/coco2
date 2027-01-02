@@ -2,7 +2,7 @@ import { countWords } from '@/lib/count-words';
 import { useNavigate } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import { cn } from 'cn';
-import { SelectionCheckbox, StatusNote, selectedRowClass } from '@/components/data-table';
+import { RowAlert, SelectionCheckbox, alertRowClass, selectedRowClass } from '@/components/data-table';
 import { AccordionCell, rowClass } from '@/components/common/ModulePage';
 import { DateLines } from '@/components/common/DateLines';
 import { OrderDetailsRow, type OrderPanel } from '@/components/orders/OrderDetailsRow';
@@ -46,7 +46,7 @@ export function SuspectOrderRow({
   const steps = waiting ? availableActions(order, 'delivery') : [];
   return (
     <>
-      <tr {...leavingProps(order.id)} aria-selected={selected} className={rowClass(selected, !!panel, selectedRowClass)}>
+      <tr {...leavingProps(order.id)} aria-selected={selected} className={cn(rowClass(selected, !!panel, selectedRowClass), waiting && !selected && alertRowClass)}>
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد الطلب ${order.orderNumber}`} />
         </td>
@@ -78,7 +78,7 @@ export function SuspectOrderRow({
         <td className="py-3 px-1 text-center align-middle font-bold text-[var(--c-text)] whitespace-nowrap">{formatMoney(order.total)}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="flex flex-col items-center gap-1">
-            <StatusNote tone={waiting ? 'waiting' : 'neutral'} text={r?.reasons.join('\n')} />
+            {waiting ? <RowAlert text={r?.reasons.join('\n')} /> : <span className="block whitespace-pre-line text-[11px] text-[var(--c-text-2)]">{r?.reasons.join('\n')}</span>}
             {r?.duplicateOf && (
               <button type="button" onClick={() => navigate(`/orders/${r.duplicateOf}`)} className="text-[11px] text-[var(--c-brand)] underline underline-offset-2 cursor-pointer">
                 فتح الطلب الأول {r.duplicateOfNumber}

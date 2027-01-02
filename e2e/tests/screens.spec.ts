@@ -15,6 +15,7 @@ const PAGES = [...META.matchAll(/^ {2}'?([a-z0-9/-]+)'?: \{/gm)]
 const SIZES = [
   { name: 'phone', width: 375, height: 812 },
   { name: 'tablet', width: 768, height: 1024 },
+  { name: 'phone asking for the desktop site', width: 980, height: 1743 },
   { name: 'computer', width: 1440, height: 900 },
 ];
 
@@ -73,7 +74,7 @@ async function look(page: Page, where: string) {
     await page.waitForTimeout(400);
     out.push(...(await tooWide(page, `${where} (${s.name})`)));
     if (s.name === 'phone') out.push(...(await tables(page, where)));
-    if (s.name !== 'tablet') out.push(...(await faults(page, `${where} (${s.name})`)));
+    if (s.name === 'phone' || s.name === 'computer') out.push(...(await faults(page, `${where} (${s.name})`)));
   }
   return out;
 }

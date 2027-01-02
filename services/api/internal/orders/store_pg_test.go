@@ -544,3 +544,27 @@ func TestListSearchPhoneFormsAndHighDelivery(t *testing.T) {
 		t.Fatalf("a new customer is not high delivery: total %d err %v", page.Total, err)
 	}
 }
+
+// A page shows its own orders newest first, a search counts what it found on every page, and a page
+// past the last one still says how many there are.
+func TestListPagesAndSearchCount(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قميص", 10)
+	var newest []string
+	for range 3 {
+		newest = append([]string{newCodOrder(t, s, tid, "قميص", 1).ID}, newest...)
+	}
+	for _, search := range []string{"", "or-"} {
+		for page := 1; page <= 4; page++ {
+			p, err := s.List(context.Background(), tid, ListParams{Search: search, Tab: "all", PaymentStatus: "all", PaymentMethod: "all", Page: page, Limit: 1})
+			if err != nil || p.Total != 3 {
+				t.Fatalf("search %q page %d: total %d err %v", search, page, p.Total, err)
+			}
+			if page == 4 && len(p.Orders) != 0 || page < 4 && (len(p.Orders) != 1 || p.Orders[0].ID != newest[page-1]) {
+				t.Errorf("search %q page %d: %d orders, not the one expected", search, page, len(p.Orders))
+			}
+		}
+	}
+}

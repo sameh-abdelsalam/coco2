@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/integrations"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
@@ -228,6 +230,13 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, step = 'payment', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
 			tid, cartID, view.ID, view.OrderNumber, c.Governorate, c.Area, c.Payment, c.Plan, name, phone); err != nil {
 			return err
+		}
+		if n, err := recoverCarts(ctx, tx, tid, time.Now(), cartID); err != nil {
+			return err
+		} else if n > 0 {
+			if err := events.Notify(ctx, tx, tid, "carts.changed", nil); err != nil {
+				return err
+			}
 		}
 		result = resultFrom(view.FullOrder, cfg.Payments)
 		if result.PurchaseLater, err = purchaseLater(ctx, tx, tid, view.FullOrder); err != nil {

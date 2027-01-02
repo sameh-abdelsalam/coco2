@@ -1,7 +1,8 @@
 # 17. Production reviews and load numbers
 
 What was measured and what the reviews found, newest numbers in the last section. The first part ran on the server
-against a separate database; since 2026-12-13 load tests run on GitHub only (`loadtest.yml`).
+against a separate database; from 2026-12-13 to 2027-01-01 load tests ran on GitHub only; since 2027-01-02 they run on the real server, on a separate
+copy (`tools/loadtest/on-server.sh`).
 
 ## First stress test (2026-12-09)
 
@@ -240,17 +241,56 @@ encrypted copies (to 2026-12-02) in the owner's Google Drive are unused; deletin
 
 ## More from the same server (2027-01-02, plan stage 9b)
 
-Same `loadtest.yml` (100 requests at once, one 4-CPU GitHub machine shared by the database, the API and the load tool). Before: run 53245636750. After: run 53245722693.
+Store visitors and orders of `loadtest.yml` (100 requests at once; the database, the API and the load tool share one 4-CPU GitHub machine). GitHub gives slow and fast machines, so one run proves nothing: four runs of each version were started together.
 
-| | Before | After |
+| | Before (5a48fc23) | After (e29c735a) |
 |---|---|---|
-| Store visitors and orders, requests a second | 790 | 901 |
-| The same, p50 / p95 ms | 52 / 463 | 44 / 413 |
-| Store order (cart and checkout), a second | 39 | 44 |
-| Dashboard: orders first page, p50 / p95 ms | 366 / 983 | 227 / 692 |
-| Dashboard: products list, p50 / p95 ms | 596 / 1448 | 415 / 1151 |
+| Requests a second, each run | 634, 643, 672, 1169 | 613, 684, 940, 1181 |
+| p95 ms, each run | 314, 533, 636, 655 | 295, 338, 459, 487 |
+| Store orders (cart and checkout) a second, each run | 32, 32, 33, 59 | 30, 33, 45, 58 |
 
+- What it means: the number of requests is the same within the noise (a first pair of runs, 790 and 901, was the machine, not the change). The slowest answers of the store were shorter in most runs.
+- The limit in numbers: 610 to 1,180 store requests and 30 to 58 finished orders a second on that shared machine. The live server itself: next section.
 - What changed: the store goes to the database with `BEGIN` (one trip less for each transaction, `db.WithTenantTx`); the sign-in is read once, not three times (`auth.SignInOf`); the API cleans its memory a quarter as often, up to 1 GB; no query compiling (`jit`).
-- Tried and dropped: building the API from a profile (run 53248204391: 885 a second, no gain).
+- Tried and dropped: building the API from a profile (run 53248204391, no gain).
 - Already in place, so nothing to add: the built files stay at Cloudflare and in the browser for a year, HTTP/3, store answers kept in memory and answered by ETag, connection pool by processor count.
-- Left: reports of stores with 200,000 orders still wait for each other under a flood (59 of 166 told to come back). The answer stays a daily totals table.
+- Where the time goes: the database, not the API (the API used under a third of one processor with the dashboard's mix). The heaviest reads are the order list, its search and the reports of stores with 200,000 orders; 33 of 107 report requests were told to come back. The answer for the reports stays a daily totals table.
+
+## On the real server (owner, 2027-01-02)
+
+Release e29c735a on a separate copy on the live server (6 CPUs, 11.9 GB), `tools/loadtest/on-server.sh`: two APIs, two workers, its own database (1000 stores, 5 of them with 200,000 orders, 1,298,500 orders), Redis and nginx; the load tool shares the machine. The live API answered within 28 ms all the time.
+
+| Raw requests at once | A second | p50 / p95 ms | Note |
+|---|---|---|---|
+| Store, 100 | 1228 | 38 / 366 | no server error; 59 orders a second |
+| Store, 300 | 1297 | 62 / 897 | no server error; 67 orders a second, checkout p50 2.6 s |
+| Store, 800 | 1227 | 94 / 2784 | checkout p50 10.7 s, 272 of 1195 told to come back |
+| Dashboard and store, 100 | 204 | 89 / 2606 | 10 of 126 overview reports told to come back |
+| Dashboard and store, 300 | 240 | 806 / 4608 | 25 reports told to come back |
+
+- One merchant alone, store of 200,000 orders: every page under 0.31 s, reports 0.56 to 1.75 s.
+- People (`life`): 200, 1000, 3000, then 200 again. At 3000: 901 steps a second, p50 59 ms, p95 537 ms, about 20 orders a second; no error on anyone's screen, all 15 accounts right (3456 orders). Placing an order reached 8.2 s at p95 and 23.7 s at most.
+- Faults with 300 people: an API, both APIs, both workers, every database connection, the database away 30 s, Redis killed and standing still, Meta silent. Back by itself in 0.8 s at most, no error outside a fault, all 15 accounts right (1319 orders). PostgreSQL itself is the live one, so its own crash was tried on GitHub only.
+- Break-in tries (`tools/attack/tries.sh`): all refused. The ZAP scan runs on GitHub only.
+- CoCo Pay (one process): 6000 whole payments, 98 a second, 785 requests a second, p95 at most 0.32 s, none paid twice or by the wrong transfer. The limit is the lock of one store: the test puts half the payments in one store, and a store confirms one payment at a time on purpose.
+- The limit is the processors of the database (4.4 of 6 with the dashboard's mix), not the API (0.5).
+- Found and fixed: a refused database connection answered 500 with no reason in the log (`db/trace.go`); the daily tiers pass stopped at a deadlock with an order of the same store (`customers/tiers.go`).
+
+### Faster on the same server (2027-01-02, same copy, programs of PR 290)
+
+One merchant alone, store of 200,000 orders (69,413 of them in the month read):
+
+| Page | Before ms | After ms | What was changed |
+|---|---|---|---|
+| Overview report | 1892 | 473 | own plan (`db.WithTenantReport`), `idx_orders_period`, `idx_ledger_period` |
+| Orders: delivered tab, far page | 264 | 85 | `idx_orders_tab_page`, the page's ids first and then its rows |
+| Orders: search by name | 291 | 144 | found and counted in one pass |
+| Ads: sources | 176 | 120 | own plan |
+| Insights report | 1433 | 1380 | its queries one by one fell (best buyers 287 to 160 ms); the page is six reports in one |
+| Profit report | 1127 | 1117 | not faster: it reads every line of the month's orders |
+
+- The cause of the slow reports: PostgreSQL kept one shared plan of a repeated query, guessed for a small store. The "days" query took 3.3 s with it and 0.11 s with its own plan. Own plan for every query was tried and dropped: the store then answered 869 a second in place of 1106.
+- Crowd: store 100 at once 1123 a second, p50 40 ms, p95 398 ms. Dashboard and store 100: 201 a second, p50 66 ms; 5 of 295 heavy reports told to come back.
+- 3000 people for 80 s: 1214 orders, no error, accounts right, placing an order p50 154 ms, p95 981 ms, at most 1.5 s (8.2 s and 23.7 s before).
+- Tried with no gain, so not added: JIT off, more `work_mem`, a trigram index for the search (the row rules of a store keep PostgreSQL from using it).
+- Left: reports of a store with about 70,000 orders a month take 1 to 1.4 s, kept for a minute. The next step for them is a daily totals table.

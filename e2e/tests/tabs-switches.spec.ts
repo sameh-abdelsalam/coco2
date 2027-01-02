@@ -58,6 +58,19 @@ test('settings on a phone open one page at a time', async ({ page }) => {
   await expect(list).toBeVisible();
 });
 
+// A phone asking for the desktop site (980px) gets the computer's layout: the list beside the open page (owner, 2027-01-02).
+test('settings on a phone asking for the desktop site show the list and the page together', async ({ page }) => {
+  await ready(page);
+  await page.setViewportSize({ width: 980, height: 1743 });
+  await page.goto('/settings');
+  const list = page.getByRole('navigation', { name: ar('كل الإعدادات') });
+  await expect(list).toBeVisible();
+  await expect(page.getByText(ar('رابط متجرك')).first()).toBeVisible();
+  await list.getByRole('button', { name: ar('تنبيه المخزون') }).click();
+  await expect(page.getByText(ar('التنبيه عند بقاء')).first()).toBeVisible();
+  await expect(list).toBeVisible();
+});
+
 // Notifications live in one page (owner, 2026-12-26): the bell opens it from anywhere, its tabs split
 // them by kind, and no page has a notifications tab of its own.
 test('the bell opens the notifications page with its tabs', async ({ page }) => {

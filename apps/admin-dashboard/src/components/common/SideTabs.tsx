@@ -35,7 +35,8 @@ function Step({ children }: { children: React.ReactNode }) {
 /**
  * A page with an inner side navigation (the settings): the tab is in the address (/<base>/<tab>), so a
  * tab opens from a link and the back button moves between tabs. Tabs come in groups, each under its
- * name. Below 1024px the list is a page of its own (`chosen` false) and an open tab shows alone, with
+ * name. From 900px (a phone asking for the desktop site is 980px wide) the list sits beside the open tab;
+ * below it the list is a page of its own (`chosen` false) and an open tab shows alone, with
  * a button back to the list.
  */
 export function SideTabs({
@@ -59,7 +60,7 @@ export function SideTabs({
   useSectionTitle(chosen ? open?.label : undefined, open?.about);
   const go = (to: string) => startTransition(() => void navigate(to, STEP_MOVE));
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
+    <div className="grid grid-cols-1 lg:grid-cols-[13rem_1fr] xl:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       <nav
         aria-label={label}
         className={cn(
@@ -80,6 +81,7 @@ export function SideTabs({
                 className={cn(
                   'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 lg:py-2 rounded-control text-right cursor-pointer',
                   sel ? 'bg-[var(--c-brand-soft)] text-[var(--c-brand)] lg:shadow-[inset_-3px_0_0_var(--c-brand)]' : 'text-[var(--c-text)] hover:bg-[var(--c-brand-soft)]',
+                  !chosen && t.id === active && 'lg:bg-[var(--c-brand-soft)] lg:text-[var(--c-brand)]',
                 )}
               >
                 <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[var(--c-brand)]' : 'text-[var(--c-text-2)]')} />

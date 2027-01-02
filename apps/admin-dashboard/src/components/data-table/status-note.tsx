@@ -26,3 +26,15 @@ export function StatusNote({ tone, text, icon }: { tone: NoteTone; text: ReactNo
     </p>
   );
 }
+
+/** A warning inside a table's row (owner, 2027-01-02): small red words and no badge; the row itself is colored (`alertRowClass`). */
+export function RowAlert({ text, title }: { text: ReactNode; title?: string }) {
+  return (
+    <span title={title} className="block whitespace-pre-line text-[11px] font-medium text-rose-700 [font-feature-settings:'ss01']">
+      {text}
+    </span>
+  );
+}
+
+/** A row that holds a warning is red end to end (owner, 2026-12-17, 2027-01-02). */
+export const alertRowClass = 'bg-rose-50';

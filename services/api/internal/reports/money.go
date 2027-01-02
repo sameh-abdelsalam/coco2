@@ -69,7 +69,7 @@ const maxMoneyEntries = 5000
 func (s *Store) Money(ctx context.Context, tid uuid.UUID, start, end time.Time) (MoneyReport, error) {
 	out := MoneyReport{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"),
 		Lines: []MoneyLine{}, Carriers: []CarrierBalance{}, Entries: []MoneyEntry{}}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT kind, channel, COUNT(*), COALESCE(SUM(amount_piasters), 0)::bigint, COALESCE(SUM(fee_piasters), 0)::bigint
 			FROM order_money_ledger WHERE tenant_id = $1 AND at >= $2 AND at < $3 GROUP BY kind, channel ORDER BY kind, channel`, tid, start, end)
 		if err != nil {

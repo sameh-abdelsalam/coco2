@@ -16,9 +16,9 @@ the test machine or staging; nothing deleted for good without the owner's yes. W
 - [x] 5. Team, permissions, manager approval, sign-in, account change, email codes.
 - [x] 6. Reports: every number against its query.
 - [x] 7. Store against every setting turned on and off (e2e): design, policies, contact, payment options, shipping, tracking, closed store.
-- [ ] 8. PR 288: CI, `/code-review`, `/ponytail-review`, merge, live check. Then coco-pay PR 5 and PR 287, live check.
-- [ ] 9. Whole-platform runs on the final version: e2e, attack, crowd, faults, load (the limit in numbers), no downtime, deep checks.
-- [ ] 9b. Everything out of the server we have (owner, 2027-01-02): API, database, queues, cache, Cloudflare free plan, free
+- [x] 8. PR 288: CI, `/code-review`, `/ponytail-review`, merge, live check. Then coco-pay PR 5 and PR 287, live check.
+- [x] 9. Whole-platform runs on the final version: e2e, attack, crowd, faults, load (the limit in numbers), no downtime, deep checks.
+- [x] 9b. Everything out of the server we have (owner, 2027-01-02): API, database, queues, cache, Cloudflare free plan, free
       services; no new or bigger server; each change measured before and after on a GitHub machine, the limit written in numbers.
 - [x] 10. A merchant's and a buyer's whole journey on staging: accounts, email and WhatsApp codes, orders, payment, returns.
 - [ ] 11. Server order, updates, backups, restore test, monitoring; code and docs order; clean branches and worktrees.
@@ -50,6 +50,9 @@ the test machine or staging; nothing deleted for good without the owner's yes. W
 - 2027-01-02: stage 2 read (screens, pricing, connections, domain, store data): no money or saving fault found.
 - 2027-01-02: stages 3 to 6 read and fixed (WhatsApp, channels, ads, team, sign-in, reports, domain). Next: stage 7.
 - 2027-01-02: stage 7 written: `e2e/tests/store-settings.spec.ts` turns every store setting on and off and reads the store (shipping, cash, transfer and its rewards, pixels, name, policies, closed). Ticked when its CI run is green.
-- 2027-01-02: stage 7 green. PR 288 merged (a90eda24) after a fresh backup; live check next. 9b written in PR 289: store visitors 790 to 901 a second on the same machine, numbers in `docs/17`.
+- 2027-01-02: stage 7 green. PR 288 merged (a90eda24) after a fresh backup; live check next. 9b written in PR 289: (its first numbers were the machine's, corrected below).
 - 2027-01-02: PR 288 live (smoke ok, migration 0142, no error in the log). coco-pay PR 5 merged; PR 287 waits for its checks.
 - 2027-01-02: stage 10 by hand on staging (release a90eda2): sign-up with the emailed code, product, shipping prices, buyer's order, confirm, prepare, ship, deliver; stock 5 to 4, 465 with the company, net 215, all exact. WhatsApp: confirmation sent in seconds, the customer's press confirms the order and the open page follows. Store closed and opened from the settings; all 31 settings pages open, locks name what comes first; forgotten password by email. Returns and a CoCo Pay transfer: e2e only. Fixed: order date day first in the store, cart button on one line at laptop widths, words naming old pages or WhatsApp where a call confirms too.
+- 2027-01-02: PR 287 live (ac71fb17, both CoCo Pay copies answer). PR 289 merged (e29c735a), live check running. Stage 9 on e29c735a: attack 53253604404, deep checks 53253607187, no downtime 53253609804, real life 53253613753, load 53253616976. Stage 11 on `docs/full-check-close`.
+- 2027-01-02: PR 289 live (smoke ok, no error in the log). Attack, deep checks, no downtime, load passed on e29c735a; real life running. Speed measured again, four runs against four: same number of requests, shorter slowest answers in most runs (`docs/17`).
+- 2027-01-02: every running test again on the real server, on a copy (owner): store, dashboard, people, faults, break-in tries, CoCo Pay; numbers in `docs/17`, two small faults fixed (PR 290), the copy removed.

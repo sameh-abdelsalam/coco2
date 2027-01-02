@@ -329,6 +329,30 @@ func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
 	}
 }
 
+// An abandoned cart becomes an order in the list with the order itself, not at the next pass.
+func TestCheckoutRecoversItsCart(t *testing.T) {
+	f := newRecoveryStore(t)
+	f.sells(t)
+	ctx := context.Background()
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	cart, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة علي"), Phone: strp("01012345678"), Governorate: strp("القاهرة")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-3*time.Hour))
+	f.sweep(time.Now())
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'abandoned'`); n != 1 {
+		t.Fatalf("abandoned carts = %d, want 1", n)
+	}
+	res, err := f.svc.Checkout(ctx, f.tid, uuid.MustParse(cart.ID), CheckoutInput{Name: "سارة علي", Phone: "01012345678", Address: "شارع النيل، المعادي"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'recovered_self' AND order_number = $2 AND recovered_total > 0`, res.OrderNumber); n != 1 {
+		t.Fatal("the cart was still abandoned after its order")
+	}
+}
+
 // A message whose code cannot be used today (stopped) goes as the plain reminder, without a code;
 // a code that works goes with its value.
 func TestStoppedCodeSendsPlainReminder(t *testing.T) {

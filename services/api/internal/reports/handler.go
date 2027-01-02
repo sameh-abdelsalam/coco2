@@ -19,7 +19,7 @@ import (
 
 // keepFor bounds a kept report: a few things change with time alone, and a change made while Redis
 // was not answering does not grow the store's version.
-const keepFor = 20 * time.Second
+const keepFor = time.Minute
 
 type Handler struct {
 	store *Store

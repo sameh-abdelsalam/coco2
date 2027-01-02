@@ -19,5 +19,7 @@ set -a; . ./env; set +a
 ./coco-loadtest -c 200 -d 60s -mix store # store visitors only
 ```
 
+On the real server (owner, 2027-01-02): `on-server.sh` starts the copy, runs each test and removes it; its head says how.
+
 `-life 200:2m,1000:5m` plays people instead of raw requests, `faults.sh` breaks parts of the copy meanwhile and
 `watch.sh` records memory; all three are run by `.github/workflows/real-life.yml`.

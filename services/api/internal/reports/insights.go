@@ -106,7 +106,7 @@ func (s *Store) Insights(ctx context.Context, tid uuid.UUID, start, end time.Tim
 	out := Insights{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"),
 		Payments: []PaymentRow{}, Governorates: []GovernorateRow{}, Discounts: []DiscountRow{},
 		Returns: ReturnsReport{Reasons: []CountRow{}, Products: []CountRow{}}, Customers: CustomersReport{Top: []CustomerRow{}}}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		for _, step := range []func(context.Context, pgx.Tx, uuid.UUID, time.Time, time.Time, *Insights) error{
 			s.payments, s.governorates, s.returns, s.customers, s.discounts,
 		} {
@@ -221,9 +221,11 @@ func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 		return err
 	}
 	c.New = c.Buyers - c.Returning
-	rows, err := tx.Query(ctx, `SELECT MAX(o.customer_name), `+canonicalPhoneDigits("o.customer_phone_digits")+`, COUNT(*), COALESCE(SUM(rcv.got), 0)::bigint AS got
+	// The names of the ten only: the name is not in the period's index, so reading it for every order doubled the time.
+	rows, err := tx.Query(ctx, `WITH top AS (SELECT MAX(o.id::text)::uuid AS id, `+canonicalPhoneDigits("o.customer_phone_digits")+` AS phone, COUNT(*) AS n, COALESCE(SUM(rcv.got), 0)::bigint AS got
 		FROM orders o`+receivedJoin+` WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND NOT o.uncounted AND o.customer_phone_digits <> ''
-		GROUP BY 2 ORDER BY got DESC, 3 DESC LIMIT 10`, tid, start, end)
+		GROUP BY 2 ORDER BY got DESC, n DESC LIMIT 10)
+		SELECT o.customer_name, top.phone, top.n, top.got FROM top JOIN orders o ON o.tenant_id = $1 AND o.id = top.id ORDER BY top.got DESC, top.n DESC`, tid, start, end)
 	if err != nil {
 		return err
 	}

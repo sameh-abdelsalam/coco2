@@ -144,7 +144,7 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 		Carriers: []CarrierRow{}, Days: []DayRow{}, Products: []ProductRow{}}
 	today := now.In(s.loc)
 	dayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, s.loc)
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantReport(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var finished int
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*),
 			COUNT(*) FILTER (WHERE delivery_status = 'new'),
