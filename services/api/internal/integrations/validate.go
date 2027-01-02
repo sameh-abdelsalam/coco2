@@ -37,6 +37,9 @@ func (s *IntegrationSettings) latinDigits() {
 	for i := range s.Accounts {
 		s.Accounts[i] = egypt.LatinDigits(s.Accounts[i])
 	}
+	for i := range s.HiddenAccounts {
+		s.HiddenAccounts[i] = egypt.LatinDigits(s.HiddenAccounts[i])
+	}
 	for i := range s.Couriers {
 		s.Couriers[i].Phone = egypt.LatinDigits(s.Couriers[i].Phone)
 	}
@@ -47,8 +50,8 @@ func (s *IntegrationSettings) latinDigits() {
 // settings pages show their errors under).
 func (s IntegrationSettings) Validate() map[string]string {
 	errs := map[string]string{}
-	if s.PrepaidDiscount < 0 || s.PrepaidDiscount > 100 {
-		errs["prepaidDiscount"] = "نسبة الخصم تكون من 0 إلى 100."
+	if len([]rune(s.ShownName)) > 40 {
+		errs["shownName"] = "الاسم 40 حرفًا على الأكثر."
 	}
 	if s.ExtraFee < 0 || negative(s.MaxOrderValue) {
 		errs["extraFee"] = "المبالغ لا تكون أقل من صفر."
@@ -58,7 +61,7 @@ func (s IntegrationSettings) Validate() map[string]string {
 	}
 	for _, a := range s.Accounts {
 		if len([]rune(strings.TrimSpace(a))) > 80 {
-			errs["accounts"] = "رقم الحساب أطول من المسموح."
+			errs["accounts"] = "طريقة التحويل 80 حرفًا على الأكثر."
 		}
 	}
 	if len(s.Couriers) > 200 {

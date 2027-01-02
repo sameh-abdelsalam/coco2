@@ -52,6 +52,7 @@ type ConfirmationCheck struct {
 	SentAt       string `json:"sentAt,omitempty"`
 	CustomerNote string `json:"customerNote,omitempty"`
 	Reminders    int    `json:"reminders,omitempty"` // confirm reminders sent (wa_messages.confirmReminder)
+	RemindedAt   string `json:"remindedAt,omitempty"`
 	// Why is the line written when the confirmation stopped on the merchant (ActionNeedOf's problem);
 	// Fix names what to do about a message that did not reach the customer (sendFixes).
 	Why string `json:"why,omitempty"`

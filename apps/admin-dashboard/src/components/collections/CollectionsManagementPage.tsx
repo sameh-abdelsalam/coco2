@@ -9,6 +9,7 @@ import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attenti
 import React, { useEffect, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
+import { StatementImports } from './StatementImports';
 import { useNavigate } from 'react-router-dom';
 import { Banknote, Building2, Download, HandCoins } from 'lucide-react';
 import {
@@ -180,6 +181,7 @@ export const CollectionsManagementPage: React.FC = () => {
       </Card>
 
       <CarrierAccountsCard />
+      <StatementImports />
 
       <DataTableToolbar search={searchQuery} onSearchChange={setSearchQuery} searchPlaceholder="ابحث برقم الطلب أو اسم العميل..." />
 

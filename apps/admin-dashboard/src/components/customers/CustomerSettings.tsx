@@ -1,6 +1,5 @@
-import { countWords } from '@/lib/count-words';
-import { Ban, CalendarRange, Globe2, ShieldCheck, Star } from 'lucide-react';
-import { CardTable } from '@/components/ui/card';
+import { Ban, CalendarRange, Globe2, ListChecks, ShieldCheck, Star } from 'lucide-react';
+import { Card, CardTable } from '@/components/ui/card';
 import { Chips, Field, UnitInput } from '@/components/common/form';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
 import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
@@ -21,14 +20,13 @@ const RISKY_HINTS: Record<string, string> = {
 };
 
 /**
- * Customers > الإعدادات: every customer rule of the store, one question a step. The server applies
+ * Settings > تقييم العملاء: every customer rule of the store, one question a step. The server applies
  * them (SQL `customer_rating`, `customers/rating.go`).
  */
 export function CustomerSettings() {
-  const { saved, draft, setDraft, partOf, partsOf } = useSettingsDraft();
+  const { draft, setDraft, partOf, partsOf } = useSettingsDraft();
   const tierTexts = useTierTexts();
   const f = draft.orderFlow;
-  const was = saved.orderFlow;
   const setF = (p: Partial<OrderFlowSettings>) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }));
   const flow = partOf('orderFlow');
   const trusted = draft.confirmation.trustedRate;
@@ -49,18 +47,8 @@ export function CustomerSettings() {
   );
 
   return (
-    <SettingsSteps first="good">
-      <SettingsStep
-        id="good"
-        icon={Star}
-        title="العميل الجيد"
-        description="ما نسبة الطلبات التي يستلمها العميل ليكون تقييمه «جيد»؟"
-        value={`من ${was.goodRate ?? 70}%`}
-        example="إذا كانت أقل نسبة 70%: عميل استلم 8 طلبات من 10 نسبته 80% فتقييمه «جيد»، وعميل استلم 6 من 10 نسبته 60% فتقييمه «خطر»."
-        affects="تقييم كل عميل، وما يلزم قبل تجهيز طلبه كما في الجدول. الطلب المرتجع يُحسب مستلمًا."
-        section={flow('good', ['goodRate'])}
-      >
-        <div className="max-w-sm">{number('goodRate', 70, 'أقل نسبة استلام للعميل الجيد', '%', 'الأقل من هذه النسبة حتى 50% «خطر»، والأقل من 50% «خطر جدًا».', 100)}</div>
+    <SettingsSteps>
+      <Card icon={ListChecks} title="ما يلزم لكل تقييم" description="ماذا يحتاج الطلب قبل تجهيزه حسب تقييم العميل؟">
         <CardTable>
           <div className="divide-y divide-[var(--c-line)] text-xs border-b border-[var(--c-line)]">
             {TIER_RULES.map((r) => (
@@ -72,6 +60,18 @@ export function CustomerSettings() {
             ))}
           </div>
         </CardTable>
+      </Card>
+
+      <SettingsStep
+        id="good"
+        icon={Star}
+        title="العميل الجيد"
+        description="ما نسبة الطلبات التي يستلمها العميل ليكون تقييمه «جيد»؟"
+        example="إذا كانت أقل نسبة 70%: عميل استلم 8 طلبات من 10 نسبته 80% فتقييمه «جيد»، وعميل استلم 6 من 10 نسبته 60% فتقييمه «خطر»."
+        affects="تقييم كل عميل، وما يلزم قبل تجهيز طلبه كما في الجدول. الطلب المرتجع يُحسب مستلمًا."
+        section={flow('good', ['goodRate'])}
+      >
+        {number('goodRate', 70, 'أقل نسبة استلام للعميل الجيد', '%', 'الأقل من هذه النسبة حتى 50% «خطر»، والأقل من 50% مع رفض طلبين أو أكثر «خطر جدًا».', 100)}
       </SettingsStep>
 
       <SettingsStep
@@ -79,12 +79,11 @@ export function CustomerSettings() {
         icon={ShieldCheck}
         title="العميل الموثوق"
         description="متى يُؤكَّد طلب العميل تلقائيًا دون رسالة أو مكالمة؟"
-        value={`من ${saved.confirmation.trustedRate ?? 85}% بعد ${was.minDeliveredForTrusted ?? 3} طلبات`}
         example="إذا كانت أقل نسبة 85% وأقل عدد 3 طلبات: عميل استلم طلباته الثلاثة يصبح موثوقًا، وعميل استلم طلبين فقط لا يصبح موثوقًا قبل استلام الثالث."
         affects="تأكيد الطلب: طلب الموثوق يُؤكَّد تلقائيًا، إلا الطلب الكبير الذي يحتاج مكالمة."
         section={partsOf('trusted', { confirmation: ['trustedRate'], orderFlow: ['minDeliveredForTrusted'] })}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="أقل نسبة استلام للثقة" hint="إذا تُركت فارغة تكون 85%.">
             <UnitInput
               integer
@@ -102,12 +101,11 @@ export function CustomerSettings() {
         icon={Ban}
         title="العميل كثير الرفض"
         description="بعد كم طلب مرفوض يصبح العميل خطرًا جدًا أو يُحظر؟"
-        value={was.autoBlockRefusals ? `يُحظر بعد ${was.autoBlockRefusals} مرات` : 'الحظر التلقائي متوقف'}
         example="إذا كان «خطر جدًا» بعد رفض طلبين والحظر بعد 3: عميل رفض طلبين هذا الشهر يصبح «خطر جدًا»، وإذا رفض طلبًا ثالثًا يُحظر رقمه."
         affects="قبول الطلب: الرقم المحظور لا يستطيع الطلب من المتجر ما دام عدد طلباته المرفوضة ضمن الطلبات المحسوبة."
         section={flow('refusals', ['criticalRefusals30d', 'autoBlockRefusals'])}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {number('criticalRefusals30d', 2, 'خطر جدًا بعد رفض', 'مرات', 'خلال آخر 30 يومًا. اكتب 0 لإيقافه.', 100)}
           {number('autoBlockRefusals', 3, 'حظر تلقائي بعد رفض', 'مرات', 'من الطلبات التي يُحسب منها التقييم. اكتب 0 لإيقافه.', 100)}
         </div>
@@ -118,12 +116,11 @@ export function CustomerSettings() {
         icon={CalendarRange}
         title="الطلبات التي يُحسب منها التقييم"
         description="كم طلبًا سابقًا يدخل في نسبة الاستلام؟"
-        value={`أحدث ${was.rateWindowOrders ?? 10} خلال ${countWords(was.rateWindowMonths ?? 12, 'month', true)}`}
         example="إذا كان العدد 10 طلبات والمدة 12 شهرًا: طلب رفضه العميل قبل سنتين لا يُحسب عليه، فيتحسن تقييمه مع الوقت."
         affects="نسبة الاستلام، ومنها تقييم العميل الجيد والموثوق والخطر."
         section={flow('window', ['rateWindowOrders', 'rateWindowMonths'])}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {number('rateWindowOrders', 10, 'عدد الطلبات', 'طلبات', 'من 1 إلى 1000، من أحدث الطلبات المنتهية.')}
           {number('rateWindowMonths', 12, 'المدة', 'شهرًا', 'من 1 إلى 120. الأقدم منها لا يُحسب.')}
         </div>
@@ -134,7 +131,6 @@ export function CustomerSettings() {
         icon={Globe2}
         title="تقييم العميل على المنصة"
         description="ماذا يفعل المتجر مع رقم رفض طلبات كثيرة من متاجر أخرى على المنصة؟"
-        value={RISKY_CHOICES.find((c) => c.id === (was.platformRisky ?? 'warn'))!.label}
         example="عميل جديد في المتجر، لكنه رفض 6 طلبات من 8 في متجرين آخرين: يظهر «خطر على المنصة» قبل شحن طلبه."
         affects="طلبات هذا الرقم في المتجر. التقييم بالأرقام فقط ودون أسماء المتاجر الأخرى."
         section={flow('platform', ['platformRisky'])}

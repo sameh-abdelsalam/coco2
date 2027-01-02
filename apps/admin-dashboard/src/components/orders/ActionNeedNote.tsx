@@ -70,7 +70,10 @@ export function ActionNeedNote({ need }: { need: ActionNeed }) {
 export function AutoConfirmTip() {
   return (
     <p className="text-[11px] text-[var(--c-muted)]">
-      <Linked line="لإرسال رسالة التأكيد على واتساب تلقائيًا مع كل طلب، فعّل الإرسال التلقائي من إعدادات التأكيد." link={{ text: 'إعدادات التأكيد', to: '/confirmation/settings' }} />
+      <Linked
+        line="لإرسال رسالة التأكيد على واتساب تلقائيًا مع كل طلب، فعّل الإرسال التلقائي من «رسائل التأكيد والتذكير»."
+        link={{ text: 'رسائل التأكيد والتذكير', to: '/settings/confirmation' }}
+      />
     </p>
   );
 }

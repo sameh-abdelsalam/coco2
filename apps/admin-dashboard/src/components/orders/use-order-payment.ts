@@ -1,3 +1,4 @@
+import { shownAccounts } from '@/lib/coco-pay';
 import { useState } from 'react';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
@@ -90,7 +91,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const total = existing ? editTotal : (t?.total ?? 0);
   const prepaidRequired = existing ? 0 : (t?.payNow ?? 0);
   const methodApp = payApps.find((a) => a.id === method);
-  const appAccounts = (methodApp?.settings.accounts ?? []).filter(Boolean);
+  const appAccounts = shownAccounts(methodApp?.settings ?? {});
   // The transfer waiting time of the chosen method (its own prepay rule), for the note on the page.
   const transferTimeoutMinutes = methodApp?.settings.prepay?.timeoutMinutes ?? 30;
 

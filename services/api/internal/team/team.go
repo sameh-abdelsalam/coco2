@@ -11,12 +11,14 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
 	"coco/services/api/internal/platform/egypt"
 	"coco/services/api/internal/platform/httpx"
 )
@@ -58,7 +60,7 @@ func (h *Handler) Routes(r chi.Router) {
 }
 
 func (h *Handler) permissions(w http.ResponseWriter, _ *http.Request) {
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": auth.Permissions, "roles": auth.Roles, "defaults": auth.DefaultMemberPermissions})
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": auth.Permissions, "roles": auth.Roles, "defaults": auth.DefaultMemberPermissions, "needOrdersView": auth.NeedOrdersView})
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -210,9 +212,14 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		httpx.Internal(w)
 	default:
+		recheckStreams(tid)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+// recheckStreams makes every open dashboard of the store reconnect its live stream: a stream keeps
+// the permissions it opened with, so a stopped or narrowed member would go on receiving events.
+func recheckStreams(tid uuid.UUID) { events.Publish(tid, events.StoreStatus, nil) }
 
 // password sets a member's password. Never the owner's: that needs the current one or a code
 // (auth.ChangePassword), or an owner's open session would be enough to take the store.
@@ -243,6 +250,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود، أو هو مالك المتجر.", nil)
 		return
 	}
+	recheckStreams(auth.TenantID(r))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -265,6 +273,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود، أو هو مالك المتجر.", nil)
 		return
 	}
+	recheckStreams(auth.TenantID(r))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -302,7 +311,7 @@ func (h *Handler) performance(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `SELECT u.id::text, u.name, u.number, a.action, COUNT(a.id), MAX(a.at)
 			FROM users u LEFT JOIN team_activity a ON a.tenant_id = u.tenant_id AND a.user_id = u.id AND a.at BETWEEN $2 AND $3
-			WHERE u.tenant_id = $1 GROUP BY u.id, u.name, u.number, a.action ORDER BY u.created_at`, tid, from, to)
+			WHERE u.tenant_id = $1 AND (u.removed_at IS NULL OR a.id IS NOT NULL) GROUP BY u.id, u.name, u.number, a.action ORDER BY u.created_at`, tid, from, to)
 		if err != nil {
 			return err
 		}

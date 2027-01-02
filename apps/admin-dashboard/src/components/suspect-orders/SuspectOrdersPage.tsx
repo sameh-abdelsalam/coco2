@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, CopyX, PhoneMissed, Settings, ShieldAlert, ShieldX } from 'lucide-react';
-import { PageTabs } from '@/components/common/PageTabs';
+import { CheckCircle2, CopyX, ShieldX } from 'lucide-react';
+import { OrdersTabs } from '@/components/orders/OrdersTabs';
 import { StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import {
   DataTable,
@@ -25,14 +25,7 @@ import { ordersStore } from '@/lib/orders-store';
 import { dropDuplicate, markFake, releaseOrder } from '@/lib/order-flow/steps';
 import type { FullOrder } from '@/types';
 import { RefusedCheckouts } from './RefusedCheckouts';
-import { ReviewSettings } from './ReviewSettings';
 import { SuspectOrderRow } from './SuspectOrderRow';
-
-const TABS = [
-  { id: 'orders', to: '/suspect-orders', label: 'الطلبات', icon: ShieldAlert },
-  { id: 'attempts', to: '/suspect-orders/attempts', label: 'محاولات لم تكتمل', icon: PhoneMissed, about: 'عملاء حاولوا الطلب ولم يُقبل طلبهم.' },
-  { id: 'settings', to: '/suspect-orders/settings', label: 'الإعدادات', icon: Settings, about: 'متى يُراجع الطلب قبل تأكيده.' },
-] as const;
 
 /** The `review` filter of GET /admin/orders. */
 type ReviewTab = 'waiting' | 'duplicate' | 'done';
@@ -49,15 +42,12 @@ const COLUMNS = ['الطلب', 'العميل', 'المنتجات', 'الإجما
 const getOrderId = (o: FullOrder) => o.id;
 
 /** Store orders held before their confirmation (owner, 2026-12-25; the rules: internal/orders/review.go). */
-export const SuspectOrdersPage: React.FC<{ tab?: string }> = ({ tab }) => {
-  const page = TABS.find((t) => t.id === tab)?.id ?? 'orders';
-  return (
-    <div className="space-y-3 pb-4 w-full max-w-full">
-      <PageTabs tabs={TABS} active={page} label="أقسام الطلبات المشكوك فيها" />
-      {page === 'settings' ? <ReviewSettings /> : page === 'attempts' ? <RefusedCheckouts /> : <ReviewList />}
-    </div>
-  );
-};
+export const SuspectOrdersPage: React.FC<{ tab?: string }> = ({ tab }) => (
+  <div className="space-y-3 pb-4 w-full max-w-full">
+    <OrdersTabs active={tab === 'attempts' ? 'attempts' : 'suspect'} />
+    {tab === 'attempts' ? <RefusedCheckouts /> : <ReviewList />}
+  </div>
+);
 
 function ReviewList() {
   const [orders] = useCollection(ordersStore);

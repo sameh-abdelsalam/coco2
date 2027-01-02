@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/ads"
 	"coco/services/api/internal/auth"
 	"coco/services/api/internal/db"
 	"coco/services/api/internal/platform/money"
@@ -169,17 +170,12 @@ func TestProfit(t *testing.T) {
 	}
 }
 
-// A month's ads count only for its days inside the period.
-func TestMonthShare(t *testing.T) {
-	loc := time.FixedZone("EET", 2*3600)
-	day := func(s string) time.Time { v, _ := time.ParseInLocation("2006-01-02", s, loc); return v }
-	if sh, partial := monthShare("2026-11", day("2026-11-01"), day("2026-12-01"), loc); sh.days != 30 || sh.of != 30 || partial {
-		t.Fatalf("whole month: %+v %v", sh, partial)
-	}
-	if sh, partial := monthShare("2026-11", day("2026-11-24"), day("2026-12-01"), loc); sh.days != 7 || sh.of != 30 || !partial {
-		t.Fatalf("last week: %+v %v", sh, partial)
-	}
-	if sh, _ := monthShare("2026-10", day("2026-11-01"), day("2026-12-01"), loc); sh.days != 0 {
-		t.Fatalf("outside: %+v", sh)
+// The ad spend Meta reports is a cost of the net, and lands on its campaign even when the order's link
+// carried the campaign's id.
+func TestAddSpend(t *testing.T) {
+	out := Profit{Campaigns: []CampaignProfit{{Platform: "meta", Campaign: "c1", Income: 9000, Costs: 1000}}}
+	addSpend([]ads.CampaignSpend{{Platform: "meta", Campaign: "شتاء", ID: "c1", Amount: 2000}, {Platform: "tiktok", Campaign: "عيد", Amount: 500}}, &out)
+	if len(out.Campaigns) != 2 || out.Campaigns[0].Spend != 2000 || out.Campaigns[0].Net != 6000 || out.Campaigns[1].Net != -500 {
+		t.Fatalf("%+v", out.Campaigns)
 	}
 }

@@ -51,6 +51,12 @@ func TestRolesUseKnownPermissions(t *testing.T) {
 	if got := ValidPermissions(DefaultMemberPermissions); len(got) != len(DefaultMemberPermissions) {
 		t.Errorf("defaults have unknown permissions")
 	}
+	if got := ValidPermissions([]string{"orders.confirm", "nope"}); !slices.Equal(got, []string{"orders.view", "orders.confirm"}) {
+		t.Errorf("confirming an order without seeing it: %v", got)
+	}
+	if got := ValidPermissions([]string{"catalog.view"}); !slices.Equal(got, []string{"catalog.view"}) {
+		t.Errorf("the catalog alone: %v", got)
+	}
 }
 
 // Only the exact routes named stay open after the subscription ends: a nested route that

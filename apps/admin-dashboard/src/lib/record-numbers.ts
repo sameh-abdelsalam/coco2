@@ -62,7 +62,7 @@ export function pageOfNumber(number: string): string | null {
     EX: '/returns',
     DM: '/damaged',
     CL: '/collections',
-    SH: '/shipping',
+    SH: '/settings/shipping',
     PR: '/products',
     CA: '/categories',
     DC: '/discounts',

@@ -18,8 +18,7 @@ const dateFmt = cairoFormat({ timeZone: 'Africa/Cairo', day: '2-digit', month: '
 /**
  * The store's account with a shipping company, from the saved company (not the page's draft): the
  * balance or the amount owed, the actions that fit the mode, and the latest movements. A chosen
- * mode is saved by the «حفظ المحاسبة» button of its container (owner, 2026-12-04: nothing saves by
- * itself); until the chosen mode is saved the panel waits, so an action never hits the wrong account.
+ * mode is saved with the page (nothing saves by itself); until the chosen mode is saved the panel waits, so an action never hits the wrong account.
  */
 export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: ShippingBilling }) {
   const [apps] = useCollection(integrationsStore);
@@ -41,7 +40,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const changed = !saved || saved.mode !== draft.mode || (draft.mode === 'per_shipment' && saved.payTiming !== draft.payTiming);
   if (changed)
     return (
-      <p className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3 text-xs text-[var(--c-text-2)] max-w-2xl">
+      <p className="rounded-container bg-[var(--c-surface-2)] border border-[var(--c-line)] p-3 text-xs text-[var(--c-text-2)]">
         احفظ طريقة المحاسبة أولًا ليظهر هنا حساب الشركة وحركاته.
       </p>
     );

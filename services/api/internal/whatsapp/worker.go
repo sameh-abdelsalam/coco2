@@ -164,7 +164,7 @@ func (w *Worker) failUnsendable(ctx context.Context, tid uuid.UUID) error {
 	}
 	defer logChanged(tid, len(ids))
 	for _, id := range ids {
-		if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: id, Error: "رقم واتساب للتأكيد غير مربوط، اربطه من صفحة تأكيد الطلبات التلقائي"}); err != nil {
+		if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: id, Error: "رقم واتساب للتأكيد غير مربوط", Fix: "reconnect"}); err != nil {
 			return err
 		}
 	}

@@ -100,7 +100,7 @@ func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if errors.Is(err, ErrOpenTransfers) {
-		httpx.Error(w, http.StatusConflict, "conflict", "عدد الطلبات التي تنتظر تحويلًا أو تأخر تحويلها: "+strconv.Itoa(open)+". أنهِ هذه الطلبات أولًا (تأكيد المبلغ أو الإلغاء)، ثم أزل CoCo Pay.", nil)
+		httpx.Error(w, http.StatusConflict, "conflict", "عدد الطلبات التي تنتظر تحويلًا أو تأخر تحويلها: "+strconv.Itoa(open)+". أنهِ هذه الطلبات أولًا (تأكيد المبلغ أو الإلغاء)، ثم ألغِ تثبيت كوكو باي.", nil)
 		return
 	}
 	if errors.Is(err, ErrAlwaysOn) {

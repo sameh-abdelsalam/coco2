@@ -214,7 +214,7 @@ function RateField({ currency, rate, onSaved }: { currency: string; rate: number
           dir="ltr"
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ''))}
-          className="w-full max-w-sm rounded-control border border-[var(--c-line)] px-3 py-2.5 text-sm focus:border-[var(--c-brand)] outline-none"
+          className="w-full rounded-control border border-[var(--c-line)] px-3 py-2.5 text-sm focus:border-[var(--c-brand)] outline-none"
           aria-label="سعر التحويل بالجنيه"
         />
         <button type="button" onClick={() => void save()} disabled={saving || !(n > 0) || n === rate} className={primaryBtn}>

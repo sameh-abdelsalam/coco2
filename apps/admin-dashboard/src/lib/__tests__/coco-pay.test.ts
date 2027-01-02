@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phoneBlock, showsMethods, startSteps } from '@/lib/coco-pay';
+import { phoneBlock, shownAccounts, startSteps } from '@/lib/coco-pay';
 import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
 import type { Integration } from '@/lib/integrations-store';
 
@@ -15,26 +15,23 @@ const dev = (p: Partial<PayDevice>): PayDevice => ({
   waiting: 0,
   ...p,
 });
-const ch = (id: string, installed: boolean, enabled: boolean) => ({ id, kind: 'payment', installed, enabled, settings: {} }) as unknown as Integration;
+const app = (installed: boolean, enabled: boolean, settings: Integration['settings'] = {}) =>
+  ({ id: 'coco_pay', kind: 'payment', installed, enabled, settings }) as unknown as Integration;
 
 describe('CoCo Pay', () => {
   it('marks each start step from the store itself', () => {
-    const wallet = (enabled: boolean, accounts: string[]) => ({ ...ch('vodafone_cash', true, enabled), settings: { accounts } });
-    const done = (channels: Integration[], devices: PayDevice[], confirmed = false) =>
-      startSteps(channels, devices, confirmed)
+    const done = (a: Integration, devices: PayDevice[], confirmed = false) =>
+      startSteps(a, devices, confirmed)
         .filter((s) => s.done)
         .map((s) => s.id);
-    expect(done([wallet(true, [' '])], [])).toEqual([]); // on without a number is not on for customers
-    expect(done([wallet(false, ['01012345678'])], [dev({ senders: 0 })])).toEqual(['phone', 'accounts']);
-    expect(done([wallet(true, ['01012345678'])], [dev({})])).not.toContain('trial');
-    expect(done([wallet(true, ['01012345678'])], [dev({})], true)).toEqual(['phone', 'app', 'accounts', 'on', 'trial']);
+    expect(done(app(false, false), [])).toEqual([]);
+    expect(done(app(true, true, { accounts: [' '] }), [])).toEqual(['install']); // on without a way to transfer is not on for customers
+    expect(done(app(true, false, { accounts: ['01012345678'] }), [dev({ senders: 0 })])).toEqual(['install', 'phone']);
+    expect(done(app(true, true, { accounts: ['01012345678'] }), [dev({})], true)).toEqual(['install', 'phone', 'app', 'accounts', 'trial']);
   });
 
-  it('shows the methods only once a phone is linked, or while one is on', () => {
-    const off = [ch('vodafone_cash', true, false), ch('instapay', true, false)];
-    expect(showsMethods(off, [])).toBe(false);
-    expect(showsMethods(off, [dev({ senders: 0 })])).toBe(true);
-    expect(showsMethods([ch('vodafone_cash', true, true)], [])).toBe(true);
+  it('shows the customer only the ways that are not hidden', () => {
+    expect(shownAccounts({ accounts: ['01012345678', 'name@bank', ''], hiddenAccounts: ['name@bank'] })).toEqual(['01012345678']);
   });
 
   it('names the one thing that stops the confirming, and nothing while one phone works', () => {

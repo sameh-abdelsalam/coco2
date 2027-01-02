@@ -4,7 +4,7 @@ import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Download, Settings, ShoppingCart, Trash2 } from 'lucide-react';
+import { BarChart3, Download, ShoppingCart, Trash2 } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
 import type { DateRange } from 'react-day-picker';
 import {
@@ -44,7 +44,6 @@ import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { CartsSummary } from './CartsSummary';
 import { CartsInsights } from './CartsInsights';
 import { CartRow } from './CartRow';
-import { RecoveryMessagesCard } from './RecoveryMessagesCard';
 
 const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
   store: abandonedCartsStore,
@@ -57,10 +56,9 @@ const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
 const TABS = [
   { id: 'carts', to: '/abandoned-carts', label: 'السلات', icon: ShoppingCart },
   { id: 'reports', to: '/abandoned-carts/reports', label: 'التقارير', icon: BarChart3, about: 'أين ولماذا يترك العملاء السلة، وما الذي استُرجع منها.' },
-  { id: 'settings', to: '/abandoned-carts/settings', label: 'الإعدادات', icon: Settings, about: 'رسائل الاسترجاع ومواعيدها ومن تصله.' },
 ] as const;
 
-/** Abandoned carts as tabs (owner, 2026-12-09): the carts, their reports, and the recovery settings. */
+/** Abandoned carts as tabs (owner, 2026-12-09): the carts and their reports. */
 export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const page = TABS.find((t) => t.id === tab)?.id ?? 'carts';
   const [carts] = useCollection(abandonedCartsStore);
@@ -150,7 +148,7 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
       <PageTabs tabs={TABS} active={page} label="أقسام السلات المتروكة" />
-      {page !== 'settings' && <CartsSummary stats={stats} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />}
+      <CartsSummary stats={stats} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />
 
       {page === 'carts' && (
         <>
@@ -223,7 +221,6 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       )}
 
       {page === 'reports' && <CartsInsights stats={stats} failed={!!statsSeen.error} />}
-      {page === 'settings' && <RecoveryMessagesCard />}
 
       {page === 'carts' && (
         <FloatingActionBar

@@ -1,42 +1,45 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlugZap } from 'lucide-react';
+import { LockKeyhole, Settings2 } from 'lucide-react';
 
-/**
- * The one «اربط أولًا» notice (owner, 2026-12-10): in the middle of the page, what is missing and a
- * button to «ربط القنوات», where every connection lives.
- */
-export function ConnectFirst({ text }: { text: string }) {
+/** What must be on before a setting works: one line saying it, and the page that turns it on (`lib/needs.ts`). */
+export interface Need {
+  text: string;
+  to: string;
+  label: string;
+}
+
+/** The one «يجب ... أولًا» notice (owner, 2026-12-10 and 2027-01-02): what is missing and a button to its page. */
+export function ConnectFirst({ text, to, label }: Need) {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col items-center gap-3 rounded-container border border-[var(--c-line)] bg-[var(--c-surface-2)] px-4 py-6 text-center">
-      <PlugZap className="w-6 h-6 text-[var(--c-brand)]" aria-hidden />
-      <p className="max-w-md text-sm text-[var(--c-text)]">{text}</p>
+    <div className="flex flex-wrap items-center gap-3 rounded-container border border-amber-300 bg-amber-50 p-3">
+      <LockKeyhole className="w-5 h-5 shrink-0 text-amber-600" aria-hidden />
+      <p className="min-w-0 flex-1 basis-48 text-xs leading-relaxed text-amber-900">{text}</p>
       <button
         type="button"
-        onClick={() => navigate('/channels')}
-        className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-sm font-bold cursor-pointer"
+        onClick={() => navigate(to)}
+        className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] text-[var(--c-on-brand)] text-xs font-bold cursor-pointer"
       >
-        <PlugZap className="w-4 h-4" />
-        الذهاب إلى ربط القنوات
+        <Settings2 className="w-4 h-4" />
+        {label}
       </button>
     </div>
   );
 }
 
 /**
- * Settings that work only through something not connected yet (WhatsApp, a Facebook page, an ad
- * platform) are locked with it (owner, 2026-12-09): the notice says what to connect (left out when the
- * page shows one ConnectFirst for several locked cards), and every field and save button inside is
- * disabled (a native disabled fieldset).
+ * Settings that work only through something not on yet are faded and locked with it (owner,
+ * 2027-01-02): the notice says what to turn on first (left out when the page shows one for several
+ * cards), and every field and button inside is disabled (a native disabled fieldset).
  */
-export function NeedsConnection({ ok, reason, children }: { ok: boolean; reason?: string; children: ReactNode }) {
-  if (ok) return <>{children}</>;
+export function NeedsConnection({ need, locked = !!need, children }: { need?: Need; locked?: boolean; children: ReactNode }) {
+  if (!locked && !need) return <>{children}</>;
   return (
     <>
-      {reason && <ConnectFirst text={reason} />}
-      <div inert aria-disabled="true" className="contents">
-        <fieldset disabled className="contents">
+      {need && <ConnectFirst {...need} />}
+      <div inert aria-disabled="true" className="opacity-50">
+        <fieldset disabled className="min-w-0 space-y-4">
           {children}
         </fieldset>
       </div>

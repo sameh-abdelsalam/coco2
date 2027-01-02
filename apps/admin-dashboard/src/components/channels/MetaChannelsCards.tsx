@@ -8,10 +8,11 @@ import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { DetailsTable } from '@/components/data-table/details-table';
 import { StatusNote } from '@/components/data-table/status-note';
 import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
-import { fetchConnectUrl, removeChannel, type MetaChannel } from '@/lib/api/inbox-api';
-import { setOfficialConfirm } from '@/lib/api/whatsapp-api';
+import { META_AGE, fetchChannels, fetchConnectUrl, removeChannel, type MetaChannel } from '@/lib/api/inbox-api';
+import { fetchOfficialConfirm, setOfficialConfirm } from '@/lib/api/whatsapp-api';
 import { reportFailure } from '@/lib/api/records';
 import { errorMessage } from '@/lib/api/client';
+import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -21,9 +22,14 @@ const primaryBtn =
 const smallBtn =
   'motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap rounded-control border border-[var(--c-line-strong)] bg-[var(--c-surface)] text-xs text-[var(--c-text)] cursor-pointer disabled:opacity-50';
 
-type Props = { channels?: MetaChannel[]; error?: string; finishing: boolean; onChanged: () => void };
+/** The store's Meta channels, read again after a change here. */
+function useChannels() {
+  const [again, setAgain] = useState(0);
+  const seen = useLastSeen('meta-channels', fetchChannels, { areas: ['meta'], again, maxAge: META_AGE });
+  return { channels: seen.data ?? undefined, error: seen.error || undefined, onChanged: () => setAgain((n) => n + 1) };
+}
 
-/** Opens Meta's own login for one kind of connection; Meta returns to the dashboard (useMetaReturn). */
+/** Opens Meta's own login for one kind of connection; Meta returns to the dashboard (MetaReturnPage). */
 async function openMeta(kind: 'pages' | 'whatsapp', setOpening: (k: string) => void) {
   setOpening(kind);
   try {
@@ -94,16 +100,24 @@ function ListState({ channels, error, empty, children }: { channels?: MetaChanne
   return <>{children}</>;
 }
 
+const REVIEW: Record<string, string> = {
+  PENDING: 'الإرسال يبدأ بعد موافقة Meta على رسالة التأكيد. حالة كل رسالة في «قوالب رسائل واتساب».',
+  REJECTED: 'رفضت Meta رسالة التأكيد. السبب وما يمكن فعله في «قوالب رسائل واتساب».',
+};
+
 /**
- * WhatsApp (owner, 2026-12-10: one connection): a number connected once reaches «رسائل العملاء», and
- * one of the numbers can also send the order confirmations («تأكيد الطلبات»).
+ * Settings > رقم واتساب (owner, 2026-12-10: one connection): a number connected once reaches «رسائل
+ * العملاء», and one of the numbers also sends the order messages.
  */
-export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onChanged }) => {
+export const WhatsAppCard: React.FC = () => {
+  const { channels, error, onChanged } = useChannels();
   const [opening, setOpening] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<MetaChannel | null>(null);
   const [stopping, setStopping] = useState(false);
   const numbers = channels?.filter((c) => c.kind === 'whatsapp');
+  const sender = useLastSeen('wa-official', fetchOfficialConfirm, { areas: ['meta'], maxAge: META_AGE }).data;
+  const review = sender?.channelId && sender.templateStatus !== 'APPROVED' ? (REVIEW[sender.templateStatus ?? ''] ?? REVIEW.PENDING) : '';
   const chooseNumber = (id: string | null) => {
     setBusy(true);
     void setOfficialConfirm(id)
@@ -129,7 +143,7 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
               <ChannelIcon kind="whatsapp" />
               {c.name}
             </span>,
-            statusCell(c, () => void openMeta('whatsapp', setOpening), !!opening || finishing),
+            statusCell(c, () => void openMeta('whatsapp', setOpening), !!opening),
             c.confirmations ? (
               <span className={c.status === 'connected' ? 'text-[var(--c-brand)]' : 'text-amber-700'}>
                 {c.status === 'connected' ? 'يُرسل منه التأكيد' : 'مختار للتأكيد، ويحتاج إعادة ربط'}
@@ -155,8 +169,9 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
           ])}
         />
       </ListState>
+      {review && <StatusNote tone="waiting" text={review} />}
       <div>
-        <button type="button" className={primaryBtn} disabled={!!opening || finishing} onClick={() => void openMeta('whatsapp', setOpening)}>
+        <button type="button" className={primaryBtn} disabled={!!opening} onClick={() => void openMeta('whatsapp', setOpening)}>
           {opening === 'whatsapp' ? <DotsSpinner /> : <Link2 className="w-3.5 h-3.5" />}
           {numbers?.length ? 'ربط رقم آخر' : 'ربط رقم واتساب'}
         </button>
@@ -181,7 +196,8 @@ export const WhatsAppCard: React.FC<Props> = ({ channels, error, finishing, onCh
 };
 
 /** Facebook pages (Messenger) and their Instagram accounts, connected together in one Meta login. */
-export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChanged }) => {
+export const SocialCard: React.FC = () => {
+  const { channels, error, onChanged } = useChannels();
   const [opening, setOpening] = useState('');
   const [removing, setRemoving] = useState<MetaChannel | null>(null);
   const pages = channels?.filter((c) => c.kind !== 'whatsapp');
@@ -196,14 +212,14 @@ export const SocialCard: React.FC<Props> = ({ channels, error, finishing, onChan
               {CHANNEL_LABEL[c.kind]}
             </span>,
             c.name || CHANNEL_LABEL[c.kind],
-            statusCell(c, () => void openMeta('pages', setOpening), !!opening || finishing),
+            statusCell(c, () => void openMeta('pages', setOpening), !!opening),
             dateFmt.format(new Date(c.connectedAt)),
             removeCell(c, setRemoving),
           ])}
         />
       </ListState>
       <div>
-        <button type="button" className={primaryBtn} disabled={!!opening || finishing} onClick={() => void openMeta('pages', setOpening)}>
+        <button type="button" className={primaryBtn} disabled={!!opening} onClick={() => void openMeta('pages', setOpening)}>
           {opening === 'pages' ? <DotsSpinner /> : <Link2 className="w-3.5 h-3.5" />}
           {pages?.length ? 'ربط صفحة أخرى' : 'ربط فيسبوك وإنستجرام'}
         </button>

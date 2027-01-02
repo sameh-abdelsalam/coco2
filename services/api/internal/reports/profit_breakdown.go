@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/ads"
 	"coco/services/api/internal/platform/money"
 )
 
@@ -80,7 +81,7 @@ const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping
 
 // breakdown reads the days, campaigns and carriers in one pass over the period's orders (three
 // passes took two thirds of the report, load test 2026-12-25).
-func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
+func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, spends []ads.CampaignSpend, out *Profit) error {
 	const byDay, byCampaign, byCarrier = 3, 5, 6 // GROUPING: a bit is 0 for the column grouped by
 	rows, err := tx.Query(ctx, perOrderSQL+`SELECT GROUPING(day, platform, shipper), COALESCE(day, ''), COALESCE(platform, ''), COALESCE(campaign, ''), COALESCE(shipper, ''),
 		COUNT(*), COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'), SUM(income)::bigint, SUM(goods + ship + trips + fees)::bigint,
@@ -121,47 +122,31 @@ func (s *Store) breakdown(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, 
 		}
 		out.Days = append(out.Days, d)
 	}
-	return s.campaignSpend(ctx, tx, tid, start, end, out)
+	addSpend(spends, out)
+	return nil
 }
 
-// campaignSpend adds each campaign's ad spend and its net.
-func (s *Store) campaignSpend(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Profit) error {
+// addSpend adds each campaign's ad spend and its net (a campaign with spend and no orders still
+// shows: money spent for nothing).
+func addSpend(spends []ads.CampaignSpend, out *Profit) {
 	index := map[[2]string]int{}
 	for i, c := range out.Campaigns {
 		index[[2]string{c.Platform, c.Campaign}] = i
 	}
-	// Spend of each campaign, by the period's share of each month (a campaign with spend and no
-	// orders still shows: money spent for nothing).
-	first, last := start.In(s.loc), end.Add(-time.Second).In(s.loc)
-	spend, err := tx.Query(ctx, `SELECT platform, campaign, month, SUM(amount)::bigint FROM ad_spend
-		WHERE tenant_id = $1 AND month >= $2 AND month <= $3 GROUP BY 1, 2, 3`, tid, first.Format("2006-01"), last.Format("2006-01"))
-	if err != nil {
-		return err
-	}
-	defer spend.Close()
-	for spend.Next() {
-		var platform, campaign, month string
-		var amount money.Piasters
-		if err := spend.Scan(&platform, &campaign, &month, &amount); err != nil {
-			return err
+	for _, x := range spends {
+		i, ok := index[[2]string{x.Platform, x.Campaign}]
+		if !ok && x.ID != "" {
+			i, ok = index[[2]string{x.Platform, x.ID}] // the ad's link may carry the campaign's id
 		}
-		share, _ := monthShare(month, start, end, s.loc)
-		part := money.Piasters(int64(amount) * int64(share.days) / int64(share.of))
-		key := [2]string{platform, campaign}
-		i, ok := index[key]
 		if !ok {
 			i = len(out.Campaigns)
-			index[key] = i
-			out.Campaigns = append(out.Campaigns, CampaignProfit{Platform: platform, Campaign: campaign})
+			index[[2]string{x.Platform, x.Campaign}] = i
+			out.Campaigns = append(out.Campaigns, CampaignProfit{Platform: x.Platform, Campaign: x.Campaign})
 		}
-		out.Campaigns[i].Spend += part
-	}
-	if err := spend.Err(); err != nil {
-		return err
+		out.Campaigns[i].Spend += x.Amount
 	}
 	for i := range out.Campaigns {
 		c := &out.Campaigns[i]
 		c.Net = c.Income - c.Costs - c.Spend
 	}
-	return nil
 }

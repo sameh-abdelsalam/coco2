@@ -151,7 +151,7 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.ready() || (kind == "whatsapp" && !h.whatsappReady()) || (kind == "ads" && h.cfg.ConfigAds == "") {
-		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
+		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "الربط مع Meta غير متاح حاليًا.", nil)
 		return
 	}
 	q := url.Values{
@@ -188,7 +188,7 @@ func (h *Handler) finishConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.ready() {
-		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
+		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "الربط مع Meta غير متاح حاليًا.", nil)
 		return
 	}
 	tid, kind, err := h.readState(in.State, time.Now())

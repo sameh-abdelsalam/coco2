@@ -4,7 +4,6 @@ import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { WaitInput } from '@/components/common/WaitInput';
 import { SettingsStep, SettingsSteps } from '@/components/common/SettingsSteps';
-import { StatusNote } from '@/components/data-table/status-note';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import type { OrderFlowSettings } from '@/lib/settings-store';
 
@@ -12,20 +11,20 @@ import type { OrderFlowSettings } from '@/lib/settings-store';
 export function ReviewSettings() {
   const { saved, draft, setDraft, partOf } = useSettingsDraft();
   const f = draft.orderFlow;
-  const was = saved.orderFlow;
   const set = (p: Partial<OrderFlowSettings>) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }));
   const section = partOf('orderFlow');
-  const on = was.reviewOn ?? true;
-  const needsReview = !on && <StatusNote tone="info" text="المراجعة متوقفة الآن، فلا يعمل هذا الاختيار حتى تشغيلها من «مراجعة الطلبات»." />;
-  const state = (v?: boolean) => (on && (v ?? true) ? 'تعمل' : 'متوقفة');
+  // The two others work only while the review is on, as saved.
+  const need =
+    (saved.orderFlow.reviewOn ?? true)
+      ? undefined
+      : { text: 'يجب تشغيل «مراجعة الطلبات» وحفظها أولًا للتمكن من ضبط هذا الاختيار.', to: '/settings/calls?step=review', label: 'مراجعة الطلبات' };
   return (
-    <SettingsSteps first="review">
+    <SettingsSteps>
       <SettingsStep
         id="review"
         icon={ShieldAlert}
         title="مراجعة الطلبات"
         description="هل يتوقف الطلب المشكوك فيه للمراجعة قبل تأكيده؟"
-        value={on ? `تعمل، لمدة ${waitWords(was.reviewHours ?? 2, 'hour')}` : 'متوقفة'}
         example={`طلب باسم وعنوان عشوائيين يتوقف للمراجعة. إذا لم يُتخذ قرار بعد ${waitWords(f.reviewHours ?? 2, 'hour')} يبدأ تأكيده تلقائيًا.`}
         affects="بدء تأكيد الطلب فقط. لا يُرفض أي طلب بسبب المراجعة، ولا تُراجع طلبات العميل الموثوق والجيد."
         section={section('review', ['reviewOn', 'reviewHours'])}
@@ -47,12 +46,11 @@ export function ReviewSettings() {
         icon={Copy}
         title="الطلب المكرر"
         description="هل يُراجع الطلب الثاني من نفس الرقم وبنفس المنتجات خلال 24 ساعة؟"
-        value={state(was.reviewDuplicates)}
         example="عميل ضغط على زر الطلب مرتين فوصل طلبان متطابقان: الأول يكمل، والثاني ينتظر القرار."
         affects="الطلب الثاني فقط. الطلب بمنتجات مختلفة لا يُعد مكررًا."
         section={section('duplicates', ['reviewDuplicates'])}
+        need={need}
       >
-        {needsReview}
         <Switch checked={f.reviewDuplicates ?? true} onChange={(v) => set({ reviewDuplicates: v })} label="مراجعة الطلب المكرر" />
       </SettingsStep>
       <SettingsStep
@@ -60,12 +58,11 @@ export function ReviewSettings() {
         icon={Waves}
         title="موجات الطلبات غير المعتادة"
         description="هل تُراجع الطلبات الكثيرة المتشابهة التي تصل فجأة من أرقام جديدة؟"
-        value={state(was.reviewFlood)}
         example="متجر يصله 20 طلبًا في اليوم، ثم وصله 40 طلبًا متشابهًا خلال 10 دقائق من أرقام جديدة: تتوقف هذه الطلبات للمراجعة."
         affects="طلبات الموجة فقط: تبقى قيد المراجعة حتى يُتخذ قرار، ولا تُرسل لها رسائل تأكيد."
         section={section('flood', ['reviewFlood'])}
+        need={need}
       >
-        {needsReview}
         <Switch checked={f.reviewFlood ?? true} onChange={(v) => set({ reviewFlood: v })} label="مراجعة موجات الطلبات" />
       </SettingsStep>
     </SettingsSteps>

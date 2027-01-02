@@ -52,16 +52,15 @@ func TestShippingQuoteAndPaymentTerms(t *testing.T) {
 	}
 
 	payApp := Integration{
-		ID: "instapay",
+		ID: TransferID,
 		Settings: IntegrationSettings{
-			PrepaidDiscount: 5,
-			ExtraFee:        0,
-			MaxOrderValue:   ptr(500000),
-			Accounts:        []string{"shop@instapay", " "},
+			MaxOrderValue:  ptr(500000),
+			Accounts:       []string{"shop@instapay", " ", "01012345678"},
+			HiddenAccounts: []string{"01012345678"},
 		},
 	}
 	terms := PaymentTerms(payApp, 200000)
-	if terms.Discount != 10000 || terms.OverLimit || len(terms.Accounts) != 1 {
+	if terms.OverLimit || len(terms.Accounts) != 1 {
 		t.Fatalf("unexpected payment terms: %+v", terms)
 	}
 }

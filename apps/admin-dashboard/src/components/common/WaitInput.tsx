@@ -43,7 +43,7 @@ export function WaitInput({
   const count = minutes / WAIT_UNITS[unit];
   const send = (n: number, u: WaitUnit, hour = at) => onChange((n * WAIT_UNITS[u]) / WAIT_UNITS[base], u === 'day' ? hour : undefined);
   return (
-    <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-1.5 max-w-sm">
+    <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-1.5">
       <label id={`${id}-label`} htmlFor={id} className="text-xs font-bold text-[var(--c-text-2)]">
         {label}
       </label>

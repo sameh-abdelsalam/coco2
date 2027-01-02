@@ -24,13 +24,13 @@ type Input struct {
 	// COD is the cash on delivery app: its fee is the one cash on delivery fee, and its maximum
 	// order value applies when nothing is transferred (2026-12-02).
 	COD         *integrations.Integration
-	Plan        string // asked plan: cod | wallet | deposit
+	Plan        string // asked plan: cod | wallet | shipping | deposit
 	Governorate string
 	Area        string
 	Discount    *discounts.Discount // the code typed, already found by its code
 	Today       string
-	// StoreRules: a store checkout, where the transfer method's mode decides what is paid ahead
-	// (orders.PrepaySettings.StorePlan); the dashboard's merchant chooses freely.
+	// StoreRules: a store checkout, where the customer gets only what the merchant offers
+	// (Options); the dashboard's merchant chooses freely.
 	StoreRules bool
 
 	// Dashboard only: the shipping price the merchant typed instead of the method's price, the
@@ -53,12 +53,16 @@ type Totals struct {
 	ExtraFee        money.Piasters `json:"extraFee"`
 	Carried         money.Piasters `json:"carried,omitempty"`
 	Total           money.Piasters `json:"total"`
-	// Plan is the plan the order gets: cod, wallet (full transfer) or deposit.
+	// Plan is the plan the order gets: cod, wallet (full transfer) or deposit (a part ahead).
 	Plan string `json:"plan"`
+	// Choice is the option behind the plan: wallet, shipping or deposit ("" for cash on delivery).
+	Choice string `json:"choice,omitempty"`
 	// PayNow is what the customer transfers before the order is prepared (full or deposit).
 	PayNow money.Piasters `json:"payNow"`
 	// PayOnDelivery is what the courier collects.
 	PayOnDelivery money.Piasters `json:"payOnDelivery"`
+
+	rewardShipping bool // free shipping given by the option, not by the shipping method
 }
 
 // Problems are the reasons an order cannot be priced as asked; each channel words them for its own
@@ -89,12 +93,75 @@ func ShippingPrice(carrier *integrations.Integration, governorate, area string) 
 	return *r.Price, true
 }
 
-// Price computes the totals: products, then a discount code on the products, the shipping price of
-// the governorate or area with free shipping, then the plan (what is paid ahead: for a store
-// checkout the transfer method's own rules decide), a discount for a full transfer, the cash on
-// delivery fee when anything is paid on delivery (from the cash on delivery app only), the transfer
-// method's extra fee, the amount carried from earlier returns, and the deposit.
+// PayOption is one way to pay ahead as the customer sees it, with the order's money when picked.
+type PayOption struct {
+	ID            string         `json:"id"` // wallet | shipping | deposit
+	PayNow        money.Piasters `json:"payNow"`
+	PayOnDelivery money.Piasters `json:"payOnDelivery"`
+	Discount      money.Piasters `json:"discount,omitempty"`
+	FreeShipping  bool           `json:"freeShipping,omitempty"` // given by this option
+}
+
+// Options are the ways to pay ahead this order gets in the store, in a fixed order. Shipping only and
+// the deposit need the merchant's minimum order, a real amount now and something left for delivery;
+// when none of the offered ways fits, the order is paid in full.
+func Options(in Input) []PayOption {
+	if in.Payment == nil || in.Payment.ID == CODMethod {
+		return nil
+	}
+	rules := orders.PrepayOf(in.Payment.Settings.Prepay)
+	all := []PayOption{}
+	for _, id := range []string{orders.PlanFull, orders.PlanShipping, orders.PlanDeposit} {
+		if !rules.Option(id).On {
+			continue
+		}
+		t, _ := price(in, id)
+		part := id != orders.PlanFull
+		if part && (t.PayNow <= 0 || t.PayOnDelivery <= 0 || t.Products-t.CodeDiscount < rules.PartMinOrder) {
+			continue
+		}
+		all = append(all, optionOf(id, t))
+	}
+	if len(all) == 0 {
+		t, _ := price(in, orders.PlanFull)
+		all = append(all, optionOf(orders.PlanFull, t))
+	}
+	return all
+}
+
+func optionOf(id string, t Totals) PayOption {
+	return PayOption{ID: id, PayNow: t.PayNow, PayOnDelivery: t.PayOnDelivery, Discount: t.PrepaidDiscount, FreeShipping: t.rewardShipping}
+}
+
+// Price computes the totals of the plan the order gets: in the store the customer's pick when it is
+// offered, else the merchant's first choice, else the first one offered.
 func Price(in Input) (Totals, Problems) {
+	if in.Payment == nil || in.Payment.ID == CODMethod {
+		return price(in, CODMethod)
+	}
+	rules := orders.PrepayOf(in.Payment.Settings.Prepay)
+	if !in.StoreRules {
+		if in.Plan == "deposit" {
+			return price(in, rules.DashboardPart())
+		}
+		return price(in, orders.PlanFull)
+	}
+	opts := Options(in)
+	for _, want := range []string{in.Plan, rules.DefaultChoice} {
+		for _, o := range opts {
+			if o.ID == want {
+				return price(in, want)
+			}
+		}
+	}
+	return price(in, opts[0].ID)
+}
+
+// price computes the totals of one plan: products, then a discount code on the products, the shipping price of
+// the governorate or area with free shipping, then the plan's reward (a discount on the products,
+// free shipping), the cash on delivery fee when anything is paid on delivery (from the cash on delivery app only), the transfer
+// method's extra fee, the amount carried from earlier returns, and the deposit.
+func price(in Input, choice string) (Totals, Problems) {
 	t := Totals{Products: in.Products, Carried: in.Carried}
 	var p Problems
 	if in.Discount != nil {
@@ -123,24 +190,25 @@ func Price(in Input) (Totals, Problems) {
 		}
 	}
 
-	isWallet := in.Payment != nil && in.Payment.ID != CODMethod
 	t.Plan = CODMethod
 	var rules orders.PrepaySettings
-	if isWallet {
+	if choice != CODMethod {
 		rules = orders.PrepayOf(in.Payment.Settings.Prepay)
-		t.Plan = "wallet"
-		if in.StoreRules {
-			t.Plan = rules.StorePlan(in.Plan, max(t.Products-t.CodeDiscount, 0)+t.Shipping)
-		} else if in.Plan == "deposit" {
-			t.Plan = "deposit"
+		t.Plan, t.Choice = "deposit", choice
+		if choice == orders.PlanFull {
+			t.Plan = "wallet"
 		}
 		terms := integrations.PaymentTerms(*in.Payment, t.Products)
 		if terms.OverLimit && terms.Max != nil {
 			p.OverLimit = terms.Max
 		}
 		t.ExtraFee = terms.ExtraFee
-		if t.Plan == "wallet" {
-			t.PrepaidDiscount = terms.Discount
+		// The reward belongs to an option the merchant offers; a price the merchant typed stays.
+		if o := rules.Option(choice); o.On {
+			t.PrepaidDiscount = min(o.Discount(t.Products), max(t.Products-t.CodeDiscount, 0))
+			if o.FreeShipping && choice != orders.PlanShipping && in.ShippingOverride == nil && t.Shipping > 0 {
+				t.Shipping, t.FreeShipping, t.rewardShipping = 0, true, true
+			}
 		}
 	}
 	// Something is paid on delivery (cash on delivery, or the rest after a deposit).
@@ -155,7 +223,7 @@ func Price(in Input) (Totals, Problems) {
 	case "wallet":
 		t.PayNow = t.Total
 	case "deposit":
-		t.PayNow = rules.Deposit(t.Total, t.Shipping)
+		t.PayNow = rules.PayNow(choice, t.Total, t.Shipping)
 		if in.DepositOverride > 0 {
 			t.PayNow = in.DepositOverride
 		}

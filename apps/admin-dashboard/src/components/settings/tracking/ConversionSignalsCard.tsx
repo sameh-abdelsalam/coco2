@@ -11,18 +11,21 @@ const SIGNALS = [
 ] as const;
 
 /** Extra signals of orders that proved real, so the ad platforms learn from real buyers. */
-export function ConversionSignalsCard({ t, was, set, section, locked }: TrackingStepProps) {
+export function ConversionSignalsCard({ t, was, set, section }: TrackingStepProps) {
   return (
     <SettingsStep
       id="signals"
       icon={Gauge}
       title="إشارات الطلبات الحقيقية"
       description="ما الذي يُرسل إلى منصات الإعلانات بعد الطلب نفسه؟"
-      value={`${SIGNALS.filter(([key]) => was[key]).length} من ${SIGNALS.length} تعمل`}
       example="عميل أكد طلبه على واتساب: تعرف منصة الإعلانات أن الطلب مؤكد، فيمكن عرض الإعلان لمن يشبهون هذا العميل."
       affects="منصات الإعلانات المربوطة فقط، وتحتاج إلى تشغيل «الإرسال من المنصة». الطلب نفسه لا يتغير."
       section={section}
-      locked={locked}
+      need={
+        was.serverSide
+          ? undefined
+          : { text: 'يجب تشغيل «الإرسال من المنصة» وحفظه أولًا للتمكن من إرسال إشارات الطلبات.', to: '/settings/events?step=sending', label: 'الإرسال من المنصة' }
+      }
     >
       <div className="space-y-2">
         {SIGNALS.map(([key, label, hint]) => (
@@ -34,20 +37,17 @@ export function ConversionSignalsCard({ t, was, set, section, locked }: Tracking
 }
 
 /** Each storefront event, on or off. */
-export function StoreEventsCard({ t, was, set, section, locked }: TrackingStepProps) {
+export function StoreEventsCard({ t, set, section }: TrackingStepProps) {
   const events = t.events ?? DEFAULT_EVENTS;
-  const saved = was.events ?? DEFAULT_EVENTS;
   return (
     <SettingsStep
       id="events"
       icon={Radio}
       title="أحداث المتجر"
       description="أي خطوات العميل داخل المتجر تُرسل إلى منصات الإعلانات؟"
-      value={`${EVENT_SWITCHES.filter(([key]) => saved[key]).length} من ${EVENT_SWITCHES.length} تعمل`}
       example="عميل أضاف منتجًا إلى السلة ولم يطلب: تعرف منصة الإعلانات ذلك، فيمكن عرض إعلان المنتج له مرة أخرى."
       affects="ما تعرفه منصات الإعلانات عن زوار المتجر. الشراء لا يتوقف من هنا."
       section={section}
-      locked={locked}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {EVENT_SWITCHES.map(([key, label, hint]) => (

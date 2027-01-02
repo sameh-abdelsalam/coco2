@@ -8,7 +8,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Field, FormActions, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
 import { SettingFacts } from '@/components/common/SettingsSteps';
 import { NeedsConnection } from '@/components/common/NeedsConnection';
-import { fetchChannels, fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
+import { fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
+import { useSocialNeed } from '@/lib/needs';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -21,9 +22,7 @@ const EMPTY: CommentRule = { enabled: false, words: '', publicText: '', privateT
  */
 export function CommentReplyCard() {
   const { data, error } = useLastSeen('meta-comment-reply', fetchCommentRule, { areas: ['meta'], maxAge: META_AGE });
-  const { data: channels } = useLastSeen('meta-channels', fetchChannels, { areas: ['meta'], maxAge: META_AGE });
-  // Unknown while loading: not locked yet (no flash of the lock on every visit).
-  const social = !channels || channels.some((c) => c.kind !== 'whatsapp');
+  const need = useSocialNeed('الرد على التعليقات تلقائيًا');
   const [form, setForm] = useState<CommentRule>(EMPTY);
   const [saved, setSaved] = useState<CommentRule>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -72,12 +71,12 @@ export function CommentReplyCard() {
         <p className="text-xs text-rose-700">تعذّر تحميل الرد التلقائي على التعليقات، فهو مقفول حتى يُقرأ من الخادم. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : (
         <div className="space-y-4">
-          <NeedsConnection ok={social} reason="الرد التلقائي مقفول لأنه لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط. اربطهما من «ربط القنوات».">
+          <NeedsConnection need={need}>
             <Switch checked={form.enabled} onChange={(v) => set({ enabled: v })} label="تشغيل الرد التلقائي" description="عند الإيقاف لا يُرد على أي تعليق." />
             <Collapse open={form.enabled}>
               <div className="space-y-4">
                 <Field label="الكلمات" hint="افصل بينها بفاصلة. عند تركها فارغة يُرد على كل تعليق." error={errors.words}>
-                  <input value={form.words} onChange={(e) => set({ words: e.target.value })} placeholder="بكام، السعر، متاح" className={`${inputCls} max-w-sm`} />
+                  <input value={form.words} onChange={(e) => set({ words: e.target.value })} placeholder="بكام، السعر، متاح" className={inputCls} />
                 </Field>
                 <Field label="الرد أسفل التعليق" hint="يظهر للجميع تحت التعليق." error={errors.publicText}>
                   <textarea
@@ -103,7 +102,9 @@ export function CommentReplyCard() {
               example="كلمة «السعر» محفوظة، وكتب أحدهم «السعر كام؟»: يصله الرد أسفل تعليقه ورسالة خاصة بالتفاصيل."
               affects="التعليقات الجديدة على كل المنشورات، إلا منشورًا له رد خاص من «الرد حسب المنشور»."
             />
-            <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+            {!need && (
+              <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+            )}
           </NeedsConnection>
         </div>
       )}

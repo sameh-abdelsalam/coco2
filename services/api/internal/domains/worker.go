@@ -97,7 +97,7 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		names = append(names, "www."+d.Domain)
 	}
 	if err := w.store.markIssuing(ctx, d); err != nil {
-		return retry(StatusFailed, "تعذّر حفظ حالة النطاق، ستُعاد المحاولة.")
+		return retry(StatusFailed, "تعذّر حفظ حالة الدومين، ستُعاد المحاولة.")
 	}
 	cert, key, notAfter, err := w.issuer.Issue(ctx, names)
 	if err != nil {
@@ -125,7 +125,7 @@ func (w *Worker) prepare(ctx context.Context, d row) result {
 	if d.CertPEM != "" && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
 		// The store already opens for a ready domain, so this check only moves it to active.
 		return result{Status: StatusReady, Next: now.Add(5 * time.Minute),
-			Message: "شهادة الأمان جاهزة. غيّر سجل النطاق ليشير إلى المنصة في الوقت الذي يناسبك. إذا كان النطاق على Cloudflare فأوقف البروكسي (السحابة البرتقالية) لهذا السجل."}
+			Message: "شهادة الأمان جاهزة. غيّر سجل الدومين ليشير إلى المنصة في الوقت الذي يناسبك. إذا كان الدومين على Cloudflare فأوقف البروكسي (السحابة البرتقالية) لهذا السجل."}
 	}
 	wait := func(status, msg string) result {
 		return result{Status: status, Message: msg, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
@@ -147,7 +147,7 @@ func (w *Worker) prepare(ctx context.Context, d row) result {
 		}
 	}
 	if !hasTXT(ctx, w.resolver, o.TXT) {
-		return wait(StatusPending, "موقعك الحالي يعمل كما هو. أضف سجل التحقق (TXT) الموضح لتُصدر شهادة الأمان قبل نقل النطاق.")
+		return wait(StatusPending, "موقعك الحالي يعمل كما هو. أضف سجل التحقق (TXT) الموضح لتُصدر شهادة الأمان قبل نقل الدومين.")
 	}
 	cert, key, notAfter, err := w.issuer.FinishTXT(ctx, o)
 	if err != nil {
@@ -161,12 +161,12 @@ func (w *Worker) prepare(ctx context.Context, d row) result {
 		return wait(StatusPending, later)
 	}
 	return result{Status: StatusReady, Next: now.Add(5 * time.Minute), CertPEM: cert, KeyPEM: key, ExpiresAt: notAfter,
-		Message: "شهادة الأمان جاهزة. غيّر سجل النطاق ليشير إلى المنصة في الوقت الذي يناسبك."}
+		Message: "شهادة الأمان جاهزة. غيّر سجل الدومين ليشير إلى المنصة في الوقت الذي يناسبك."}
 }
 
 // wwwMissing says the domain works but www does not, with the record that fixes it.
 func (w *Worker) wwwMissing(domain string) string {
-	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم " +
+	return "الدومين يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم " +
 		relativeName("www."+domain) + " يشير إلى " + w.platformHost + "."
 }
 

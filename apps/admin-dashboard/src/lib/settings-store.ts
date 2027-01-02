@@ -51,9 +51,6 @@ export interface StoreSettings {
     link: string;
     /** Short "about the store" text. */
     bio: string;
-    announcementEnabled: boolean;
-    /** Text of the announcement bar at the top of the store. */
-    announcement: string;
     /** Store-wide policies shown on every product page unless the product has its own. */
     shippingPolicy: string;
     returnPolicy: string;
@@ -109,8 +106,6 @@ export interface StoreSettings {
   orderFlow: OrderFlowSettings;
   /** The customer's WhatsApp messages from the official number (orders.WAMessages on the API). */
   waMessages: WAMessages;
-  /** The guided setup (components/setup): the steps gone through, and whether it stops opening by itself. */
-  setup: { reviewed: string[]; hidden: boolean };
 }
 
 export type CallRule = 'whatsapp_call' | 'call' | 'whatsapp';
@@ -177,8 +172,6 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     name: '',
     link: '',
     bio: '',
-    announcementEnabled: false,
-    announcement: '',
     shippingPolicy: '',
     returnPolicy: '',
     phone: '',
@@ -200,7 +193,6 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   confirmation: { whatsappEnabled: false, autoSend: true, replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
   orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
   waMessages: { confirmReminder: { count: 0, afterHours: 2, showDeadline: true } },
-  setup: { reviewed: [], hidden: false },
 };
 
 /** Store settings (one record): the defaults, filled from the API after sign-in (`loadSettings`). */

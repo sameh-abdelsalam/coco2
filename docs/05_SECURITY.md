@@ -72,11 +72,12 @@ The owner may do everything. A member has only the permissions the owner ticked;
 | `customers.manage` | add, edit and delete customers | yes | | | yes |
 | `discounts.manage` | discount codes | | | | yes |
 | `carts.view` | abandoned carts | yes | | | yes |
-| `ads.manage` | ads and tracking | | | | yes |
+| `ads.manage` | the ads page: performance, typed spend, campaign links, events log (the platforms' settings are the owner's) | | | | yes |
 | `reports.view` | reports and the home page's numbers | | | | yes |
 | `inbox.reply` | read and answer messages | yes | | | yes |
 | `settings.manage` | payment and shipping methods, pictures, old links; saving the store settings is the owner's only | | | | |
 
+- `orders.view` is saved with every permission that acts on an order. A member changed, stopped or removed: every open dashboard of the store reconnects its live stream at once, with the new rights.
 - A new member with no role starts with `orders.view`, `orders.edit`, `orders.confirm`, `orders.fulfil`, `catalog.view`, `customers.view` (`DefaultMemberPermissions`).
 - Open to every signed-in member: settings and theme (read), the counters, notifications, the list of payment and shipping methods (read), import templates, the CoCo Pay phones (read), the manager's code.
 - A route no rule names is closed to every member. `auth/routes_test.go` fails when an admin route is neither in a rule nor in its list of owner-only routes.

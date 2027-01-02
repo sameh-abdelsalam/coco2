@@ -20,7 +20,7 @@ export const CouponSelect: React.FC<{ label: string; value?: string; onChange: (
       }),
   ];
   return (
-    <div className="flex flex-col gap-1.5 max-w-sm">
+    <div className="flex flex-col gap-1.5">
       <span className="text-xs font-bold text-[var(--c-text-2)]">{label}</span>
       <SearchSelect value={value ?? ''} onChange={onChange} options={options} label={label} placeholder="ابحث بالكود" />
       {!discounts.some((d) => discountStateOf(d) === 'active') && !current && (

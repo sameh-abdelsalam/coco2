@@ -125,9 +125,9 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 	in.Carrier = activeApp(apps, "shipping", carrierID)
 	if in.Carrier == nil {
 		if activeApp(apps, "shipping", "") == nil {
-			q.Errors["carrier"] = "أضف جهة شحن من إدارة الشحن أولًا، ثم اخترها هنا."
+			q.Errors["carrier"] = "أضف شركة شحن من «شركات الشحن» في الإعدادات أولًا، ثم اخترها هنا."
 		} else {
-			q.Errors["carrier"] = "لا توجد جهة شحن تشحن إلى هذه المحافظة. اخترها هنا أو فعّل المحافظة في إدارة الشحن."
+			q.Errors["carrier"] = "لا توجد جهة شحن تشحن إلى هذه المحافظة. اخترها هنا أو فعّل المحافظة في «شركات الشحن»."
 		}
 	} else {
 		q.Carrier, q.CarrierLabel = in.Carrier.ID, in.Carrier.Name
@@ -194,7 +194,8 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 	t, problems := Price(in)
 	q.Totals = t
 	if in.Payment != nil {
-		q.DepositSuggested = orders.PrepayOf(in.Payment.Settings.Prepay).Deposit(t.Total, t.Shipping)
+		rules := orders.PrepayOf(in.Payment.Settings.Prepay)
+		q.DepositSuggested = rules.PayNow(rules.DashboardPart(), t.Total, t.Shipping)
 	}
 	if problems.Coupon != "" {
 		q.Errors["coupon"] = problems.Coupon
@@ -203,7 +204,7 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 		q.Errors["method"] = "هذه الطريقة متاحة للطلبات حتى " + problems.OverLimit.Format() + " فقط."
 	}
 	if problems.NoShippingPrice && in.Carrier != nil {
-		q.Errors["shipping"] = "لا يوجد سعر شحن لهذه المحافظة عند " + in.Carrier.Name + ". اكتب السعر هنا، أو أضفه من إدارة الشحن."
+		q.Errors["shipping"] = "لا يوجد سعر شحن لهذه المحافظة عند " + in.Carrier.Name + ". اكتب السعر هنا، أو أضفه من «شركات الشحن» في الإعدادات."
 	}
 	if problems.DepositMissing {
 		q.Errors["deposit"] = "اكتب مبلغ الدفع الجزئي."

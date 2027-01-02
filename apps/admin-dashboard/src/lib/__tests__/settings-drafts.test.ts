@@ -13,7 +13,7 @@ const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
 describe('settings drafts survive the server read', () => {
   it('recovery messages stay locked until the server setting is read', () => {
     const s = read('components/abandoned-carts/RecoveryMessagesCard.tsx');
-    expect(s).toContain('const locked = !whatsappConnected || !loaded;');
+    expect(s).toContain('const locked = !!need || !loaded;');
     expect(s.match(/locked={locked}/g)).toHaveLength(3);
     expect(s).toContain('if (!touched.current) setDraft');
   });
@@ -25,7 +25,7 @@ describe('settings drafts survive the server read', () => {
   });
 
   it('a post rule reload keeps typed edits', () => {
-    const s = read('components/messages/PostRepliesCard.tsx');
+    const s = read('components/messages/PostReplies.tsx');
     expect(s).toContain('prevStart');
     expect(s).not.toContain('useEffect(() => setForm(post.rule ?? NEW_RULE), [post.rule])');
   });

@@ -97,6 +97,9 @@ func (s *Service) RecordEvent(ctx context.Context, tid uuid.UUID, in StoreEvent,
 			in.Items[i].ID, in.Items[i].Name = cut(in.Items[i].ID, 100), cut(in.Items[i].Name, 200)
 		}
 		ev := ads.Event{Name: in.Name, EventID: in.EventID, Time: time.Now(), URL: cut(in.URL, 500), Value: in.Value, Currency: "EGP", Items: in.Items, User: u}
+		// Google joins only the two copies of a purchase (by its order number): a visit or a cart sent
+		// from the browser and from here would count twice in Analytics.
+		cfg.Google.ServerEvents = false
 		return ads.Enqueue(ctx, tx, tid, cfg, ev)
 	})
 }

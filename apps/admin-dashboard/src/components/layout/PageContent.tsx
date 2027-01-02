@@ -27,43 +27,36 @@ const CustomersManagementPage = lazy(() => import('@/components/customers/Custom
 const CreateCustomerPage = lazy(() => import('@/components/customers/CreateCustomerPage').then((m) => ({ default: m.CreateCustomerPage })));
 const DiscountsManagementPage = lazy(() => import('@/components/discounts/DiscountsManagementPage').then((m) => ({ default: m.DiscountsManagementPage })));
 const CreateDiscountPage = lazy(() => import('@/components/discounts/CreateDiscountPage').then((m) => ({ default: m.CreateDiscountPage })));
-const TeamManagementPage = lazy(() => import('@/components/team/TeamManagementPage').then((m) => ({ default: m.TeamManagementPage })));
 const TeamMemberPage = lazy(() => import('@/components/team/TeamMemberPage').then((m) => ({ default: m.TeamMemberPage })));
-const PaymentAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.PaymentAppsPage })));
-const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.ShippingAppsPage })));
-const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
 import type { AdsPageId } from '@/components/ads/AdsPage';
 const StoreDesignPage = lazy(() => import('@/components/settings/StoreDesignPage').then((m) => ({ default: m.StoreDesignPage })));
 const CreateLandingPage = lazy(() => import('@/components/landing/CreateLandingPage').then((m) => ({ default: m.CreateLandingPage })));
 const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
-const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
-const ChannelsPage = lazy(() => import('@/components/channels/ChannelsPage').then((m) => ({ default: m.ChannelsPage })));
+const MetaReturnPage = lazy(() => import('@/components/channels/MetaReturnPage').then((m) => ({ default: m.MetaReturnPage })));
 const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
 const SuspectOrdersPage = lazy(() => import('@/components/suspect-orders/SuspectOrdersPage').then((m) => ({ default: m.SuspectOrdersPage })));
 const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
 const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
 const CreateDamagedPage = lazy(() => import('@/components/damaged/CreateDamagedPage').then((m) => ({ default: m.CreateDamagedPage })));
 const CollectionsManagementPage = lazy(() => import('@/components/collections/CollectionsManagementPage').then((m) => ({ default: m.CollectionsManagementPage })));
-const SetupPage = lazy(() => import('@/components/setup/SetupPage').then((m) => ({ default: m.SetupPage })));
 const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const NotificationsPage = lazy(() => import('@/components/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 const HomePage = lazy(() => import('@/components/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
 import { useCollection } from '@/lib/collection';
-import { COCO_PAY_ID } from '@/lib/coco-pay';
 import { integrationsStore } from '@/lib/integrations-store';
 import { useSectionTitle } from '@/hooks/use-section-title';
 import { BUILT_PAGES, type PageMeta } from '@/lib/page-metadata';
 import type { useActivePage } from '@/hooks/use-active-page';
 import { NotBuiltPage } from './NotBuiltPage';
 
-/** The open payment or shipping method, named in the header. Not inside its page: the guided setup shows several methods under one step. */
+/** The open shipping company, named in the header. */
 function MethodTitle({ id }: { id: string }) {
   const [apps] = useCollection(integrationsStore);
   const app = apps.find((a) => a.id === id);
-  useSectionTitle(id === COCO_PAY_ID ? 'كوكو باي' : app?.name, id === COCO_PAY_ID ? 'ربط الهاتف الذي يستقبل التحويلات، وما يلزم لتأكيد الدفع تلقائيًا.' : app?.howItWorks);
+  useSectionTitle(app?.name, app?.howItWorks);
   return null;
 }
 
@@ -106,7 +99,7 @@ export function PageContent({
     return (
       <div className="bg-[var(--c-surface)] rounded-surface border border-[var(--c-line)] shadow-xs p-8 text-center space-y-3" role="alert">
         <h2 className="text-base font-bold text-[var(--c-text)]">لا توجد صلاحية لفتح هذه الصفحة</h2>
-        <p className="text-sm text-[var(--c-text-2)]">اطلب من مالك المتجر منح الصلاحية من صفحة فريق العمل.</p>
+        <p className="text-sm text-[var(--c-text-2)]">اطلب من مالك المتجر منح الصلاحية من «الفريق» في الإعدادات.</p>
         <button
           type="button"
           onClick={() => onNavigate('home')}
@@ -174,8 +167,6 @@ export function PageContent({
       return <CreateDiscountPage />;
     case 'discounts/edit':
       return <CreateDiscountPage key={editId} editId={editId} />;
-    case 'team':
-      return <TeamManagementPage />;
     case 'team/new':
       return <TeamMemberPage />;
     case 'team/edit':
@@ -195,18 +186,11 @@ export function PageContent({
     case 'collections':
       return <CollectionsManagementPage />;
     case 'settings':
-      // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
-      if (tab === 'tracking') return <Navigate to="/channels" replace />;
-      if (tab === 'confirmation') return <Navigate to="/confirmation" replace />;
-      if (tab === 'setup') return <Navigate to="/setup" replace />;
-      if (tab === 'style') return <Navigate to="/design" replace />;
       return <SettingsPage tab={tab} />;
-    case 'setup':
-      return <SetupPage step={tab} />;
     case 'design':
       return <StoreDesignPage tab={tab} />;
     case 'landing':
-      return <Navigate to="/design/ai" replace />;
+      return <Navigate to="/design/landing" replace />;
     case 'landing/new':
       return <CreateLandingPage />;
     case 'landing/edit':
@@ -215,45 +199,19 @@ export function PageContent({
       return <AbandonedCartsPage tab={tab} />;
     case 'suspect-orders':
       return <SuspectOrdersPage tab={tab} />;
-    case 'ads/platforms':
-      // Connections moved to «ربط القنوات» (owner, 2026-12-10); an old link keeps its platform.
-      return <Navigate to={`/channels${window.location.search}`} replace />;
     case 'ads/performance':
     case 'ads/links':
-    case 'ads/audiences':
     case 'ads/events':
-    case 'ads/settings':
       return <AdsPage page={page.split('/')[1] as AdsPageId} />;
-    case 'confirmation':
-    case 'confirmation/quick':
-    case 'confirmation/official':
-      // One way only (owner, 2026-12-09): every connect address opens Meta's official way directly.
-      return <ConfirmationPage way="official" tab="connect" />;
-    case 'confirmation/settings':
-      return <ConfirmationPage way="official" tab="settings" />;
-    case 'confirmation/templates':
-      return <ConfirmationPage way="official" tab="templates" />;
-    case 'channels':
     case 'messages/channels':
-      // /messages/channels is the return address registered with Meta; it opens «ربط القنوات».
-      return <ChannelsPage />;
+      return <MetaReturnPage />;
     case 'messages':
-    case 'messages/auto-reply':
+    case 'messages/log':
       return <MessagesPage page={page} />;
-    case 'payments':
-      return <PaymentAppsPage />;
-    case 'payments/app':
-      if (!appId) return <Navigate to="/payments" replace />;
-      return (
-        <>
-          <MethodTitle id={appId} />
-          <PaymentAppSettingsPage key={appId} appId={appId} />
-        </>
-      );
-    case 'shipping':
-      return <ShippingAppsPage />;
+    case 'shipping/new':
+      return <ShippingAppSettingsPage />;
     case 'shipping/app':
-      if (!appId) return <Navigate to="/shipping" replace />;
+      if (!appId) return <Navigate to="/settings/shipping" replace />;
       return (
         <>
           <MethodTitle id={appId} />

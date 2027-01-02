@@ -20,7 +20,7 @@ func TestRequestPrepay(t *testing.T) {
 	ctx := context.Background()
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
-			('vodafone_cash', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"],"prepay":{"mode":"choice","depositRule":"shipping","timeoutMinutes":45,"reminderAuto":true,"reminderMinutes":15}}')`, tid)
+			('coco_pay', $1, 'payment', 'فودافون كاش', true, true, '{"accounts":["01023160657"],"prepay":{"full":{"on":true},"shipping":{"on":true},"timeoutMinutes":45,"reminderAuto":true,"reminderMinutes":15}}')`, tid)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestRequestPrepay(t *testing.T) {
 	if _, err := s.RunAction(ctx, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "cod"}, owner); err == nil {
 		t.Fatal("cash on delivery is not a transfer method")
 	}
-	v := run(t, s, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "vodafone_cash", Arrived: true, Reference: "VF-1001"})
+	v := run(t, s, tid, o.ID, "request_prepay", ActionInput{Amount: 50, Channel: "coco_pay", Arrived: true, Reference: "VF-1001"})
 	m := v.MoneySummary
 	if v.PaymentPlan != "deposit" || v.DepositAmount != 5000 || m.Transferred != 5000 || m.DueOnDelivery != v.Total-5000 || v.Transfer.State != "matched" {
 		t.Fatalf("arrived deposit: plan %s deposit %v money %+v transfer %+v", v.PaymentPlan, v.DepositAmount, m, v.Transfer)
@@ -45,7 +45,7 @@ func TestRequestPrepay(t *testing.T) {
 
 	// Not yet: the order waits with the method's 45 minutes and a reminder after 15.
 	o2 := newCodOrder(t, s, tid, "قلم", 1)
-	v2 := run(t, s, tid, o2.ID, "request_prepay", ActionInput{Amount: 50, Channel: "vodafone_cash"})
+	v2 := run(t, s, tid, o2.ID, "request_prepay", ActionInput{Amount: 50, Channel: "coco_pay"})
 	tr := v2.Transfer
 	if tr == nil || tr.State != "awaiting" || tr.TimeoutMinutes != 45 || tr.RemindAfter != 15 || v2.PaymentStatus != "awaiting_transfer" {
 		t.Fatalf("waiting deposit: %+v status %s", tr, v2.PaymentStatus)
@@ -68,7 +68,7 @@ func TestLoadPrepayPropagatesReadErrors(t *testing.T) {
 	}
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := LoadPrepay(canceled, tx, tid, "vodafone_cash"); err == nil {
+	if _, err := LoadPrepay(canceled, tx, tid, "coco_pay"); err == nil {
 		t.Fatal("a failed read silently became the default rules")
 	}
 }

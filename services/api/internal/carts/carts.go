@@ -130,7 +130,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/carts", h.List)
 	r.Get("/carts/recovery", h.GetRecovery)
 	r.Get("/carts/stats", h.Stats)
-	r.Post("/carts/recovery", h.SaveRecovery)
+	r.With(auth.RequireRole("owner")).Post("/carts/recovery", h.SaveRecovery) // the store's rules are the owner's
 	r.Post("/carts/bulk-delete", h.BulkDelete)
 	r.Delete("/carts/{id}", h.DeleteOne)
 }

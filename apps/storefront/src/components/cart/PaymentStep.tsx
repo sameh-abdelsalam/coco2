@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, Smartphone, TicketPercent, Truck } from 'lucide-react';
 import { formatEGP } from '../../coco/money';
-import type { ApiPaymentMethod } from '../../coco/types';
+import type { ApiPaymentMethod, PayOption } from '../../coco/types';
 import { OrderSummary } from './OrderSummary';
 import { inputCls, primaryCls, StepActions, StepHead } from './checkout-ui';
 import type { Checkout } from './use-checkout';
@@ -9,8 +9,16 @@ import type { Checkout } from './use-checkout';
 const boxCls = 'p-4 rounded-(--coco-radius) bg-(--coco-surface-2) border border-(--coco-line)';
 const textBtn = 'min-h-10 text-sm font-medium text-(--coco-accent) hover:underline cursor-pointer shrink-0 disabled:opacity-50';
 
-const methodText = (m: ApiPaymentMethod) =>
-  m.payOnDelivery ? 'الدفع للمندوب عند استلام الطلب' : m.prepaidDiscount ? `تحويل مباشر، مع خصم ${m.prepaidDiscount}% عند تحويل المبلغ كاملًا` : 'تحويل مباشر إلى رقم المتجر';
+const methodText = (m: ApiPaymentMethod) => (m.payOnDelivery ? 'الدفع للمندوب عند استلام الطلب' : 'تحويل مباشر إلى المتجر قبل الشحن');
+
+const OPTION_TITLE: Record<PayOption['id'], string> = { wallet: 'دفع الطلب كله', shipping: 'دفع مصاريف الشحن فقط', deposit: 'دفع عربون' };
+
+/** What is paid now, what is left for delivery, and what the customer gains by it. */
+const optionText = (o: PayOption) => {
+  const gain = [o.discount ? `خصم ${formatEGP(o.discount)}` : '', o.freeShipping ? 'شحن مجاني' : ''].filter(Boolean).join(' و');
+  const pay = `تحويل ${formatEGP(o.payNow)} الآن، ${o.payOnDelivery > 0 ? `و${formatEGP(o.payOnDelivery)} عند الاستلام` : 'ولا شيء عند الاستلام'}`;
+  return gain ? `${pay}. ${gain}` : pay;
+};
 
 const Option: React.FC<{ selected: boolean; disabled: boolean; onClick: () => void; title: string; text?: string; icon?: React.ReactNode }> = ({
   selected,
@@ -139,10 +147,11 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
         ))}
       </div>
 
-      {isWallet && checkout.depositEnabled && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Option selected={checkout.plan === 'wallet'} disabled={busy} onClick={() => checkout.choosePlan('wallet')} title="تحويل المبلغ كاملًا" />
-          <Option selected={checkout.plan === 'deposit'} disabled={busy} onClick={() => checkout.choosePlan('deposit')} title="تحويل جزء، والباقي عند الاستلام" />
+      {checkout.payOptions.length > 1 && (
+        <div role="group" aria-label="المبلغ المطلوب تحويله الآن" className="grid gap-3">
+          {checkout.payOptions.map((o) => (
+            <Option key={o.id} selected={checkout.plan === o.id} disabled={busy} onClick={() => checkout.choosePlan(o.id)} title={OPTION_TITLE[o.id]} text={optionText(o)} />
+          ))}
         </div>
       )}
       {isWallet && <p className="text-sm text-(--coco-muted)">بعد تأكيد الطلب تظهر صفحة الدفع، وفيها المبلغ المطلوب ورقم التحويل وآخر موعد له.</p>}

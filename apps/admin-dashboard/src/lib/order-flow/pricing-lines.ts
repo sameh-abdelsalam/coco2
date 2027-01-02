@@ -17,7 +17,7 @@ export function pricingLines(o: FullOrder): PricingLine[] {
   const lines: PricingLine[] = [{ label: 'قيمة المنتجات', amount: p?.products ?? products, note: countWords(o.itemsCount, 'piece') }];
   const code = p?.codeDiscount ?? o.codeDiscount ?? 0;
   if (code) lines.push({ label: 'خصم الكود', amount: code, sign: '-', note: o.discountCode });
-  if (p?.prepaidDiscount) lines.push({ label: 'خصم التحويل الكامل', amount: p.prepaidDiscount, sign: '-' });
+  if (p?.prepaidDiscount) lines.push({ label: 'خصم الدفع المقدم', amount: p.prepaidDiscount, sign: '-' });
   const shipping = p?.shipping ?? o.shippingFee ?? 0;
   lines.push({ label: 'الشحن', amount: shipping, sign: '+', note: p?.freeShipping ? 'شحن مجاني' : o.customerArea || o.customerGovernorate });
   if (p?.codFee) lines.push({ label: 'رسوم الدفع عند الاستلام', amount: p.codFee, sign: '+' });

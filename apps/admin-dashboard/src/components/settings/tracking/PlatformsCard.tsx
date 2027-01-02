@@ -180,7 +180,11 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               checked={v.serverEvents}
               onChange={(on) => setPixel(p.key, { serverEvents: on })}
               label={`إرسال الأحداث من ${PLATFORM_NAME} أيضًا`}
-              description="يصل كل حدث من المتصفح ومن المنصة برقم واحد، فتحسبه المنصة مرة واحدة ولا يضيع مع مانعات الإعلانات."
+              description={
+                isGoogle
+                  ? 'يُرسل الشراء وحالة الطلب من المنصة أيضًا، فلا يضيعان مع مانعات الإعلانات، ويُحسب الطلب مرة واحدة برقمه.'
+                  : 'يصل كل حدث من المتصفح ومن المنصة برقم واحد، فتحسبه المنصة مرة واحدة ولا يضيع مع مانعات الإعلانات.'
+              }
               className={switchBox}
             />
             <div className="flex flex-wrap items-center gap-2">

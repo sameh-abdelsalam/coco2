@@ -153,7 +153,7 @@ func TestWalletTransferThenSwitchToCash(t *testing.T) {
 		CustomerName: "هالة", CustomerPhone: "01512345678", CustomerGovernorate: "الإسكندرية", CustomerAddress: "سموحة",
 		Items: []OrderItem{{Name: "ساعة", Quantity: 1, UnitPrice: 50000}}, Total: 50000, Carrier: "bosta", PaymentPlan: "wallet",
 	}
-	req.Transfer = &TransferInput{Channel: "vodafone_cash"}
+	req.Transfer = &TransferInput{Channel: "coco_pay"}
 	o, err := s.Create(context.Background(), tid, req, "المالك")
 	if err != nil {
 		t.Fatal(err)
@@ -179,7 +179,7 @@ func TestRefundAfterCancellingPaidOrder(t *testing.T) {
 		CustomerName: "رنا", CustomerPhone: "01212345678", CustomerGovernorate: "الجيزة", CustomerAddress: "المهندسين",
 		Items: []OrderItem{{Name: "فستان", Quantity: 1, UnitPrice: 40000}}, Total: 40000, Carrier: "bosta", PaymentPlan: "wallet",
 	}
-	req.Transfer = &TransferInput{Channel: "instapay", Arrived: true, Reference: "IP-9"}
+	req.Transfer = &TransferInput{Channel: "coco_pay", Arrived: true, Reference: "IP-9"}
 	o, err := s.Create(context.Background(), tid, req, "المالك")
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestCreateRefusesUsedTransferReference(t *testing.T) {
 		CustomerName: "هالة", CustomerPhone: "01512345678", CustomerGovernorate: "الإسكندرية", CustomerAddress: "سموحة",
 		Items: []OrderItem{{Name: "ساعة", Quantity: 1, UnitPrice: 50000}}, Total: 50000, Carrier: "bosta", PaymentPlan: "wallet",
 	}
-	req.Transfer = &TransferInput{Channel: "instapay", Arrived: true, Reference: "IP-100"}
+	req.Transfer = &TransferInput{Channel: "coco_pay", Arrived: true, Reference: "IP-100"}
 	if _, err := s.Create(context.Background(), tid, req, "المالك"); err != nil {
 		t.Fatal(err)
 	}

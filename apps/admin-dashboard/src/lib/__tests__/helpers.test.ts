@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { numberMatches, pageOfNumber, parseNumber } from '@/lib/record-numbers';
 import { applyAccountAction, depositShortfall, isLowBalance, usesOwed, validateBilling } from '@/lib/carrier-billing';
 import { overlaps, servedElsewhere, servesGovernorate, servingMethodId } from '@/lib/shipping-coverage';
-import { prepayFromSettings, prepaySummary, validatePrepay } from '@/lib/payment-prepay';
+import { prepayFromSettings, validateWait } from '@/lib/payment-prepay';
 import type { Integration, ShippingBilling } from '@/lib/integrations-store';
 
 describe('record numbers', () => {
@@ -82,24 +82,14 @@ describe('shipping coverage', () => {
   });
 });
 
-describe('prepay rules', () => {
+describe('transfer times', () => {
   const base = prepayFromSettings();
-  it('defaults are valid', () => expect(validatePrepay(base)).toEqual({}));
+  it('defaults are valid', () => expect(validateWait(base)).toEqual({}));
   it('refuses bad values', () => {
-    expect(validatePrepay({ ...base, depositRule: 'percent', depositPercent: 100 }).depositValue).toBeTruthy();
-    expect(validatePrepay({ ...base, depositRule: 'fixed', depositValue: 0 }).depositValue).toBeTruthy();
-    expect(validatePrepay({ ...base, mode: 'full', depositRule: 'fixed', depositValue: 0 })).toEqual({});
-    expect(validatePrepay({ ...base, timeoutMinutes: 0 }).timeoutMinutes).toBeTruthy();
-    expect(validatePrepay({ ...base, timeoutMinutes: 61 }).timeoutMinutes).toBeTruthy();
-    expect(validatePrepay({ ...base, timeoutMinutes: 60 })).toEqual({});
-    expect(validatePrepay({ ...base, reminderMinutes: 0 }).reminderMinutes).toBeTruthy();
-    expect(validatePrepay({ ...base, reminderMinutes: 120 })).toEqual({});
-    expect(validatePrepay({ ...base, depositMinOrder: -1 }).depositMinOrder).toBeTruthy();
-  });
-  it('summary says the rule and the extras', () => {
-    const lines = prepaySummary({ ...base, mode: 'full' }, { discount: 5, maxOrderValue: 1000 });
-    expect(lines[0]).toContain('كاملة');
-    expect(lines.some((l) => l.includes('5%'))).toBe(true);
-    expect(lines).toHaveLength(4);
+    expect(validateWait({ ...base, timeoutMinutes: 0 }).timeoutMinutes).toBeTruthy();
+    expect(validateWait({ ...base, timeoutMinutes: 61 }).timeoutMinutes).toBeTruthy();
+    expect(validateWait({ ...base, timeoutMinutes: 60 })).toEqual({});
+    expect(validateWait({ ...base, reminderAuto: true, reminderMinutes: 0 }).reminderMinutes).toBeTruthy();
+    expect(validateWait({ ...base, reminderAuto: true, reminderMinutes: 120 })).toEqual({});
   });
 });

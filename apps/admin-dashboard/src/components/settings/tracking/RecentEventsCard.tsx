@@ -111,7 +111,7 @@ function EventRow({
             onClick={() => onFixPlatform(e.platform)}
             className="motion-micro motion-press px-3 py-1.5 rounded-control bg-rose-700 text-white hover:bg-rose-800 font-bold cursor-pointer"
           >
-            {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p?.name ?? 'المنصة'}`}
+            {e.platform === 'meta' ? 'فتح ربط ميتا' : `فتح إعدادات ${p?.name ?? 'المنصة'}`}
           </button>
         </div>
       </Collapse>

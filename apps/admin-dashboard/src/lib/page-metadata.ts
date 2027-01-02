@@ -9,11 +9,11 @@ export interface PageMeta {
 /** Header title, description and optional back target of every route, keyed by page id (such as "orders/new"). */
 export const PAGE_METADATA: Record<string, PageMeta> = {
   returns: {
-    title: 'إدارة المرتجعات',
+    title: 'المرتجعات والتوالف',
     description: 'حالات رفض الاستلام والمرتجع والاستبدال المسجّلة من صفحة الطلبات، بتكلفة الشحن ومبالغ العملاء.',
   },
   damaged: {
-    title: 'إدارة التوالف',
+    title: 'المرتجعات والتوالف',
     description: 'القطع التالفة من المرتجعات والشحن والمخزن، وخسارتها وما حدث لها.',
   },
   'damaged/new': {
@@ -30,13 +30,9 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'الإشعارات',
     description: 'كل ما حدث في متجرك، وما يحتاج تدخلك.',
   },
-  setup: {
-    title: 'تجهيز المتجر',
-    description: 'كل إعدادات متجرك خطوة بخطوة، من الأهم إلى الأقل أهمية.',
-  },
   settings: {
     title: 'الإعدادات',
-    description: 'إعدادات المتجر والطلبات والدفع والبيانات الشخصية.',
+    description: 'كل إعدادات المتجر في مكان واحد، الأهم أولًا.',
   },
   landing: {
     title: 'صفحات الهبوط',
@@ -64,35 +60,23 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'روابط الحملات',
     description: 'روابط مختصرة لكل حملة، لمعرفة الحملة التي جاء منها كل طلب.',
   },
-  'ads/platforms': {
-    title: 'ربط القنوات',
-    description: 'انتقل ربط منصات الإعلانات إلى «ربط القنوات».',
-  },
-  'ads/audiences': {
-    title: 'الجماهير والكتالوج',
-    description: 'قوائم العملاء في Meta، وكتالوج المنتجات، وملف المنتجات للمنصات.',
-  },
   'ads/events': {
     title: 'الأحداث والتتبع',
     description: 'الأحداث المرسلة إلى منصات الإعلانات وسلامة التتبع.',
-  },
-  'ads/settings': {
-    title: 'الإعلانات والتتبع',
-    description: 'ما يُرسل إلى منصات الإعلانات، ومتى يُحتسب الشراء.',
   },
   collections: {
     title: 'إدارة التحصيلات',
     description: 'مبالغ طلبات الدفع عند الاستلام لدى شركات الشحن والمناديب حتى توريدها لك.',
   },
-  'shipping/app': {
-    title: 'إعدادات طريقة الشحن',
-    description: 'اضبط طريقة الشحن وحدد هل تُستخدم لشحن الطلبات الجديدة.',
-    backTo: 'shipping',
+  'shipping/new': {
+    title: 'إضافة شركة شحن',
+    description: 'بياناتها وأسعارها وسياساتها وحسابها، في صفحة واحدة.',
+    backTo: 'settings/shipping',
   },
-  'payments/app': {
-    title: 'إعدادات الدفع',
-    description: 'كيف يدفع العميل، وكيف يتأكد الدفع.',
-    backTo: 'payments',
+  'shipping/app': {
+    title: 'شركة الشحن',
+    description: 'بياناتها وأسعارها وسياساتها وحسابها، وهل تُستخدم للطلبات الجديدة.',
+    backTo: 'settings/shipping',
   },
   'customers/new': {
     title: 'إضافة عميل',
@@ -104,19 +88,15 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'عدّل بيانات تواصل العميل وعنوانه، ثم احفظ التعديلات.',
     backTo: 'customers',
   },
-  team: {
-    title: 'إدارة الفريق',
-    description: 'أعضاء الفريق وصلاحياتهم وأداؤهم.',
-  },
   'team/new': {
     title: 'إضافة عضو للفريق',
     description: 'بياناته للدخول، ثم ما يستطيع فعله في المتجر.',
-    backTo: 'team',
+    backTo: 'settings/team',
   },
   'team/edit': {
     title: 'تعديل عضو الفريق',
     description: 'عدّل بياناته وصلاحياته، أو أوقفه، أو غيّر كلمة مروره.',
-    backTo: 'team',
+    backTo: 'settings/team',
   },
   'discounts/new': {
     title: 'إضافة كود خصم',
@@ -186,44 +166,20 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'تابع السلات التي لم تكتمل، واسترجعها برسائل واتساب تلقائية.',
   },
   'suspect-orders': {
-    title: 'الطلبات المشكوك فيها',
+    title: 'إدارة الطلبات',
     description: 'طلبات متجرك التي تحتاج نظرة قبل تأكيدها، مثل الطلب المكرر من نفس العميل.',
-  },
-  confirmation: {
-    title: 'تأكيد الطلبات',
-    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
-  },
-  'confirmation/quick': {
-    title: 'تأكيد الطلبات',
-    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
-  },
-  'confirmation/official': {
-    title: 'تأكيد الطلبات',
-    description: 'ربط رقم واتساب رسمي عبر Meta لتأكيد الطلبات.',
-  },
-  'confirmation/settings': {
-    title: 'تأكيد الطلبات',
-    description: 'إرسال رسائل التأكيد وقواعده والتذكير والدفع المقدم وسجل الإرسال.',
-  },
-  'confirmation/templates': {
-    title: 'تأكيد الطلبات',
-    description: 'رسائل العميل على واتساب ومراجعة Meta لكل رسالة.',
   },
   messages: {
     title: 'رسائل العملاء',
     description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
   },
-  channels: {
-    title: 'ربط القنوات',
-    description: 'كل ما يُربط بالمتجر في مكان واحد: واتساب، فيسبوك وإنستجرام، ومنصات الإعلانات.',
+  'messages/log': {
+    title: 'رسائل العملاء',
+    description: 'كل رسالة واتساب أرسلها المتجر للعملاء.',
   },
   'messages/channels': {
-    title: 'ربط القنوات',
-    description: 'كل ما يُربط بالمتجر في مكان واحد: واتساب، فيسبوك وإنستجرام، ومنصات الإعلانات.',
-  },
-  'messages/auto-reply': {
-    title: 'رسائل العملاء',
-    description: 'ردود تلقائية على تعليقات فيسبوك وإنستجرام ومنشوراتهما.',
+    title: 'الإعدادات',
+    description: 'إكمال الربط مع Meta.',
   },
   products: {
     title: 'المنتجات',
@@ -240,14 +196,6 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   discounts: {
     title: 'أكواد الخصم',
     description: 'أكواد الخصم وشروطها ومدتها.',
-  },
-  payments: {
-    title: 'إدارة الدفع',
-    description: 'ثبّت طرق الدفع التي تريدها لمتجرك، ثم اضبط إعدادات كل طريقة.',
-  },
-  shipping: {
-    title: 'إدارة الشحن',
-    description: 'ثبّت طريقة الشحن التي تناسبك: مناديبك، أو شركة خاصة، أو شركة شحن مربوطة.',
   },
 };
 
@@ -272,40 +220,27 @@ export const BUILT_PAGES = [
   'discounts',
   'discounts/new',
   'discounts/edit',
-  'payments',
-  'payments/app',
   'abandoned-carts',
   'suspect-orders',
-  'confirmation',
-  'confirmation/quick',
-  'confirmation/official',
-  'confirmation/settings',
-  'confirmation/templates',
-  'channels',
   'messages',
+  'messages/log',
   'messages/channels',
-  'messages/auto-reply',
-  'shipping',
+  'shipping/new',
   'shipping/app',
   'returns',
   'damaged',
   'damaged/new',
   'damaged/edit',
   'collections',
-  'team',
   'team/new',
   'team/edit',
   'notifications',
   'settings',
-  'setup',
   'design',
   'landing',
   'landing/new',
   'landing/edit',
   'ads/performance',
   'ads/links',
-  'ads/platforms',
-  'ads/audiences',
   'ads/events',
-  'ads/settings',
 ];

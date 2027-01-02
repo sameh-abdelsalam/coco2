@@ -28,7 +28,7 @@ func line(price money.Piasters, qty int) Line {
 func TestPrice(t *testing.T) {
 	cod := &integrations.Integration{ID: CODMethod, Kind: "payment", Installed: true, Enabled: true, Settings: integrations.IntegrationSettings{ExtraFee: 1000}}
 	wallet := &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Installed: true, Enabled: true,
-		Settings: integrations.IntegrationSettings{PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}}}
+		Settings: integrations.IntegrationSettings{ExtraFee: 500, Accounts: []string{"01012345678"}, Prepay: &orders.PrepaySettings{Full: orders.PrepayOption{On: true, DiscountPercent: 10}, Shipping: orders.PrepayOption{On: true}}}}
 	base := PriceInput{Lines: []Line{line(50000, 2)}, Carrier: carrierWith(6000, nil), Governorate: "القاهرة", COD: cod, Today: "2026-11-26"}
 
 	// Cash on delivery: products 1000 + shipping 60 + cash fee 10.
@@ -45,15 +45,15 @@ func TestPrice(t *testing.T) {
 		t.Fatalf("wallet: %+v %v", tot, errs)
 	}
 
-	// Deposit: the shipping price now, the rest (with the cash fee) on delivery, no prepaid discount.
-	in.Plan = "deposit"
+	// Shipping only: the shipping price now, the rest (with the cash fee) on delivery, no prepaid discount.
+	in.Plan = "shipping"
 	tot, errs = Price(in)
-	if len(errs) != 0 || tot.PrepaidDiscount != 0 || tot.PayNow != 6000 || tot.Total != 107500 || tot.PayOnDelivery != 101500 {
-		t.Fatalf("deposit: %+v %v", tot, errs)
+	if len(errs) != 0 || tot.PrepaidDiscount != 0 || tot.Plan != "deposit" || tot.PayNow != 6000 || tot.Total != 107500 || tot.PayOnDelivery != 101500 {
+		t.Fatalf("shipping: %+v %v", tot, errs)
 	}
-	// The store follows the merchant: a method that asks the whole amount gives no deposit.
+	// The store follows the merchant: a method that asks the whole amount gives no part.
 	in.Payment = &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Installed: true, Enabled: true,
-		Settings: integrations.IntegrationSettings{Accounts: []string{"01012345678"}, Prepay: &orders.PrepaySettings{Mode: "full"}}}
+		Settings: integrations.IntegrationSettings{Accounts: []string{"01012345678"}, Prepay: &orders.PrepaySettings{Full: orders.PrepayOption{On: true}}}}
 	if tot, _ = Price(in); tot.Plan != "wallet" {
 		t.Fatalf("deposit given on a full-only method: %+v", tot)
 	}

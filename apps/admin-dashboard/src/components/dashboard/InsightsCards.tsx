@@ -6,7 +6,7 @@ import type { Insights } from '@/lib/api/reports-api';
 import { ReportEmpty } from './ReportEmpty';
 import { formatMoney } from '@/lib/money';
 
-const PLAN_LABELS: Record<string, string> = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل مقدمًا', deposit: 'عربون والباقي عند الاستلام' };
+const PLAN_LABELS: Record<string, string> = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل مقدمًا', deposit: 'جزء مقدمًا والباقي عند الاستلام' };
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : 'لا يوجد');
 
 /**

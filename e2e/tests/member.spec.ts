@@ -31,8 +31,11 @@ test('a team member sees only the buttons and pages they may use', async ({ page
   // An address typed by hand: the edit page falls back to the order, the rest says why.
   await page.goto(`/orders/${data.id}/edit`);
   await expect(page).toHaveURL(new RegExp(`/orders/${data.id}$`), { timeout: 20_000 });
-  for (const path of ['/orders/new', '/customers', '/settings', '/team']) {
+  for (const path of ['/orders/new', '/customers', '/collections', '/team/new']) {
     await page.goto(path);
     await expect(page.getByText(ar('لا توجد صلاحية لفتح هذه الصفحة'))).toBeVisible({ timeout: 20_000 });
   }
+  // The settings show only what every member has: their own account and this device.
+  await page.goto('/settings/store');
+  await expect(page.getByRole('navigation', { name: ar('كل الإعدادات') }).getByRole('button')).toHaveCount(2, { timeout: 20_000 });
 });

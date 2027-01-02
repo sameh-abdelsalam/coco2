@@ -146,7 +146,7 @@ func (r CreateRequest) Validate() FieldErrors {
 		e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 	}
 	if r.Carrier == "" {
-		e["carrier"] = "ثبّت طريقة شحن من إدارة الشحن أولًا، ثم اخترها هنا."
+		e["carrier"] = "فعّل شركة شحن من «شركات الشحن» في الإعدادات أولًا، ثم اخترها هنا."
 	}
 	if r.Total < 0 || r.ShippingFee < 0 || r.PreviousDue < 0 {
 		e["total"] = "المبالغ لا تكون بالسالب."

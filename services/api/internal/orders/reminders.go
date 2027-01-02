@@ -49,11 +49,12 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if err != nil {
 			return err
 		}
-		due := start
-		for range c.Reminders + 1 {
-			due = waitEnds(due, r.AfterHours, r.At, st.loc)
+		// The second counts from the first as it really went: after the quiet hours both would be due.
+		from := start
+		if at, err := time.Parse(time.RFC3339, c.RemindedAt); err == nil {
+			from = at
 		}
-		if queued || now.Before(due) {
+		if queued || now.Before(waitEnds(from, r.AfterHours, r.At, st.loc)) {
 			continue
 		}
 		deadline := st.settings.replyEnds(start, st.loc)
@@ -72,7 +73,9 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 			return err
 		}
 		n := c.Reminders + 1
-		st.setConfirmation("waiting_reply", fmt.Sprintf("تذكير %d بالتأكيد في طريقه للعميل عبر واتساب", n), func(c *ConfirmationCheck) { c.Reminders = n })
+		st.setConfirmation("waiting_reply", fmt.Sprintf("تذكير %d بالتأكيد في طريقه للعميل عبر واتساب", n), func(c *ConfirmationCheck) {
+			c.Reminders, c.RemindedAt = n, now.UTC().Format(time.RFC3339)
+		})
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

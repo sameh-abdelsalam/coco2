@@ -18,7 +18,7 @@ import { productsStore } from '@/lib/products-store';
 import { OLD_LINKS_IMPORT } from './old-links-import';
 
 /**
- * Settings > الروابط القديمة (owner, 2026-12-13): addresses of the store's previous website and the
+ * Settings > النقل من متجر سابق, الروابط القديمة (owner, 2026-12-13): addresses of the store's previous website and the
  * page each one opens now, so its search results, ads and shared links keep working.
  */
 export function OldLinksPanel() {
@@ -80,26 +80,20 @@ export function OldLinksPanel() {
   const totalPages = Math.max(1, Math.ceil(total / TABLE_PAGE_SIZE));
   return (
     <>
-      <Field label="الرابط القديم" hint="انسخ رابط الصفحة كما كان في موقعك السابق." error={errors.from}>
-        <input
-          value={from}
-          onChange={(e) => (setFrom(e.target.value), setErrors({}))}
-          dir="ltr"
-          placeholder="https://example.com/products/leather-wallet"
-          className={`${inputCls} max-w-sm text-right`}
-        />
-      </Field>
-      <Field label="الصفحة الجديدة" hint="الصفحة التي يفتحها الرابط القديم في متجرك الآن." error={errors.to}>
-        <SearchSelect
-          value={to}
-          onChange={(v) => (setTo(v), setErrors({}))}
-          options={options}
-          label="الصفحة الجديدة"
-          placeholder="ابحث عن منتج أو قسم"
-          invalid={!!errors.to}
-          className="max-w-sm"
-        />
-      </Field>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="الرابط القديم" hint="انسخ رابط الصفحة كما كان في موقعك السابق." error={errors.from}>
+          <input
+            value={from}
+            onChange={(e) => (setFrom(e.target.value), setErrors({}))}
+            dir="ltr"
+            placeholder="https://example.com/products/leather-wallet"
+            className={`${inputCls} text-right`}
+          />
+        </Field>
+        <Field label="الصفحة الجديدة" hint="الصفحة التي يفتحها الرابط القديم في متجرك الآن." error={errors.to}>
+          <SearchSelect value={to} onChange={(v) => (setTo(v), setErrors({}))} options={options} label="الصفحة الجديدة" placeholder="ابحث عن منتج أو قسم" invalid={!!errors.to} />
+        </Field>
+      </div>
       <button
         type="button"
         onClick={() => void add()}
@@ -118,7 +112,7 @@ export function OldLinksPanel() {
             onChange={(e) => (setSearch(e.target.value), setPage(1))}
             placeholder="ابحث في الروابط القديمة..."
             aria-label="ابحث في الروابط القديمة"
-            className={`${inputCls} max-w-sm`}
+            className={inputCls}
           />
         </div>
         <ImportButton spec={OLD_LINKS_IMPORT} />
