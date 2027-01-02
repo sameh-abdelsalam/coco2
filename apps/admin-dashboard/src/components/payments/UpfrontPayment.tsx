@@ -95,7 +95,7 @@ function UpfrontPayment({ app }: { app: Integration }) {
         section={step(plan, [...own], () => ({
           // Judged on what is saved for the others: this card saves itself alone.
           ...(!o.on && !PLANS.some((p) => p !== plan && saved[p].on) ? { [`${plan}On`]: 'اترك اختيارًا واحدًا على الأقل ظاهرًا للعميل.' } : {}),
-          ...validateOption(plan, o),
+          ...(o.on ? validateOption(plan, o) : {}),
           ...(plan === 'deposit' ? validateDeposit(o.on, draft.depositRule, draft.depositValue, draft.depositPercent) : {}),
         }))}
       >
