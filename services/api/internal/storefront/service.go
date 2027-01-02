@@ -83,13 +83,27 @@ func (s *Service) storeApps(ctx context.Context, tid uuid.UUID) ([]integrations.
 	return s.integrations.List(ctx, tid, "")
 }
 
-// Categories returns the published categories.
-func (s *Service) Categories(ctx context.Context, tid uuid.UUID) ([]Category, error) {
-	_, all, err := s.catalogData(ctx, tid)
+// Categories returns the published categories, each with its count and its newest products (first of them).
+func (s *Service) Categories(ctx context.Context, tid uuid.UUID, first int) ([]Category, error) {
+	products, all, err := s.catalogData(ctx, tid)
 	if err != nil {
 		return nil, err
 	}
-	return publicCategories(all), nil
+	out := publicCategories(all)
+	byName := map[string]*Category{}
+	for i := range out {
+		byName[out[i].Name] = &out[i]
+	}
+	for _, p := range products {
+		c := byName[p.Category]
+		if c == nil || !publishedProduct(p) {
+			continue
+		}
+		if c.Count++; c.Count <= first {
+			c.Products = append(c.Products, publicProduct(p))
+		}
+	}
+	return out, nil
 }
 
 // catalogData is the store's catalog for browsing, kept for browseTTL (shared, never changed by callers).

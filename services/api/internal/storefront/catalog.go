@@ -1,6 +1,7 @@
 package storefront
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -19,6 +20,9 @@ type Category struct {
 	Slug        string `json:"slug"`
 	Description string `json:"description,omitempty"`
 	Image       string `json:"image,omitempty"`
+	Count       int    `json:"count"` // its published products
+	// Its newest products, when asked for (?products=): the store's home shows a few of each.
+	Products []Product `json:"products,omitempty"`
 }
 
 // Availability of a variant: in stock, a few left, or sold out.
@@ -139,8 +143,10 @@ type ProductQuery struct {
 	Category string // category name or slug
 	Search   string
 	Sort     string // newest (default) | price_asc | price_desc
-	Page     int
-	Limit    int
+	// The lowest price of the product, both ends included; 0 is no limit.
+	MinPrice, MaxPrice money.Piasters
+	Page               int
+	Limit              int
 	// all returns every product in one page (the product feed); never set from a request.
 	all bool
 	// categoryName is one category by its exact name (theme pages); never set from a request.
@@ -166,11 +172,13 @@ func foldSearch(s string) string {
 			return '0' + (r - '٠')
 		case r == 'ة':
 			return 'ه'
-		case r == 'ى':
+		case r == 'ى' || r == 'ئ':
 			return 'ي'
+		case r == 'ؤ':
+			return 'و'
 		case r == 'إ' || r == 'أ' || r == 'آ':
 			return 'ا'
-		case r == 'ـ':
+		case r == 'ـ' || (r >= '\u064B' && r <= '\u065F') || r == '\u0670': // diacritics
 			return -1
 		}
 		return r
@@ -194,8 +202,17 @@ func searchTexts(products []catalog.Product) []string {
 	return out
 }
 
-// maxPage is the most products one answer carries: our store reads its whole catalog when it opens,
-// so a store of 10,000 products takes 20 requests, not 100.
+// hasWords reports whether the text holds every word, in any order.
+func hasWords(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+
+// maxPage is the most products one answer carries.
 const maxPage = 500
 
 func listProducts(products []catalog.Product, categories []catalog.Category, q ProductQuery) ProductPage {
@@ -211,9 +228,9 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 			catName = q.Category
 		}
 	}
-	search := foldSearch(q.Search)
+	words := strings.Fields(foldSearch(q.Search))
 	texts := []string{}
-	if search != "" {
+	if len(words) > 0 {
 		if q.texts != nil {
 			texts = q.texts()
 		} else {
@@ -228,22 +245,26 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 		if !publishedProduct(*p) || hidden[p.Category] || (catName != "" && p.Category != catName) {
 			continue
 		}
-		if search != "" && !strings.Contains(texts[i], search) {
+		if len(words) > 0 && !hasWords(texts[i], words) {
 			continue
 		}
 		list = append(list, i)
 	}
-	if q.Sort == "price_asc" || q.Sort == "price_desc" {
+	sorted := q.Sort == "price_asc" || q.Sort == "price_desc"
+	if sorted || q.MinPrice > 0 || q.MaxPrice > 0 {
 		price := map[int]money.Piasters{}
 		for _, i := range list {
 			price[i] = publicProduct(products[i]).PriceFrom
 		}
-		sort.SliceStable(list, func(i, j int) bool {
-			if q.Sort == "price_desc" {
-				i, j = j, i
-			}
-			return price[list[i]] < price[list[j]]
-		})
+		list = slices.DeleteFunc(list, func(i int) bool { return price[i] < q.MinPrice || (q.MaxPrice > 0 && price[i] > q.MaxPrice) })
+		if sorted {
+			sort.SliceStable(list, func(i, j int) bool {
+				if q.Sort == "price_desc" {
+					i, j = j, i
+				}
+				return price[list[i]] < price[list[j]]
+			})
+		}
 	}
 	if q.all {
 		q.Limit = max(len(list), 1)

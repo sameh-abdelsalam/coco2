@@ -19,6 +19,7 @@ import (
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/platform/fairshare"
 	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 	"coco/services/api/internal/platform/ratelimit"
 	"coco/services/api/internal/storekeys"
 )
@@ -157,7 +158,8 @@ func (h *Handler) config(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) categories(w http.ResponseWriter, r *http.Request) {
-	list, err := h.svc.Categories(r.Context(), storekeys.TenantID(r))
+	first, _ := strconv.Atoi(r.URL.Query().Get("products"))
+	list, err := h.svc.Categories(r.Context(), storekeys.TenantID(r), min(first, 12))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -169,7 +171,10 @@ func (h *Handler) products(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	page, _ := strconv.Atoi(q.Get("page"))
 	limit, _ := strconv.Atoi(q.Get("limit"))
-	res, err := h.svc.Products(r.Context(), storekeys.TenantID(r), ProductQuery{Category: q.Get("category"), Search: q.Get("q"), Sort: q.Get("sort"), Page: page, Limit: limit})
+	from, _ := strconv.ParseFloat(q.Get("minPrice"), 64)
+	to, _ := strconv.ParseFloat(q.Get("maxPrice"), 64)
+	res, err := h.svc.Products(r.Context(), storekeys.TenantID(r), ProductQuery{Category: q.Get("category"), Search: q.Get("q"), Sort: q.Get("sort"),
+		MinPrice: money.FromEGP(from), MaxPrice: money.FromEGP(to), Page: page, Limit: limit})
 	if err != nil {
 		writeError(w, err)
 		return

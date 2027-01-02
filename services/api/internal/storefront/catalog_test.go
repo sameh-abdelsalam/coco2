@@ -98,6 +98,12 @@ func TestPublishedOnlySearchAndPriceFrom(t *testing.T) {
 	if page := listProducts(products, categories, ProductQuery{Search: "P-٢"}); page.Total != 1 || page.Data[0].ID != "p2" {
 		t.Fatalf("Arabic-digit code search: %+v", page)
 	}
+	if page := listProducts(products, categories, ProductQuery{Search: "أحمر قميص"}); page.Total != 1 || page.Data[0].ID != "p1" {
+		t.Fatalf("words in another order: %+v", page)
+	}
+	if page := listProducts(products, categories, ProductQuery{MinPrice: 200, MaxPrice: 500}); page.Total != 2 || page.Data[0].ID != "p2" {
+		t.Fatalf("price range, both ends included: %+v", page)
+	}
 	p := publicProduct(catalog.Product{Variants: []catalog.ProductVariant{
 		{Name: "صغير", Price: 10000, Stock: 0},
 		{Name: "كبير", Price: 20000, Stock: 2},

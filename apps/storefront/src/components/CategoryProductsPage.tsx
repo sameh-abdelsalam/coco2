@@ -1,14 +1,14 @@
 import { thumb } from '../coco/images';
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, RotateCcw } from 'lucide-react';
-import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';
+import { ALL_PRODUCTS, getWebsiteCategoryById } from '../services/categoryService';
 import { useQuickAdd } from './useQuickAdd';
 import { CardLink } from './CardLink';
 import { CardBadge } from './CardBadge';
 
 import { forceScrollToTop } from '../utils/useSmoothScroll';
 import { countProducts } from '../utils/count-products';
-import { searchText } from '../utils/search-text';
+import { useProductList } from '../coco/product-reads';
 
 interface CategoryProductsPageProps {
   categoryId: string;
@@ -16,10 +16,16 @@ interface CategoryProductsPageProps {
   onSelectProduct: (productId: string) => void;
 }
 
-type PriceRange = 'all' | 'under1000' | '1000to2000' | 'above2000';
+const PRICES = {
+  all: {},
+  under1000: { maxPrice: 999.99 },
+  '1000to2000': { minPrice: 1000, maxPrice: 2000 },
+  above2000: { minPrice: 2000.01 },
+};
+type PriceRange = keyof typeof PRICES;
 /** Cards drawn at once: a store may hold thousands of products. */
 const PAGE = 48;
-type SortOption = 'newest' | 'priceLow' | 'priceHigh';
+type SortOption = 'newest' | 'price_asc' | 'price_desc';
 
 export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ categoryId, onBackToCategories, onSelectProduct }) => {
   const quickAdd = useQuickAdd(onSelectProduct);
@@ -34,8 +40,10 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
   const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRange>('all');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
-  const [shown, setShown] = useState(PAGE);
-  useEffect(() => setShown(PAGE), [searchQuery, selectedPriceRange, sortBy]);
+  const [pages, setPages] = useState(1);
+  useEffect(() => setPages(1), [searchQuery, selectedPriceRange, sortBy]);
+  const category = categoryInfo && categoryInfo.id !== ALL_PRODUCTS ? categoryInfo.name : undefined;
+  const { items, total, loading } = useProductList({ category, search: searchQuery, sort: sortBy, ...PRICES[selectedPriceRange] }, PAGE, pages);
 
   // If category does not exist in system or is inactive, render explicit Not Found State
   if (!categoryInfo) {
@@ -55,31 +63,6 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
       </div>
     );
   }
-
-  // Live Products for this category ONLY
-  // Filter & Sort Logic
-  const filteredProducts = productsOfCategory(categoryInfo)
-    .filter((prod) => {
-      // 1. Search Query Filter
-      if (searchQuery.trim()) {
-        const query = searchText(searchQuery);
-        const haystack = searchText(`${prod.title} ${prod.category} ${prod.shortDescription || ''} ${prod.fullDescription || ''}`);
-        if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
-      }
-
-      // 2. Price Range Filter
-      const numericPrice = prod.priceValue;
-      if (selectedPriceRange === 'under1000' && numericPrice >= 1000) return false;
-      if (selectedPriceRange === '1000to2000' && (numericPrice < 1000 || numericPrice > 2000)) return false;
-      if (selectedPriceRange === 'above2000' && numericPrice <= 2000) return false;
-
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'priceLow') return a.priceValue - b.priceValue;
-      if (sortBy === 'priceHigh') return b.priceValue - a.priceValue;
-      return 0;
-    });
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -123,7 +106,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           </div>
 
           <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-xs font-bold text-[#d8f946] shrink-0 w-fit">
-            {countProducts(filteredProducts.length)}
+            {total === undefined ? 'جاري التحميل...' : countProducts(total)}
           </div>
         </div>
       </div>
@@ -183,8 +166,8 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
               className="w-full px-3 py-2 rounded-xl bg-[#121214] border border-white/10 text-white focus:outline-none focus:border-[#d8f946] cursor-pointer"
             >
               <option value="newest">الأحدث وصولاً</option>
-              <option value="priceLow">السعر: من الأقل للأعلى</option>
-              <option value="priceHigh">السعر: من الأعلى للأقل</option>
+              <option value="price_asc">السعر: من الأقل للأعلى</option>
+              <option value="price_desc">السعر: من الأعلى للأقل</option>
             </select>
           </div>
 
@@ -202,7 +185,11 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
       </div>
 
       {/* Product Grid */}
-      {filteredProducts.length === 0 ? (
+      {items.length === 0 && loading ? (
+        <div role="status" className="py-16 text-center text-sm text-neutral-400">
+          جاري تحميل المنتجات...
+        </div>
+      ) : items.length === 0 ? (
         <div className="py-16 text-center flex flex-col items-center gap-3 bg-[#171719] rounded-3xl border border-white/5 p-6">
           <SlidersHorizontal className="w-12 h-12 text-neutral-500" />
           <h3 className="text-lg font-bold text-white">لم يتم العثور على منتجات مطابقة للفلاتر</h3>
@@ -213,7 +200,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {filteredProducts.slice(0, shown).map((product) => (
+          {items.map((product) => (
             <div
               key={product.id}
               onClick={() => onSelectProduct(product.id)}
@@ -279,14 +266,15 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ cate
           ))}
         </div>
       )}
-      {filteredProducts.length > shown && (
+      {total !== undefined && total > items.length && (
         <div className="flex justify-center mt-8">
           <button
             type="button"
-            onClick={() => setShown((n) => n + PAGE)}
-            className="min-h-12 px-8 rounded-xl bg-[#d8f946] text-black font-bold text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
+            disabled={loading}
+            onClick={() => setPages((n) => n + 1)}
+            className="min-h-12 px-8 rounded-xl bg-[#d8f946] text-black font-bold text-sm hover:bg-[#c2e438] transition-colors cursor-pointer disabled:opacity-60"
           >
-            عرض المزيد
+            {loading ? 'جاري التحميل...' : 'عرض المزيد'}
           </button>
         </div>
       )}

@@ -3,7 +3,7 @@
 // page. Prices, shipping and payment come from the server cart, like every other checkout.
 
 import React from 'react';
-import { getLiveWebsiteProductById } from '../services/productService';
+import { useProduct } from '../coco/product-reads';
 import { ProductPurchase } from './product/ProductPurchase';
 import { useVariantChoice } from './product/use-variant-choice';
 import { DeliveryStep } from './cart/DeliveryStep';
@@ -46,7 +46,7 @@ const Form: React.FC<{ product: WebsiteProduct; onOrderCompleted: (n: string) =>
 };
 
 export const LandingOrderForm: React.FC<{ productId: string; onOrderCompleted: (n: string) => void } & FormLabels> = ({ productId, onOrderCompleted, ...labels }) => {
-  const product = getLiveWebsiteProductById(productId);
-  if (!product) return null; // a hidden or deleted product shows no form
+  const product = useProduct(productId);
+  if (!product) return null; // a hidden or deleted product shows no form, and one being read none yet
   return <Form key={product.id} product={product} onOrderCompleted={onOrderCompleted} {...labels} />;
 };

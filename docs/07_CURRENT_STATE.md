@@ -45,7 +45,6 @@ The platform has no merchants of its own yet (2026-12-25): the stores on it are 
 
 - The profit and insights reports of a store with about 70,000 orders a month take 1 to 1.4 s, and a flood of them
   waits its turn (`17_PRODUCTION_REVIEW.md`); the answer is a daily totals table, the owner's decision first.
-- A store reads its whole product list when it opens: fine for hundreds of products, slow for many thousands.
 - One server: a dead machine means a restore (`12_TROUBLESHOOTING.md` section 5).
 - An order line whose product is not in the catalog (typed or imported) holds no stock, without a warning.
 - Importing products was tried on staging with filled Excel files (2026-12-26: right, wrong and foreign files) and the
@@ -107,7 +106,6 @@ The one list. Long work may open a plan (`plans/handoffs/`); its open items come
 - Tracking health (Dataset Quality API); report per ad set, product and governorate with profit after shipping and returns; `net_revenue` on Purchase and ConfirmedOrder for cash on delivery; campaign checks; loss alert (no changes to campaigns); advice from delivered profit; Advantage+ catalog ads and catalog product cards in chats.
 
 **Store and design**
-- The store reads products page by page (F-916).
 - Sold count on the product page.
 - Importing a bought theme bundle (its images to R2 first).
 - Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).

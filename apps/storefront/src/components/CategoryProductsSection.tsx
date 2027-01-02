@@ -1,7 +1,7 @@
 import { thumb } from '../coco/images';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ShoppingBag, Eye, ArrowLeft, Layers } from 'lucide-react';
-import { getLiveWebsiteCategories, productsOfCategory } from '../services/categoryService';
+import { getLiveWebsiteCategories } from '../services/categoryService';
 import { useStoreVersion } from '../coco/store-data';
 import { getLiveStoreSettings } from '../services/settingsService';
 import { useQuickAdd } from './useQuickAdd';
@@ -19,17 +19,14 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
   const brandName = getLiveStoreSettings().brandName;
   const categories = getLiveWebsiteCategories();
 
-  const categoriesWithProducts = useMemo(() => categories.map((category) => ({ category, products: productsOfCategory(category) })), [categories]);
-
   if (categories.length === 0) {
     return null;
   }
 
   return (
     <div id="categories" className="w-full flex flex-col gap-8 sm:gap-12 my-6">
-      {categoriesWithProducts.map(({ category, products: catProducts }, catIdx) => {
-        // Show up to 4 products in grid (NOT carousel)
-        const displayProducts = catProducts.slice(0, 4);
+      {categories.map((category, catIdx) => {
+        const displayProducts = category.newest; // up to 4 products in a grid (NOT carousel)
 
         return (
           <section
@@ -58,7 +55,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
             </div>
 
             {/* 4 Products Responsive Grid (OR Empty State if no products yet) */}
-            {catProducts.length === 0 ? (
+            {displayProducts.length === 0 ? (
               <div className="py-10 px-6 rounded-3xl bg-[#171719] border border-white/[0.08] text-center text-neutral-400 my-4">
                 <Layers className="w-10 h-10 text-neutral-500 mx-auto mb-2 opacity-50" />
                 <p className="text-xs sm:text-sm font-semibold text-neutral-300">لا توجد منتجات مضافة حالياً تحت فئة "{category.name}"</p>

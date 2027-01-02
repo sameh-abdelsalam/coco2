@@ -31,7 +31,7 @@ import (
 type PageData interface {
 	Config(ctx context.Context, tid uuid.UUID) (storefront.Config, error)
 	Product(ctx context.Context, tid uuid.UUID, ref string) (storefront.Product, error)
-	Categories(ctx context.Context, tid uuid.UUID) ([]storefront.Category, error)
+	Categories(ctx context.Context, tid uuid.UUID, first int) ([]storefront.Category, error)
 	Landing(ctx context.Context, tid uuid.UUID, slug, preview string) (storefront.LandingPage, error)
 }
 
@@ -222,7 +222,7 @@ func BuildHead(ctx context.Context, d PageData, tid uuid.UUID, base, path string
 		}
 		return productHead(base, store, "/product/"+url.PathEscape(p.ID), p), nil
 	case len(parts) == 2 && parts[0] == "category":
-		cats, err := d.Categories(ctx, tid)
+		cats, err := d.Categories(ctx, tid, 0)
 		if err != nil {
 			return hd, nil
 		}
