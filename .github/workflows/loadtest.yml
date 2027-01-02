@@ -154,6 +154,7 @@ jobs:
             ${{ runner.temp }}/*.txt
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/*.pprof
+            ${{ runner.temp }}/coco-loadtest
           retention-days: 14
 
       - name: No sequential scan of a big table
