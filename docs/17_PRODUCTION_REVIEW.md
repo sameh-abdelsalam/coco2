@@ -275,3 +275,22 @@ Release e29c735a on a separate copy on the live server (6 CPUs, 11.9 GB), `tools
 - CoCo Pay (one process): 6000 whole payments, 98 a second, 785 requests a second, p95 at most 0.32 s, none paid twice or by the wrong transfer. The limit is the lock of one store: the test puts half the payments in one store, and a store confirms one payment at a time on purpose.
 - The limit is the processors of the database (4.4 of 6 with the dashboard's mix), not the API (0.5).
 - Found and fixed: a refused database connection answered 500 with no reason in the log (`db/trace.go`); the daily tiers pass stopped at a deadlock with an order of the same store (`customers/tiers.go`).
+
+### Faster on the same server (2027-01-02, same copy, programs of PR 290)
+
+One merchant alone, store of 200,000 orders (69,413 of them in the month read):
+
+| Page | Before ms | After ms | What was changed |
+|---|---|---|---|
+| Overview report | 1892 | 473 | own plan (`db.WithTenantReport`), `idx_orders_period`, `idx_ledger_period` |
+| Orders: delivered tab, far page | 264 | 85 | `idx_orders_tab_page`, the page's ids first and then its rows |
+| Orders: search by name | 291 | 144 | found and counted in one pass |
+| Ads: sources | 176 | 120 | own plan |
+| Insights report | 1433 | 1380 | its queries one by one fell (best buyers 287 to 160 ms); the page is six reports in one |
+| Profit report | 1127 | 1117 | not faster: it reads every line of the month's orders |
+
+- The cause of the slow reports: PostgreSQL kept one shared plan of a repeated query, guessed for a small store. The "days" query took 3.3 s with it and 0.11 s with its own plan. Own plan for every query was tried and dropped: the store then answered 869 a second in place of 1106.
+- Crowd: store 100 at once 1123 a second, p50 40 ms, p95 398 ms. Dashboard and store 100: 201 a second, p50 66 ms; 5 of 295 heavy reports told to come back.
+- 3000 people for 80 s: 1214 orders, no error, accounts right, placing an order p50 154 ms, p95 981 ms, at most 1.5 s (8.2 s and 23.7 s before).
+- Tried with no gain, so not added: JIT off, more `work_mem`, a trigram index for the search (the row rules of a store keep PostgreSQL from using it).
+- Left: reports of a store with about 70,000 orders a month take 1 to 1.4 s, kept for a minute. The next step for them is a daily totals table.
